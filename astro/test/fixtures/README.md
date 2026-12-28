@@ -3198,9 +3198,10 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 
 ### `nfl-coordinators.json`
 
-44 rows of `nfl.coordinator_seasons` as built on December 26, 2026 (`{columns, rows}`): Kansas City from 2019, San Francisco, the Chargers and
-Carolina from 2023, and Houston's first season, 2002, which has nothing before it. A draft: the table is rebuilt from the checked NFL files, so
-the tests work from the rows and pin only names and weeks.
+49 rows of `nfl.coordinator_seasons` as built on December 27, 2026 from the checked NFL files (`{columns, rows}`): Kansas City from 2019,
+San Francisco, the Chargers and Carolina from 2023, Houston's first season, 2002, which has nothing before it, and two units with weeks nobody
+is named for, the 2022 Colts offense and the 2023 Bears defense. The table is rebuilt after each season, so the tests work from the rows and
+pin only names, weeks and shares. Part of the names come from Wikipedia (CC BY-SA).
 
 ### `cfb-head-coaches.json`
 

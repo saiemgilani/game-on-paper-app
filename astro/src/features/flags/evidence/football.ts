@@ -479,7 +479,7 @@ export const football = {
     'nfl-coordinators': {
         leagues: ['nfl'], routes: ['/nfl/coordinators', '/nfl/coordinators?side=defense&season=2024', '/nfl/coordinators?view=all'], reads: ['nfl/coordinator_seasons'],
         gates: ['owner-decision'], prs: [1158],
-        todo: 'before promotion: nfl.coordinator_seasons has to be loaded into the database (until then the page answers 503), and rebuilt from the checked NFL files',
+        todo: 'before promotion: rebuild nfl.coordinator_seasons after the NFL files rebuild that starts 2026-12-29 is checked',
     },
     'nfl-live-cpoe': {
         leagues: ['nfl'], routes: ['/nfl/game/401873147'], reads: [],

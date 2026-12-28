@@ -113,6 +113,19 @@ describe('a season', () => {
             expect(coordinatorTTL({ data: data as Parameters<typeof coordinatorTTL>[0]['data'] })).toBe(60);
         }
     });
+    test('the two past units with weeks nobody is named for count as complete, and no other gap does', () => {
+        const ttl = (rows: Row[]) => coordinatorTTL({ data: rows as Parameters<typeof coordinatorTTL>[0]['data'] });
+        const credit = (season: number, team: string, side: string) => ROWS.filter(r => r.season === season && r.team === team && r.side === side).reduce((sum, r) => sum + r.share, 0);
+        expect(credit(2022, 'IND', 'offense')).toBeCloseTo(16 / 17);
+        expect(credit(2023, 'CHI', 'defense')).toBeCloseTo(2 / 17);
+        expect(ttl(ROWS)).toBe(86400);
+        // a lost row or another share in one of the two, and a gap in any other past unit
+        const colts = ROWS.find(r => r.season === 2022 && r.team === 'IND' && r.weeks === '1-8')!;
+        const full = ROWS.find(r => r.season === 2023 && r.team === 'KC' && r.share === 1)!;
+        expect(ttl(ROWS.filter(r => r !== colts))).toBe(60);
+        expect(ttl(ROWS.map(r => r === colts ? { ...r, share: 0.5 } : r))).toBe(60);
+        expect(ttl(ROWS.map(r => r === full ? { ...r, share: 0.5 } : r))).toBe(60);
+    });
     test('an incomplete shared job or a missing ID keeps the unit visible and retries its credit', async () => {
         const shared = ROWS.find(r => r.share === 0.5)!;
         const path = `/nfl/coordinators?season=${shared.season}&side=${shared.side}`;
