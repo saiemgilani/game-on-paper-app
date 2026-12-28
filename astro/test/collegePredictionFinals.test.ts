@@ -7,7 +7,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import PredictionTrackerRoute from '../src/components/routes/PredictionTrackerRoute.astro';
 import { finalScore } from '../src/utils/predictions';
-import capturedFinals from './fixtures/college-neutral-finals.json';
+import { readFileSync } from 'node:fs';
 import type { ESPNScheduleEvent } from '../src/resources/espn';
 import { predictionLog } from '../src/utils/predictionLog';
 
@@ -116,19 +116,20 @@ test('a tied college score cannot enter calibration even if both sources agree',
     expect(scorePredictions(page.records).scored).toBe(0);
 });
 
-test('both college feeds reject tied or contradictory winners before storing the final', () => {
-    for (const { league, header, schedule } of capturedFinals) {
-        if (league !== 'mbb' && league !== 'wbb') throw new Error('Unexpected league');
-        const game = header.competitions[0];
-        // The public summary puts each ID inside team. The scoreboard repeats
-        // the same ID on the competitor and can include a winner flag.
-        const competitors = game.competitors.map(c => ({ ...c, id: c.team.id,
-            winner: Number(c.score) === Math.max(schedule.home_score, schedule.away_score) }));
-        const event = { ...header, competitions: [{ ...game, competitors }] } as unknown as ESPNScheduleEvent;
-        expect(finalScore(event, league)).toEqual({ home: schedule.home_score, away: schedule.away_score });
-        competitors[0].winner = !competitors[0].winner;
-        expect(finalScore(event, league)).toBeNull();
-        competitors[0].score = competitors[1].score;
-        expect(finalScore(event, league)).toBeNull();
-    }
+test.each([
+    { league: 'mbb', date: '20250222', id: '401708406', home: 82, away: 70 },
+    { league: 'wbb', date: '20260207', id: '401825672', home: 80, away: 48 },
+] as const)('$league checks the captured scoreboard winner and rejects a tie independently', ({ league, date, id, home, away }) => {
+    const file = new URL('./fixtures/' + league + '/scoreboard-' + date + '-all.json', import.meta.url);
+    const events: ESPNScheduleEvent[] = JSON.parse(readFileSync(file, 'utf8')).content.sbData.events;
+    const event = events.find(e => e.id === id)!;
+    const competitors = event.competitions[0].competitors;
+    expect(competitors.map(c => c.winner)).toEqual([true, false]);
+    expect(finalScore(event, league)).toEqual({ home, away });
+    competitors[0].winner = false;
+    expect(finalScore(event, league)).toBeNull();
+    for (const competitor of competitors) Reflect.deleteProperty(competitor, 'winner');
+    expect(finalScore(event, league)).toEqual({ home, away });
+    competitors[0].score = competitors[1].score;
+    expect(finalScore(event, league)).toBeNull();
 });
