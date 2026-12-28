@@ -233,3 +233,24 @@ If one query returns a play that qualifies for the other metric, the
 second result must account for it too. This detects a stable omission
 across the two queries. It cannot discover a play omitted by both.
 Keep the full play-inventory controls and the missing-value rank bounds.
+
+## Processor fallback for early feeds
+
+When the served story is missing, the CFB processor now passes the
+completed ESPN header as a one-game schedule to SDKs supporting that
+argument. The final determines the winner. Periods and edges still end
+where the plays stop. Older adapters retain their original behavior.
+The partial story remains behind the existing preview flag. Run
+`python -m pytest tests/test_cfb_story_final.py` from `python/` on both
+the pinned and deployment SDKs. A processor replay does not restore a
+warehouse row or prove the API serves the partial marker.
+
+On the December 27 release (SHA-256
+`7bb8b1d31ae417c9cbff7ab7a06916c10cc9b00596b457392bd401a02715f71b`),
+all 546 control rows matched the served projection. Stanford had all
+181 plays, with a one-point deficit on 93. The six missing WPA values
+were split between UCLA at Michigan (two) and Jacksonville State at
+Ohio (four). Substituting the three checked replays in memory across
+164,683 plays in 948 games placed Indiana's interception 45th by WPA
+loss and ninth by EPA loss. The published cut still gives 46–52 and
+ninth. Keep the frozen December 23 baseline for the repair gate.

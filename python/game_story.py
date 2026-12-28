@@ -9,6 +9,7 @@ never depends on it. The Astro page renders the payload's `gameStory` only where
 from __future__ import annotations
 
 import importlib
+import inspect
 import logging
 import math
 from typing import Any
@@ -54,13 +55,41 @@ def _payload(story: dict[str, pl.DataFrame]) -> dict[str, Any] | None:
     }
 
 
+def _cfb_final(competition: dict[str, Any]) -> pl.DataFrame | None:
+    """Project the same ESPN final the page displays, keyed by team and game."""
+    sides = competition.get("competitors")
+    if not isinstance(sides, list) or len(sides) != 2:
+        return None
+    row = {"game_id": competition.get("id")}
+    for competitor in sides:
+        if not isinstance(competitor, dict) or not isinstance(competitor.get("team"), dict):
+            return None
+        side = competitor.get("homeAway")
+        if side not in ("home", "away") or f"{side}_id" in row:
+            return None
+        row[f"{side}_id"] = competitor["team"].get("id")
+        row[f"{side}_points"] = competitor.get("score")
+    if not all(str(value).isdecimal() and len(str(value)) <= 10 for value in row.values()):
+        return None
+    final = {key: int(str(value)) for key, value in row.items()}
+    if min(final["game_id"], final["home_id"], final["away_id"]) == 0 or final["home_id"] == final["away_id"]:
+        return None
+    return pl.DataFrame([final])
+
+
 def football(
-    frame: pl.DataFrame | None, league: str, completed: bool
+    frame: pl.DataFrame | None, league: str, completed: bool, *, competition: dict[str, Any] | None = None
 ) -> dict[str, Any] | None:
     """The story of a final football game from the processor's play frame; None otherwise."""
     fn = {"cfb": cfb_game_story, "nfl": nfl_game_story}.get(league)
     if fn is None or frame is None or not completed or frame.height == 0:
         return None
+    # Older SDKs cannot tell a partial game safely. Preserve their ordinary
+    # full-game path without retrying a failed adapter on different inputs.
+    if league == "cfb" and competition and "schedule" in inspect.signature(fn).parameters:
+        final = _cfb_final(competition)
+        if final is not None:
+            return _payload(fn(frame, schedule=final))
     return _payload(fn(frame))
 
 
