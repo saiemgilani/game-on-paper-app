@@ -25,6 +25,17 @@ Keep the Paper Index weights fixed until the final CFB play release. Check `tool
 
 For NFL usage, compare both the published season boards and official game credits after the scheduled warehouse load. A passing leaderboard diff does not close a credit discrepancy. Coordinate producer correction and republication with the rebuild owner.
 
+## Shared preview shell
+
+After changing install, search, navigation or footer behavior, run
+`npm run test:preview-shell -- --maxWorkers=1` in `astro/`. This includes the
+Matchup Builder and ratings shelf byte checks as well as basketball HTML
+budgets. Inspect any changed fragments before accepting snapshots.
+
+For anonymous football delivery checks, keep the three samples on one build
+and cache state. Incomplete first-screen fonts or visible images invalidate
+the median. Inspect the failed resources before repeating the measurement.
+
 ## Owner checks
 
 Use the verification list in the evidence summary to group private screenshots,
@@ -192,7 +203,12 @@ To compare these holds with independently reviewed official finals, add
 Keep the file outside the checkout. Supply a JSON array of 1–500 entries
 with `league` (mbb or wbb), `gameId`, `teams` (two objects with `id` and integer
 `score`), `winnerId` and a nonempty `source` reference. Use decimal strings for
-ESPN IDs. Each league needs its own requested window. Duplicate games,
+ESPN IDs. When the school publishes a line score, include an optional
+`periods` array for each team, starting with two halves for MBB or four
+quarters for WBB. Both arrays must include every overtime, match the final
+scores and show a tie before each overtime. See the two public examples in
+`astro/test/fixtures/college-gamebooks.json`. Their identity and dates do
+not establish that either game is in the private sample. Each league needs its own requested window. Duplicate games,
 ambiguous teams, ties and contradictory winners fail before any reads.
 The operator verifies provenance. The command never fetches the reference.
 Read `heldReview.gamebooks` for in-window agreement, conflict, missing books

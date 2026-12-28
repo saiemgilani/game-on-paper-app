@@ -489,6 +489,10 @@ def test_offline_gate_checks_all_three_games_and_the_historical_stories(tmp_path
     pl.read_parquet(REPLAY).write_parquet(tmp_path / f"{STANFORD}.parquet")
     pl.read_parquet(UCLA).write_parquet(tmp_path / "401858528.parquet")
     assert all(report["passed"] for report in candidate(tmp_path))
+    with pytest.raises(ContractError, match="December 27"):
+        candidate(tmp_path, extended_season=REPLAY)
+    with pytest.raises(ContractError, match="requires --season-file"):
+        candidate(tmp_path, extended_season=REPLAY, verify_repair=(str(REPLAY), "0" * 64))
     rows["401866418"][-1]["wpa"] = None
     pl.DataFrame(rows["401866418"]).write_parquet(tmp_path / "401866418.parquet")
     assert [r["passed"] for r in candidate(tmp_path)] == [True, False, True, True]

@@ -20,7 +20,7 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
     <div class="leader-filters d-print-none" data-leader-filters hidden>
         <label>{searchLabel}<input class="form-control" type="search" data-leader-search maxlength="80" autocomplete="off" /></label>
         {(names.length > 0 || groups.length > 0) && <label>{groups.length ? "Team group" : "Conference"}<select class="form-select" data-leader-conference>
-            <option value="">All conferences</option>
+            <option value="">{groups.length ? "All teams" : "All conferences"}</option>
             {groups.map(g => <option value={g.value}>{g.label}</option>)}
             {names.map(c => <option>{c}</option>)}
         </select></label>}

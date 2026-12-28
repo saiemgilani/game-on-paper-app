@@ -4,6 +4,7 @@ import { assetState, coachAction, coachPublication, coachReport, compareSettleme
 import { coachCoverage } from '../scripts/lib/coach-coverage.mjs';
 import { collegeHolds } from '../scripts/lib/college-holds.mjs';
 import { gamebookIndex } from '../scripts/lib/gamebook-review.mjs';
+import schoolBooks from './fixtures/college-gamebooks.json';
 import capturedFinals from './fixtures/college-neutral-finals.json';
 import endMarkers from './fixtures/settlement-end-markers.json';
 import { collegeWindow, collegeWindows, finalRequests, readCollegeWindow, readFinal, reviewFinal } from '../scripts/lib/settlement-review.mjs';
@@ -439,10 +440,9 @@ describe('independent final inventory', () => {
         const keys = [{ name: predictionKey(league, prior.season, gameId), metadata }];
         const batch = (window = board, next = page, list = keys) =>
             compareSettlements(keys, league, prior.season, page, async () => next, [], async () => list, window);
-        // Replay the two recorded score lines in reverse order. The capture
-        // tests matching logic only, not independent editorial signoff.
-        const teams = [{ id: String(actual.away_id), score: actual.away_score }, { id: String(actual.home_id), score: actual.home_score }];
-        const book = { league, gameId, teams, source: 'local-capture', winnerId: teams[0].score > teams[1].score ? teams[0].id : teams[1].id };
+        // Independent school line scores, transcribed in gamebook order.
+        const book = schoolBooks.find(b => b.gameId === gameId && b.league === league)!;
+        const { teams } = book;
         const index = (rows: unknown[]) => gamebookIndex(rows, new Set([league]));
         const check = (entry: typeof book) =>
             compareSettlements(keys, league, prior.season, page, async () => page, [], async () => keys, board, index([entry]));
@@ -454,12 +454,16 @@ describe('independent final inventory', () => {
         expect(verified.collegePage).toEqual(result.collegePage);
         expect(JSON.stringify(verified)).not.toContain(book.source);
         expect(JSON.stringify(verified)).not.toContain(gameId);
-        expect((await check({ ...book, teams: teams.map(t => ({ ...t, score: t.score + 1 })) })).heldReview)
+        expect((await check({ ...book, teams: teams.map(t => ({ ...t, score: t.score + 1, periods: t.periods.map((n, i) => i ? n : n + 1) })) })).heldReview)
             .toMatchObject({ gamebooks: { conflicting: 1 } });
         expect((await check({ ...book, gameId: '1' })).heldReview).toMatchObject({
             gamebooks: { missing: 1 }, booksByAction: { 'review-reversed-score': { missing: 1 } },
         });
         expect(() => index([book, book])).toThrow();
+        expect(() => index([{ ...book, teams: teams.map(t => ({ ...t, periods: [...t.periods, 0] })) }])).toThrow();
+        expect(() => index([{ ...book, teams: [{ ...teams[0], periods: undefined }, teams[1]] }])).toThrow();
+        expect(() => index([{ ...book, teams: [{ ...teams[0], score: teams[0].score + 1 }, teams[1]] }])).toThrow();
+        expect(index([{ ...book, teams: teams.map(({ id, score }) => ({ id, score })) }]).size).toBe(1);
         expect(() => index([{ ...book, source: '' }])).toThrow();
         expect(() => index([{ ...book, winnerId: '0' }])).toThrow();
         expect(() => index([{ ...book, teams: [teams[0], teams[0]] }])).toThrow();

@@ -12,7 +12,18 @@ async function searchAlab(page) {
   const results = page.locator('#site-search-results');
   await results.locator('a[href="/team/333"]').waitFor({ state: 'visible', timeout: 15_000 });
   await results.locator('.dropdown-header', { hasText: 'Teams' }).waitFor({ state: 'visible', timeout: 5000 });
-  await page.waitForTimeout(2000);
+  // Replace the query and inspect after Svelte flushes but before another
+  // lookup. The previous option must no longer be actionable.
+  const stale = await box.evaluate(async input => {
+    input.value = 'not-alabama';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await Promise.resolve();
+    await Promise.resolve();
+    return document.querySelector('#site-search-results a[href="/team/333"]') !== null;
+  });
+  if (stale) throw new Error('Previous team remained selectable after the query changed');
+  await box.fill('alab');
+  await results.locator('a[href="/team/333"]').waitFor({ state: 'visible', timeout: 15_000 });
   // Enter on the typed text, nothing highlighted: it follows the top hit
   await box.press('Enter');
   await page.waitForURL(/\/team\/333$/, { timeout: 30_000 });

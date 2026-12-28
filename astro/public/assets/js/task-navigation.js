@@ -78,6 +78,7 @@
     input.addEventListener('input', () => select('Directory'));
     // Let a keyboard user refine a query without closing the modal. With
     // an empty query, Escape retains the dialog's native close behavior.
+    const firstMatch = () => directory.querySelector('[data-task]:not([hidden]) a:not([hidden])');
     input.addEventListener('keydown', event => {
         if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.key === 'Escape' && input.value) {
@@ -85,11 +86,20 @@
             input.value = '';
             select('Directory');
         } else if (event.key === 'ArrowDown') {
-            const first = directory.querySelector('[data-task]:not([hidden]) a:not([hidden])');
+            const first = firstMatch();
             if (!first) return;
             event.preventDefault();
             first.focus();
         }
+    });
+    // A keyboard user can return to the filter even when the list is
+    // scrolled. Never capture arrows on the compact task menus.
+    directory.addEventListener('keydown', event => {
+        if (filter.hidden || event.key !== 'ArrowUp' || event.isComposing ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== firstMatch()) return;
+        event.preventDefault();
+        directory.scrollTop = 0;
+        input.focus();
     });
     function open(button) {
         const task = button.dataset.open;

@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { coordinatorCheck } from '../src/resources/sdv/coachChecks';
 import { withoutRoot } from './helpers/astroRoot';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -151,4 +152,23 @@ describe('Plus and failures', () => {
             expect(text).toContain('temporarily unavailable');
         }
     });
+});
+
+test('a coordinator ID needs a display name but a vacant assignment remains valid', () => {
+    const identified = ROWS.find(r => r.coach_id !== null)!;
+    const vacant = ROWS.find(r => r.coach_id === null && r.coach_name === null)!;
+    expect(coordinatorCheck({ count: 1, next: null, data: [vacant] })).toBe(true);
+    for (const coach_name of [null, ' ']) {
+        expect(coordinatorCheck({ count: 1, next: null, data: [{ ...identified, coach_name }] })).toBe(false);
+    }
+});
+
+test('shared coordinators cannot disagree on a unit rating or count twice', () => {
+    const page = { data: ROWS, count: ROWS.length, next: null };
+    expect(coordinatorCheck(page)).toBe(true);
+    expect(coordinatorCheck({ ...page, next: 'more' })).toBe(false);
+    expect(coordinatorCheck({ ...page, data: [...ROWS, ROWS[0]], count: ROWS.length + 1 })).toBe(false);
+    const split = ROWS.find(r => r.share === 0.5)!;
+    const changed = ROWS.map(r => r === split ? { ...r, rating: r.rating + 1 } : r);
+    expect(coordinatorCheck({ ...page, data: changed })).toBe(false);
 });

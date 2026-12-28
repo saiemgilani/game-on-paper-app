@@ -62,8 +62,11 @@ const views: [string, TeamLeadersView][] = [
     ["All-Time", { kind: "all-time" }],
     [`${programNoun} averages`, { kind: "programs" }],
 ];
-const viewHref = (v: TeamLeadersView) => keepPreviewSurface(
-    carryAdminParams(destination(metric, v), Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+const viewHref = (v: TeamLeadersView, key = metric) => keepPreviewSurface(
+    carryAdminParams(destination(key, v), Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+const families = teamLeaderMetrics(view, advanced);
+const shortcuts = view.kind === "season" ? [TEAM_LEADERS_DEFAULT, "EPAplay_off", "EPAplay_def", "havoc_off", "havoc_def"]
+    .filter(key => families.some(f => f.metrics.some(m => m.key === key))) : [];
 
 const programs = view.kind === "programs" && rows ? rankPrograms(rows, metric) : null;
 const teams = view.kind === "programs" ? null : rows;
@@ -118,7 +121,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
             </div>
             <div class="ms-auto col-lg-6 col-12">
                 <nav aria-label="Team leaders views" class="d-flex flex-wrap gap-2 justify-content-lg-end mb-2">
-                    {views.map(([label, v]) => <a data-leader-view href={viewHref(v)}
+                    {views.map(([label, v]) => <a data-leader-view="view" href={viewHref(v)}
                         class:list={["btn btn-outline-secondary", { active: view.kind === v.kind }]}
                         aria-current={view.kind === v.kind ? "page" : undefined}>{label}{v.kind !== "season" && plusMark(teamLeadersPath(league, metric, v), Astro.locals)}</a>)}
                 </nav>
@@ -136,7 +139,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                     </div>
                     <div class="col-auto">
                         <select id="leader-metric" data-leader-view="metric" class="form-select" aria-label="Rank teams by metric" onchange={SELECT_NAV}>
-                            {teamLeaderMetrics(view, advanced).map((f) => (
+                            {families.map((f) => (
                                 <optgroup label={f.family}>
                                     {f.metrics.map((m) => <option value={destination(m.key, view)} selected={m.key === metric}>{m.label}</option>)}
                                 </optgroup>
@@ -150,6 +153,21 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
         {rows !== null && ranks.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="team-leaders-empty">No teams on this board yet.</p>}
         {ranks.length > 0 && (
             <Fragment>
+            <div class="d-print-none d-flex flex-wrap gap-2 align-items-center mb-2">
+                {shortcuts.length > 0 && (
+                    <nav aria-label="Season ranking shortcuts" class="d-flex flex-wrap gap-1 align-items-center">
+                        <span class="small me-1">Rank by</span>
+                        {shortcuts.map(key => (
+                            <a data-leader-view="metric" href={viewHref(view, key)}
+                                class:list={["btn btn-sm btn-outline-secondary", { active: key === metric }]}
+                                aria-current={key === metric ? "page" : undefined}>{metricTitle(key, true)}</a>
+                        ))}
+                    </nav>
+                )}
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-copy-board hidden>Copy board link</button>
+                <span class="small text-muted" role="status" data-copy-status></span>
+                <input type="text" class="form-control" readonly hidden aria-label="Board link" data-board-link />
+            </div>
             <DarkModeLogos teamIds={logoIds} league={league} />
             <SortableLeaders id="team-leaders" label="Team leaders" headers={headers} metric={metric}
                 groups={seasonGroups}

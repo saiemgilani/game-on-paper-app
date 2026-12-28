@@ -1,0 +1,22 @@
+[
+  {
+    "league": "mbb",
+    "gameId": "401917571",
+    "source": "https://lmulions.com/sports/mens-basketball/stats/2026-27/mcneese-state/boxscore/17978",
+    "winnerId": "2377",
+    "teams": [
+      { "id": "2377", "score": 75, "periods": [36, 39] },
+      { "id": "2351", "score": 56, "periods": [27, 29] }
+    ]
+  },
+  {
+    "league": "wbb",
+    "gameId": "401911743",
+    "source": "https://uconnhuskies.com/sports/womens-basketball/stats/2026/maryland/boxscore/25606",
+    "winnerId": "41",
+    "teams": [
+      { "id": "120", "score": 72, "periods": [16, 22, 15, 19] },
+      { "id": "41", "score": 81, "periods": [18, 23, 19, 21] }
+    ]
+  }
+]

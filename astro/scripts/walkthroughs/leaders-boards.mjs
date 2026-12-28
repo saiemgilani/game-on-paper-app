@@ -17,13 +17,18 @@ export default async (page, base) => {
   await find.fill('zzzz');
   if (await page.locator('#leader-metric').isEnabled()) throw new Error('Empty metric results must disable selection');
   await find.fill('rush');
-  await pick('Metric', '/leaders/teams?sort=success_off_rush', /sort=success_off_rush/);
+  await pick('Rank teams by metric', '/leaders/teams?sort=success_off_rush', /sort=success_off_rush/);
   await Promise.all([
     page.waitForURL(/view=programs&sort=success_off_rush/, { timeout: 60_000 }),
     page.getByRole('link', { name: /Program averages/ }).click(),
   ]);
   if ((await rows()) === 0) throw new Error('no rows in the program averages');
   await pick('Season', '/leaders/teams?season=2025&sort=success_off_rush', /season=2025/);
+  for (const key of ['havoc_off', 'havoc_def']) {
+    if (!await page.locator('a[data-leader-view="metric"][href*="sort=' + key + '"]').isVisible()) {
+      throw new Error('Missing season Havoc shortcut: ' + key);
+    }
+  }
   if ((await full()) === 5) throw new Error('one season is free, yet it shows the Plus card');
   await page.locator('[data-leader-search]').fill('zzz-no-team');
   await page.locator('[data-clear-leaders]').click();

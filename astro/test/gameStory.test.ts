@@ -81,6 +81,15 @@ describe('storyView', () => {
         const v = storyView(partial, true, header)!;
         expect(v.partial).toBe(true);
         expect(v.lastPeriodLabel).toBe('Q3');
+        // A period table refreshed separately from its summary may be
+        // truncated, duplicate a quarter or carry another cut's score.
+        const [first, second, third] = partial.periods;
+        for (const periods of [[first, second], [first, second, second],
+            [first, second, { ...third, game_id: cfb.summary.game_id }],
+            [first, second, { ...third, home_cum: s.home_score }],
+            [first, second, { ...third, period_label: 'Q4' }]]) {
+            expect(storyView({ ...partial, periods }, true, header)).toBeNull();
+        }
         expect(v.winnerId).toBe(2226);
         // the header guard still holds: the last running score (28-26) is not the final
         expect(storyView(partial, true, { ...header, homeScore: 28, awayScore: 26 })).toBeNull();
@@ -137,6 +146,8 @@ describe('storyFromRows', () => {
         const r = rows('cfb-401856874');
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], decided: 'True', overtime: 'false' }] })!.summary.decided).toBe(true);
         expect(storyFromRows({ ...r, summary: [] })).toBeNull();
+        expect(storyFromRows({ ...r, summary: [...r.summary, ...r.summary] })).toBeNull();
+        expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: 'unknown' }] })).toBeNull();
         // pbp_partial: read as a boolean where the row has it, left out where it does not
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: 'True' }] })!.summary.pbp_partial).toBe(true);
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: 'False' }] })!.summary.pbp_partial).toBe(false);

@@ -65,6 +65,30 @@ describe('retrieveBoxSplits', () => {
         expect(his.length).toBeGreaterThan(0);
         expect(his.every((r) => r.espn === null && !!r.name)).toBe(true);
     });
+    test('a player on both season rosters keeps the game-side identity and box label', async () => {
+        const { nba } = FIX;
+        const original = await read('nba');
+        const home = original.find(r => r.side === 'home' && r.family === 'period' && r.seconds > 0)!;
+        const record = nba.roster.home.find((p: { nba_player_id: number }) => String(p.nba_player_id) === String(home.player_id));
+        expect(record.espn_athlete_id.toString()).toBe(home.espn);
+        api.fix = { ...nba, roster: { home: nba.roster.home, away: [...nba.roster.away, record] } };
+        const got = await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId);
+        const game = gameOf('nba');
+        const line = boxSplitView(got, players(game), home.period)?.lines?.home.find(r => r.player_id === home.player_id);
+        expect(line?.label).toBe(game.home.players.find(p => String(p.athlete_id) === home.espn)!.name);
+        expect(got).toEqual(original);
+    });
+    test('a mapping only on the wrong roster cannot transfer a team or erase a period', async () => {
+        const { nba } = FIX;
+        api.fix = { ...nba, roster: { home: [], away: [...nba.roster.away, ...nba.roster.home] } };
+        const got = await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId);
+        expect(got).toHaveLength(nba.splits.length);
+        const home = got.filter(r => r.team_id === nba.crosswalk[0].nba_home_team_id);
+        expect(home.length).toBeGreaterThan(0);
+        expect(home.every(r => r.side === 'home' && r.espn === null)).toBe(true);
+        api.splits = [{ ...nba.splits[0], team_id: nba.homeId }];
+        await expect(read('nba')).rejects.toThrow('Unexpected team');
+    });
     test('an unmapped game is no rows and no split read; a failed or capped read rejects', async () => {
         api.fix = { ...FIX.nba, crosswalk: [] };
         expect(await retrieveBoxSplits('nba', 2025, '1', 19, 1)).toEqual([]);

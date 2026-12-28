@@ -146,6 +146,16 @@ describe('propsView on real lines and the same games\' box scores', () => {
         expect(cells.some((c) => c.result === 'over')).toBe(true);
         for (const c of cells) expect(c.result === null || (c.result === 'over' && c.actual! > c.line)).toBe(true);
     });
+    test('conflicting team or duplicate line cannot settle by response order', () => {
+        const game = nbaGame();
+        const row = NBA.find(r => game.away.players.some(p => p.athlete_id === r.athlete_id))!;
+        const other = NBA.find(r => r.athlete_id !== row.athlete_id)!;
+        const conflict = { ...row, line: row.line! + 1 };
+        expect(propsView([{ ...row, team_id: Number(game.home.team.id) }], game)).toBeNull();
+        expect(propsView([{ ...row, team_id: null }], game)?.away[0].athleteId).toBe(row.athlete_id);
+        for (const feed of [[row, conflict, other], [conflict, other, row]])
+            expect(propsView(feed, game)).toEqual(propsView([other], game));
+    });
     test('no matched line: no view; an unmatched name is left out', () => {
         expect(propsView([], nbaGame())).toBeNull();
         expect(propsView([{ ...NBA[0], athlete_id: null, team_id: null }], nbaGame())).toBeNull();

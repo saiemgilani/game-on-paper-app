@@ -1,6 +1,7 @@
 """Read-only upstream controls for archive repairs. No model or publication changes."""
 
 import json
+from collections import defaultdict
 from collections.abc import Callable
 
 import polars as pl
@@ -50,18 +51,77 @@ def pair_state(game: int, teams: set[int], released: list[Row], served: list[Row
     return "matched"
 
 
+# December 27 schedule snapshots. A schedule that drops the same final
+# as both box feeds must not silently shrink the denominator.
+SCHEDULE_SHA = {
+    ("nfl", 2013): "253d91c097c1e0d3621e9142a763c77afc2c5544ff19b88afb2c0e69f96bef4a",
+    ("nfl", 2007): "bbe6f5978db9e2fe776e76cc072edfb8a338a696c5583162c814708404e72b63",
+    ("cfb", 2007): "106aebfdb12f26a721b5ae61caa76006003c89ea7d7897a1e9d7335543a6a82e",
+}
+FINAL_FIELDS = "season,game_id,completed,season_type_id,home_id,away_id,home_points,away_points"
+
+
+def season_rows(league: str, table: str, year: int, columns: str) -> list[Row]:
+    page = api(f"{league}/{table}?season={year}&select={columns}&limit=10000")
+    data = page["data"]
+    if (not isinstance(data, list) or len(data) >= 10000 or page["count"] != len(data)
+            or page["next"] is not None or any(r["season"] != year for r in data)):
+        raise ContractError("unexpected historical response")
+    return data
+
+
+def finals(league: str, year: int) -> list[Row]:
+    table = "espn_schedule" if league == "nfl" else "schedule"
+    columns = FINAL_FIELDS + (",fbs_participant" if league == "cfb" else "")
+    rows = season_rows(league, table, year, columns)
+    if read_digest(rows) != SCHEDULE_SHA[league, year]:
+        raise ContractError("historical schedule changed")
+    return [row for row in rows if row["completed"] is True and row["season_type_id"] in (2, 3)
+            and (league == "nfl" or row["fbs_participant"] is True)]
+
+
+def passing_coverage(lines: list[Row], schedule: list[Row]) -> Row:
+    expected = {(r["game_id"], r["season_type_id"], r[key]) for r in schedule for key in ("home_id", "away_id")}
+    # Extra sides appear in the report even when the release digest fails.
+    # Never sort or echo unvalidated values from a changed Parquet schema.
+    if any(type(r[k]) is not int or r[k] <= 0 for r in lines for k in ("game_id", "season_type", "team_id")):
+        raise ContractError("invalid passing identity")
+    observed = {(r["game_id"], r["season_type"], r["team_id"]) for r in lines}
+    # The separate 2013 Pro Bowl is in the archive, outside the NFL schedule.
+    extra = observed - expected
+    return {"finals": len(schedule), "missing_sides": sorted(expected - observed),
+            "extra_sides": sorted(extra),
+            "passed": expected <= observed and extra == {(340126035, 3, 35), (340126035, 3, 36)}}
+
+
+def passing_archive(release: pl.DataFrame) -> Row:
+    lines = release.filter(pl.col("category") == "passing").select(IDENTITY + PASSING).to_dicts()
+    report = passing_report(lines)
+    coverage = passing_coverage(lines, finals("nfl", 2013))
+    return {**report, "schedule": coverage, "passed": report["passed"] and coverage["passed"]}
+
+
 def history_report(league: str, release: pl.DataFrame) -> Row:
-    games = HISTORY[league]
-    states = {}
-    for game, teams in games.items():
-        page = api(f"{league}/adv_team?season=2007&game_id={game}&select={','.join(BOX)}&limit=3")
-        data = page["data"]
-        if (not isinstance(data, list) or len(data) > 2 or page["count"] != len(data) or page["next"] is not None
-                or any(r["game_id"] != game for r in data)):
-            raise ContractError("unexpected historical response")
-        pair = release.filter(pl.col("game_id") == game).select(BOX).to_dicts()
-        states[game] = pair_state(game, teams, pair, data)
-    return {"rows": release.height, "games": states, "passed": all(v == "matched" for v in states.values())}
+    schedule = finals(league, 2007)
+    games = {r["game_id"]: {r["home_id"], r["away_id"]} for r in schedule}
+    if any(games.get(game) != teams for game, teams in HISTORY[league].items()):
+        raise ContractError("historical controls absent from schedule")
+
+    def groups(rows: list[Row]) -> dict[int, list[Row]]:
+        result: dict[int, list[Row]] = defaultdict(list)
+        for row in rows:
+            result[row["game_id"]].append(row)
+        return result
+
+    pairs = groups(release.select(BOX).to_dicts())
+    served = groups(season_rows(league, "adv_team", 2007, ",".join(BOX)))
+    states = {game: pair_state(game, teams, pairs[game], served[game]) for game, teams in games.items()}
+    failures: dict[str, list[int]] = defaultdict(list)
+    for game, state in sorted(states.items()):
+        if state != "matched":
+            failures[state].append(game)
+    return {"rows": release.height, "games": {game: states[game] for game in HISTORY[league]},
+            "finals": len(games), "failures": failures, "passed": not failures}
 
 
 def check(tag: str, filename: str, run: Callable[[pl.DataFrame], Row]) -> Row:
@@ -80,8 +140,7 @@ def check(tag: str, filename: str, run: Callable[[pl.DataFrame], Row]) -> Row:
 
 def main() -> int:
     checks: dict[str, tuple[str, Callable[[pl.DataFrame], Row]]] = {
-        "espn_nfl_player_box": ("player_box_2013.parquet", lambda df: passing_report(
-            df.filter(pl.col("category") == "passing").select(IDENTITY + PASSING).to_dicts())),
+        "espn_nfl_player_box": ("player_box_2013.parquet", passing_archive),
         "espn_cfb_adv_team": ("adv_team_2007.parquet", lambda df: history_report("cfb", df)),
         "espn_nfl_adv_team": ("adv_team_2007.parquet", lambda df: history_report("nfl", df)),
     }

@@ -26,6 +26,7 @@
     "style-dump": "node scripts/style-dump.mjs",
     "walkthrough": "node scripts/walkthrough.mjs",
     "admin-changelog": "node scripts/admin-changelog.mjs",
+    "test:preview-shell": "vitest run test/pwa.render.test.ts test/pwa.test.ts test/taskNavigation.render.test.ts test/siteSearch.render.test.ts test/matchupBuilderV2.byteIdentity.test.ts test/ratingsShelf.render.test.ts test/mbb/pages.render.test.ts test/wbb/pages.render.test.ts",
     "test:tables": "vitest run test/tableContracts.render.test.ts test/seasonTables.render.test.ts",
     "flags:audit": "node scripts/flag-audit.mjs",
     "flags:retire": "node scripts/retire-flags.mjs"

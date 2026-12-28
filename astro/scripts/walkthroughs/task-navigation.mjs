@@ -48,6 +48,8 @@ export default async function taskNavigation(page, base) {
         if (!await directory.evaluate(el => el.contains(document.activeElement) && document.activeElement.textContent.includes('Team Leaders'))) {
             throw Error('Directory skipped the first matching link');
         }
+        await page.keyboard.press('ArrowUp');
+        if (!await filter.evaluate(el => el === document.activeElement)) throw Error('No focus return to directory filter');
         await filter.fill('team');
         await directory.locator('a[href="/nfl/teams"]').waitFor();
         await filter.clear();

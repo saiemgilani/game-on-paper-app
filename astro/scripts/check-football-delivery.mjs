@@ -2,7 +2,7 @@
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
 import { readFileSync } from 'node:fs';
-import { allowResource, cacheState, consumerState, deliveryState, mobileSummary } from './lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerState, deliveryState, firstScreenReady, mobileSummary } from './lib/football-delivery.mjs';
 
 const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
@@ -43,7 +43,13 @@ async function read(path) {
         const response = await page.goto(origin + path, { waitUntil: 'load', timeout: 30000 });
         const status = response?.status();
         if (status !== 200) return { status };
+        try {
+            await page.waitForFunction(firstScreenReady, undefined, { timeout: 5000 });
+        } catch (error) {
+            if (error.name !== 'TimeoutError') throw error;
+        }
         await page.waitForTimeout(1500);
+        const visualReady = await page.evaluate(firstScreenReady);
         const timing = await page.evaluate(() => ({
             canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
             version: (() => {
@@ -56,7 +62,7 @@ async function read(path) {
             paintType: window.paintType ?? null,
             overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
         }));
-        return { status, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
+        return { status, visualReady, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
     } catch { return { status: null }; }
     finally { await context.close(); }
 }

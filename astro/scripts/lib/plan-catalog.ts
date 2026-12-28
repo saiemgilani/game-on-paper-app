@@ -208,6 +208,9 @@ function describe(feature: Feature, surface: Selection['surface']) {
     return { label, tiers, exceptions };
 }
 
+// These finals have full game-flow captures. Keep market and forecast examples independent.
+const guestGames = { ...games, wnba: '401856902', mbb: '401823353', wbb: '401812873' };
+
 // Keep these probes offline. They exercise the actual guest gates on three steps of
 // a visit without adding arbitrary URLs to the admin renderer.
 function guestExamples(): Feature[] {
@@ -218,7 +221,7 @@ function guestExamples(): Feature[] {
         const example = (name: string, path: string): Feature => ({ name, scope, flags, path: prefix + path, matrixOnly: true });
         return football ? [example('Compare season teams', '/year/2025/teams')] : [
             example('Scoreboard', '/scoreboard'), example('Compare team shooting', '/teams'),
-            ...(scope === 'nba' ? [] : [example('Game', '/game/' + games[scope])]),
+            ...(scope === 'nba' ? [] : [example('Game', '/game/' + guestGames[scope])]),
         ];
     });
 }
@@ -280,7 +283,7 @@ export function planCatalog() {
     const guestBaseline = PLUS_EXPORT_LEAGUES.map(scope => {
         const football = scope === 'cfb' || scope === 'nfl';
         const prefix = scope === 'cfb' ? '' : '/' + scope;
-        const paths = [football ? prefix || '/' : prefix + '/scoreboard', prefix + '/game/' + games[scope],
+        const paths = [football ? prefix || '/' : prefix + '/scoreboard', prefix + '/game/' + guestGames[scope],
             prefix + (football ? '/year/2025/teams' : '/teams')];
         const steps = paths.map(path => {
             const row = rows.find(r => r.scope === scope && r.kind !== 'panel' && r.path === path);
@@ -288,10 +291,14 @@ export function planCatalog() {
             const guest = (surface: Selection['surface']) => row[surface].tiers.find(t => t.tier === 'guest')!.access;
             return { path, public: guest('public'), preview: guest('preview'), launch: guest('launch') };
         });
-        const text = steps.every(step => step.launch === 'Open')
-            ? 'Follow scores, open a game and compare ' + (football ? 'season team rankings.' : 'team shooting lines.')
+        // Football scoring plays live on the game page. Basketball game flow is a separate panel.
+        const timeline = football ? 'Scoring plays' : 'Game flow';
+        const { locals } = inspect({ name: timeline, path: paths[1], flags: [] }, { tier: 'guest', surface: 'launch', addons: [] });
+        const timelineOpen = steps[1].launch === 'Open' && (football || isFeatureEnabled('bball-game-flow', locals));
+        const text = timelineOpen && steps.every(step => step.launch === 'Open')
+            ? 'Follow scores, review ' + timeline.toLowerCase() + ' and compare ' + (football ? 'season team rankings.' : 'team shooting lines.')
             : 'Review guest access before describing this plan.';
-        return { scope, steps, text };
+        return { scope, steps, text, timeline, timelineOpen };
     });
     return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline };
 }
@@ -303,7 +310,7 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         'These are policy checks, not sales, data availability or rights clearance. Free applies only to the named view or panel.',
         'Guest teaser means limited access. See --json for each audience and individual add-on exceptions.', '',
         '## Draft free descriptions by league', '',
-        'Each step shows public, preview and modeled launch access. Check the game timeline and scoring changes with real games before signoff.', '',
+        'Each step shows public, preview and modeled launch access. Scoring plays and game flow use captured finals. Check live coverage separately.', '',
         '| League | At launch | Scores | Game | Compare teams |', '|---|---|---|---|---|',
         ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, ...r.steps.map(s =>
             '`' + s.path + '` ' + surfaces.map(surface => s[surface]).join(' / '))].join(' | ') + ' |'), '',

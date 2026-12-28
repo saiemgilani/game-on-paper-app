@@ -247,7 +247,9 @@ const breadcrumbs: PageBreadcrumb[] = [
                                 function syncColumns() {
                                     const url = new URL(base);
                                     const hide = new URLSearchParams(location.search).get("hide");
-                                    if (hide !== null) url.searchParams.set("hide", hide.split(".").map(key => columns.get(key) ?? key).join("."));
+                                    // An explicit empty list overrides the destination's saved layout for this visit.
+                                    const keys = (hide ?? "").split(".").filter(key => columns.has(key));
+                                    url.searchParams.set("hide", keys.map(key => columns.get(key)).join("."));
                                     link.href = url.href;
                                 }
                                 syncColumns();

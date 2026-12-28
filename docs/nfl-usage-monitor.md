@@ -249,3 +249,18 @@ changes against original gamebooks before updating the expected digest.
 
 The same fixture includes a matched 2007 EPA pair from each league.
 See [the team EPA checks](team-epa.md) for the release and API comparison.
+
+The check also matches both sides and phase of each of the 267
+regular-season and postseason finals in the 2013 NFL ESPN schedule.
+The extra six passing lines belong to the Pro Bowl (340126035, teams
+35 and 36). Keep those lines in the digest while evaluating scheduled
+coverage separately. All 534 scheduled sides were present on December
+27 despite the passing layout defect.
+
+`python/tests/fixtures/football_schedule.json.gz` contains the December 27
+Data API projections selected by `tools.football_release.finals` from
+`nfl/espn_schedule` (2007 and 2013) and `cfb/schedule` (2007). The EPA
+samples for 270909013, 270916010 and 272440333 use the same day's
+`adv_team` API and 2007 Parquet projections. A changed schedule digest
+requires checking the new schedule against the original games before
+updating the pin.

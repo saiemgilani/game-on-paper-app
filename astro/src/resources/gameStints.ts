@@ -67,17 +67,27 @@ export async function retrieveProducerGameId(league: BasketballLeague, season: n
     return box[0]?.contest_id ? String(box[0].contest_id) : null;
 }
 
-/** Each of the two teams' players by the producer's player id (as a string: the pros' are bigints, college's text): the ESPN athlete id and the side. */
-export async function retrieveEspnPlayers(league: BasketballLeague, season: number, homeId: number, awayId: number): Promise<Map<string, { espn: string; side: 'home' | 'away' }>> {
+// Keep team-season mappings separate for rows with a known side. A traded player may appear in both.
+export async function retrieveEspnRosters(league: BasketballLeague, season: number, homeId: number, awayId: number) {
     const pro = PRO_LEAGUES.includes(league);
     // the crosswalk's producer-id column: nba_player_id / wnba_player_id, ncaa_player_id in college
     const idCol = pro ? `${league}_player_id` : 'ncaa_player_id';
     const roster = (teamId: number) => seasonRead(season)<Record<string, string | number | null>>(BASKETBALL[league].gamesSource, pro ? 'player_crosswalk' : 'ncaa_player_crosswalk',
         { espn_team_id: String(teamId), select: `${idCol},espn_athlete_id`, limit: ROSTER_LIMIT });
     const [home, away] = await Promise.all([roster(homeId), roster(awayId)]);
-    const tag = (rows: typeof home, side: 'home' | 'away') =>
-        rows.filter((r) => r[idCol] != null && r.espn_athlete_id != null).map((r) => [String(r[idCol]), { espn: String(r.espn_athlete_id), side }] as const);
-    return new Map([...tag(home, 'home'), ...tag(away, 'away')]);
+    const index = (rows: typeof home) => new Map(rows.filter(r => r[idCol] != null && r.espn_athlete_id != null)
+        .map(r => [String(r[idCol]), String(r.espn_athlete_id)] as const));
+    return { home: index(home), away: index(away) };
+}
+
+/** Stints lack a team ID in STINT_SELECT. Preserve their existing player-only lookup. */
+export async function retrieveEspnPlayers(league: BasketballLeague, season: number, homeId: number, awayId: number) {
+    const rosters = await retrieveEspnRosters(league, season, homeId, awayId);
+    const players = new Map<string, { espn: string; side: 'home' | 'away' }>();
+    for (const side of ['home', 'away'] as const) {
+        for (const [id, espn] of rosters[side]) players.set(id, { espn, side });
+    }
+    return players;
 }
 
 async function readStints(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number, withMinutes: boolean): Promise<ShiftReads> {
