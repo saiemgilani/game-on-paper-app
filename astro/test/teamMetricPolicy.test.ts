@@ -97,3 +97,22 @@ test('paid URLs bypass the shared cache, an ordinary season only for a subscribe
         Object.assign(FLAGS, before);
     }
 });
+
+test('the default balances both sides and season totals stay beside matching rates and volume', () => {
+    for (const advanced of [false, true]) {
+        expect(teamLeaderColumns(TEAM_LEADERS_DEFAULT, advanced)).toEqual([
+            'net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def', 'plays_off', 'plays_def',
+        ]);
+        for (const unit of ['off', 'def']) {
+            const faced = unit === 'off' ? 'def_strength_faced' : 'off_strength_faced';
+            expect(teamLeaderColumns('adj_' + unit + '_epa', advanced)).toContain(faced);
+            expect(teamLeaderColumns(faced, advanced)).toContain('adj_' + unit + '_epa');
+            for (const split of ['', '_rush', '_pass']) {
+                const suffix = '_' + unit + split;
+                for (const [total, rate] of [['TEPA', 'EPAgame'], ['yards', 'yardsgame']]) {
+                    expect(teamLeaderColumns(total + suffix, advanced)).toEqual(expect.arrayContaining([rate + suffix, 'plays' + suffix]));
+                }
+            }
+        }
+    }
+});

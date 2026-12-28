@@ -3,6 +3,8 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { JSDOM } from 'jsdom';
+import { setupLeaderTable } from '../src/utils/sortableLeaders';
 import { checkEveryColumn } from './helpers/columnPicker';
 import { specialTeamsQuery } from '../src/resources/specialTeams';
 import { loadCoachAllSeasons } from '../src/routes/leaderboards';
@@ -26,8 +28,8 @@ vi.mock('../src/resources/sdv/transport', async (orig) => {
 });
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-const body = (html: string) => html.split('<tbody>')[1].split('</tbody>')[0].split('<tr').slice(1);
-const cellsMatchHead = (html: string, row: string) => expect(row.match(/<td/g)!.length).toBe(html.match(/<thead>[\s\S]*?<\/thead>/)![0].match(/<th[ >]/g)!.length);
+const body = (html: string) => html.split(/<tbody[^>]*>/)[1].split('</tbody>')[0].split('<tr').slice(1);
+const cellsMatchHead = (html: string, row: string) => expect(row.match(/<td/g)!.length).toBe(html.match(/<thead[^>]*>[\s\S]*?<\/thead>/)![0].match(/<th[ >]/g)!.length);
 
 describe('special teams controls and read', () => {
     test('a URL round-trips, and anything the menus do not list falls back', () => {
@@ -173,6 +175,51 @@ describe('special teams render', () => {
         expect(html).toMatch(/>All-Time \(Plus\)</);
         expect(body(await render({ rows }))).toHaveLength(20);
     }, 60_000);
+
+    test('local sorting preserves the qualifying players, the rank metric, and ties', async () => {
+        const url = 'https://gameonpaper.com/leaders/special-teams?sort=fg_made';
+        const { window } = new JSDOM(await render({ rows: fx.cfb_kicking }), { url });
+        const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+        setupLeaderTable(root);
+        const sort = (key: string) => root.querySelector<HTMLButtonElement>('[data-order="' + key + '"] button')!.click();
+        const column = (index: number) => Array.from(root.querySelectorAll('tbody tr'), row => row.children[index].textContent.trim());
+        const players = column(2);
+        sort('player');
+        expect(column(2)).toEqual(players.toSorted());
+        sort('rank');
+        expect(column(2)).toEqual(players);
+        expect(column(0)).toEqual(['T-1', 'T-1', 'T-3', 'T-3', 'T-3']);
+        sort('rank');
+        expect(column(0)).toEqual(['T-3', 'T-3', 'T-3', 'T-1', 'T-1']);
+        sort('fg_pct');
+        expect(column(2)).toEqual((fx.cfb_kicking as SpecialRow[]).toSorted((a, b) => Number(b.fg_pct) - Number(a.fg_pct)).map(r => r.player_name));
+        expect(root.querySelectorAll('[aria-sort]')).toHaveLength(1);
+        const params = new URL(window.location.href).searchParams;
+        expect(params.get('sort')).toBe('fg_made');
+        expect(params.get('lsort')).toBe('fg_pct');
+        expect(window.document.querySelector('[aria-label="Rank by"] option[value="/leaders/special-teams?sort=fg_pct"]')).not.toBeNull();
+        const input = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        for (const q of ['hauser', 'clemson']) {
+            input.value = q;
+            input.dispatchEvent(new window.Event('input'));
+            expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(1);
+        }
+        window.close();
+    });
+
+    test('suppressed historical stats never sort as recorded zero or an outlier', async () => {
+        for (const league of ['cfb', 'nfl'] as const) {
+            const rows = league === 'cfb' ? fx.cfb_long_error : fx.nfl_2004;
+            const { window } = new JSDOM(await render({ rows }, league));
+            const table = window.document.querySelector<HTMLTableElement>('#special-teams-leaders')!;
+            const key = league === 'cfb' ? 'fg_long' : 'xp_made';
+            const index = table.querySelector<HTMLTableCellElement>('[data-order="' + key + '"]')!.cellIndex;
+            const cell = table.tBodies[0].rows[0].cells[index];
+            expect(cell.textContent).toBe('-');
+            expect(cell.dataset.value).toBeUndefined();
+            window.close();
+        }
+    });
 
     test('a kicker without an id is listed without a link', async () => {
         const [row] = body(await render({ rows: fx.cfb_no_id }));

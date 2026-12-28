@@ -45,6 +45,16 @@ export default async (page, base) => {
   await Promise.all([page.waitForURL(/view=punting/, { timeout: 60_000 }), page.getByLabel('Category', { exact: true }).selectOption('/leaders/special-teams?view=punting')]);
   if ((await page.locator('#special-teams-leaders tbody tr').count()) !== (await full())) throw new Error('the punting board does not list 100 player-seasons');
   await page.waitForTimeout(2000);
+  const punts = page.locator('#special-teams-leaders');
+  const attempts = punts.locator('[data-order="punts"]');
+  await attempts.getByRole('button').press('Enter');
+  if (await attempts.getAttribute('aria-sort') !== 'descending') throw new Error('Punts should sort highest first');
+  await attempts.getByRole('button').press('Space');
+  if (await attempts.getAttribute('aria-sort') !== 'ascending' || new URL(page.url()).searchParams.has('sort')) {
+    throw new Error('Reordering players must preserve the punting qualification metric');
+  }
+  await punts.getByRole('button', { name: 'Sort by original rank' }).click();
+  if (!/^(T-)?1$/.test(await punts.locator('tbody td').first().textContent())) throw new Error('Original punting rank lost');
   // the coach boards ('coach-all-time'): from careers to every single season
   await page.goto(base + '/coaches/splits', { waitUntil: 'networkidle', timeout: 90_000 });
   await Promise.all([page.waitForURL(/view=seasons/, { timeout: 60_000 }), page.locator('#coach-season').selectOption('/coaches/splits?view=seasons')]);
