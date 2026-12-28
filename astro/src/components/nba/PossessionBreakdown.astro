@@ -2,12 +2,13 @@
 // src/components/nba/PossessionBreakdown.astro
 // ACC-2026-0505, behind 'bball-possession-breakdown': the team page's possession breakdown, offense beside defense. Each
 // situation's share of the end's possessions, points per possession and league rank (utils/possessionBreakdown.ts over
-// sdv-db situational_team). The rank is shaded by its percentile, green the better end. `data` null: a failed read;
-// 'none': no possession split for the team this season.
+// sdv-db situational_team). The rank is shaded by its percentile, green the better end. Under it, how each end shoots, draws
+// free throws and turns the ball over by situation, shaded the same way with the rank in the title; a season built before
+// those counts has the first table alone. `data` null: a failed read; 'none': no possession split for the team this season.
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
-import { generateColorRampValue } from '../../utils/misc';
-import type { PossessionBreakdown } from '../../utils/possessionBreakdown';
+import { generateColorRampValue, ordinal } from '../../utils/misc';
+import type { PossessionBreakdown, RateKey } from '../../utils/possessionBreakdown';
 import { rankPercentile } from '../../utils/reportCard';
 import { PRO_LEAGUES } from '../../utils/league';
 
@@ -20,6 +21,13 @@ const ENDS = [
     { key: 'offense', title: 'Offense', ppp: 'Points scored per possession' },
     { key: 'defense', title: 'Defense', ppp: 'Points allowed per possession' },
 ] as const;
+const RATES: { key: RateKey; label: string; hover: string; allowed: string; fmt: (v: number) => string }[] = [
+    { key: 'efg', label: 'eFG%', hover: 'Effective field-goal percentage: (FGM + 0.5 × 3PM) / FGA', allowed: "The opponents' effective field-goal percentage", fmt: (v) => fmtPct(v) },
+    { key: 'fg3a', label: '3PA rate', hover: 'Share of field-goal attempts from three', allowed: "The share of the opponents' field-goal attempts from three", fmt: (v) => fmtPct(v) },
+    { key: 'ft', label: 'FT rate', hover: 'Free-throw attempts per field-goal attempt', allowed: "The opponents' free-throw attempts per field-goal attempt", fmt: (v) => fmtDec(v, 3) },
+    { key: 'tov', label: 'TOV%', hover: 'Turnovers per possession', allowed: "The opponents' turnovers per possession", fmt: (v) => fmtPct(v) },
+];
+const rated = data !== null && data !== 'none' && data.lines.some((l) => l.rates);
 const shade = (rank: number | null, teams: number) => (rank === null ? null : generateColorRampValue(rankPercentile(rank, teams), 100));
 ---
 <section id="possessions" aria-label={`${label} possession breakdown`} class="mb-4" data-flag="bball-possession-breakdown">
@@ -34,10 +42,10 @@ const shade = (rank: number | null, teams: number) => (rank === null ? null : ge
             <caption class="visually-hidden">{teamName} {end.title.toLowerCase()} by situation, {label}</caption>
             <thead><tr>
               <th scope="col">{end.title}</th>
-              <th scope="col" class="text-end">Poss</th>
-              <th scope="col" class="text-end"><abbr title="Share of the possessions on this end">Share</abbr></th>
-              <th scope="col" class="text-end"><abbr title={end.ppp}>PPP</abbr></th>
-              <th scope="col" class="text-end"><abbr title={`Rank among ${fmtInt(data.teams)} teams, 1 the best`}>Rank</abbr></th>
+              <th scope="col" class="text-center">Poss</th>
+              <th scope="col" class="text-center"><abbr title="Share of the possessions on this end">Share</abbr></th>
+              <th scope="col" class="text-center"><abbr title={end.ppp}>PPP</abbr></th>
+              <th scope="col" class="text-center"><abbr title={`Rank among ${fmtInt(data.teams)} teams, 1 the best`}>Rank</abbr></th>
             </tr></thead>
             <tbody>
               {data.lines.map((l) => {
@@ -45,19 +53,40 @@ const shade = (rank: number | null, teams: number) => (rank === null ? null : ge
                 return (
                   <tr data-row={l.key}>
                     <th scope="row" class="fw-normal text-nowrap"><abbr title={l.hover}>{l.label}</abbr></th>
-                    <td class="numeral text-end">{fmtInt(s.poss)}</td>
-                    <td class="numeral text-end">{s.share === null ? dash : fmtPct(s.share)}</td>
-                    <td class="numeral text-end">{s.ppp === null ? dash : fmtDec(s.ppp, 2)}</td>
-                    <td class:list={['numeral', 'text-end', shade(s.rank, data.teams)]}>{s.rank === null ? dash : fmtInt(s.rank)}</td>
+                    <td class="numeral text-center">{fmtInt(s.poss)}</td>
+                    <td class="numeral text-center">{s.share === null ? dash : fmtPct(s.share)}</td>
+                    <td class="numeral text-center">{s.ppp === null ? dash : fmtDec(s.ppp, 2)}</td>
+                    <td class:list={['numeral', 'text-center', shade(s.rank, data.teams)]}>{s.rank === null ? dash : fmtInt(s.rank)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+        {rated && (<div class="table-responsive mt-3">
+          <table class="table table-sm align-middle mb-0" data-rates={end.key}>
+            <caption class="visually-hidden">{teamName} {end.title.toLowerCase()} by situation: shots, free throws and turnovers, {label}</caption>
+            <thead><tr>
+              <th scope="col">{end.title}</th>
+              {RATES.map((m) => (<th scope="col" class="text-center"><abbr title={end.key === 'offense' ? m.hover : m.allowed}>{m.label}</abbr></th>))}
+            </tr></thead>
+            <tbody>
+              {data.lines.map((l) => l.rates && (
+                <tr data-row={l.key}>
+                  <th scope="row" class="fw-normal text-nowrap"><abbr title={l.hover}>{l.label}</abbr></th>
+                  {RATES.map((m) => {
+                    const { value, rank } = l.rates![end.key][m.key];
+                    return (<td class:list={['numeral', 'text-center', shade(rank, data.teams)]} title={rank === null ? undefined : `${ordinal(rank)} of ${fmtInt(data.teams)}`}>{value === null ? dash : m.fmt(value)}</td>);
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>)}
       </div>
     ))}
   </div>
   <p class="small text-muted mt-2 mb-0" id="possessions-note">{PRO_LEAGUES.includes(league) ? 'Regular season' : 'Every game'}, garbage time included. Ranks are among {fmtInt(data.teams)} teams.</p>
+  {rated && (<p class="small text-muted mt-1 mb-0" id="possessions-rates-note">Green is better for the team. 3PA rate is not shaded (more is not better). A dash marks a rate the situation's definition decides.</p>)}
   </Fragment>)}
 </section>

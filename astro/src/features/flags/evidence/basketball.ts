@@ -111,8 +111,9 @@ export const basketball = {
     'bball-site-pages': {
         leagues: BB, routes: ['/nba/glossary', '/wnba/data-sources', '/mbb/changelog', '/wbb/data-sources'], reads: [],
         sources: ['static: glossary.json', 'static: pages/changelog/*.md'],
-        // the pages are the site's; what only the flag renders is the Header's Tools link to the league's copy
-        selector: 'a.dropdown-item[href$="/changelog"]:not([href="/changelog"])', prs: [853],
+        // the pages are the site's; what only the flag renders is the Header's Tools link to the league's copy ('task-navigation'
+        // moves that link into its own menu, without its dropdown class)
+        selector: 'a[href$="/changelog"]:not([href="/changelog"])', prs: [853],
     },
     'bball-impact-scatter': {
         leagues: PRO, routes: ['/nba/scatter?season=2027', '/nba/scatter?season=2027&view=teams', '/wnba/scatter'],
@@ -425,8 +426,8 @@ export const basketball = {
     },
     'bball-possession-breakdown': {
         leagues: BB, routes: ['/nba/team/1610612750?season=2026', '/mbb/team/127?season=2026'],
-        reads: [...stats(['situational_team'])], prs: [1019],
-        selector: '#possessions [data-end="offense"] tbody td:not(:empty)',
+        reads: [...stats(['situational_team'])], prs: [1019, 1202],
+        selector: '#possessions [data-rates="offense"] tbody td:not(:empty)',
     },
 
     // ---- basketball player page sections ----

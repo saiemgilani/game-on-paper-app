@@ -448,7 +448,7 @@ async function readOutlook(league: BasketballLeague, season: number, teamId: num
 /** The possession breakdown (ACC-2026-0505): every team's split rows, for the ranks; null when the read failed. */
 async function readBreakdown(league: BasketballLeague, season: number, teamId: number): Promise<PossessionBreakdown | 'none' | null> {
     try {
-        return possessionBreakdown(await retrieveLeagueBreakdown(league, season), teamId) ?? 'none';
+        return possessionBreakdown(await retrieveLeagueBreakdown(league, season), teamId, !isNcaaDashboards(league)) ?? 'none';
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} possession breakdown for team ${teamId}: ${teamReadError(e)}`);
         return null;

@@ -233,6 +233,19 @@
             "flag": "bball-poe"
         },
         {
+            "term": "Possession breakdown",
+            "slug": "possession-breakdown",
+            "definition": "A team's possessions in the half court, in transition and on second chances, on offense and defense: the share of each, points per possession, and how it shoots, draws free throws and turns the ball over. The ranks are among the season's teams, 1 the best for that team. A dash marks a rate the <a href='#glossary-section-S'>situation's</a> own definition decides. A second chance follows a miss, and a missed shot is among its shots, so only its turnovers are shown. Transition opens with a quick shot (in college, or a quick foul drawn), so its few turnovers are not shown.",
+            "source": "",
+            "flag": "bball-possession-breakdown",
+            "leagueNotes": {
+                "nba": "a quick foul with no shot counts as half court, so transition has no FT rate",
+                "wnba": "a quick foul with no shot counts as half court, so transition has no FT rate",
+                "mbb": "a quick foul drawn counts as transition; some seasons have no second chances",
+                "wbb": "a quick foul drawn counts as transition; some seasons have no second chances"
+            }
+        },
+        {
             "term": "Possessions (Poss)",
             "slug": "possessions-poss",
             "definition": "Beside a player or a lineup, possessions are counted one by one from the play-by-play, not estimated from the box score: a possession belongs to the lineup on the floor when it starts. Poss in the Impact box and game logs is offensive possessions with the player on the floor, the in-game lineups show possessions for / against, and WAR's Poss is offensive plus defensive possessions over 2. The game page's four factors use the box-score estimate under <a href='#glossary-section-O'>offensive rating</a>.",

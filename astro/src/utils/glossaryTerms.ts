@@ -42,7 +42,7 @@ export const TERM_FAMILIES: readonly (readonly string[])[] = [
     ['fg-vs-league-shot-charts', 'square-bins-shot-charts', 'shooting-signature', 'shot-zones-shot-profile', 'points-over-expected-poe', 'inside-the-game-shot-quality-gravity-leverage'],
     ['impact-ratings-rapm-spm-bpm-boban', 'wins-above-replacement-war', 'season-impact-and-current-impact', 'season-impact-and-current-impact-wnba', 'depth-ladder', 'pie-player-impact-estimate'],
     ['on-off', 'plus-minus', 'lineup-rates-to-or-dr-3pa-rate-rim-rate', 'net-rating-net'],
-    ['game-flow', 'stops-and-kills', 'garbage-time-basketball', 'situations', 'two-for-one-2-for-1'],
+    ['game-flow', 'stops-and-kills', 'garbage-time-basketball', 'situations', 'possession-breakdown', 'two-for-one-2-for-1'],
     ['expected-possession-value-epv-and-epv-added', 'win-probability-added-wpa', 'points-over-expected-poe'],
     ['play-style', 'play-style-wnba', 'play-types'],
     ['playoff-series', 'playoff-shift', 'tournament-run'],

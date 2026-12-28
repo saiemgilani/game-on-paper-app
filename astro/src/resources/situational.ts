@@ -15,7 +15,7 @@ import type { BasketballLeague } from '../utils/league';
 import { isNcaaDashboards } from '../basketball/dashboards';
 import { BASKETBALL } from '../basketball/config';
 import { PLAYER_MIN_POSS, UNIT_MIN_POSS } from '../utils/situations';
-import type { BreakdownRow } from '../utils/possessionBreakdown';
+import { COUNT_COLUMNS, type BreakdownRow } from '../utils/possessionBreakdown';
 
 /** The situational tables are rebuilt with the season products (once a day): the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -78,12 +78,13 @@ export async function retrieveSituational(league: BasketballLeague, season: numb
 
 /** Every team's rows in one family: two splits a team, under 400 teams in college. */
 const LEAGUE_LIMIT = '1000';
+const BREAKDOWN_COLS = ['team_id,split,poss,opp_poss,pts,opp_pts', ...COUNT_COLUMNS, ...COUNT_COLUMNS.map((c) => `opp_${c}`)].join(',');
 
-/** Every team's rows behind the possession breakdown ('bball-possession-breakdown'), one read a family; college has no chance rows. Strict. */
+/** Every team's rows behind the possession breakdown ('bball-possession-breakdown'), one read a family. A college season
+ *  built before December 2026 has no chance rows, and any season built before it nulls in the shot counts. Strict. */
 export async function retrieveLeagueBreakdown(league: BasketballLeague, season: number): Promise<BreakdownRow[]> {
-    const families = ['all', 'play_type', ...(isNcaaDashboards(league) ? [] : ['chance'])];
-    return (await Promise.all(families.map((family) => retrieveRows<BreakdownRow>(league, 'situational_team',
-        { season: String(season), family, select: 'team_id,split,poss,opp_poss,pts,opp_pts', limit: LEAGUE_LIMIT }, TTL, true)))).flat();
+    return (await Promise.all(['all', 'play_type', 'chance'].map((family) => retrieveRows<BreakdownRow>(league, 'situational_team',
+        { season: String(season), family, select: BREAKDOWN_COLS, limit: LEAGUE_LIMIT }, TTL, true)))).flat();
 }
 
 /**

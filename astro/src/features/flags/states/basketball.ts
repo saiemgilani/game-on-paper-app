@@ -174,8 +174,9 @@ export const basketball = {
     // read and the page is today's, byte for byte.
     'bball-team-resume': 'preview',
     // Possession breakdown (ACC-2026-0505) inside each league's flag: a section on /<league>/team/[id] with offense beside
-    // defense in the half court, in transition and (the pros) on second chances: the share of possessions, points per
-    // possession and the league rank, from sdv-db's situational_team. Off: no read and the page is today's, byte for byte.
+    // defense in the half court, in transition and on second chances: the share of possessions, points per possession and
+    // the league rank, then eFG%, three-point rate, free throw rate and turnovers in each, from sdv-db's situational_team.
+    // Off: no read and the page is today's, byte for byte.
     'bball-possession-breakdown': 'preview',
     // Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a
     // section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's
