@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { expect, test } from 'vitest';
@@ -170,21 +171,38 @@ test('the catalog matches rendered college WAR for a real season and never sells
 
 test('a guest can reach scores, a game and comparable teams in all six modeled plans', () => {
     expect(report.guestBaseline.map(r => r.scope)).toEqual(PLUS_EXPORT_LEAGUES);
-    for (const { steps, text } of report.guestBaseline) {
+    for (const { scope, steps, text, timelineOpen } of report.guestBaseline) {
+        expect(timelineOpen).toBe(true);
+        const id = steps[1].path.split('/').at(-1);
+        const football = scope === 'cfb' || scope === 'nfl';
+        const filename = football ? 'game-' + id + (scope === 'nfl' ? '-nfl' : '') : 'game-flow-' + scope + '-' + id;
+        const capture = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/' + filename + '.json.gz', import.meta.url))).toString());
+        if (football) {
+            const sides = capture.header.competitions[0].competitors;
+            const last = capture.scoringPlays.at(-1);
+            expect(capture.scoringPlays.length).toBeGreaterThan(1);
+            for (const team of sides) expect(last[team.homeAway + 'Score']).toBe(Number(team.score));
+        } else {
+            const final = capture.schedule[0];
+            expect(capture.flow).toHaveLength(2);
+            expect(capture.pbp.at(-1)).toMatchObject({ home_score: final.home_score, away_score: final.away_score });
+        }
         expect(steps.map(s => s.launch)).toEqual(['Open', 'Open', 'Open']);
         expect(steps[1].path).toMatch(/\/game\/\d+$/);
         expect(markdown(report)).toContain(text);
     }
 });
 
-test.each(['cfb', 'nfl'])('%s direct board links and either chart axis agree on guest depth', league => {
+test.each(['cfb', 'nfl'])('%s board links and both chart axes agree across launch audiences', league => {
     const prefix = league === 'cfb' ? '' : '/nfl';
-    for (const stat of ['havoc_off', 'line_yards_off_rush']) {
-        const board = report.rows.find(r => r.scope === league && r.path.endsWith('&sort=' + stat))!;
-        for (const axis of ['x', 'y']) {
-            const path = prefix + '/charts/builder?season=2025&' + axis + '=' + stat;
-            const access = inspect({ name: 'Chart', path, flags: board.flags }, { tier: 'guest', surface: 'launch', addons: [] }).access;
-            expect(access).toBe(board.launch.tiers.find(t => t.tier === 'guest')!.access);
+    const flags = find(league, 'One-season teams').flags;
+    for (const tier of audiences) {
+        const access = (path: string) => inspect({ name: 'Metric', path: prefix + path, flags }, { tier, surface: 'launch', addons: [] }).access;
+        for (const stat of ['havoc_off', 'havoc_def', 'havoc_off_rank', 'havoc_def_rank', 'havoc_off_rush', 'havoc_def_pass', 'line_yards_off_rush']) {
+            const free = /^havoc_(off|def)(_rank)?$/.test(stat);
+            const expected = free || tier !== 'guest' ? 'Open' : 'Plus';
+            expect(access('/leaders/teams?season=2025&sort=' + stat), stat).toBe(expected);
+            for (const axis of ['x', 'y']) expect(access('/charts/builder?season=2025&' + axis + '=' + stat), stat).toBe(expected);
         }
     }
 });

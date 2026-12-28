@@ -1,3 +1,6 @@
+import { gunzipSync } from 'node:zlib';
+import { allTimeRanks } from '../src/routes/allTime';
+import { formatRank, tiedRanks } from '../src/utils/rankDisplay';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -12,13 +15,25 @@ import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
 import {
-    floorColumn, formatTeamStat, parseTeamLeaders, playsColumn, rankPrograms, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeaderRow,
+    floorColumn, lowLeads, formatTeamStat, parseTeamLeaders, playsColumn, rankPrograms, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeaderRow,
 } from '../src/utils/teamLeaders';
 
 // 'team-leaders' (ACC-2026-0450). Rows are the live Data API's (fixtures/team-leaders.json, 2026-12-22): the top five team-seasons
 // by net adjusted EPA in each league, and five schools' whole defensive EPA/play history.
 const fx = JSON.parse(readFileSync(new URL('./fixtures/team-leaders.json', import.meta.url)).toString());
 const params = (s: string) => new URLSearchParams(s);
+
+test.each(['cfb', 'nfl'] as const)('%s 2025 season ranks match every captured team including ties', league => {
+    const file = new URL('./fixtures/team-game-sets-' + league + '-2025.json.gz', import.meta.url);
+    const rows: TeamLeaderRow[] = JSON.parse(gunzipSync(readFileSync(file)).toString()).summaries.data;
+    expect(rows).toHaveLength(league === 'cfb' ? 136 : 32);
+    for (const key of ['net_adj_epa', 'EPAplay_off', 'success_off', 'explosive_off', 'EPAplay_def', 'success_def']) {
+        const sorted = rows.toSorted((a, b) => (Number(a[key]) - Number(b[key])) * (lowLeads(key) ? 1 : -1));
+        const ranks = sorted.map(row => Number(row[key + '_rank']));
+        const ties = tiedRanks(ranks, league);
+        expect(allTimeRanks(sorted.map(row => Number(row[key]))), key).toEqual(ranks.map(r => formatRank(r, ties)));
+    }
+});
 
 describe('controls', () => {
     test('the default is all-time net adjusted EPA, and a URL round-trips', () => {
@@ -192,8 +207,36 @@ describe('render', () => {
         const target = new URL(link.href);
         expect(target.searchParams.get('conference')).toBe('NFC West');
         expect(target.searchParams.get('hide')).toMatch(/def/);
+        window.history.replaceState(null, '', '?sort=EPAplay_def&conference=nfc-west');
+        link.focus();
+        expect(new URL(link.href).searchParams.get('hide')).toBe('');
         window.close();
     }, 60_000);
+
+    test('season shortcuts reset local sort and a shared view copies no admin state', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const url = 'https://gameonpaper.com/nfl/leaders/teams?season=2025&conference=NFC+West&lsort=plays_def&ldir=asc&admin_view=preview&flags=gop-plus:on';
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const shortcuts = root.querySelectorAll<HTMLAnchorElement>('a[data-leader-view="metric"]');
+        expect(Array.from(shortcuts, a => new URL(a.href).searchParams.get('sort')))
+            .toEqual([null, 'EPAplay_off', 'EPAplay_def', 'havoc_off', 'havoc_def']);
+        shortcuts[3].focus();
+        expect(new URL(shortcuts[3].href).searchParams.get('conference')).toBe('NFC West');
+        expect(new URL(shortcuts[3].href).searchParams.has('lsort')).toBe(false);
+        root.querySelector<HTMLButtonElement>('[data-copy-board]')!.click();
+        const field = root.querySelector<HTMLInputElement>('[data-board-link]')!;
+        expect(field.hidden).toBe(false);
+        expect(Object.fromEntries(new URL(field.value).searchParams)).toEqual({
+            season: '2025', conference: 'NFC West', lsort: 'plays_def', ldir: 'asc', hide: '',
+        });
+        root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
+        expect(field.hidden).toBe(true);
+        window.close();
+    });
 
     test('college tier, default and unsupported season links', () => {
         expect(seasonBoardLink('cfb', 2025, 'differential', 'net_adj_epa', { tier: 'p4' })?.path)

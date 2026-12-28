@@ -161,11 +161,57 @@ function setupMetricFilter(root: HTMLElement) {
     });
 }
 
+// Copy only the rendered board and its display choices. Never forward preview tokens,
+// admin overrides, tracking parameters or an inaccessible metric from a stale URL.
+function setupBoardCopy(root: HTMLElement, win: Window) {
+    const button = root.querySelector<HTMLButtonElement>('[data-copy-board]');
+    const fallback = root.querySelector<HTMLInputElement>('[data-board-link]');
+    const status = root.querySelector<HTMLElement>('[data-copy-status]');
+    const active = root.querySelector<HTMLAnchorElement>('a[data-leader-view="view"][aria-current]');
+    if (!button || !fallback || !status || !active) return;
+    const base = new URL(active.href);
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+        const url = new URL(base.pathname, win.location.origin);
+        for (const key of ['season', 'view', 'from', 'sort']) {
+            const value = base.searchParams.get(key);
+            if (value) url.searchParams.set(key, value);
+        }
+        const sorted = root.querySelector<HTMLElement>('th[aria-sort]');
+        const state = {
+            q: root.querySelector<HTMLInputElement>('[data-leader-search]')?.value.trim(),
+            conference: selectElement(root, '[data-leader-conference]')?.value,
+            lsort: sorted?.dataset.order,
+            ldir: sorted?.getAttribute('aria-sort') === 'ascending' ? 'asc' : 'desc',
+        };
+        for (const [key, value] of Object.entries(state)) if (value) url.searchParams.set(key, value);
+        // Even a fully visible board should override the recipient's local layout.
+        const hidden = root.querySelectorAll<HTMLInputElement>('[data-columns-list] input[data-key]:not(:checked):not(:disabled)');
+        url.searchParams.set('hide', Array.from(hidden, box => box.dataset.key).join('.'));
+        fallback.hidden = true;
+        status.textContent = '';
+        try {
+            await win.navigator.clipboard.writeText(url.href);
+            status.textContent = 'Board link copied';
+        } catch {
+            fallback.value = url.href;
+            fallback.hidden = false;
+            fallback.select();
+            status.textContent = 'Copy the selected link';
+        }
+    });
+    const reset = () => { status.textContent = ''; fallback.hidden = true; };
+    root.addEventListener('input', reset);
+    root.addEventListener('change', reset);
+    root.addEventListener('click', e => { if (e.target !== button && e.target !== fallback) reset(); });
+}
+
 /** Only carry presentation state into the next view. A fresh focal metric resets the sort. */
 export function setupLeaderNavigation(root: HTMLElement) {
     const win = root.ownerDocument.defaultView;
     if (!win) return;
     setupMetricFilter(root);
+    setupBoardCopy(root, win);
     const carry = (target: string, changeMetric: boolean) => {
         const url = new URL(target, win.location.href);
         const q = new URLSearchParams(win.location.search);
@@ -184,8 +230,8 @@ export function setupLeaderNavigation(root: HTMLElement) {
         }, true); // before SELECT_NAV
     }
     root.querySelectorAll<HTMLAnchorElement>('a[data-leader-view]').forEach(a => {
-        for (const event of ['click', 'auxclick', 'contextmenu']) {
-            a.addEventListener(event, () => { a.href = carry(a.href, false); });
+        for (const event of ['focus', 'click', 'auxclick', 'contextmenu']) {
+            a.addEventListener(event, () => { a.href = carry(a.href, a.dataset.leaderView === 'metric'); });
         }
     });
 }
