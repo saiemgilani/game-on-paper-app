@@ -18,12 +18,13 @@ const DATA: Record<string, Row[]> = Object.fromEntries(Object.entries(raw).filte
 const oracle = raw.oracle as { formats: Record<string, Record<string, number[]>>; swap: Record<string, Record<'a_on_a' | 'a_on_b' | 'b_on_a' | 'b_on_b', [number, number, number]>>; bowls: Record<string, [number, number, number, number, number, boolean]>; realign: Record<'was' | 'now', Record<string, [number, number | null, number]>>; rank: { top: string[]; scores: number[]; z: Record<string, number[]>; bowls: number; right: number } };
 const POSTSEASON = table(JSON.parse(readFileSync(new URL('./fixtures/cfp-schedule-2026.json', import.meta.url)).toString()));
 
-const feed = { fail: [] as string[], empty: [] as string[] };
+const feed = { fail: [] as string[], empty: [] as string[], failOnce: '' };
 vi.mock('../src/utils/constants', async (orig) => ({ ...(await orig<typeof import('../src/utils/constants')>()), METRIC_YEAR: 2026 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (_s: unknown, name: string, query: Row) => {
         if (feed.fail.includes(name)) throw new Error('down');
+        if (feed.failOnce === name) { feed.failOnce = ''; throw new Error('down'); }
         if (feed.empty.includes(name)) return [];
         return query.season__gte ? POSTSEASON : DATA[name].filter((r) => ['season', 'poll', 'season_type'].every((k) => query[k] === undefined || String(r[k]) === query[k]));
     },
@@ -34,7 +35,7 @@ const { FORMATS, newestRanking, playoffFormats, ranksGroup } = await import('../
 const { scheduleSwap, teamSchedule } = await import('../src/utils/scheduleSwap');
 const { FCS_CHANCE, bowlBoard } = await import('../src/utils/bowlEligibility');
 const { EVEN, PARTS, bowlsRight, buildRanking, decodeWeights, encodeWeights, rankBoard, shared } = await import('../src/utils/rankBuilder');
-const { INDEPENDENT, decodeMoves, encodeMoves, keptRivalries, middleOf, moveTeam, nearestTown, realign, trip } = await import('../src/utils/realignment');
+const { INDEPENDENT, decodeMoves, encodeMoves, keptRivalries, middleOf, moveTeam, nearestTown, onTheMap, realign, trip } = await import('../src/utils/realignment');
 const { prepareRealignment, prepareBowls, prepareBracketPicker, prepareFormats, prepareRankBuilder, prepareSwap } = await import('../src/routes/whatIf');
 const { default: PickPage } = await import('../src/components/teamtools/BracketPick.astro');
 const { default: FormatsPage } = await import('../src/components/teamtools/PlayoffFormats.astro');
@@ -49,7 +50,7 @@ const { default: RankPage } = await import('../src/components/teamtools/RankBuil
 const NOW = Date.parse('2026-12-24T12:00:00Z');
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { feed.fail = []; feed.empty = []; vi.spyOn(Date, 'now').mockReturnValue(NOW); });
+beforeEach(() => { feed.fail = []; feed.empty = []; feed.failOnce = ''; vi.spyOn(Date, 'now').mockReturnValue(NOW); });
 afterEach(() => { vi.restoreAllMocks(); });
 function request(path: string) {
     const cache: Row[] = [];
@@ -176,6 +177,13 @@ describe('formats', () => {
         const page = async (p: typeof props) => withoutRoot(await container.renderToString(FormatsPage as any, { props: p as any, request: new Request(`https://gameonpaper.com${path}`), locals: { league: 'cfb', flagOverrides: { 'cfb-playoff-history': true } } as any }));
         expect(await page(props)).toMatch(/id="formats-real" href="\/playoff\/history\?season=2024"/);
         expect(await page({ ...props, played: false })).not.toContain('formats-real');
+    });
+    test('a first read of the later playoffs that fails and then works still has the link', async () => {
+        expect((await prepareFormats(request('/playoff/formats').astro)).played).toBe(true);
+        feed.failOnce = 'schedule';
+        const { astro } = request('/playoff/formats');
+        const props = await prepareFormats(astro);
+        expect([props.board?.groupBy, props.played]).toEqual(['playoff', true]);
     });
     test('the page names the team that got the place, whose it was and why', async () => {
         const text = async (path: string) => shown(await html(FormatsPage, await prepareFormats(request(path).astro), path));
@@ -499,6 +507,13 @@ describe('realignment', async () => {
         }
         expect(at('Big Ten', 'now').lon).toBeGreaterThan(at('Big Ten').lon + 1);
         expect(middleOf([])).toBeNull();
+        // New England's towns are not incorporated places
+        expect(nearestTown(towns, { lat: 41.763, lon: -72.613 })).toBe('East Hartford, CT');
+        // Hawaii and San José State alone meet in the Pacific, where the map has nothing
+        const pair = teams.filter((t) => ['62', '23'].includes(t.id));
+        expect(pair).toHaveLength(2);
+        expect(onTheMap(middleOf(pair)!)).toBe(false);
+        for (const t of teams) expect(onTheMap(t), t.name).toBe(true);
     });
     test("a team's own distance, and none for an independent", () => {
         const ucla = trip(teams, moves, '26');

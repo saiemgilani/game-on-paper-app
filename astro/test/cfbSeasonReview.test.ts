@@ -169,7 +169,7 @@ describe('the page', () => {
         expect(h).toContain(props.review!.story[0]);
         expect(h).toMatch(/<link[^>]*rel="canonical"[^>]*\/team\/61\/review\?season=2025"/);
         expect(text).toContain('Where They Ranked');
-        expect(text).toContain('The ranks under Where They Ranked count');
+        expect(text).toContain('The numbers and ranks under Where They Ranked count');
         // the adjusted pair sits under the raw one, from the summary row's own columns, and leaves the sentence about parts alone
         const row = DATA.team_summaries.find((r) => r.season === 2025 && r.team_id === 61)!;
         expect(props.review!.units.map((u) => u.label)).toEqual(['EPA/Play', 'Adj EPA/Play', 'EPA/Dropback', 'EPA/Rush', 'Success Rate']);

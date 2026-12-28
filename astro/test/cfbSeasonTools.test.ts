@@ -185,6 +185,14 @@ describe('win path', () => {
         expect(page).not.toContain('Deserved</abbr>');
         whole(page);
     });
+    test('a title game and its rematch in the same month with the same points are two games', async () => {
+        const read = (await retrieveForecast(2025))!, title = read.games.find((g) => g.game_id === 401777351)!;
+        const rematch = { ...title, game_id: 499999999, season_type_id: 3, week: 1, start_date: '2025-12-20T20:00:00.000Z', notes: 'College Football Playoff First Round' };
+        const ids = (rows: typeof read.games) => winPath('61', rows, blendedWeeks(read.weeks, read.before, read.names.map((t) => ({ id: String(t.team_id), name: t.pos_team!, conference: t.conference }))), [], NOW)!.games.map((g) => g.gameId);
+        expect(ids([...read.games, rematch])).toEqual([...ids(read.games).slice(0, -1), '499999999', '401769073']);
+        // the same game under a second id is still one
+        expect(ids([...read.games, { ...title, game_id: 499999998 }])).toEqual(ids(read.games));
+    });
     test('a team without a season from 2005 on has no page to link', () => {
         expect(winPathSeasons({ seasons: [2003, 2004] })).toEqual([]);
         expect(winPathSeasons({ seasons: [2004, 2005, 2026, 2027] })).toEqual([2026, 2005]);

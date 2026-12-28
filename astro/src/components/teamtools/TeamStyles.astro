@@ -207,7 +207,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
                             {rows.map((t, i) => (
                                 <tr data-team={t.id}>
                                     <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
-                                    {AXES.map((a) => <td class="text-center numeral text-nowrap">{t.style ? <Fragment>{AXIS_TEXT[a](t.style.values[a])}{' '}<small style="opacity: 50%">#{t.style.rank[a]}</small></Fragment> : '-'}</td>)}
+                                    {AXES.map((a) => <td class="text-center numeral text-nowrap">{t.style ? <Fragment>{AXIS_TEXT[a](t.style.values[a])}{' '}<small class="text-muted">#{t.style.rank[a]}</small></Fragment> : '-'}</td>)}
                                     <td class="text-left text-nowrap text-small">{t.style ? t.style.labels.join(', ') || 'Balanced' : '-'}</td>
                                     <td class="text-left text-nowrap text-small">{t.style ? t.style.close.map((c) => abbr(c.id, c.name)).join(', ') : '-'}</td>
                                 </tr>

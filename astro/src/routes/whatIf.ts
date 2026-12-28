@@ -100,11 +100,14 @@ export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> 
     const at = seasonOf(Astro, FORMATS_FIRST_SEASON);
     const view = { ...at, format: FORMATS.find((f) => String(f) === Astro.url.searchParams.get('format')) ?? 16, played: at.season <= CFP_LAST_KEPT };
     try {
-        const [polls, rated, games] = await Promise.all([retrieveCommitteeRankings(view.season), retrieveSeasonRatings(view.season), playoffGames(view.season).catch(() => null)]);
-        view.played = games?.some((g) => g.season === view.season && g.teams.every((t) => t.points !== null)) ?? false;
+        const [polls, rated, read] = await Promise.all([retrieveCommitteeRankings(view.season), retrieveSeasonRatings(view.season), playoffGames(view.season).catch(() => null)]);
         const ranking = newestRanking(polls);
         if (!ranking || !rated) { uncacheable(Astro); return { ...view, board: undefined }; }
-        const field = ranksGroup(ranking.ids, rated.teams, view.season) ? [] : historyBracket(games ?? await playoffGames(view.season), view.season)?.field.map((t) => t.id);
+        const ranked = ranksGroup(ranking.ids, rated.teams, view.season);
+        // only a year the committee ranked no Group team needs the real field, so only then is a failed read tried again
+        const games = read ?? (ranked ? null : await playoffGames(view.season));
+        view.played = games?.some((g) => g.season === view.season && g.teams.every((t) => t.points !== null)) ?? false;
+        const field = ranked ? [] : historyBracket(games ?? [], view.season)?.field.map((t) => t.id);
         const board = playoffFormats(ranking.ids, rated.teams, view.season, field);
         if (!board) throw new Error('a ranked or playoff team has no rating');
         // a team picked by its rating stands in only until the real field is out, and a failed read of the later playoffs leaves out their link

@@ -56,7 +56,7 @@ function gamesOnce<T extends BowlScheduleRow>(rows: readonly T[], now: number): 
         if (r.completed ? Number(r.home_points) === Number(r.away_points) : Date.parse(r.start_date) < now - DAY_MS) return false;
         if (!r.completed) return true;
         // a few games are in the table twice, under two ids, a day apart at most
-        const key = `${[String(r.home_id), String(r.away_id)].sort().join(':')}:${Number(r.home_points) + Number(r.away_points)}:${r.start_date.slice(0, 7)}`;
+        const key = `${r.season_type_id}:${[String(r.home_id), String(r.away_id)].sort().join(':')}:${Number(r.home_points) + Number(r.away_points)}:${r.start_date.slice(0, 7)}`;
         return seen.has(key) ? false : Boolean(seen.add(key));
     });
 }

@@ -46,6 +46,8 @@ export function middleOf(teams: readonly RealignTeam[]): { lat: number; lon: num
     }
     return { lat: Math.atan2(sum[2], Math.hypot(sum[0], sum[1])) / rad, lon: Math.atan2(sum[1], sum[0]) / rad };
 }
+/** Whether static/us-states.json has the place: the lower 48 or Hawaii, not the ocean between them, where Hawaii with a mainland team can put a middle. */
+export const onTheMap = ({ lat, lon }: { lat: number; lon: number }): boolean => (lon > -125 && lat > 24) || (lon > -161 && lon < -154 && lat > 18 && lat < 23);
 /** static/us-towns.json: [name, latitude, longitude] by state */
 export type Towns = Record<string, readonly (readonly [string, number, number])[]>;
 /** The town nearest a place, "Meridian, MS". */

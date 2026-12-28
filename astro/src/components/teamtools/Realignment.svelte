@@ -3,7 +3,7 @@
     // the moves live in the address (?moves=), read once the page is up. utils/realignment.ts holds the arithmetic.
     import { onMount, type Snippet } from 'svelte';
     import { teamLogoSrc } from '../../utils/league';
-    import { INDEPENDENT, MOST_MOVES, conferenceNames, decodeMoves, encodeMoves, keptRivalries, middleOf, moveTeam, nearestTown, realign, trip, type Moves, type RealignRivalry, type RealignTeam, type Towns } from '../../utils/realignment';
+    import { INDEPENDENT, MOST_MOVES, conferenceNames, decodeMoves, encodeMoves, keptRivalries, middleOf, moveTeam, nearestTown, onTheMap, realign, trip, type Moves, type RealignRivalry, type RealignTeam, type Towns } from '../../utils/realignment';
     import { onMap } from '../../utils/stadiums';
 
     interface Props { teams: RealignTeam[]; rivalries: RealignRivalry[]; /** the states' outline, drawn once on the server */ children?: Snippet }
@@ -28,10 +28,10 @@
     });
     // independents share no league, so they have no middle
     const center = $derived(league === INDEPENDENT ? null : middleOf(leagues.find((x) => x.name === league)!.now.teams));
-    const middle = $derived(center && onMap(center.lat, center.lon));
+    const middle = $derived(center && onTheMap(center) ? onMap(center.lat, center.lon) : null);
     // about 50 kB that only this line needs, so it comes once the page is up
     let towns = $state.raw<Towns | null>(null);
-    const near = $derived(center && towns ? nearestTown(towns, center) : '');
+    const near = $derived(center && middle && towns ? nearestTown(towns, center) : '');
     const label = (c: string) => (c === INDEPENDENT ? 'Independent' : c);
     const n = (v: number | null) => (v === null ? '-' : Math.round(v).toLocaleString('en-US'));
     const rate = (v: number | null) => (v === null ? '-' : `${v > 0 ? '+' : ''}${v.toFixed(2)}`);
@@ -116,7 +116,7 @@
         {/each}
         {#if middle}<span id="realign-middle" class="realign-middle position-absolute rounded-circle bg-primary border border-2" style={`left: ${(middle.x / 9.75).toFixed(2)}%; top: ${(middle.y / 6.1).toFixed(2)}%`} title={near ? `The middle, near ${near}` : undefined}></span>{/if}
     </div>
-    <p class="text-muted text-small text-center" id="realign-near">{near ? `The dot is the middle of these stadiums, near ${near}.` : '\u00a0'}</p>
+    <p class="text-muted text-small text-center" id="realign-near">{near ? `The dot is the middle of these stadiums, near ${near}.` : center && !middle ? 'The middle of these stadiums is in the Pacific, off this map.' : '\u00a0'}</p>
     <h2 class="fs-5">Conferences</h2>
     <div class="table-responsive">
         <table class="table table-sm align-middle" id="realign-table">
