@@ -30,6 +30,42 @@ async function render(league: League, flags: Record<string, boolean> = {}, previ
     return { doc, original, enhance };
 }
 
+test('cached markup without filter controls keeps every fallback link', async () => {
+    const { doc, original, enhance } = await render('nfl');
+    doc.querySelector('[data-directory-filter]')!.remove();
+    enhance();
+    expect(original.length).toBeGreaterThan(0);
+    expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
+    expect(doc.querySelector('.task-ready')).toBeNull();
+});
+
+test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the directory without changing links', async league => {
+    const { doc, enhance } = await render(league);
+    enhance();
+    const open = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!;
+    open.click();
+    const search = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
+    const status = doc.querySelector('[data-directory-filter] [role=status]')!;
+    const links = () => Array.from(doc.querySelectorAll('#task-sections a:not([hidden])'), a => a.getAttribute('href'));
+    const original = links();
+    const filter = (value: string) => {
+        search.value = value;
+        search.dispatchEvent(new doc.defaultView!.Event('input'));
+    };
+    filter('zzz-no-such-page');
+    expect(links()).toEqual([]);
+    expect(status.textContent).toContain('No matches');
+    filter('LEADERS');
+    expect(links().length).toBeGreaterThan(0);
+    expect(links().length).toBeLessThan(original.length);
+    filter('');
+    expect(links()).toEqual(original);
+    filter('zzz');
+    open.click();
+    expect(search.value).toBe('');
+    expect(links()).toEqual(original);
+});
+
 test('public, disabled and unsupported clients keep the existing Header', async () => {
     expect((await render('cfb', {}, false)).doc.querySelector('#task-navigation')).toBeNull();
     expect((await render('nba', { 'task-navigation': false })).doc.querySelector('#task-navigation')).toBeNull();

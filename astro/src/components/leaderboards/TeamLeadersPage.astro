@@ -77,7 +77,7 @@ const seasonRank = allTime && hasRank(metric) && metricHasBetterSide(metric);
 const headers = [
     { label: "Rk", key: "rank", lowFirst: true },
     ...(allTime ? [{ label: "Season", key: "season" }] : []),
-    { label: programs ? programNoun : "Team", key: "team", team: true, lowFirst: true },
+    { label: programs ? programNoun : "Team", key: "team", sticky: true, lowFirst: true },
     ...(programs ? [
         { label: title, key: metric, lowFirst: lowLeads(metric) },
         { label: "Seasons", key: "seasons" }, { label: "First", key: "first", lowFirst: true }, { label: "Last", key: "last" },
@@ -148,7 +148,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 {programs?.slice(0, shown).map((p, i) => (
                     <tr data-conference={p.conference}>
                         <td class="text-right numeral text-nowrap">{ranks[i]}</td>
-                        <td data-team class="text-left"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, p.team_id)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
+                        <td data-team data-sticky class="text-left"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, p.team_id)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
                         <td data-value={p.value} class:list={["text-center numeral", shade(metric, i + 1, programs.length)]}>{formatTeamStat(metric, p.value)}</td>
                         <td data-value={p.seasons} class="text-center numeral">{p.seasons}</td>
                         <td data-value={p.first} class="text-center numeral">{p.first}</td>
@@ -160,7 +160,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                     <tr data-conference={t.conference}>
                         <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                         {allTime && <td data-value={t.season} class="text-center numeral">{t.season}</td>}
-                        <td data-team class="text-left"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, t.team_id)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
+                        <td data-team data-sticky class="text-left"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, t.team_id)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
                         {columns.map((m) => <td data-value={t[m]} class:list={["text-center numeral", shade(m, t[`${m}_rank`])]}>{formatTeamStat(m, t[m])}</td>)}
                         {seasonRank && <td data-value={t[`${metric}_rank`]} class="text-center numeral">{t[`${metric}_rank`] == null ? "-" : formatRank(Number(t[`${metric}_rank`]))}</td>}
                         <td class="text-left text-nowrap">{t.conference ?? "-"}</td>

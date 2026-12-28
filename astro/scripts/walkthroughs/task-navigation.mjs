@@ -38,6 +38,12 @@ export default async function taskNavigation(page, base) {
         await page.keyboard.press('Control+k');
         if (!await directory.evaluate(el => el.contains(document.activeElement))) throw Error('Shortcut stole modal focus');
         await directory.locator('a[href="/nfl/teams"]').waitFor();
+        const filter = directory.getByRole('searchbox');
+        await filter.fill('zzz-no-such-page');
+        if (await directory.locator('a:visible').count()) throw Error('Directory filter left unmatched links visible');
+        await filter.fill('team');
+        await directory.locator('a[href="/nfl/teams"]').waitFor();
+        await filter.clear();
         if (await directory.evaluate(el => el.scrollWidth > el.clientWidth)) throw Error('Directory clips on mobile');
         await directory.getByRole('button', { name: 'Close' }).click();
         if (!await strip.locator('a[href="/nfl"]').isVisible()) throw Error('Lost NFL scores');

@@ -5,6 +5,9 @@ import captured from './fixtures/nfl-coordinators.json';
 
 const rows = captured.rows.map(row => Object.fromEntries(captured.columns.map((name, i) => [name, row[i]])));
 const page = (data: unknown[]) => ({ status: 200, body: { count: data.length, data, next: null } });
+const stamp = '2026-12-27T15:18:36Z';
+const catalog = (extra: object = {}) => ({ status: 200, body: { datasets: { 'nfl.usage_players': stamp, ...extra } } });
+const listed = catalog({ 'nfl.coordinator_seasons': stamp });
 const absent = { status: 404, body: { detail: 'unknown table nfl.coordinator_seasons' } };
 const unsupported = { status: 400, body: { detail: "unknown select column(s) ['pbp_partial']" } };
 
@@ -18,11 +21,20 @@ const stories = [
 const fetchRows = (path: string) => stories.filter(s => path.includes('game_id=' + s.game_id + '&'));
 
 test('the three NFL controls use the same projected feed as the page', async () => {
-    const sources = await footballSources(async (path: string) => page(path.startsWith('nfl/') ? rows : fetchRows(path)), 2026);
+    const sources = await footballSources(async (path: string) => path === 'meta' ? listed : page(path.startsWith('nfl/') ? rows : fetchRows(path)), 2026);
     expect(sources.map(r => r.state)).toEqual(['present', 'present', 'present', 'present']);
     const [failed] = await footballSources(async () => page(rows.filter(row => row.season !== 2024)), 2026);
     expect(failed).toMatchObject({ state: 'missing', views: { current: true, defense: false, career: false } });
     expect(JSON.stringify(sources)).not.toContain('matt-nagy');
+});
+
+test('coordinator registration and route visibility have distinct owner checks', async () => {
+    const review = async (meta: object, pageResponse: object) =>
+        sourceReview((await footballSources(async (path: string) => path === 'meta' ? meta : pageResponse, 2026))[0]);
+    expect(await review(catalog(), absent)).toMatchObject({ state: 'missing', nextCheck: 'confirm-registration' });
+    expect(await review(listed, absent)).toMatchObject({ state: 'missing', nextCheck: 'route-visibility' });
+    expect(await review(catalog(), page(rows))).toMatchObject({ state: 'unavailable', listing: 'unlisted' });
+    expect(await review(listed, page(rows))).toMatchObject({ state: 'present', listing: 'listed' });
 });
 
 test('the deployed missing marker cannot hide missing rows or turn a fallback into success', async () => {

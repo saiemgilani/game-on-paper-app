@@ -150,6 +150,25 @@ test('pins the side of the player split and preserves the NBA game ID prefix', a
     expect(await state({ game_id: Number(row.game_id) })).toBe('mismatch');
 });
 
+test('an empty NBA split distinguishes a missing player, period, game or season without passing', async () => {
+    const table = 'nba_stats/game_player_box_splits';
+    const row = captures[table].find(r => r.player_id === 1627747 && r.period === 1)!;
+    const check = async (replies: object[]) => {
+        const results = await basketballSources(async (path: string) => path.startsWith(table + '?')
+            ? replies.shift() : { status: 403 });
+        return results.find(r => r.source === table);
+    };
+    for (const [i, coverage] of ['player-coverage', 'period-coverage', 'game-coverage', 'season-coverage'].entries()) {
+        const replies = [...Array(i + 1).fill(page([])), page([row])];
+        expect(await check(replies)).toMatchObject({ state: 'missing', coverage });
+    }
+    expect(await check([page([]), page([]), page([]), page([]), page([{ season: 2027 }])]))
+        .toMatchObject({ state: 'missing', coverage: 'season-coverage', newerSeason: 2027 });
+    for (const bad of [{ status: 403 }, page([{ ...row, season: 2024 }]), { status: 200, body: { count: 1, data: [null], next: null } }]) {
+        expect(await check([page([]), bad])).toMatchObject({ state: 'missing', coverage: 'verify-response' });
+    }
+});
+
 test('unknown-table responses are scoped and outages neither disclose errors nor stop other checks', async () => {
     const statuses = await basketballSources(async (path: string) => {
         if (path.startsWith('mbb/')) throw new Error('private');

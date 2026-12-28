@@ -56,8 +56,38 @@ function plan(row) {
     if (swaps !== slots || swaps + (h.actions['review-designation'] ?? 0) > reversed
         || settlements > disputed || waiting !== lag
         || (h.actions['review-schedule'] ?? 0) !== absent - waiting + disputed - settlements) return null;
+    // Older reports have neither breakdown. Reject partial or contradictory
+    // newer evidence instead of assigning a reviewer the wrong repair.
+    const detail = {};
+    if ('scheduleReview' in h || 'settlements' in h) {
+        const { beforeTip, absent: missing, conflicting } = h.scheduleReview ?? {};
+        const { changedWinner, sameWinner, storedTie } = h.settlements ?? {};
+        if (![beforeTip, missing, conflicting, changedWinner, sameWinner, storedTie].every(validCount)
+            || beforeTip !== waiting || missing !== absent - waiting || conflicting !== disputed - settlements
+            || changedWinner + sameWinner + storedTie !== settlements) return null;
+        detail.schedule = { beforeTip, missing, conflicting };
+        detail.settlements = { changedWinner, sameWinner, storedTie };
+    }
+    if ('gamebooks' in h || 'booksByAction' in h) {
+        if (!h.gamebooks || !h.booksByAction || typeof h.booksByAction !== 'object' || Array.isArray(h.booksByAction)) return null;
+        const expected = Object.keys(h.actions).filter(k => k !== 'review-schedule' && k !== 'await-schedule');
+        if (expected.length !== Object.keys(h.booksByAction).length) return null;
+        let agreed = 0, conflicting = 0, missing = 0;
+        for (const action of expected) {
+            const book = h.booksByAction[action];
+            if (!book || ![book.agreed, book.conflicting, book.missing].every(validCount)
+                || book.agreed + book.conflicting + book.missing !== h.actions[action]) return null;
+            agreed += book.agreed;
+            conflicting += book.conflicting;
+            missing += book.missing;
+        }
+        const unresolved = waiting + (h.actions['review-schedule'] ?? 0);
+        if (agreed !== h.gamebooks.agreed || conflicting !== h.gamebooks.conflicting
+            || missing !== h.gamebooks.missing || unresolved !== h.gamebooks.unresolved) return null;
+        detail.gamebooks = { agreed, conflicting, missing, unresolved };
+    }
     steps.sort((a, b) => b.count - a.count || a.action.localeCompare(b.action));
-    return { season: row.season, from: h.from, to: h.to, held: total, steps };
+    return { season: row.season, from: h.from, to: h.to, held: total, steps, ...detail };
 }
 
 export function collegeHolds(report) {

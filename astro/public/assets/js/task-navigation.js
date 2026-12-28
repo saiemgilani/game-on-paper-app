@@ -5,7 +5,12 @@
     const menu = root.closest('#navOptions');
     const directory = root.querySelector('dialog');
     const list = menu.querySelector(':scope > ul');
-    if (!list || !directory.showModal) return;
+    // Cached HTML can outlive its hashed script. Keep the ordinary Header
+    // intact until every enhancement control is available.
+    const filter = directory.querySelector('[data-directory-filter]');
+    const input = filter?.querySelector('input');
+    const result = filter?.querySelector('[role=status]');
+    if (!list || !directory.showModal || !input || !result) return;
 
     // Set the repeated styling and dialog relationships before revealing the hidden controls.
     for (const control of root.querySelectorAll('#task-strip > *')) {
@@ -45,6 +50,32 @@
 
     const title = directory.querySelector('#task-title');
     const all = directory.querySelector('[data-open]');
+    // Work only with the links already granted by the Header. Filtering
+    // never sends search text or changes the destination order.
+    const normalize = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const entries = groups.map(group => ({
+        group, links: [...group.querySelectorAll('a')].map(link => ({
+            link, text: normalize(group.dataset.task + ' ' + link.textContent),
+        })),
+    }));
+    function select(task) {
+        const words = normalize(input.value).split(' ').filter(Boolean);
+        let count = 0;
+        for (const { group, links } of entries) {
+            const available = task === 'Directory' || group.dataset.task === task;
+            let shown = 0;
+            for (const { link, text } of links) {
+                link.hidden = words.some(word => !text.includes(word));
+                if (!link.hidden) shown++;
+            }
+            group.hidden = !available || !shown;
+            group.querySelector('h3').hidden = task !== 'Directory';
+            if (available) count += shown;
+        }
+        result.textContent = !words.length ? '' : count === 0 ? 'No matches. Try a shorter name.' :
+            count + (count === 1 ? ' destination' : ' destinations');
+    }
+    input.addEventListener('input', () => select('Directory'));
     function open(button) {
         const task = button.dataset.open;
         const full = task === 'Directory';
@@ -52,10 +83,9 @@
         directory.toggleAttribute('data-all', full);
         all.hidden = full;
         title.textContent = root.dataset.league + ' – ' + task;
-        for (const group of groups) {
-            group.hidden = !group.querySelector('a') || (!full && group.dataset.task !== task);
-            group.querySelector('h3').hidden = !full;
-        }
+        input.value = '';
+        filter.hidden = !full;
+        select(task);
         if (!directory.open) directory.showModal();
         // Anchor a short desktop list to its trigger; the directory and phone sheets stay centered.
         const { bottom, left } = button.getBoundingClientRect();
@@ -82,7 +112,7 @@
     const search = root.querySelector('[data-search]');
     if (search) search.addEventListener('click', event => {
         event.stopPropagation(); // SiteSearch treats an outside click as dismissal.
-        const input = menu.querySelector('input[type="search"]');
+        const input = menu.querySelector('#site-search-input');
         if (!input) return;
         if (input.getClientRects().length) input.focus();
         else menu.querySelector('[aria-controls="site-search-form"]')?.click();

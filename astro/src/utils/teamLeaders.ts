@@ -44,7 +44,12 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
     const group = (keys: string) => keys.split(' ').map(key => key + '_' + side + split);
     let others: string[];
     if (metric === 'net_adj_epa') {
-        others = ['adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def', 'plays_off'];
+        others = ['adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def', 'plays_off', 'plays_def'];
+    } else if (metric.startsWith('adj_') || metric.endsWith('_strength_faced')) {
+        // The opponent context for a team's offense is the defenses it faced (and vice versa).
+        const unit = metric === 'adj_off_epa' || metric === 'def_strength_faced' ? 'off' : 'def';
+        others = ['adj_' + unit + '_epa', 'EPAplay_' + unit, unit === 'off' ? 'def_strength_faced' : 'off_strength_faced',
+            'net_adj_epa', 'success_' + unit, 'explosive_' + unit, 'plays_' + unit];
     } else if (!side) {
         others = ['net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'off_strength_faced', 'def_strength_faced', 'EPAplay_off', 'EPAplay_def'];
     } else if (side === 'margin') {
@@ -59,7 +64,9 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
         else if (/^(third_down|late_down|red_zone)/.test(base)) keys = 'third_down_success third_down_distance late_down_success red_zone_success success EPAplay plays';
         else if (/drive|start_position|pts_per|available|gained/.test(base)) keys = 'EPAdrive yardsdrive playsdrive drives pts_per_opp start_position available_yards_pct';
         else if (/turnover|havoc/.test(base)) keys = 'havoc turnovers play_stuffed EPAplay success explosive plays';
-        else if (/rate|game|^plays$|^yards$|^TEPA/.test(base)) keys = 'plays playsgame passrate EPAplay yardsplay success yards';
+        else if (/^(TEPA|EPAgame)$/.test(base)) keys = 'TEPA EPAgame EPAplay plays playsgame success explosive';
+        else if (/^(yards|yardsgame)$/.test(base)) keys = 'yards yardsgame yardsplay plays playsgame EPAplay success';
+        else if (/rate|game|^plays$/.test(base)) keys = 'plays playsgame passrate EPAplay yardsplay success yards';
         others = group(keys);
         if (others.filter(k => metrics.has(k)).length < 4) others.push(...group('EPAplay success yardsplay explosive plays'), 'net_adj_epa');
         if (metric === 'EPAplay_def') others.splice(1, 0, 'adj_def_epa');

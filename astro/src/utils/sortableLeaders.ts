@@ -18,16 +18,18 @@ export function setupLeaderTable(root: HTMLElement) {
     const status = root.querySelector<HTMLElement>('[data-leader-status]');
     const headers = Array.from(root.querySelectorAll<HTMLTableCellElement>('th[data-order]'));
     const focal = headers.find(h => h.hasAttribute('aria-sort'));
-    if (!win || !table || !body || !search || !conference || !status || !focal) return;
+    if (!win || !table || !body || !search || !status || !focal) return;
 
     const clear = root.querySelector<HTMLButtonElement>('[data-clear-leaders]');
     const rows = Array.from(body.rows);
     const names = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
-    const teams = rows.map(row => ({ row, name: row.querySelector('[data-team]')?.textContent?.toLowerCase() ?? '' }));
+    const entries = rows.map(row => ({
+        row, name: Array.from(row.querySelectorAll('[data-player], [data-team]'), c => c.textContent.trim()).join(' ').toLowerCase(),
+    }));
     const params = new URLSearchParams(win.location.search);
     search.value = (params.get('q') ?? '').slice(0, search.maxLength);
     const group = params.get('conference');
-    if (group && Array.from(conference.options).some(o => o.value === group)) conference.value = group;
+    if (conference && group && Array.from(conference.options).some(o => o.value === group)) conference.value = group;
     // Respect the column picker, including browser-local hidden columns.
     let current = headers.find(h => h.dataset.order === params.get('lsort') && win.getComputedStyle(h).display !== 'none') ?? focal;
     let asc = current.dataset.order === params.get('lsort') && ['asc', 'desc'].includes(params.get('ldir') ?? '')
@@ -39,7 +41,7 @@ export function setupLeaderTable(root: HTMLElement) {
             lsort: current.dataset.order ?? '',
             ldir: asc ? 'asc' : 'desc',
             q: search.value.trim(),
-            conference: conference.value,
+            conference: conference?.value ?? '',
         };
         for (const [key, value] of Object.entries(state)) {
             if (value) url.searchParams.set(key, value);
@@ -51,11 +53,11 @@ export function setupLeaderTable(root: HTMLElement) {
     const filter = () => {
         const term = search.value.trim().toLowerCase();
         let count = 0;
-        for (const { row, name } of teams) {
-            row.hidden = !name.includes(term) || (!!conference.value && row.dataset.conference !== conference.value);
+        for (const { row, name } of entries) {
+            row.hidden = !name.includes(term) || (!!conference?.value && row.dataset.conference !== conference.value);
             if (!row.hidden) count++;
         }
-        if (clear) clear.hidden = !term && !conference.value;
+        if (clear) clear.hidden = !term && !conference?.value;
         status.textContent = `${count} of ${rows.length} rows · ${current.dataset.label}, ${asc ? 'ascending' : 'descending'}`;
     };
 
@@ -66,11 +68,13 @@ export function setupLeaderTable(root: HTMLElement) {
         }
         const key = current.dataset.order;
         const column = current.cellIndex;
-        const text = key === 'team' || key === 'conference';
+        const text = key === 'player' || key === 'team' || key === 'conference';
         const value = (r: HTMLTableRowElement) => {
             const cell = r.cells[column];
             if (key === 'conference') return r.dataset.conference;
-            return text || key === 'rank' ? cell?.textContent.trim() : cell?.dataset.value;
+            // The server labels ties T-1, T-3, etc. Compare those as ranks and keep the server's tiebreaker.
+            if (key === 'rank') return cell?.textContent.trim().replace(/^T-/, '');
+            return text ? cell?.textContent.trim() : cell?.dataset.value;
         };
         const values = new Map(rows.map(row => [row, value(row)]));
         const compare = (a?: string, b?: string) => {
@@ -101,13 +105,14 @@ export function setupLeaderTable(root: HTMLElement) {
         });
     }
     clear?.addEventListener('click', () => {
-        search.value = conference.value = '';
+        search.value = '';
+        if (conference) conference.value = '';
         filter();
         sync();
         search.focus();
     });
     search.addEventListener('input', () => { filter(); sync(); });
-    conference.addEventListener('change', () => { filter(); sync(); });
+    conference?.addEventListener('change', () => { filter(); sync(); });
     sort();
     // A shared link may name a companion the receiver has hidden or cannot
     // access. Keep the copied view consistent with the actual active column.

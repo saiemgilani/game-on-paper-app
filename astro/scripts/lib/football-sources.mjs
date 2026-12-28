@@ -1,4 +1,5 @@
 // Keep page availability separate from producer parity and publication approval.
+import { nflListing } from './nfl-listing.mjs';
 import { COORDINATOR_COLUMNS, COORDINATOR_LIMIT } from '../../src/resources/sdv/footballChecks.ts';
 
 async function read(get, path) {
@@ -56,5 +57,8 @@ async function coordinatorSource(get, season) {
 }
 
 export function footballSources(get, season) {
-    return Promise.all([coordinatorSource(get, season), ...controls.map(control => storySource(get, control))]);
+    return Promise.all([
+        nflListing(get, 'nfl.coordinator_seasons', () => coordinatorSource(get, season)),
+        ...controls.map(control => storySource(get, control)),
+    ]);
 }

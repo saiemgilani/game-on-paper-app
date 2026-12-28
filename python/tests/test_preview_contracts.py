@@ -94,6 +94,20 @@ def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
         assert result[metric]["lowest_value"] == lowest[metric]
         assert result[metric]["lower_sha256"] == reversed_rows[metric]["lower_sha256"]
 
+    # A consistent omission in the second query is detectable if the
+    # first query returned the same play below both thresholds.
+    original = target
+    target = next(r for r in plays if int(r["id"]) == 401856634101889101)
+    both = next(r for r in read("&wpa__lt") if r["EPA"] < target["EPA"])
+
+    def omit(path):
+        data = read(path)
+        return [r for r in data if r != both] if "EPA__lt" in path else data
+
+    with pytest.raises(ContractError, match="omitted a known play"):
+        ranking(2026, 401856634, 401856634101889101, omit)
+    target = original
+
     def rekey(path):
         rows = read(path)
         if "EPA__lt" in path:

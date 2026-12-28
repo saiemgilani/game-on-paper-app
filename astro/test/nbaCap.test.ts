@@ -13,7 +13,7 @@ const PLUS_VIEWER = { tier: 'plus', email: 'reader@example.test' };
 const plusViewer = vi.hoisted(() => vi.fn());
 vi.mock('../src/resources/pro', async (orig) => ({ ...(await orig<object>()), plusViewer }));
 
-import { CAP_RELEASE_URL, CAP_TTL_MS, readCapFile, resetCapMemo } from '../src/resources/nbaCap';
+import { CAP_RELEASE_URL, CAP_TTL_MS, inspectCapFile, readCapFile, resetCapMemo } from '../src/resources/nbaCap';
 import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, evidenceFixtureOn, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
 import {
     ADMIN_FIELD_PATHS, adminFieldPaths, depthChart, fmtMoney, isNbaTeamCapPath, overUnder, picksNeedReview, playerBadges, salaryCell,
@@ -213,6 +213,31 @@ describe('readCapFile: the private release asset', () => {
         expect((await readCapFile(1_000 + 60_000)).ok).toBe(true);
         expect(fetchMock).toHaveBeenCalled();
     });
+    test.each(['release-read', 'asset-read'])('interrupted body stays in %s', async stage => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { fetchMock } = github(file());
+        const interrupted = new Response(new ReadableStream({ start(controller) { controller.error(new Error('interrupted')); } }));
+        if (stage === 'asset-read') {
+            fetchMock.mockResolvedValueOnce(Response.json({ assets: [{ name: 'gop_team_cap.json', url: ASSET_URL }] }));
+        }
+        fetchMock.mockResolvedValueOnce(interrupted);
+        expect(await inspectCapFile(500)).toEqual({ ok: false, reason: 'unavailable', failure: stage });
+    });
+    test('diagnostics retain the failed stage across the retry window without leaking exception details', async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { fetchMock } = github(file());
+        fetchMock.mockRejectedValueOnce(new Error('sensitive signed URL'));
+        expect(await inspectCapFile(500)).toEqual({ ok: false, reason: 'unavailable', failure: 'release-read' });
+        expect(await inspectCapFile(600)).toEqual({ ok: false, reason: 'unavailable', failure: 'release-read' });
+        expect(await readCapFile(700)).toEqual({ ok: false, reason: 'unavailable' });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(JSON.stringify(err.mock.calls)).not.toContain('sensitive signed URL');
+        github({ invalid: true });
+        expect(await inspectCapFile(60_500)).toMatchObject({ failure: 'invalid-file' });
+        github(file());
+        expect(await inspectCapFile(120_500)).not.toHaveProperty('failure');
+    });
+
     test('every request carries a timeout; a stale copy is served while GitHub is down', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const timeout = vi.spyOn(AbortSignal, 'timeout');
