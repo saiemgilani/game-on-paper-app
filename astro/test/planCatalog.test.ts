@@ -89,6 +89,42 @@ test.each(['cfb', 'nfl'])('%s season metric choices keep the free view separate 
     }
 });
 
+test('modeled access distinguishes forecasts, simulation history and market quotes', () => {
+    for (const scope of BASKETBALL_LEAGUES) {
+        expect(find(scope, 'Pregame win probability').launch.label).toBe('Free');
+        const history = find(scope, 'Simulated odds history');
+        expect(history.preview.label).toBe('Free');
+        expect(history.launch.label).toBe(['mbb', 'wbb'].includes(scope) ? 'Plus' : 'Free');
+        expect(find(scope, 'Lines and markets').launch.label).toBe('analyst, pro, program, agency');
+    }
+    for (const scope of ['nba', 'wnba', 'mbb', 'nfl']) {
+        const panel = find(scope, 'Player props');
+        expect(panel.launch.label).toBe('analyst, pro, program, agency');
+        expect(panel.launch.tiers[1]).toEqual({ tier: 'plus', access: 'Restricted' });
+    }
+    expect(report.rows.some(row => row.scope === 'wbb' && row.name === 'Player props')).toBe(false);
+    expect(find('nfl', 'Next Gen Stats season').launch.label).toBe('Free');
+    expect(find('nfl', 'Next Gen Stats week').launch.label).toBe('Plus');
+    for (const name of ['Next Gen Stats season', 'Next Gen Stats week']) {
+        expect(find('nfl', name).gates).toContain('counsel-ngs-licensing');
+    }
+});
+
+test('neither add-on nor their combination overrides the roster or licensed download tier', () => {
+    const tiers = ['analyst', 'pro', 'program', 'agency'];
+    const choices = (name: string) => report.professional.find(row => row.name === name)!.choices;
+    expect(choices('Coach dossier').map(c => c.addons)).toEqual([[], ['portal'], ['dossier'], ['portal', 'dossier']]);
+    expect(choices('Coach dossier').map(c => c.allowed)).toEqual([[], [], tiers, tiers]);
+    for (const name of ['Portal board', "Men's college basketball portal board"]) {
+        expect(choices(name).map(c => c.allowed)).toEqual([[], tiers, [], tiers]);
+    }
+    for (const name of ['Rosters', "Men's college basketball roster PDF"]) {
+        for (const choice of choices(name)) expect(choice.allowed).toEqual(['pro', 'program']);
+    }
+    for (const choice of choices('PFF download')) expect(choice.allowed).toEqual(['program', 'agency']);
+    expect(markdown(report)).toContain('| Coach dossier | None | None | analyst, pro, program, agency | analyst, pro, program, agency |');
+});
+
 test('the six league plans include recurring tools, with league-specific alert and use limits', () => {
     for (const scope of PLUS_EXPORT_LEAGUES) {
         for (const name of ['Game finder', 'Season search', 'Personal box score CSV', 'Personal play-by-play CSV', 'My teams sync', 'Follow alerts']) {

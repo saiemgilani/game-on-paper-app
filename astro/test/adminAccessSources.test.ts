@@ -78,6 +78,23 @@ test('reports only cap readability, including when the renderer would refuse pri
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'unsupported' });
 });
 
+test('a readable Brooklyn sheet need not qualify for a subscriber value column', async () => {
+    // The same sanitized contract fixture as the cap route. Never publish real salaries.
+    const file = JSON.parse(readFileSync(new URL('./fixtures/nba-team-cap.json', import.meta.url), 'utf8'));
+    for (const [privateFields, state] of [
+        [[], 'eligible'], [['players.bio'], 'eligible'], [['cap_lines'], 'ineligible'],
+        [['players.salary_by_season'], 'ineligible'], [['unrecognized'], undefined],
+    ] as const) {
+        read.mockResolvedValueOnce({ ok: true, stale: true, file: { ...file, admin_only_fields: privateFields } });
+        const result = await accessSources();
+        expect(result.netsCap).toBe(state ? 'stale' : 'unsupported');
+        expect(result.netsValue).toBe(state);
+        expect(sourceRows(result).some(r => r.name.includes('cap value'))).toBe(!!state);
+        expect(JSON.stringify(result)).not.toMatch(/salary|cap_lines|unrecognized|150000000/);
+    }
+    expect(read).toHaveBeenCalledTimes(5);
+});
+
 test('source rows keep the two MBB years distinct and never display exception details or object keys', async () => {
     head.mockImplementation(async (key: string) => {
         if (key.includes('rosters')) throw new Error('private error');

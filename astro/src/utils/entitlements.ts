@@ -121,14 +121,18 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
             const own = p.pro ?? (g.sub && isProTier(raw.tier) && raw.sub === g.sub ? raw : null);
             // A named seat can renew only its own scope. An explicit clear or the first
             // named grant on an unrecorded seat cannot inherit the previous access.
+            // A school and an agency are different scopes even when both invoices
+            // have the same label. A blank form field only renews the same tier.
+            const switchedSeat = own && isProTier(own.tier) && SEAT_TIERS.includes(own.tier)
+                && SEAT_TIERS.includes(g.tier) && own.tier !== g.tier;
             const named = seatContract(g.tier, g.contract);
-            const prior = seatContract(g.tier, own?.contract);
-            const transfer = SEAT_TIERS.includes(g.tier) && g.contract !== undefined
-                && (!named || !prior || seatKey(named) !== seatKey(prior));
+            const prior = switchedSeat ? undefined : seatContract(g.tier, own?.contract);
+            const transfer = switchedSeat || (SEAT_TIERS.includes(g.tier) && g.contract !== undefined
+                && (!named || !prior || seatKey(named) !== seatKey(prior)));
             const renew = transfer ? null : own;
             const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(renew?.team);
             // an admin save with no contract given also keeps a lapsed seat's: it is a record, not something bought
-            const lapsed = !own && !g.sub && isProTier(raw.tier) && SEAT_TIERS.includes(raw.tier) ? raw.contract : undefined;
+            const lapsed = !own && !g.sub && raw.tier === g.tier && SEAT_TIERS.includes(g.tier) ? raw.contract : undefined;
             const contract = g.contract !== undefined ? named : prior ?? seatContract(g.tier, lapsed);
             const addons = g.addons !== undefined ? cleanAddons(g.addons) : cleanAddons(renew?.addons);
             p.pro = { tier: g.tier, expires: expires(p.pro?.expires), ...(team ? { team } : {}), ...(contract ? { contract } : {}), ...(addons.length ? { addons } : {}), ...owner(p.pro) };
