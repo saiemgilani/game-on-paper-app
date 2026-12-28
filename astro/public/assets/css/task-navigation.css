@@ -55,7 +55,7 @@ html:has(#task-directory[open]) { overflow: hidden; }
     #task-strip .task-wide { display: none; }
     #task-strip .task-phone { display: inline-flex; }
     #task-strip > * { font-size: .875rem; }
-    body:has(.task-ready)::after { content: ''; display: block; height: var(--task-space); }
+    body:has(.task-ready) { padding-bottom: var(--task-space); }
     html:has(.task-ready) { scroll-padding-bottom: var(--task-space); }
     body:has(.task-ready) :is(#back-to-top, #feedback-open, #feedback-toast) { translate: 0 calc(-1 * var(--task-space)); }
 }

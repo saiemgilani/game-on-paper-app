@@ -30,6 +30,15 @@ async function render(league: League, flags: Record<string, boolean> = {}, previ
     return { doc, original, enhance };
 }
 
+test('the script runs before the page below the Header is drawn', async () => {
+    const { doc } = await render('mbb');
+    const script = doc.querySelector('#task-navigation ~ script')!;
+    // later than that, swapping the Header moves the page: a layout shift of 0.2 on every preview page
+    for (const late of ['defer', 'async', 'type']) expect(script.hasAttribute(late), late).toBe(false);
+    // it reads the menu it replaces, so the menu comes first
+    expect(doc.querySelector('#navOptions > ul')!.compareDocumentPosition(script) & 4).toBe(4);
+});
+
 test('cached markup without filter controls keeps every fallback link', async () => {
     const { doc, original, enhance } = await render('nfl');
     doc.querySelector('[data-directory-filter]')!.remove();
