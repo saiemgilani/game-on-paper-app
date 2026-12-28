@@ -4,6 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { selectElement } from '../src/utils/selectElement';
 import { setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
 import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
@@ -230,6 +231,61 @@ describe('render', () => {
         expect(params.get('lsort')).toBe('adj_def_epa');
         expect(params.get('ldir')).toBe('desc');
         expect(params.has('sort')).toBe(false);
+        window.close();
+    });
+
+    test.each(['cfb', 'nfl'] as const)('%s alphabetical, rank and hidden sorts survive filters', async league => {
+        const rows: TeamLeaderRow[] = fx[league + '_all_time'];
+        const { window } = new JSDOM(await render(league, { rows }), { url: 'https://gameonpaper.com/leader?hide=plays&lsort=conference&ldir=asc' });
+        const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+        const conference = root.querySelector<HTMLElement>('[data-order="conference"]')!;
+        conference.style.display = 'none';
+        setupLeaderTable(root);
+        expect(new URL(window.location.href).searchParams.get('lsort')).toBe('net_adj_epa');
+        conference.style.display = '';
+        const sort = (key: string) => root.querySelector<HTMLButtonElement>('[data-order="' + key + '"] button')!.click();
+        const cellText = (i: number) => Array.from(root.querySelectorAll('tbody tr'), row => row.children[i].textContent.trim());
+        const original = cellText(2);
+        const alpha = original.toSorted((a, b) => a.localeCompare(b, 'en'));
+        sort('team');
+        expect(cellText(2)).toEqual(alpha);
+        sort('team');
+        expect(cellText(2)).toEqual(alpha.reverse());
+        sort('rank');
+        expect(cellText(2)).toEqual(original);
+        sort('conference');
+        expect(root.querySelector('[aria-sort]')?.getAttribute('data-order')).toBe('conference');
+        const input = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        input.value = 'absent-team';
+        input.dispatchEvent(new window.Event('input'));
+        expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(0);
+        root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
+        expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(rows.length);
+        expect(window.document.activeElement).toBe(input);
+        expect(window.location.search).toContain('hide=plays');
+        expect(window.location.search).toContain('lsort=conference');
+        window.close();
+    });
+
+    test('metric search narrows only the rendered menu and restores every destination', async () => {
+        const props = { rows: fx.cfb_all_time, view: { kind: 'season', season: 2025 } };
+        const { window } = new JSDOM(await render('cfb', props), { url: 'https://gameonpaper.com/leader' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderNavigation(root);
+        const input = root.querySelector<HTMLInputElement>('[data-metric-filter] input')!;
+        const menu = selectElement(root, '#leader-metric')!;
+        const destinations = () => Array.from(menu.options, o => o.value);
+        const original = destinations();
+        const selected = menu.value;
+        for (const term of ['EPA', 'no such metric', 'rush', '']) {
+            input.value = term;
+            input.dispatchEvent(new window.Event('input'));
+            expect(menu.disabled).toBe(term === 'no such metric');
+            if (term) expect(menu.options.length).toBeLessThan(original.length);
+            expect(Array.from(menu.options).every(o => o.disabled || original.includes(o.value))).toBe(true);
+        }
+        expect(destinations()).toEqual(original);
+        expect(menu.value).toBe(selected);
         window.close();
     });
 

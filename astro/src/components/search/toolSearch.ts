@@ -4,6 +4,10 @@ const aliases: Record<string, string> = {
     '/': 'schedule scores live games',
     '/scoreboard': 'schedule scores live games',
     '/leaders/teams': 'team stats team leaderboard team rankings epa havoc',
+    '/coaches/fourth-downs': '4th downs fourth down decisions conversion attempts',
+    '/coaches/pace': 'play calling coaching tendencies',
+    '/teams/offensive': 'offense stats offensive epa rushing epa passing epa',
+    '/teams/defensive': 'defense stats defensive epa epa allowed',
     '/teams/differential': 'team stats net statistics',
     '/players/passing': 'quarterbacks qb stats passers',
     '/players/rushing': 'running backs rushers',
@@ -15,6 +19,14 @@ const aliases: Record<string, string> = {
     '/search/seasons': 'season search player stats',
     '/search/team-seasons': 'team season search team stats',
     '/leaders': 'player stats player leaders leaderboard recent form',
+    '/lineups/find': 'find lineups lineup search combinations',
+    '/lineups/build': 'build lineup create lineup',
+    '/leaderboards?board=lineups': 'lineup rankings lineup leaders',
+    '/leaderboards?board=impact': 'player impact adjusted plus minus',
+    '/leaderboards?board=value': 'war player value',
+    '/leaderboards?board=poe': 'poe points over expected',
+    '/shots': 'shooting maps shot locations',
+    '/teams/compare': 'team comparison head to head',
     '/scatter': 'scatter plot chart builder graph',
     '/glossary': 'definitions metrics terms',
     '/portal': 'transfer portal transfers',
@@ -27,21 +39,32 @@ const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' 
 export type ToolHit = { type: 'tool'; id: string; href: string; label: string; sublabel: string };
 
 export function toolSearch(doc: Document, phrase: string): ToolHit[] {
-    const query = normalize(phrase);
     const root = doc.querySelector<HTMLElement>('.task-ready #task-navigation');
-    if (!root || query.length < 3) return [];
+    const league = root?.dataset.league?.toLowerCase();
+    if (!root || !league) return [];
+    // A league name can narrow this directory, never switch leagues or invent routes.
+    const term = normalize(phrase);
+    const prefix = /^(cfb|nfl|nba|wnba|mbb|wbb)\b/.exec(term)?.[1];
+    if (prefix && prefix !== league) return [];
+    const query = prefix ? term.slice(prefix.length).trim() : term;
+    if (query.length < 3) return [];
 
     const found = new Map<string, ToolHit>();
     for (const link of root.querySelectorAll<HTMLAnchorElement>('#task-sections a[href]')) {
         const href = link.getAttribute('href')!;
         if (!/^\/[^/\\]/.test(href) && href !== '/') continue;
         if (link.origin !== doc.location.origin) continue;
-        const path = link.pathname.replace(/^\/(nfl|nba|wnba|mbb|wbb)(?=\/|$)/, '') || '/';
+        const route = /^\/(nfl|nba|wnba|mbb|wbb)(?=\/|$)/.exec(link.pathname);
+        if ((route?.[1] ?? 'cfb') !== league) continue;
+        const path = link.pathname.slice(route?.[0].length ?? 0) || '/';
         if (/^\/(admin|account|pro|plus|preview)(\/|$)/.test(path)) continue;
         const label = link.textContent?.trim();
         if (!label || found.has(href)) continue;
         const words = normalize(label);
-        const extra = aliases[link.hash || path.replace(/^\/year\/\d{4}\//, '/')] ?? '';
+        // Individual basketball boards share a route and differ only by query.
+        const key = path === '/leaderboards' ? path + '?board=' + new URLSearchParams(link.search).get('board')
+            : path.replace(/^\/year\/\d{4}\//, '/');
+        const extra = aliases[link.hash || key] ?? '';
         if (![words, extra].some(text => (' ' + text).includes(' ' + query))) continue;
         const task = link.closest<HTMLElement>('[data-task]')!.dataset.task;
         found.set(href, { type: 'tool', id: href, href, label, sublabel: root.dataset.league + ' · ' + task });

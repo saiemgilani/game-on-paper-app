@@ -25,6 +25,15 @@ export function assessRetirement(row, sources, shallow) {
     let consumers = [];
     if (!blockers.length) {
         consumers = [...sources].filter(([path, text]) => isReference(path, text, row.name)).map(([path]) => path);
+        // Keep every conservative match for safety. Put direct checks ahead
+        // of incidental text so common terms such as "coaches" stay useful.
+        const direct = [...consumers].filter(path => {
+            const body = sources.get(path);
+            return body.includes("isFeatureEnabled('" + row.name + "'") ||
+                body.includes('isFeatureEnabled("' + row.name + '"');
+        });
+        const priority = new Set(direct);
+        consumers = [...direct, ...consumers.filter(path => !priority.has(path))];
         if (consumers.length !== 1 || !consumers[0].endsWith('.astro')) {
             blockers.push('expected a single Astro consumer');
         } else {
@@ -60,8 +69,11 @@ function removePolicy(text, name) {
         !text.slice(0, start).match(/const releases:[^\[]*\[[^\]]*$/)) {
         throw new Error(name + ': expected one release classification');
     }
-    return (text.slice(0, start) + text.slice(start + token.length).replace(/^ /, ''))
-        .replace(/[ \t]+(?=\r?$)/gm, '');
+    // Keep unrelated lines byte-for-byte intact. At the end of a line the
+    // separator belongs to the removed name instead of its successor.
+    const suffix = text.slice(start + token.length);
+    if (/^[ \t]*\r?\n/.test(suffix)) return text.slice(0, start).replace(/[ \t]+$/, '') + suffix.replace(/^[ \t]*/, '');
+    return text.slice(0, start) + suffix.replace(/^ /, '');
 }
 
 // Build every edit in memory, including repeated edits to one owner file.
@@ -80,6 +92,12 @@ export function retirementPlan({ rows, unknown, shallow }, names, read, { dryRun
         const row = rows.find(r => r.name === name);
         const blockers = row?.blockers.filter(reason => !dryRun || reason !== 'incomplete history');
         if (!row?.component || blockers.length) throw new Error(name + ': ' + (blockers?.join(', ') || 'unknown flag'));
+        // A stale blocker list alone cannot authorize a different caller,
+        // a changed classification or a resolver-protected feature.
+        if (row.state !== 'on' || row.kind !== 'release' || row.resolverGate ||
+            row.consumers?.length !== 1 || row.consumers[0] !== row.component) {
+            throw new Error(name + ': inconsistent retirement audit');
+        }
         edit(row.component, text => retireAstro(row.component, text, name));
         edit('src/features/flags/states/' + row.owner + '.ts', text => removeState(text, name));
         edit('src/features/flags/lifecycle.ts', text => removePolicy(text, name));

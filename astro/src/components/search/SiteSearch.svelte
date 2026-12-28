@@ -24,6 +24,8 @@
     let hits: Hit[] = $state([]);
     // No placeholder for another group on public pages or before a matching query.
     const groups = $derived(hits[0]?.type === 'tool' ? [['tool', 'Tools'] as const, ...GROUPS] : GROUPS);
+    let failed = $state(false);
+    let returnTo: HTMLElement | null = null;
     let answered = $state(''); // the query `hits` answers
     let open = $state(false);
     let active = $state(-1);
@@ -42,7 +44,13 @@
     let input: HTMLInputElement;
 
     onMount(() => {
-        if (document.querySelector('.task-ready #task-navigation')) input.placeholder = 'Teams, players, tools';
+        if (document.querySelector('.task-ready #task-navigation')) {
+            input.placeholder = 'Teams, players, tools';
+            for (const control of [input, toggle]) {
+                control.setAttribute('aria-keyshortcuts', 'Control+k Meta+k');
+                control.title = 'Search teams, players and tools (Ctrl+K or Command+K)';
+            }
+        }
     });
 
     async function openPanel() {
@@ -56,7 +64,9 @@
         open = false;
         active = -1;
         goWhenAnswered = false;
-        if (refocus) toggle.focus();
+        const previous = returnTo;
+        returnTo = null;
+        if (refocus) (previous?.isConnected ? previous : toggle).focus();
     }
 
     // A click outside closes the panel; focus goes back to the button unless the click
@@ -77,6 +87,12 @@
         // to a gated 404 (the middleware reads them only for an admin session)
         const page = window.location.search;
         // Keep local matches usable during a slow or unavailable API read.
+        if (failed) {
+            // A retry has no answer yet. Do not flash an empty result while waiting.
+            answered = '';
+            failed = false;
+            open = true;
+        }
         const tools = toolSearch(document, term).map(h => ({ ...h, href: carryAdminParams(h.href, page) }));
         if (tools.length) {
             hits = tools;
@@ -88,14 +104,19 @@
                 return;
             }
         }
+        let available = false;
         const url = carryAdminParams(`/api/search?${new URLSearchParams({ q: term, league })}`, page);
         try {
             const res = await fetch(url, { signal: request.signal });
-            if (res.ok) next = ((await res.json()) as Hit[]).map((h) => ({ ...h, href: carryAdminParams(h.href, page) }));
+            if (res.ok && res.headers.get('X-GOP-Search') !== 'unavailable') {
+                next = ((await res.json()) as Hit[]).map((h) => ({ ...h, href: carryAdminParams(h.href, page) }));
+                available = true;
+            }
         } catch (e) {
             if ((e as Error).name === 'AbortError') return;
         }
         if (request.signal.aborted) return;
+        failed = !available && !!document.querySelector('.task-ready #task-navigation');
         hits = [...tools, ...next];
         answered = term;
         if (!tools.length) active = -1;
@@ -120,7 +141,8 @@
         active = -1;
         open = true;
         const term = q.trim();
-        if (term.length < 2 || hits[0]?.type === 'tool') {
+        if (term.length < 2 || hits[0]?.type === 'tool' || failed) {
+            failed = false;
             hits = [];
             answered = '';
         }
@@ -150,7 +172,7 @@
         e.preventDefault();
         const term = q.trim();
         if (term.length < 2) return;
-        if (answered === term) {
+        if (answered === term && (!failed || hits.length)) {
             const hit = hits[active] ?? hits[0];
             if (hit) go(hit.href);
             return;
@@ -164,7 +186,19 @@
     // .dropdown-menu, and Bootstrap's capture-phase keydown handler on document stops an Esc
     // inside a menu (then fails, as this one has no data-bs-toggle) before the input sees it.
     function onWindowKeydown(e: KeyboardEvent) {
-        if (e.key !== 'Escape' || !panel || !form.contains(e.target as Node)) return;
+        // Leave editor shortcuts and modal focus traps alone. A shortcut works
+        // in the task preview only, whether the form is inline or in a panel.
+        if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
+            && !e.defaultPrevented && !e.isComposing && !e.repeat && e.target instanceof HTMLElement
+            && !e.target.isContentEditable && !e.target.closest('input,textarea,select,[role="textbox"]')
+            && document.querySelector('.task-ready #task-navigation') && !document.querySelector('dialog[open],.modal.show')) {
+            e.preventDefault();
+            returnTo = e.target === document.body ? document.querySelector<HTMLElement>('#task-strip a') : e.target;
+            if (input.getClientRects().length) input.focus();
+            else void openPanel();
+            return;
+        }
+        if (e.key !== 'Escape' || (!panel && !returnTo) || !form.contains(e.target as Node)) return;
         e.preventDefault();
         e.stopPropagation();
         closePanel(true);
@@ -173,6 +207,7 @@
     function onfocusout(e: FocusEvent) {
         const to = e.relatedTarget as Node | null;
         if (form.contains(to)) return;
+        returnTo = null;
         open = false;
         // leaving the box dismisses a pending Enter: a late answer must not navigate
         goWhenAnswered = false;
@@ -250,7 +285,7 @@
         onmousedown={(e) => e.preventDefault()}
     >
         {#if !hits.length}
-            <span class="dropdown-item-text text-muted">No results</span>
+            <span class="dropdown-item-text text-muted" role={failed ? 'status' : undefined}>{failed ? 'Search unavailable. Press Enter to retry.' : 'No results'}</span>
         {/if}
         {#each groups as [type, name] (type)}
             {@const group = hits.filter((h) => h.type === type)}

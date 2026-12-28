@@ -1,7 +1,7 @@
 ---
 /**
- * SSR keeps the full board readable before hydration. Only numeric columns opt in
- * to sorting, by providing a key and a full-precision data-value on each cell.
+ * SSR keeps the full board readable before hydration. Numeric measures supply a full-precision data-value.
+ * Team and conference sort on their visible names.
  */
 interface Props {
     id: string;
@@ -14,14 +14,17 @@ const { id, label, headers, metric, conferences } = Astro.props;
 const groups = [...new Set(conferences.filter((c): c is string => !!c))].sort();
 ---
 <div class="leader-board align-items-end gap-2" data-sortable-leaders>
-    <p class="text-muted small mb-2">Sort the rows below by selecting a stat. Ranks stay with {headers.find(h => h.key === metric)?.label}.</p>
+    <p class="text-muted small mb-2">Select a column to sort. Select it again to reverse. Ranks stay with {headers.find(h => h.key === metric)?.label}.</p>
     <div class="leader-filters d-print-none" data-leader-filters hidden>
         <label>Team<input class="form-control" type="search" data-leader-search maxlength="80" autocomplete="off" /></label>
         <label>Conference<select class="form-select" data-leader-conference>
             <option value="">All conferences</option>
             {groups.map(c => <option>{c}</option>)}
         </select></label>
-        <span role="status" aria-live="polite" class="small text-muted" data-leader-status></span>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <span role="status" class="small text-muted" data-leader-status></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-clear-leaders hidden>Clear filters</button>
+        </div>
     </div>
     <slot name="columns" />
     <div class="table-responsive leader-scroll mb-3" role="region" aria-label={label} tabindex="0">
@@ -33,7 +36,7 @@ const groups = [...new Set(conferences.filter((c): c is string => !!c))].sort();
                             data-order={key} data-label={key ? heading : undefined} data-first={key ? lowFirst ? 'asc' : 'desc' : undefined}
                             aria-sort={key === metric ? lowFirst ? 'ascending' : 'descending' : undefined}>
                             <span class={key ? "d-block me-3" : undefined}>{heading}</span>
-                            {key && <button type="button" aria-label={`Sort by ${heading}`} disabled></button>}
+                            {key && <button class="leader-sort" type="button" aria-label={key === "rank" ? "Sort by original rank" : `Sort by ${heading}`} disabled></button>}
                         </th>
                     ))}
                 </tr>
@@ -71,13 +74,15 @@ const groups = [...new Set(conferences.filter((c): c is string => !!c))].sort();
     .leader-scroll :global([data-team] img) { flex: none; }
     th { top: 0; z-index: 2; vertical-align: middle; }
     .leader-scroll th[data-team] { z-index: 3; }
-    th[data-order] { min-width: 7rem; }
-    button { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; color: inherit; text-align: right; }
-    button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-    button:hover { box-shadow: inset 0 -3px currentColor; }
-    button::after { content: '↕'; }
-    [aria-sort="ascending"] button::after { content: '↑'; }
-    [aria-sort="descending"] button::after { content: '↓'; }
+    th[data-order] { min-width: 7rem; min-height: 44px; height: 2.75rem; }
+    th[data-order="rank"] { min-width: 3.5rem; }
+    [data-clear-leaders] { min-height: 2.75rem; }
+    .leader-sort { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; color: inherit; text-align: right; }
+    .leader-sort:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+    .leader-sort:hover { box-shadow: inset 0 -3px currentColor; }
+    .leader-sort::after { content: '↕'; }
+    [aria-sort="ascending"] .leader-sort::after { content: '↑'; }
+    [aria-sort="descending"] .leader-sort::after { content: '↓'; }
     th[aria-sort] { border-bottom: 3px solid currentColor; }
     [data-leader-filters][hidden] { display: none; }
     @media print { .leader-scroll { max-height: none; overflow: visible; } }
