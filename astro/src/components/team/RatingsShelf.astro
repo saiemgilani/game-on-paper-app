@@ -20,7 +20,7 @@ const teamCount = teamCountOf(summary, Astro.locals.league ?? DEFAULT_LEAGUE);
 <div data-flag="cfb-ratings-shelf">
 {/* the season tables' own note says "not adjusted for opponent or garbage time", which this rating is */}
 <TeamPlayerTable id="ratings-shelf" title="Ratings" show={true} note={`Data shown is from ${LEAGUES.cfb.pool} vs ${LEAGUES.cfb.pool} games only.`}>
-    <Fragment slot="subtitle">The team's season ratings from SportsDataverse, with its rank among FBS teams.{moved && ` High and low are its best and worst weekly rank once it had played ${RANK_MIN_GAMES} FBS games. Weekly ranks stop before the postseason, so the season\'s rank can fall outside them.`}</Fragment>
+    <Fragment slot="subtitle">The team's season ratings from SportsDataverse, with its rank among FBS teams.{moved && ` High and low start at its ${RANK_MIN_GAMES}th FBS game and stop before the postseason.`}</Fragment>
     <Fragment slot="header">
         <th rowspan="1" colspan="1">Rating</th>
         <th rowspan="1" colspan="1" class="text-center">Value</th>
@@ -28,8 +28,8 @@ const teamCount = teamCountOf(summary, Astro.locals.league ?? DEFAULT_LEAGUE);
         {moved && (
             <Fragment>
                 <th rowspan="1" colspan="1" class="text-center"><abbr title="Places gained (▲) or lost (▼) with its latest regular-season game"><span class="d-md-none">+/-</span><span class="d-none d-md-inline">Change</span></abbr></th>
-                <th rowspan="1" colspan="1" class="text-center"><abbr title={`Best weekly rank from its ${RANK_MIN_GAMES}th game on, and the week it first had it`}>High</abbr></th>
-                <th rowspan="1" colspan="1" class="text-center"><abbr title={`Worst weekly rank from its ${RANK_MIN_GAMES}th game on, and the week it first had it`}>Low</abbr></th>
+                <th rowspan="1" colspan="1" class="text-center"><abbr title="Best weekly rank">High</abbr></th>
+                <th rowspan="1" colspan="1" class="text-center"><abbr title="Worst weekly rank">Low</abbr></th>
             </Fragment>
         )}
     </Fragment>
@@ -43,7 +43,7 @@ const teamCount = teamCountOf(summary, Astro.locals.league ?? DEFAULT_LEAGUE);
                 {moved && (
                     <Fragment>
                         <td class="numeral text-center text-nowrap">{changeText(r.moves?.change)}</td>
-                        {[r.moves?.high, r.moves?.low].map((at) => <td class="numeral text-center text-nowrap">{at ? <Fragment>#{formatRank(at.rank)}<small class="d-none d-md-inline" style="opacity: 50%">{' '}wk {at.week}</small></Fragment> : '—'}</td>)}
+                        {[r.moves?.high, r.moves?.low].map((at) => <td class="numeral text-center" title={at ? `Week ${at.week}` : undefined}>{at ? `#${formatRank(at.rank)}` : '—'}</td>)}
                     </Fragment>
                 )}
             </tr>

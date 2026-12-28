@@ -148,8 +148,8 @@ describe('the Ratings panel on the season team page', () => {
         const flags = { 'cfb-ratings-shelf': true, 'cfb-rating-trajectory': false };
         const html = await render(CFB, '333', { flagOverrides: flags });
         const shelf = html.slice(html.indexOf('data-flag="cfb-ratings-shelf"')).split('</table>')[0].replace(/\s+/g, ' ');
-        for (const cell of ['>Change<', '>High<', '>Low<', '>▼ 1<', '#2<small class="d-none d-md-inline" style="opacity: 50%"> wk 6<', '#11<small class="d-none d-md-inline" style="opacity: 50%"> wk 15<']) expect(shelf).toContain(cell);
-        expect(shelf).toContain('can fall outside them');
+        for (const cell of ['>Change<', '>High<', '>Low<', '>▼ 1<', 'title="Week 6">#2<', 'title="Week 15">#11<']) expect(shelf).toContain(cell);
+        expect(shelf).toContain('High and low start at its 4th FBS game and stop before the postseason.');
         expect(shelf).not.toMatch(/NaN|undefined|null/);
         expect(html).not.toContain('id="rating-trajectory"');
         weekRows = null;

@@ -93,7 +93,7 @@ export interface FormatsProps {
     season: number; seasons: number[]; format: Format;
     /** null: the read failed. undefined: the committee has not ranked 24 teams yet */
     board: PlayoffFormats | null | undefined;
-    /** the season's real bracket is set, so /playoff/history has it */
+    /** a game of the season's real playoff is over, so /playoff/history has something to show */
     played: boolean;
 }
 export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> {
@@ -101,7 +101,7 @@ export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> 
     const view = { ...at, format: FORMATS.find((f) => String(f) === Astro.url.searchParams.get('format')) ?? 16, played: at.season <= CFP_LAST_KEPT };
     try {
         const [polls, rated, games] = await Promise.all([retrieveCommitteeRankings(view.season), retrieveSeasonRatings(view.season), playoffGames(view.season).catch(() => null)]);
-        view.played = games?.some((g) => g.season === view.season) ?? false;
+        view.played = games?.some((g) => g.season === view.season && g.teams.every((t) => t.points !== null)) ?? false;
         const ranking = newestRanking(polls);
         if (!ranking || !rated) { uncacheable(Astro); return { ...view, board: undefined }; }
         const field = ranksGroup(ranking.ids, rated.teams, view.season) ? [] : historyBracket(games ?? await playoffGames(view.season), view.season)?.field.map((t) => t.id);

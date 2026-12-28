@@ -316,7 +316,9 @@ describe('all-time coach seasons', () => {
         expect(body(second)).toHaveLength(100);
         expect(body(second)[0]).toMatch(/>150</); // worst first, so the second page starts at the 150th best
         expect(second).toMatch(/id="coach-previous" href="\?view=seasons&amp;sort=epa_per_pass&amp;dir=asc"/);
-        expect(second).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons&(amp;)?page=2"/);
+        // the board's own order has pages of its own; another order points back at the board
+        expect(await page({ page: '2' })).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons&(amp;)?page=2"/);
+        expect(second).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons"/);
         expect(second).not.toMatch(/sort=epa_per_rush[^"]*page=/);
         // past the end is the last page
         expect(last).toContain('201 to 250 of 250');

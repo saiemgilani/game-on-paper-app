@@ -140,6 +140,8 @@ const sortColumn = coachBoardColumns(def, league, allTime).find((c) => c.key ===
 const floor = sortColumn && coachGamesFloor(def, sortColumn, careers);
 // 'coach-sort-dir': the way the rows run, the asked one or the column's own; undefined (best first, no second way) with the flag off
 const dir = sortColumn && isFeatureEnabled('coach-sort-dir', Astro.locals) ? askedDir ?? coachOpenDir(sortColumn) : undefined;
+// a later page of the board's own order is a page of its own; any other order is the board again
+const ownOrder = sortKey === def.defaultSort && (!sortColumn || !dir || dir === coachOpenDir(sortColumn));
 // the all-time list's order in words; a style column (pace, pass rate) has no best end
 const bestDir = sortColumn && coachBestDir(sortColumn);
 const orderWord = !sortColumn?.neutral && (dir ?? bestDir) === bestDir ? 'best' : (dir ?? bestDir) === 'asc' ? 'lowest' : 'highest';
@@ -152,7 +154,7 @@ const earlyHref = early && `${leaguePath(league, `/year/${early.season}/coaches/
 const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
-<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? `${pageUrl}${page > 1 ? `&page=${page}` : ''}` : undefined}>
+<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? `${pageUrl}${page > 1 && ownOrder ? `&page=${page}` : ''}` : undefined}>
     <div class="container">
         {early && (
             <p class="alert alert-info coach-early-season" role="note">Early in {early.season}, only {early.ranked} {early.ranked === 1 ? 'coach has' : 'coaches have'} the {earlyFloors} a rank needs, so this shows {season}. <a href={earlyHref}>See {early.season} so far →</a></p>

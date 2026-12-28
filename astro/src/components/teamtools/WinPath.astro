@@ -104,14 +104,14 @@ const breadcrumbs: PageBreadcrumb[] = [
                                 : <Fragment>Results that went clearly against how the game was played:{' '}{path.turned.map((g, i) => <Fragment>{i > 0 && ', '}<a href={keep(`/game/${g.gameId}`)}>{`${g.won ? 'beat' : 'lost to'} ${cleanTextForTeam(opponent(g).name, g.opponent.id)} at ${pct(g.counted!.deserved!)}`}</a></Fragment>)}.</Fragment>}
                         </p>
                     )}
-                <div class="table-responsive sticky-table" tabindex="0" role="region" aria-label={`${name}'s ${season} games and chances`}>
-                    <table class="table table-sm mb-2" id="win-path-table">
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`${name}'s ${season} games and chances`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="win-path-table">
                         <thead><tr>
                             <th class="text-left">Opponent</th><th class="text-center">Date</th><th class="text-center">Result</th>
                             <th class="text-center"><abbr title="Chance of winning on the ratings from before the season">Preseason</abbr></th>
                             <th class="text-center"><abbr title="Chance of winning on the ratings of that week">Pregame</abbr></th>
                             {!locked && deserved !== null && <th class="text-center"><abbr title="Deserved Win %: the chance of winning a game played like that one">Deserved</abbr></th>}
-                            {anyNote && <th class="text-left">Postseason game</th>}
+                            {anyNote && <th class="text-left">Game</th>}
                         </tr></thead>
                         <tbody>
                             {path.games.map((g, i) => (<Fragment>
@@ -130,7 +130,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     </table>
                 </div>
                 <p class="text-muted text-small" id="win-path-note">
-                    {`A dash marks a game left out of the lines: an FCS opponent, or too few plays on record.${firstLate >= 0 ? ' Bowls and playoff games use the last ratings of the regular season.' : ''}${season < TOTALS_FIRST_SEASON ? ' A conference title game is listed with the regular season.' : ''} Ratings lean on last season until a team has played a few games.`}
+                    {`A dash marks a game left out of the lines: an FCS opponent, or too few plays on record.${firstLate >= 0 ? ' A postseason game uses the last ratings before it.' : ''}${season < TOTALS_FIRST_SEASON ? ' Any conference title game is listed with the regular season.' : ''} Ratings lean on last season until a team has played a few games.`}
                 </p>
             </Fragment>
         )}
