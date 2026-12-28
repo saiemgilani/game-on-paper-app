@@ -1,0 +1,362 @@
+{
+ "servedVersions": {
+  "/": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/game/401856682": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/players/3139477": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/pricing": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "csp-enforce",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The content security policy, enforced: the browser refuses scripts, images, frames and form posts from anywhere the policy does not name (utils/securityHeaders.ts), where Report-Only just reports them to /api/csp-report. In preview, only a preview viewer's pages enforce it (an admin's too, with the preview cookie, ?admin_view=preview or ?flags=csp-enforce:on), so the site can be walked through with it on. Not the prerendered pages (/changelog, /changelog/latest): public/_headers is the same for everyone. To enforce it for everyone (the owner's yes, after a clean week of reports): 'on' here and the header renamed to Content-Security-Policy in public/_headers, which a test holds to this state. The header is added after the page cache, so neither way needs a purge (a final game a browser kept for offline, with 'pwa', keeps the header it was stored with). To turn it back off: revert that commit and deploy; faster, roll the whole Worker back to its previous version in the Cloudflare dashboard (Deployments) or with `wrangler rollback`, which takes seconds and holds until the next deploy.",
+ "manifest": {
+  "leagues": [
+   "site",
+   "nfl"
+  ],
+  "routes": [
+   "/",
+   "/game/401856682",
+   "/nfl/players/3139477",
+   "/pricing"
+  ],
+  "reads": [],
+  "selector": null,
+  "sources": [
+   "utils/securityHeaders.ts CSP_DIRECTIVES",
+   "Workers logs: csp-report lines"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   989
+  ],
+  "todo": "before promotion: a week of csp-report lines in the Workers logs (seven days are kept) naming nothing our own pages load, a checkout reaching Stripe from /preview/pricing, and /admin/access showing a page sample; the promoting PR also renames the header in public/_headers. After it is live, open /changelog and /changelog/latest: they are prerendered, so preview never enforces it there"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (utils/securityHeaders.ts CSP_DIRECTIVES; Workers logs: csp-report lines)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/game/401856682 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]; /game/401856682 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]; /pricing @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]; /pricing @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+   "loads": [
+    {
+     "route": "/",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/game/401856682",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]"
+     ]
+    },
+    {
+     "route": "/game/401856682",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]"
+     ]
+    },
+    {
+     "route": "/nfl/players/3139477",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/players/3139477",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
+     ]
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/: CLS 0.206, LCP 2231 ms; /game/401856682: CLS 0.000, LCP 2997 ms; /nfl/players/3139477: CLS 0.202, LCP 2184 ms; /pricing: CLS 0.202, LCP 2026 ms",
+   "routes": [
+    {
+     "route": "/",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2231.4389,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/game/401856682",
+     "cls": 0,
+     "lcp_ms": 2997.0591000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/players/3139477",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2184.0099999999998,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/pricing",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2026.0324999999998,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/chartEmbed.test.ts",
+    "astro/test/securityHeaders.test.ts"
+   ],
+   "naming": [
+    "astro/test/chartEmbed.test.ts",
+    "astro/test/securityHeaders.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    989
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home/preview-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home/preview-desktop.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home/public-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home/public-desktop.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401856682/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401856682/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401856682/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401856682/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/players/3139477",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-players-3139477/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/players/3139477",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-players-3139477/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/players/3139477",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-players-3139477/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/players/3139477",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-players-3139477/public-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "d93f22f96af1673c7de8c529fb8ddcd763685d20aa7cb2c812f2082535f5cf1c"
+}

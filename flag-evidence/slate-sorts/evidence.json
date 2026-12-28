@@ -1,0 +1,271 @@
+{
+ "servedVersions": {
+  "/": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/?sort=quality": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/?sort=wp": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "slate-sorts",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only: the NFL's is 'nfl-slate-sorts', which is public. Off: `?sort=` is never read and the scoreboard is unchanged.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/",
+   "/?sort=quality",
+   "/?sort=wp"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "sources": [
+   "ESPN scoreboard"
+  ],
+  "gates": [
+   "live-game-check"
+  ],
+  "prs": [
+   568
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/?sort=quality",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/?sort=quality",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/?sort=wp",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/?sort=wp",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/: CLS 0.206, LCP 2231 ms; /?sort=quality: CLS 0.206, LCP 2235 ms; /?sort=wp: CLS 0.206, LCP 2149 ms",
+   "routes": [
+    {
+     "route": "/",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2231.4389,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/?sort=quality",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2234.9382,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/?sort=wp",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2148.77685,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "5 tests turn it on",
+   "covering": [
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/scoreboardLivePhone.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/evidenceRelease.test.ts",
+    "astro/test/flagReadyNotify.test.ts",
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/scoreboardLivePhone.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    568,
+    601,
+    613,
+    628,
+    635,
+    803
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home/preview-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home/preview-desktop.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home/public-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home/public-desktop.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home_sort_quality/preview-mobile.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home_sort_quality/preview-desktop.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home_sort_quality/public-mobile.jpg"
+    },
+    {
+     "route": "/?sort=quality",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home_sort_quality/public-desktop.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home_sort_wp/preview-mobile.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home_sort_wp/preview-desktop.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home_sort_wp/public-mobile.jpg"
+    },
+    {
+     "route": "/?sort=wp",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home_sort_wp/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "83b4ea97040fe86750e1baa680908ae300b3ea07f45e7570ee8c42f985d1b9e2"
+}

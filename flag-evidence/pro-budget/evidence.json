@@ -1,0 +1,169 @@
+{
+ "servedVersions": {
+  "/pro/budget": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "pro-budget",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The football roster budget (/pro/budget, ACC-2026-0476): an amount split by position beside the usual shares of school pay, how many players it covers, and what strong rooms have been worth. Read from gop-pro budget.py's pro/<season>/budget.json. Pro and Program tiers, inside 'pro'. Off: the page is the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes and counsel's answer on pay figures (NM-0116).",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/pro/budget"
+  ],
+  "reads": [],
+  "sources": [
+   "R2: pro/<season>/budget.json (gop-pro budget.py)",
+   "KV: pro:ent"
+  ],
+  "requires": [
+   "pro"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "privateShots": true,
+  "prs": [
+   1087
+  ],
+  "todo": "before promotion: counsel on pay figures (NM-0116), the first publish of budget.json and a walkthrough with a Pro entitlement; the preview cookie alone is redirected to /pricing"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (R2: pro/<season>/budget.json (gop-pro budget.py); KV: pro:ent)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/pro/budget @ desktop: 9 console errors: Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c304afe/CrhwrMZicqdDYdeu0rKVdfc0yD6WO8LaMmSZyVXibRTUt4KRhB5cz9858knqscuHilPgtkD96QpEn9ogN9m4q4x8XmZfC53QVkrae32bRzbgc4pRSH-gBs1Qdcupt70ClQ",
+   "loads": [
+    {
+     "route": "/pro/budget",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/budget",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c304afe/CrhwrMZicqdDYdeu0rKVdfc0yD6WO8LaMmSZyVXibRTUt4KRhB5cz9858knqscuHilPgtkD96QpEn9ogN9m4q4x8XmZfC53QVkrae32bRzbgc4pRSH-gBs1Qdcupt70ClQ",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c324afe/Ctocts30qId3eCQje928uLUV9Rn3pW1M6D6VH1jESDPnweGOJr4Dka6T3l_wEj8FPYT_Df2LUctf8X6z3_JwaSbfywgzynyvorFvQZCUVMiaI8VgWp4Pzm8Ixwf5599Eww",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/di/a70f3e0f2c314afe/1798447040357/CmjEi3jsCHTWEAU2AzJNeHSIp-7dlyTDE3fFICrpmMYq-rZyZ7TbzWx-MEHHktyJpQyDFJjtMYtVLpyL-H1R8mXoICokTVWaE4r5jTZR5T4_uH8TSYs2RLpgFW327vXQpthv-Bkv9DmSNVKEesXNCSxrZRFYMCKRjs168tvezZLCOSGblqopqXe19C2iG7b4YRoDHdQRkJAleiq-fo7CXCrM35cxpIKo0jOk_xV8yhqv8rMLxIiK_p4OOz3T1Glm5ACBVxVCl6t7Fv4Ci2yyHj28lCq79UWOmg4YUKKREKIjYxZTnzsghppNFcXR6Xn8pZgoe8CV50IHJjZINByoHVUw3x4AJcdIUBaLkrHewqlucxUZWHryiHjiHnGBGKqEYyTKJruwc7NWh-t6dqY4jlIFLiJNK4xf85JgP_wPAiXprt3goKd0dRB5Mm8EfPFtyCMYaAoL_RqzGWjw1vU8B2Sru6CePOCu1AXZACaYp_5O20pYGDqnj7XJruNGB7j-CChXuw6oLynbU7swWmW32t2Kj3JfrCYyRzH3p0lO9PPVW9AeMkAw-3YMVXGYuUfUP2i7-SAWNlR_A0tFHmc",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c304afe/CrhwrMZicqdDYdeu0rKVdfc0yD6WO8LaMmSZyVXibRTUt4KRhB5cz9858knqscuHilPgtkD96QpEn9ogN9m4q4x8XmZfC53QVkrae32bRzbgc4pRSH-gBs1Qdcupt70ClQ",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c324afe/Ctocts30qId3eCQje928uLUV9Rn3pW1M6D6VH1jESDPnweGOJr4Dka6T3l_wEj8FPYT_Df2LUctf8X6z3_JwaSbfywgzynyvorFvQZCUVMiaI8VgWp4Pzm8Ixwf5599Eww",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/di/a70f3e0f2c314afe/1798447040357/CmjEi3jsCHTWEAU2AzJNeHSIp-7dlyTDE3fFICrpmMYq-rZyZ7TbzWx-MEHHktyJpQyDFJjtMYtVLpyL-H1R8mXoICokTVWaE4r5jTZR5T4_uH8TSYs2RLpgFW327vXQpthv-Bkv9DmSNVKEesXNCSxrZRFYMCKRjs168tvezZLCOSGblqopqXe19C2iG7b4YRoDHdQRkJAleiq-fo7CXCrM35cxpIKo0jOk_xV8yhqv8rMLxIiK_p4OOz3T1Glm5ACBVxVCl6t7Fv4Ci2yyHj28lCq79UWOmg4YUKKREKIjYxZTnzsghppNFcXR6Xn8pZgoe8CV50IHJjZINByoHVUw3x4AJcdIUBaLkrHewqlucxUZWHryiHjiHnGBGKqEYyTKJruwc7NWh-t6dqY4jlIFLiJNK4xf85JgP_wPAiXprt3goKd0dRB5Mm8EfPFtyCMYaAoL_RqzGWjw1vU8B2Sru6CePOCu1AXZACaYp_5O20pYGDqnj7XJruNGB7j-CChXuw6oLynbU7swWmW32t2Kj3JfrCYyRzH3p0lO9PPVW9AeMkAw-3YMVXGYuUfUP2i7-SAWNlR_A0tFHmc",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c304afe/CrhwrMZicqdDYdeu0rKVdfc0yD6WO8LaMmSZyVXibRTUt4KRhB5cz9858knqscuHilPgtkD96QpEn9ogN9m4q4x8XmZfC53QVkrae32bRzbgc4pRSH-gBs1Qdcupt70ClQ",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c324afe/Ctocts30qId3eCQje928uLUV9Rn3pW1M6D6VH1jESDPnweGOJr4Dka6T3l_wEj8FPYT_Df2LUctf8X6z3_JwaSbfywgzynyvorFvQZCUVMiaI8VgWp4Pzm8Ixwf5599Eww",
+      "Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c314afe/Ci0IgtMdb5ocbH16mcpRK6MeE-bDGQB01pGEA5WRLXDRVu__dwiTT0yk4AkOPHwSWbtKusvn-yjfuJf5Id51WtFDp_dmfI_1SfRpt_iYJqI0nbQxdRi4uFG_hPRD9wfTaA"
+     ],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": false,
+     "problems": [
+      "9 console errors: Failed to load resource: the server responded with a status of 403 () https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/3970812795:1798445412:vdlmw4iYhOSsoBCVffZKUfR2vjwKrYYAU6hbORnb908/a70f3e0f2c304afe/CrhwrMZicqdDYdeu0rKVdfc0yD6WO8LaMmSZyVXibRTUt4KRhB5cz9858knqscuHilPgtkD96QpEn9ogN9m4q4x8XmZfC53QVkrae32bRzbgc4pRSH-gBs1Qdcupt70ClQ"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pro/budget: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pro/budget",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/proBudget.test.ts"
+   ],
+   "naming": [
+    "astro/test/proBudget.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1087
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pro/budget",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/budget",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/budget",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/budget",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "4b07b82e5f47421f83461281a25d9a447d8be312591af52a57cccb53be6dac08"
+}

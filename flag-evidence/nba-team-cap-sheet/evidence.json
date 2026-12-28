@@ -1,0 +1,164 @@
+{
+ "servedVersions": {
+  "/nba/team/1610612751/cap": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nba-team-cap-sheet",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "A private-beta NBA team cap sheet (ACC-0375) at /nba/team/<id>/cap: salaries by season, cap lines, the totals band, the depth chart and the picks that moved, from the private gop_team_cap.json (sportsdataverse/nba-cap-data, release nba_cap_sheets) read server-side with NBA_CAP_DATA_TOKEN and kept 6 h in memory (resources/nbaCap.ts). Gated in middleware (utils/nbaCap.ts isNbaTeamCapPath): anyone without the flag gets the site's 404. A Plus reader (or an admin) gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/team/1610612751/cap"
+  ],
+  "reads": [],
+  "sources": [
+   "GitHub release sportsdataverse/nba-cap-data nba_cap_sheets: gop_team_cap.json (private, read with NBA_CAP_DATA_TOKEN)"
+  ],
+  "prs": [
+   831
+  ],
+  "todo": "set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the route renders; the sheet itself needs a Plus or admin viewer (owner D5), so confirm a populated grid with the entitled test customer"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (GitHub release sportsdataverse/nba-cap-data nba_cap_sheets: gop_team_cap.json (private, read with NBA_CAP_DATA_TOKEN))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/team/1610612751/cap @ mobile: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap; /nba/team/1610612751/cap @ desktop: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751/cap",
+     "device": "mobile",
+     "http": 404,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:126]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 404",
+      "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
+      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "device": "desktop",
+     "http": 404,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:126]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 404",
+      "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
+      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/team/1610612751/cap: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751/cap",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.1777095000661241,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/nbaCap.test.ts",
+    "astro/test/planCatalog.test.ts"
+   ],
+   "naming": [
+    "astro/test/evidenceReview.test.ts",
+    "astro/test/flagRetirement.test.ts",
+    "astro/test/nbaCap.test.ts",
+    "astro/test/planCatalog.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    831
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751-cap/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751-cap/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751-cap/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751/cap",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751-cap/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a86f079f23e72d7b4d97f0fe1ee164ff46ac6d99c916f3dd48bf44ff07db6e04"
+}

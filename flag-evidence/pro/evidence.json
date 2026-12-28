@@ -1,0 +1,255 @@
+{
+ "servedVersions": {
+  "/pricing": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "pro",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/pricing"
+  ],
+  "reads": [],
+  "sources": [
+   "KV: pro:ent and pro:board",
+   "R2: PRO_BUCKET pro/<season>/{players,teams,rosters}/{index,<id>}.json and player/team PDFs",
+   "R2: pro/<season>/positions/<unit>.json, portal/board.json and .csv, market/market.json",
+   "R2: pro/roles/index.json, pro/roles/<kind>/<key>.json and pro/odds/odds.json"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   381
+  ],
+  "todo": "Needs a page for the Pro terms first, linked from its checkout. Pricing verifies the public offer only. Verify the current reports and downloads with a Pro entitlement before promotion."
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (KV: pro:ent and pro:board; R2: PRO_BUCKET pro/<season>/{players,teams,rosters}/{index,<id>}.json and player/team PDFs; R2: pro/<season>/positions/<unit>.json, portal/board.json and .csv, market/market.json; R2: pro/roles/index.json, pro/roles/<kind>/<key>.json and pro/odds/odds.json)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/pricing @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]; /pricing @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
+     ]
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/pricing: CLS 0.202, LCP 2026 ms",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2026.0324999999998,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "32 tests turn it on",
+   "covering": [
+    "astro/test/account.test.ts",
+    "astro/test/accountBilling.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
+    "astro/test/adminAccess.test.ts",
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/billing.test.ts",
+    "astro/test/entitlements.test.ts",
+    "astro/test/feedbackButton.render.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/journey.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/mailCaps.test.ts",
+    "astro/test/planCatalog.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proBudget.test.ts",
+    "astro/test/proGoogle.test.ts",
+    "astro/test/proMbb.test.ts",
+    "astro/test/proMbbBuilder.test.ts",
+    "astro/test/proMbbClasses.test.ts",
+    "astro/test/proMbbImpact.test.ts",
+    "astro/test/proOdds.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/proPortalMatch.test.ts",
+    "astro/test/signinLog.test.ts",
+    "astro/test/staffWorkspace.render.test.ts",
+    "astro/test/taskNavigation.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/account.test.ts",
+    "astro/test/accountBilling.test.ts",
+    "astro/test/accountCleanup.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
+    "astro/test/adminAccess.test.ts",
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/adminCustomers.test.ts",
+    "astro/test/billing.test.ts",
+    "astro/test/dailyDigest.test.ts",
+    "astro/test/entitlements.test.ts",
+    "astro/test/evidenceReview.test.ts",
+    "astro/test/feedbackButton.render.test.ts",
+    "astro/test/flagRetirement.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/journey.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/mailCaps.test.ts",
+    "astro/test/planCatalog.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proBudget.test.ts",
+    "astro/test/proGoogle.test.ts",
+    "astro/test/proMbb.test.ts",
+    "astro/test/proMbbBuilder.test.ts",
+    "astro/test/proMbbClasses.test.ts",
+    "astro/test/proMbbImpact.test.ts",
+    "astro/test/proOdds.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/proPortalMatch.test.ts",
+    "astro/test/signinLog.test.ts",
+    "astro/test/staffWorkspace.render.test.ts",
+    "astro/test/taskNavigation.render.test.ts",
+    "astro/test/telemetry.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    381,
+    541,
+    613,
+    692,
+    695,
+    706,
+    711,
+    713,
+    778,
+    853,
+    856,
+    1016
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "0f4efccf0e376ab9b6172d8e4a5e2cdb37d058a54b7ab9b8f465cc0c96c4fe1c"
+}

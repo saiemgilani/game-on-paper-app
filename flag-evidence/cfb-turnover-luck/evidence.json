@@ -1,0 +1,225 @@
+{
+ "servedVersions": {
+  "/year/2025/teams/turnover-luck": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/year/2012/teams/turnover-luck": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-turnover-luck",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2025/teams/turnover-luck",
+   "/year/2012/teams/turnover-luck"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   729
+  ],
+  "todo": "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/year/2025/teams/turnover-luck @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]; /year/2025/teams/turnover-luck @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:591]",
+   "loads": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
+     ]
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:591]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:591]"
+     ]
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/year/2025/teams/turnover-luck: CLS 0.202, LCP 2149 ms; /year/2012/teams/turnover-luck: CLS 0.202, LCP 2149 ms",
+   "routes": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2148.8896500000005,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389633795690768,
+     "status": "fail"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2149.23945,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17390147814140142,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    729
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-turnover-luck/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-turnover-luck/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-turnover-luck/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2012-teams-turnover-luck/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2012-teams-turnover-luck/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2012-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2012/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2012-teams-turnover-luck/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "bf8898ab92051ddc06b73dbd876d109367240f8a0e7f8fc44c399e39263ead46"
+}

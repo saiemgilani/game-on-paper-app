@@ -1,0 +1,228 @@
+{
+ "servedVersions": {
+  "/pro/mbb/staff": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "pro-mbb-staff",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0541: /pro/mbb/staff, a college staff's sheets for one game: a scouting report on the opponent, a pregame sheet, a postgame sheet and a rotation builder, all from the tables the free pages read. Pro and Program tiers, inside 'pro-mbb' and 'mbb'. Off: the path is the site's 404 and ProNav's row is as before.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/pro/mbb/staff"
+  ],
+  "reads": [
+   "mbb/schedule",
+   "mbb/team_season_rates",
+   "mbb/team_strength",
+   "mbb/game_team_rates",
+   "mbb/player_box",
+   "mbb/team_shot_zones",
+   "mbb/lineup_seasons",
+   "mbb/player_value",
+   "mbb/rated_priors"
+  ],
+  "requires": [
+   "pro",
+   "pro-mbb",
+   "mbb"
+  ],
+  "prs": [
+   1064
+  ],
+  "todo": "needs a Pro entitlement to render: measured when the evidence job's test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "9 reads current",
+   "reads": [
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:10:52.142312+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:03:18.364818+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T22:30:16.361749+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/game_team_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:23:20.674080+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:10:21.262718+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_shot_zones",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:06:53.578151+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:04:31.635505+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/player_value",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:10:28.376489+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:07:06.863668+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "2 of 2 loads not measured: /pro/mbb/staff @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/mbb/staff @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/pro/mbb/staff",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/mbb/staff",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pro/mbb/staff: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pro/mbb/staff",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/staffWorkspace.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/staffWorkspace.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1064,
+    1081
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pro/mbb/staff",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/staff",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/staff",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pro-mbb-staff/public-mobile.jpg"
+    },
+    {
+     "route": "/pro/mbb/staff",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pro-mbb-staff/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "4467e42817d7461976ac476c4ab00de386991cdaafc2c9f318bf54cbc5b38999"
+}

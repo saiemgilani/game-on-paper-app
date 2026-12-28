@@ -1,0 +1,223 @@
+{
+ "servedVersions": {
+  "/recruiting": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/recruiting?group=QB&team=251": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-freshman-classes",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting, utils/freshmanClasses.ts), from 2024. Counts only, from NCAA and ESPN rosters: no commitments, stars or signing dates. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/recruiting",
+   "/recruiting?group=QB&team=251"
+  ],
+  "reads": [
+   "ncaa_mfb/rosters",
+   "cfb/rosters",
+   "cfb/team_summaries",
+   "cfb/team_info"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1154
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "ncaa_mfb/rosters: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "ncaa_mfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-17T22:08:49.402419+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:05.462162+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/recruiting",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/recruiting",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/recruiting?group=QB&team=251",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/recruiting?group=QB&team=251",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/recruiting",
+     "cls": 0,
+     "lcp_ms": 2227.16115,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    },
+    {
+     "route": "/recruiting?group=QB&team=251",
+     "cls": 0,
+     "lcp_ms": 2198.05875,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1154
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/recruiting",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/recruiting/preview-mobile.jpg"
+    },
+    {
+     "route": "/recruiting",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/recruiting/preview-desktop.jpg"
+    },
+    {
+     "route": "/recruiting",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/recruiting/public-mobile.jpg"
+    },
+    {
+     "route": "/recruiting",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/recruiting/public-desktop.jpg"
+    },
+    {
+     "route": "/recruiting?group=QB&team=251",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/recruiting_group_QB_team_251/preview-mobile.jpg"
+    },
+    {
+     "route": "/recruiting?group=QB&team=251",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/recruiting_group_QB_team_251/preview-desktop.jpg"
+    },
+    {
+     "route": "/recruiting?group=QB&team=251",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/recruiting_group_QB_team_251/public-mobile.jpg"
+    },
+    {
+     "route": "/recruiting?group=QB&team=251",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/recruiting_group_QB_team_251/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "06a262db26e07476ded9ae3448edab7b6430a4d59061dfaf349e05e5ef4e7c31"
+}

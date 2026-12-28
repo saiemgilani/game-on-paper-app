@@ -1,0 +1,253 @@
+{
+ "servedVersions": {
+  "/nba/predictions": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/predictions": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-prediction-log",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's record and average miss beside the market line's on the same games: the line saved with the projection before the start, else game_lines. Off: no read and the page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/predictions",
+   "/mbb/predictions"
+  ],
+  "reads": [
+   "nba/game_lines",
+   "wnba/game_lines",
+   "mbb/game_lines",
+   "wbb/game_lines"
+  ],
+  "sources": [
+   "KV: pred:v1: (the 30-minute pregame snapshot)"
+  ],
+  "requires": [
+   "prediction-tracker"
+  ],
+  "prs": [
+   1019
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:59:05.496318+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_lines",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:59:06.995456+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:59:10.603496+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:59:13.217404+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/predictions @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]; /mbb/predictions @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]",
+   "loads": [
+    {
+     "route": "/nba/predictions",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/predictions",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/predictions",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]"
+     ]
+    },
+    {
+     "route": "/mbb/predictions",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/predictions: CLS 0.202, LCP 2149 ms",
+   "routes": [
+    {
+     "route": "/nba/predictions",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2148.7776000000003,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/predictions",
+     "cls": 0,
+     "lcp_ms": 2330.0685,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/predictionLog.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/predictionLog.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1019
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-predictions/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "dc9373ea5128f9a90b2bce98608033f4bd54ca2b9eb01b6ae18dee39f4b28d61"
+}

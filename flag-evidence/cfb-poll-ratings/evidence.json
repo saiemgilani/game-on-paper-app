@@ -1,0 +1,175 @@
+{
+ "servedVersions": {
+  "/rankings?view=gop&poll=ap&season=2026": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-poll-ratings",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank and the betting market's (from closing point spreads, utils/marketRating.ts) from the same week, its preseason place, and the teams GoP and FPI both have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and it needs 'rankings-analytics'. Off: that view as it was, without the FPI and line reads.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/rankings?view=gop&poll=ap&season=2026"
+  ],
+  "reads": [
+   "cfb/poll_analytics",
+   "cfb/ratings_weekly",
+   "cfb/fpi_weekly",
+   "cfb/matchup_line"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036,
+   1132
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/poll_analytics",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T20:51:37.206921+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:03:59.339965+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/fpi_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-08T15:00:45.977341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/matchup_line",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:18.484932+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/rankings?view=gop&poll=ap&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rankings?view=gop&poll=ap&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/rankings?view=gop&poll=ap&season=2026: CLS 0.200, LCP 2283 ms",
+   "routes": [
+    {
+     "route": "/rankings?view=gop&poll=ap&season=2026",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2282.6379999999995,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/rankingsAnalytics.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/rankingsAnalytics.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036,
+    1047,
+    1132
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/rankings?view=gop&poll=ap&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rankings_view_gop_poll_ap_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/rankings?view=gop&poll=ap&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rankings_view_gop_poll_ap_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/rankings?view=gop&poll=ap&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rankings_view_gop_poll_ap_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/rankings?view=gop&poll=ap&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rankings_view_gop_poll_ap_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "c977981a853478e29fb6e25f0e4105903f65643a8b8cc510d0f6dc3963a1d0d8"
+}

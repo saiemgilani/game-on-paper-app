@@ -1,0 +1,206 @@
+{
+ "servedVersions": {
+  "/battles": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/battles?week=8": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-unit-battles",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/battles",
+   "/battles?week=8"
+  ],
+  "reads": [
+   "cfb/matchup_line",
+   "cfb/adv_team_gamelog"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/matchup_line",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:18.484932+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/adv_team_gamelog",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:01.288773+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/battles",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/battles",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/battles?week=8",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/battles?week=8",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/battles: CLS 0.202, LCP 2494 ms; /battles?week=8: CLS 0.202, LCP 2466 ms",
+   "routes": [
+    {
+     "route": "/battles",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2494.44585,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/battles?week=8",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2466.2889999999998,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbUnitBattles.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/battles",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/battles/preview-mobile.jpg"
+    },
+    {
+     "route": "/battles",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/battles/preview-desktop.jpg"
+    },
+    {
+     "route": "/battles",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/battles/public-mobile.jpg"
+    },
+    {
+     "route": "/battles",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/battles/public-desktop.jpg"
+    },
+    {
+     "route": "/battles?week=8",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/battles_week_8/preview-mobile.jpg"
+    },
+    {
+     "route": "/battles?week=8",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/battles_week_8/preview-desktop.jpg"
+    },
+    {
+     "route": "/battles?week=8",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/battles_week_8/public-mobile.jpg"
+    },
+    {
+     "route": "/battles?week=8",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/battles_week_8/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "93252e81ad9888c548d342bb98cd61c0e3e794034ff95d4bf9d184b8d36a33bf"
+}

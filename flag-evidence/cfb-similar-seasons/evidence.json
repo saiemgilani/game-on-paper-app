@@ -1,0 +1,175 @@
+{
+ "servedVersions": {
+  "/players/4426338?season=2023": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-similar-seasons",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0560: a college player's season page lists the past seasons most like it. They are matched at his position on volume, efficiency and share of the offense (utils/cfbSimilarSeasons.ts). Three are free once Plus launched, the rest Plus. Off: no panel and no read.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/players/4426338?season=2023"
+  ],
+  "reads": [
+   "cfb/usage_players",
+   "cfb/passing"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1032
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/players/4426338?season=2023 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:224]; /players/4426338?season=2023 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:259]",
+   "loads": [
+    {
+     "route": "/players/4426338?season=2023",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:224]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:224]"
+     ]
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:259]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:259]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/players/4426338?season=2023: CLS 0.202, LCP 2509 ms",
+   "routes": [
+    {
+     "route": "/players/4426338?season=2023",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2509.15615,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbPlayerPage2.render.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbPlayerPage2.render.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1032,
+    1045
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/players-4426338_season_2023/preview-mobile.jpg"
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/players-4426338_season_2023/preview-desktop.jpg"
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/players-4426338_season_2023/public-mobile.jpg"
+    },
+    {
+     "route": "/players/4426338?season=2023",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/players-4426338_season_2023/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "54ab26dd09da4f73475953a47961afbb37775e206ef90bfaff6ecf437d163388"
+}

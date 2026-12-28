@@ -1,0 +1,227 @@
+{
+ "servedVersions": {
+  "/continuity": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/continuity?season=2025&team=61": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-roster-continuity",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity, utils/rosterContinuity.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/continuity",
+   "/continuity?season=2025&team=61"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "cfb/returning_production",
+   "cfb/team_portal"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1066
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/returning_production",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:02.599850+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_portal",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-20T15:02:54.572991+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/continuity?season=2025&team=61 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+   "loads": [
+    {
+     "route": "/continuity",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/continuity",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/continuity: CLS 0.202, LCP 2275 ms; /continuity?season=2025&team=61: CLS 0.202, LCP 2214 ms",
+   "routes": [
+    {
+     "route": "/continuity",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2274.8145750000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2213.767,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/cfbSeasonTools.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1066
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/continuity",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/continuity/preview-mobile.jpg"
+    },
+    {
+     "route": "/continuity",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/continuity/preview-desktop.jpg"
+    },
+    {
+     "route": "/continuity",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/continuity/public-mobile.jpg"
+    },
+    {
+     "route": "/continuity",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/continuity/public-desktop.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/continuity_season_2025_team_61/preview-mobile.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/continuity_season_2025_team_61/preview-desktop.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/continuity_season_2025_team_61/public-mobile.jpg"
+    },
+    {
+     "route": "/continuity?season=2025&team=61",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/continuity_season_2025_team_61/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a92dc77020e7537a0d39820848ae4fa0d7e07a3660a79d9cacf06c5b1a9257bf"
+}

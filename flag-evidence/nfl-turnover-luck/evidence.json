@@ -1,0 +1,209 @@
+{
+ "servedVersions": {
+  "/nfl/year/2025/teams/turnover-luck": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2021/teams/turnover-luck": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nfl-turnover-luck",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs, third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES). While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/teams/turnover-luck",
+   "/nfl/year/2021/teams/turnover-luck"
+  ],
+  "reads": [
+   "nfl/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   723
+  ],
+  "todo": "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T00:00:53.690324+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/teams/turnover-luck: CLS 0.202, LCP 2275 ms; /nfl/year/2021/teams/turnover-luck: CLS 0.202, LCP 2148 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2275.19085,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17390147814140142,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2147.80455,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17390147814140142,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/nflPlusBoards.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/nflPlusBoards.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    723
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-turnover-luck/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-turnover-luck/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-turnover-luck/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2021-teams-turnover-luck/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2021-teams-turnover-luck/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2021-teams-turnover-luck/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2021/teams/turnover-luck",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2021-teams-turnover-luck/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "1066436cc9b125ad8716c479badf0ab3b0492adc841f9566c84ac46192b74260"
+}

@@ -1,0 +1,270 @@
+{
+ "servedVersions": {
+  "/rosters": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/rosters?season=2025&sort=transfersIn": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/rosters?season=2010": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-roster-board",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0545: /rosters, every FBS team's recruiting talent, blue-chip ratio, returning production (2004 on) and transfers in and out (2015 on), one season at a time with national ranks. College only. Values are cfb.team_talent, cfb.returning_production and cfb.team_portal (utils/rosterBoard.ts); the transfer counts come from rosters, so they differ from /portal's. Listed in the menu and the sitemap only once public. Off: the site's 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/rosters",
+   "/rosters?season=2025&sort=transfersIn",
+   "/rosters?season=2010"
+  ],
+  "reads": [
+   "cfb/team_talent",
+   "cfb/returning_production",
+   "cfb/team_portal"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1020
+  ],
+  "todo": "cfb.team_talent has no row for Hawai'i in any season (its cells are blank); a producer name fix and reload needs the owner"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_talent",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:12.901296+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/returning_production",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:02.599850+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_portal",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-20T15:02:54.572991+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/rosters",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rosters",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rosters?season=2010",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rosters?season=2010",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/rosters: CLS 0.202, LCP 2378 ms; /rosters?season=2025&sort=transfersIn: CLS 0.202, LCP 2253 ms; /rosters?season=2010: CLS 0.202, LCP 2443 ms",
+   "routes": [
+    {
+     "route": "/rosters",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2377.8509999999997,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2253.0629999999996,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/rosters?season=2010",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2443.14105,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1020
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/rosters",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rosters/preview-mobile.jpg"
+    },
+    {
+     "route": "/rosters",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rosters/preview-desktop.jpg"
+    },
+    {
+     "route": "/rosters",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rosters/public-mobile.jpg"
+    },
+    {
+     "route": "/rosters",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rosters/public-desktop.jpg"
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rosters_season_2025_sort_transfersIn/preview-mobile.jpg"
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rosters_season_2025_sort_transfersIn/preview-desktop.jpg"
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rosters_season_2025_sort_transfersIn/public-mobile.jpg"
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rosters_season_2025_sort_transfersIn/public-desktop.jpg"
+    },
+    {
+     "route": "/rosters?season=2010",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rosters_season_2010/preview-mobile.jpg"
+    },
+    {
+     "route": "/rosters?season=2010",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rosters_season_2010/preview-desktop.jpg"
+    },
+    {
+     "route": "/rosters?season=2010",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rosters_season_2010/public-mobile.jpg"
+    },
+    {
+     "route": "/rosters?season=2010",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rosters_season_2010/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "0f4e3547805896cd002e0ffc55dccb61826525d6b990666a954c228f3c736d47"
+}

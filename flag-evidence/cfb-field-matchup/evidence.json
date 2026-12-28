@@ -1,0 +1,302 @@
+{
+ "servedVersions": {
+  "/field-matchup": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/field-matchup?team=333&opponent=2&season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-field-matchup",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0583: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup, utils/fieldMatchup.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/field-matchup",
+   "/field-matchup?team=333&opponent=2&season=2025"
+  ],
+  "reads": [
+   "cfb/rosters",
+   "cfb/game_rosters",
+   "cfb/usage_players",
+   "cfb/passing",
+   "cfb/usage_tackles",
+   "cfb/usage_st_kickers",
+   "cfb/usage_st_punters",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1066
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:05.462162+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/game_rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:15.763819+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_tackles",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:18.593815+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:16.787063+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:17.202785+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/field-matchup @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]; /field-matchup @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]; /field-matchup?team=333&opponent=2&season=2025 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]; /field-matchup?team=333&opponent=2&season=2025 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "loads": [
+    {
+     "route": "/field-matchup",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]"
+     ]
+    },
+    {
+     "route": "/field-matchup",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]"
+     ]
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]"
+     ]
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/field-matchup: CLS 0.202, LCP 2015 ms; /field-matchup?team=333&opponent=2&season=2025: CLS 0.202, LCP 2137 ms",
+   "routes": [
+    {
+     "route": "/field-matchup",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2015.1792,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2137.1027,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/cfbSeasonTools.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1066
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/field-matchup",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/field-matchup/preview-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/field-matchup/preview-desktop.jpg"
+    },
+    {
+     "route": "/field-matchup",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/field-matchup/public-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/field-matchup/public-desktop.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/field-matchup_team_333_opponent_2_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a92dc77020e7537a0d39820848ae4fa0d7e07a3660a79d9cacf06c5b1a9257bf"
+}

@@ -1,0 +1,332 @@
+{
+ "servedVersions": {
+  "/nba/game/401909088": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/game/401920536": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-lines",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds or a signed-in admin; our win chance stays free on BB-G18's pregame card ('bball-pregame-projection').",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/game/401909088",
+   "/mbb/game/401920536"
+  ],
+  "reads": [
+   "nba/game_lines",
+   "nba/rated_priors",
+   "wnba/game_lines",
+   "wnba/rated_priors",
+   "mbb/game_lines",
+   "mbb/rated_priors",
+   "wbb/game_lines",
+   "wbb/rated_priors"
+  ],
+  "prs": [
+   470
+  ],
+  "todo": "Verify populated lines with the Pro test customer. Guest screenshots omit the paid panel."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:59:05.496318+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T19:34:23.113649+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_lines",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:59:06.995456+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/rated_priors",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T19:40:23.212212+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:59:10.603496+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:07:06.863668+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:59:13.217404+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:11:18.906577+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/game/401909088 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]; /nba/game/401909088 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]; /mbb/game/401920536 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]; /mbb/game/401920536 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:7]",
+   "loads": [
+    {
+     "route": "/nba/game/401909088",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]"
+     ]
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]"
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]"
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:7]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:7]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3251 ms; /mbb/game/401920536: CLS 0.000, LCP 3055 ms",
+   "routes": [
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0,
+     "lcp_ms": 3251.0535999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "cls": 0,
+     "lcp_ms": 3054.75,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "13 tests turn it on",
+   "covering": [
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wnba/game.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/evidenceReview.test.ts",
+    "astro/test/gameFlow.test.ts",
+    "astro/test/gameLines.test.ts",
+    "astro/test/garbageTime.test.ts",
+    "astro/test/impactBox.test.ts",
+    "astro/test/pregameProjection.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/game.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wnba/game.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    475,
+    478,
+    613,
+    947,
+    1057
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "2bf7c74f98c3b07b1f1e61ba569056b690066d5afb237eca1210118f9399a156"
+}

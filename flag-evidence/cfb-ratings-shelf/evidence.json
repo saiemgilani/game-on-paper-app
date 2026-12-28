@@ -1,0 +1,213 @@
+{
+ "servedVersions": {
+  "/year/2025/team/333": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/year/2025/team/2390": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-ratings-shelf",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts). Six rows from one season-wide cfb/ratings read: opponent-adjusted EPA per play and per drive, net, offense and defense. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: no read, the page byte for byte.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2025/team/333",
+   "/year/2025/team/2390"
+  ],
+  "reads": [
+   "cfb/ratings",
+   "cfb/team_summaries"
+  ],
+  "prs": [
+   855,
+   1148
+  ],
+  "todo": "SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/ratings",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:03:58.871769+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/team/333",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/team/333",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2025/team/2390: CLS 0.000, LCP 2799 ms",
+   "routes": [
+    {
+     "route": "/year/2025/team/333",
+     "cls": 0,
+     "lcp_ms": 2229.15405,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.1703124685037715,
+     "status": "pass"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "cls": 0,
+     "lcp_ms": 2799.0304000000006,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.1703124685037715,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/gameSetFilter.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonTargetTree.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gameSetFilter.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonTargetTree.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    855,
+    1148
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/team/333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-team-333/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-team-333/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-team-333/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-team-333/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-team-2390/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-team-2390/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-team-2390/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-team-2390/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "db15dd58a883c49d99c712a3bab352afdf46e41f5b610de22e7345eb1c69fc99"
+}

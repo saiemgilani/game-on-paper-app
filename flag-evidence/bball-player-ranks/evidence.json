@@ -1,0 +1,251 @@
+{
+ "servedVersions": {
+  "/nba/players/203999?season=2026": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wnba/players/1628932?season=2026": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-player-ranks",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Among the league leaders (ACC-2026-0530) on the NBA and WNBA player page: every season's place in the top 20 (WNBA 10) of a counting stat, from the ranks in the league's season totals (player_stats_base). Off: no read and not a byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/players/203999?season=2026",
+   "/wnba/players/1628932?season=2026"
+  ],
+  "reads": [
+   "nba_stats/player_stats_base",
+   "wnba_stats/player_stats_base"
+  ],
+  "prs": [
+   1034
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_stats_base",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:13:15.050452+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/player_stats_base",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T15:24:21.975402+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/wnba/players/1628932?season=2026 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]; /wnba/players/1628932?season=2026 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "loads": [
+    {
+     "route": "/nba/players/203999?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/203999?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/players/1628932?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]"
+     ]
+    },
+    {
+     "route": "/wnba/players/1628932?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/wnba/players/1628932?season=2026: CLS 0.202, LCP 2747 ms",
+   "routes": [
+    {
+     "route": "/nba/players/203999?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2394.3030500000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/players/1628932?season=2026",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2747.114,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/leagueRanks.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/leagueRanks.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1034
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/203999?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-203999_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/203999?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-203999_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/203999?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-203999_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/203999?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-203999_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/players/1628932?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-players-1628932_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/players/1628932?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-players-1628932_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/players/1628932?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-players-1628932_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/players/1628932?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-players-1628932_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "d9c211745c15a084caccf35ecf1e99292ea172c2b858e77d621aa24ab0ecf3dc"
+}

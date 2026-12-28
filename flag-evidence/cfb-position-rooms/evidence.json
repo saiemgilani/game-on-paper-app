@@ -1,0 +1,290 @@
+{
+ "servedVersions": {
+  "/rooms": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/rooms?season=2025&room=qb": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/rooms?season=2025&view=starters": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-position-rooms",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/rooms",
+   "/rooms?season=2025&room=qb",
+   "/rooms?season=2025&view=starters"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "cfb/passing",
+   "cfb/usage_players",
+   "cfb/usage_st_kickers",
+   "cfb/usage_st_punters"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1032
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "5 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:16.787063+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:17.202785+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/rooms",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rooms",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rooms?season=2025&room=qb",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rooms?season=2025&room=qb",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/rooms: CLS 0.202, LCP 2012 ms; /rooms?season=2025&room=qb: CLS 0.202, LCP 2738 ms; /rooms?season=2025&view=starters: CLS 0.202, LCP 2187 ms",
+   "routes": [
+    {
+     "route": "/rooms",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2011.7071999999998,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/rooms?season=2025&room=qb",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2737.83695,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2187.1869,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1032,
+    1066
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/rooms",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rooms/preview-mobile.jpg"
+    },
+    {
+     "route": "/rooms",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rooms/preview-desktop.jpg"
+    },
+    {
+     "route": "/rooms",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rooms/public-mobile.jpg"
+    },
+    {
+     "route": "/rooms",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rooms/public-desktop.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&room=qb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rooms_season_2025_room_qb/preview-mobile.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&room=qb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rooms_season_2025_room_qb/preview-desktop.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&room=qb",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rooms_season_2025_room_qb/public-mobile.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&room=qb",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rooms_season_2025_room_qb/public-desktop.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rooms_season_2025_view_starters/preview-mobile.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rooms_season_2025_view_starters/preview-desktop.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rooms_season_2025_view_starters/public-mobile.jpg"
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rooms_season_2025_view_starters/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "7fc7712ecb6c3f6b5de9a881c921847a7c6c1018cb1c7bfc007ac7fc473d4a00"
+}

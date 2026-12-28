@@ -1,0 +1,203 @@
+{
+ "servedVersions": {
+  "/watch": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/watch": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "football-game-watch",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0606: up to six games on one page (/watch and /nfl/watch) with the score, ESPN's win chance and the last play that moved the win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/watch",
+   "/nfl/watch"
+  ],
+  "reads": [],
+  "viewer": "plus",
+  "sources": [
+   "ESPN's scoreboard (KV: the scoreboard page's copy)",
+   "the shared live game copies (R2)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1071
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (ESPN's scoreboard (KV: the scoreboard page's copy); the shared live game copies (R2))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/watch",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/watch",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/watch",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/watch",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/watch: CLS 0.198, LCP 2148 ms; /nfl/watch: CLS 0.198, LCP 1913 ms",
+   "routes": [
+    {
+     "route": "/watch",
+     "cls": 0.197819462801538,
+     "lcp_ms": 2148.0222,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.16992493069659867,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/watch",
+     "cls": 0.1978276617684481,
+     "lcp_ms": 1913.473,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.16991907779744822,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/gameWatch.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/gameWatch.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1071
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/watch",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/watch",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/watch",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/watch",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/watch",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/watch",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/watch",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/watch",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "94ba1fdc7bb5d855adecd77942761e99329998b7085dc07d2efc17a9eb67849f"
+}

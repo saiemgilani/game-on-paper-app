@@ -1,0 +1,232 @@
+{
+ "servedVersions": {
+  "/all-time-roster": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/all-time-roster?team=333": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-all-time-roster",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0599: build one team's lineup from its real player seasons since 2014 and share it as a link (/all-time-roster, utils/lineup.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/all-time-roster",
+   "/all-time-roster?team=333"
+  ],
+  "reads": [
+   "cfb/usage_players",
+   "cfb/passing",
+   "cfb/usage_st_kickers",
+   "cfb/usage_st_punters",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "5 reads current",
+   "reads": [
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:16.787063+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:17.202785+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/all-time-roster",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/all-time-roster",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/all-time-roster?team=333",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/all-time-roster?team=333",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/all-time-roster: CLS 0.202, LCP 2036 ms; /all-time-roster?team=333: CLS 0.202, LCP 2157 ms",
+   "routes": [
+    {
+     "route": "/all-time-roster",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2036.1191,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/all-time-roster?team=333",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2156.7569,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412049042849415,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbLineup.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/all-time-roster",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/all-time-roster/preview-mobile.jpg"
+    },
+    {
+     "route": "/all-time-roster",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/all-time-roster/preview-desktop.jpg"
+    },
+    {
+     "route": "/all-time-roster",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/all-time-roster/public-mobile.jpg"
+    },
+    {
+     "route": "/all-time-roster",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/all-time-roster/public-desktop.jpg"
+    },
+    {
+     "route": "/all-time-roster?team=333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/all-time-roster_team_333/preview-mobile.jpg"
+    },
+    {
+     "route": "/all-time-roster?team=333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/all-time-roster_team_333/preview-desktop.jpg"
+    },
+    {
+     "route": "/all-time-roster?team=333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/all-time-roster_team_333/public-mobile.jpg"
+    },
+    {
+     "route": "/all-time-roster?team=333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/all-time-roster_team_333/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "93252e81ad9888c548d342bb98cd61c0e3e794034ff95d4bf9d184b8d36a33bf"
+}

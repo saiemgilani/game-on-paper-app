@@ -1,0 +1,193 @@
+{
+ "servedVersions": {
+  "/for/agents": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/for/agents?player=4428993&season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "agent-demo",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "/for/agents: a guided tour of the free player and team pages with talking points for a player's representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/for/agents",
+   "/for/agents?player=4428993&season=2025"
+  ],
+  "reads": [],
+  "sources": [
+   "links into the free player and team pages; no read of its own"
+  ],
+  "prs": [
+   469
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (links into the free player and team pages; no read of its own)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/for/agents",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/for/agents",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/for/agents?player=4428993&season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/for/agents?player=4428993&season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/for/agents: CLS 0.200, LCP 1874 ms; /for/agents?player=4428993&season=2025: CLS 0.200, LCP 2003 ms",
+   "routes": [
+    {
+     "route": "/for/agents",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 1874.1237,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/for/agents?player=4428993&season=2025",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2002.5271500000003,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723272706558026,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/adminGameTools.test.ts",
+    "astro/test/agentDemo.render.test.ts",
+    "astro/test/plusMarks.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminGameTools.test.ts",
+    "astro/test/agentDemo.render.test.ts",
+    "astro/test/evidenceRelease.test.ts",
+    "astro/test/plusMarks.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    469,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/for/agents",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/for-agents/preview-mobile.jpg"
+    },
+    {
+     "route": "/for/agents",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/for-agents/preview-desktop.jpg"
+    },
+    {
+     "route": "/for/agents",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/for-agents/public-mobile.jpg"
+    },
+    {
+     "route": "/for/agents",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/for-agents/public-desktop.jpg"
+    },
+    {
+     "route": "/for/agents?player=4428993&season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/for-agents_player_4428993_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/for/agents?player=4428993&season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/for-agents_player_4428993_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/for/agents?player=4428993&season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/for-agents_player_4428993_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/for/agents?player=4428993&season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/for-agents_player_4428993_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "2c9d71f3fbf7509973f467a120eb75dddd7641878837fae07044674cce7b96dd"
+}

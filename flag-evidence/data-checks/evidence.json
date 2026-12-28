@@ -1,0 +1,194 @@
+{
+ "servedVersions": {
+  "/data-sources": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/data-sources": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "data-checks",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0487: on /data-sources and /nfl/data-sources, how many of the season's games passed every play-by-play check, the problems found most often, and a Source column on the data-status table. The results are the public summary file on sportsdataverse-data's espn_cfb_qa and espn_nfl_qa releases (resources/dataChecks.ts); when it can't be read the section is left out. On promotion: purge-game-cache tags=data-sources. Off: both pages are byte-for-byte today's and nothing is read.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/data-sources",
+   "/nfl/data-sources"
+  ],
+  "reads": [],
+  "requires": [
+   "data-status"
+  ],
+  "sources": [
+   "sportsdataverse-data releases: espn_cfb_qa and espn_nfl_qa, the season summary file"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1060
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (sportsdataverse-data releases: espn_cfb_qa and espn_nfl_qa, the season summary file)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/data-sources",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/data-sources",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/data-sources",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/data-sources",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/data-sources: CLS 0.200, LCP 2155 ms; /nfl/data-sources: CLS 0.200, LCP 2007 ms",
+   "routes": [
+    {
+     "route": "/data-sources",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2154.6299999999997,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723272706558026,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/data-sources",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2007.3316500000003,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/dataStatus.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/dataStatus.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1060
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/data-sources",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/data-sources/preview-mobile.jpg"
+    },
+    {
+     "route": "/data-sources",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/data-sources/preview-desktop.jpg"
+    },
+    {
+     "route": "/data-sources",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/data-sources/public-mobile.jpg"
+    },
+    {
+     "route": "/data-sources",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/data-sources/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/data-sources",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-data-sources/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/data-sources",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-data-sources/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/data-sources",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-data-sources/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/data-sources",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-data-sources/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "65d5169acb0318116e80e8dc64a39205d13b5b37d9c10d125f8ee2f1bbc9d5bc"
+}

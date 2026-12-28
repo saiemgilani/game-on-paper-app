@@ -1,0 +1,171 @@
+{
+ "servedVersions": {
+  "/nfl/pricing": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nfl-site-pricing",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/pricing"
+  ],
+  "reads": [],
+  "sources": [
+   "static: utils/plus.ts, utils/pro.ts"
+  ],
+  "requires": [
+   "gop-plus"
+  ],
+  "selector": "#plus",
+  "prs": [
+   853
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static: utils/plus.ts, utils/pro.ts)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/pricing @ desktop: 18 console errors: Failed to load resource: the server responded with a status of 403 ()",
+   "loads": [
+    {
+     "route": "/nfl/pricing",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/pricing",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'."
+     ],
+     "ok": false,
+     "problems": [
+      "18 console errors: Failed to load resource: the server responded with a status of 403 ()"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/pricing: CLS 0.202, LCP 2151 ms",
+   "routes": [
+    {
+     "route": "/nfl/pricing",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2151.3112499999997,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/nflSitePages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflSitePages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    853
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-pricing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "e364c91ba4d17e2db5871d10e8b841a06b374ad6516c81e8b04f07b097e335eb"
+}

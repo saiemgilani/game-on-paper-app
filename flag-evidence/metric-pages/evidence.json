@@ -1,0 +1,332 @@
+{
+ "servedVersions": {
+  "/metrics/offense-epa-per-play": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/metrics/passing-epa": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/metrics/offense-epa-per-play": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/metrics": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "metric-pages",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Metric pages (/metrics and /nfl/metrics, utils/metricPages.ts): each stat of the season leaderboards at an address of its own, with what it means, the five best seasons and a link to each season's leaderboard. Free. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/metrics/offense-epa-per-play",
+   "/metrics/passing-epa",
+   "/nfl/metrics/offense-epa-per-play",
+   "/nfl/metrics"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "cfb/passing",
+   "nfl/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1073
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T00:00:53.690324+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/metrics/offense-epa-per-play",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/metrics/offense-epa-per-play",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/metrics/passing-epa",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/metrics/passing-epa",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/metrics/offense-epa-per-play",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/metrics/offense-epa-per-play",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/metrics",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/metrics",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/metrics/offense-epa-per-play: CLS 0.202, LCP 2279 ms; /metrics/passing-epa: CLS 0.202, LCP 2284 ms; /nfl/metrics/offense-epa-per-play: CLS 0.202, LCP 2287 ms; /nfl/metrics: CLS 0.202, LCP 1874 ms",
+   "routes": [
+    {
+     "route": "/metrics/offense-epa-per-play",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2278.7323,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/metrics/passing-epa",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2283.9328,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/metrics/offense-epa-per-play",
+     "cls": 0.2021183930472431,
+     "lcp_ms": 2287.0842000000007,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/metrics",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 1874.3408,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/glossaryTerms.test.ts",
+    "astro/test/guides.test.ts",
+    "astro/test/metricPages.test.ts"
+   ],
+   "naming": [
+    "astro/test/glossaryTerms.test.ts",
+    "astro/test/guides.test.ts",
+    "astro/test/metricPages.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1073,
+    1134
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/metrics/offense-epa-per-play",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/metrics-offense-epa-per-play/preview-mobile.jpg"
+    },
+    {
+     "route": "/metrics/offense-epa-per-play",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/metrics-offense-epa-per-play/preview-desktop.jpg"
+    },
+    {
+     "route": "/metrics/offense-epa-per-play",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/metrics-offense-epa-per-play/public-mobile.jpg"
+    },
+    {
+     "route": "/metrics/offense-epa-per-play",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/metrics-offense-epa-per-play/public-desktop.jpg"
+    },
+    {
+     "route": "/metrics/passing-epa",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/metrics-passing-epa/preview-mobile.jpg"
+    },
+    {
+     "route": "/metrics/passing-epa",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/metrics-passing-epa/preview-desktop.jpg"
+    },
+    {
+     "route": "/metrics/passing-epa",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/metrics-passing-epa/public-mobile.jpg"
+    },
+    {
+     "route": "/metrics/passing-epa",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/metrics-passing-epa/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/metrics/offense-epa-per-play",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-metrics-offense-epa-per-play/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/metrics/offense-epa-per-play",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-metrics-offense-epa-per-play/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/metrics/offense-epa-per-play",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-metrics-offense-epa-per-play/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/metrics/offense-epa-per-play",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-metrics-offense-epa-per-play/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/metrics",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-metrics/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/metrics",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-metrics/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/metrics",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-metrics/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/metrics",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-metrics/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "6dcf1a9c5591a94ba1690e4cd2cb11ecabb395e8b09d1e787bd9ac41772b89a3"
+}

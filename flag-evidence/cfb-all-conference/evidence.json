@@ -1,0 +1,263 @@
+{
+ "servedVersions": {
+  "/honors?award=all-conference": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/honors?award=all-conference&conference=sun-belt&season=2015": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/honors?school=alabama": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-all-conference",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0605: the all-conference teams on the honors page, from 2004: a conference's team by season with who picked each player, its schools by first-team players, and a school's own list, from Wikipedia with credit (CC BY-SA 4.0). The table is private, in R2 (resources/allConference.ts). Needs 'cfb-honors'. Off: the page as it was.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/honors?award=all-conference",
+   "/honors?award=all-conference&conference=sun-belt&season=2015",
+   "/honors?school=alabama"
+  ],
+  "reads": [],
+  "sources": [
+   "R2: PRO_BUCKET honors/cfb-all-conference.json (Wikipedia, CC BY-SA 4.0)"
+  ],
+  "requires": [
+   "cfb-honors"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1072,
+   1161
+  ],
+  "privateShots": true
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (R2: PRO_BUCKET honors/cfb-all-conference.json (Wikipedia, CC BY-SA 4.0))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/honors?award=all-conference",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors?award=all-conference",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors?school=alabama",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors?school=alabama",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/honors?award=all-conference: CLS 0.202, LCP 2234 ms; /honors?award=all-conference&conference=sun-belt&season=2015: CLS 0.202, LCP 2190 ms; /honors?school=alabama: CLS 0.202, LCP 2145 ms",
+   "routes": [
+    {
+     "route": "/honors?award=all-conference",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2233.853075,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2190.2904,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/honors?school=alabama",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2145.3237,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17445737566350855,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/allConference.test.ts"
+   ],
+   "naming": [
+    "astro/test/allConference.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1072,
+    1161
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/honors?award=all-conference",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?award=all-conference",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?award=all-conference",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?award=all-conference",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?school=alabama",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?school=alabama",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?school=alabama",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/honors?school=alabama",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "2d0d1a8ddbc3088fb88ba9bfbb3d8e98d17ee8b96a1ff808626dccfdfaefde5d"
+}

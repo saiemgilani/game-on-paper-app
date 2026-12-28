@@ -1,0 +1,524 @@
+{
+ "servedVersions": {
+  "/pricing": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/year/2025/teams/deserved-wins": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/search/seasons": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/all-time/players/passing": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "gop-plus",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374), and the changelog gains the basketball Plus note (ContentPage.astro plusBasketball; also purge after a basketball league or part flag changes). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/pricing",
+   "/year/2025/teams/deserved-wins",
+   "/search/seasons",
+   "/all-time/players/passing"
+  ],
+  "selectors": {
+   "/year/2025/teams/deserved-wins": "table.table-responsive",
+   "/all-time/players/passing": "table.table-responsive"
+  },
+  "reads": [],
+  "sources": [
+   "KV: saved teams",
+   "the game page's payload (CSV export)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   541,
+   720,
+   721
+  ],
+  "todo": "goes on with 'legal-pages' or after it (the checkout links the terms). Promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first (the nightly journey's test customer has one)"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (KV: saved teams; the game page's payload (CSV export))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/pricing @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]; /pricing @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]; /search/seasons @ mobile: 18 console errors: Failed to load resource: the server responded with a status of 403 (); /search/seasons @ desktop: 18 console errors: Failed to load resource: the server responded with a status of 403 ()",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
+     ]
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
+     ]
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/search/seasons",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'."
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": false,
+     "problems": [
+      "18 console errors: Failed to load resource: the server responded with a status of 403 ()"
+     ]
+    },
+    {
+     "route": "/search/seasons",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'."
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
+     "ok": false,
+     "problems": [
+      "18 console errors: Failed to load resource: the server responded with a status of 403 ()"
+     ]
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/pricing: CLS 0.202, LCP 2026 ms; /year/2025/teams/deserved-wins: CLS 0.202, LCP 2423 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.202, LCP 2298 ms",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2026.0324999999998,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "cls": 0.20187162806287495,
+     "lcp_ms": 2422.817,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/search/seasons",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "cls": 0.2021302041464283,
+     "lcp_ms": 2298.4818000000005,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "57 tests turn it on",
+   "covering": [
+    "astro/test/account.test.ts",
+    "astro/test/adminAccess.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/cfbLuckBoard.render.test.ts",
+    "astro/test/cfbParityBoards.render.test.ts",
+    "astro/test/cfbPlayerPage2.render.test.ts",
+    "astro/test/cfbPlayerTools.test.ts",
+    "astro/test/cfbPlayerWar.render.test.ts",
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/cfbSeasonReview.test.ts",
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/cfbYardsProjections.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/fiveFactors.render.test.ts",
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/followGroups.test.ts",
+    "astro/test/form.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/lineupBuilder.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/nbaCapValue.test.ts",
+    "astro/test/nflCoordinators.test.ts",
+    "astro/test/pastRatings.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerPassDirection.render.test.ts",
+    "astro/test/playerTable.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusBasketball.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/plusTeasers.render.test.ts",
+    "astro/test/pregameModels.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/projectedBox.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/sitemapBballAllTime.test.ts",
+    "astro/test/sitemapPlus.test.ts",
+    "astro/test/sitemapTeamBoards.test.ts",
+    "astro/test/skills.test.ts",
+    "astro/test/specialTeams.test.ts",
+    "astro/test/specialTeamsBoard.render.test.ts",
+    "astro/test/taskNavigation.render.test.ts",
+    "astro/test/teamLeaders.test.ts",
+    "astro/test/teamMetricPolicy.test.ts",
+    "astro/test/teamTonight.test.ts",
+    "astro/test/tradeBuilder.test.ts",
+    "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/basketball/daily.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/mbb/collegeImpactScatter.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/account.test.ts",
+    "astro/test/adminAccess.test.ts",
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/cfbLuckBoard.render.test.ts",
+    "astro/test/cfbParityBoards.render.test.ts",
+    "astro/test/cfbPlayerPage2.render.test.ts",
+    "astro/test/cfbPlayerTools.test.ts",
+    "astro/test/cfbPlayerWar.render.test.ts",
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/cfbSeasonReview.test.ts",
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/cfbYardsProjections.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/evidenceRelease.test.ts",
+    "astro/test/fiveFactors.render.test.ts",
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/flagRetirement.test.ts",
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/followGroups.test.ts",
+    "astro/test/form.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/lineupBuilder.test.ts",
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/myTeams.test.ts",
+    "astro/test/nbaCapValue.test.ts",
+    "astro/test/nflCoordinators.test.ts",
+    "astro/test/pastRatings.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerPassDirection.render.test.ts",
+    "astro/test/playerTable.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusBasketball.test.ts",
+    "astro/test/plusCacheRules.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/plusTeasers.render.test.ts",
+    "astro/test/pregameModels.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/projectedBox.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/sitemapBballAllTime.test.ts",
+    "astro/test/sitemapPlus.test.ts",
+    "astro/test/sitemapTeamBoards.test.ts",
+    "astro/test/skills.test.ts",
+    "astro/test/specialTeams.test.ts",
+    "astro/test/specialTeamsBoard.render.test.ts",
+    "astro/test/taskNavigation.render.test.ts",
+    "astro/test/teamLeaders.test.ts",
+    "astro/test/teamMetricPolicy.test.ts",
+    "astro/test/teamTonight.test.ts",
+    "astro/test/tradeBuilder.test.ts",
+    "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/basketball/daily.test.ts",
+    "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/mbb/collegeImpactScatter.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    541,
+    548,
+    613,
+    692,
+    695,
+    706,
+    711,
+    713,
+    720,
+    721,
+    738,
+    799,
+    844,
+    853,
+    856,
+    933,
+    942,
+    959,
+    1073,
+    1186
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-deserved-wins/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-deserved-wins/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-deserved-wins/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-deserved-wins/public-desktop.jpg"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/search-seasons/public-mobile.jpg"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/search-seasons/public-desktop.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/all-time-players-passing/preview-mobile.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/all-time-players-passing/preview-desktop.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/all-time-players-passing/public-mobile.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/all-time-players-passing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "4489379395c2f422f1b70756b0600f83d1315712d7f4fad83443f2548e932338"
+}

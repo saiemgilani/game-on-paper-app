@@ -1,0 +1,199 @@
+{
+ "servedVersions": {
+  "/year/2025/teams/situational": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/year/2012/teams/situational": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-situational",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The college twins of two NFL boards (parity Q4, owner 2026-12-10 \"All four now\"). 'cfb-situational': /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them, with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs': /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and the category menu does not offer them, as today. 'cfb-fourth-downs' on (owner 2026-12-22, with Akshay's agreement): free, like the NFL's board; Plus keeps the decision search (/plus/fourth-downs).",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2025/teams/situational",
+   "/year/2012/teams/situational"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   758
+  ],
+  "todo": "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/teams/situational",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/year/2025/teams/situational: CLS 0.202, LCP 2276 ms; /year/2012/teams/situational: CLS 0.202, LCP 2147 ms",
+   "routes": [
+    {
+     "route": "/year/2025/teams/situational",
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2275.6147999999994,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17390147814140142,
+     "status": "fail"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2147.01015,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389633795690768,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/cfbParityBoards.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbParityBoards.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    758
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-situational/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-situational/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-situational/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/situational",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-situational/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2012-teams-situational/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2012-teams-situational/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2012-teams-situational/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2012/teams/situational",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2012-teams-situational/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "d6d7809d914a741e82fc01587e2c7a34a9958b1345c6ecd66f1f8599e22cec9d"
+}

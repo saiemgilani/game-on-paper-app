@@ -1,0 +1,308 @@
+{
+ "servedVersions": {
+  "/team/61/roster": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/team/62/roster?season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/team/2390/roster?season=2014": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-depth-chart",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts, then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/team/61/roster",
+   "/team/62/roster?season=2025",
+   "/team/2390/roster?season=2014"
+  ],
+  "reads": [
+   "cfb/rosters",
+   "cfb/game_rosters",
+   "cfb/usage_players",
+   "cfb/passing",
+   "cfb/usage_tackles",
+   "cfb/usage_st_kickers",
+   "cfb/usage_st_punters"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1020,
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "7 reads current",
+   "reads": [
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:05.462162+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/game_rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:15.763819+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_tackles",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:18.593815+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:16.787063+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:17.202785+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/team/61/roster",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/61/roster",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/62/roster?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/62/roster?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/2390/roster?season=2014",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/2390/roster?season=2014",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/team/61/roster: CLS 0.202, LCP 2298 ms; /team/62/roster?season=2025: CLS 0.202, LCP 2133 ms; /team/2390/roster?season=2014: CLS 0.202, LCP 2188 ms",
+   "routes": [
+    {
+     "route": "/team/61/roster",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2297.96595,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/team/62/roster?season=2025",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2132.9391,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/team/2390/roster?season=2014",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2187.98385,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1020,
+    1036,
+    1174
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/team/61/roster",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-61-roster/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/61/roster",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-61-roster/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/61/roster",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-61-roster/public-mobile.jpg"
+    },
+    {
+     "route": "/team/61/roster",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-61-roster/public-desktop.jpg"
+    },
+    {
+     "route": "/team/62/roster?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-62-roster_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/62/roster?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-62-roster_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/62/roster?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-62-roster_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/team/62/roster?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-62-roster_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/team/2390/roster?season=2014",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-2390-roster_season_2014/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/2390/roster?season=2014",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-2390-roster_season_2014/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/2390/roster?season=2014",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-2390-roster_season_2014/public-mobile.jpg"
+    },
+    {
+     "route": "/team/2390/roster?season=2014",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-2390-roster_season_2014/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "729bd37b431619c6272b03831cc8cee60d43460d3b4881231a26b047a4e5a973"
+}

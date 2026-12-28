@@ -1,0 +1,292 @@
+{
+ "servedVersions": {
+  "/nba/players/ratings": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nba/players/ratings?season=2024&date=2024-01-02": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wnba/players/ratings": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-past-ratings",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Ratings by date (ACC-2026-0426), /<nba|wnba>/players/ratings?season=&date=: every player's daily rating as it stood on a past rating date, ranked among those with enough possessions by then, beside where the player is now (current_impact, player_impact). The ratings follow 'bball-current-impact' / 'wnba-current-impact': once Plus launches a viewer without it gets the Plus card. The Leaderboards menu links it. Off: the route is the site's 404 and the menu has no link.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/players/ratings",
+   "/nba/players/ratings?season=2024&date=2024-01-02",
+   "/wnba/players/ratings"
+  ],
+  "reads": [
+   "nba/current_impact",
+   "nba/player_impact",
+   "wnba/current_impact",
+   "wnba/player_impact"
+  ],
+  "requires": [
+   "bball-current-impact",
+   "wnba-current-impact"
+  ],
+  "prs": [
+   1149
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/current_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:11:38.675559+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:12:02.110337+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/current_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:51:44.206983+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-26T07:16:42.241788+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/ratings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/ratings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/players/ratings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/players/ratings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/players/ratings: CLS 0.200, LCP 2298 ms; /nba/players/ratings?season=2024&date=2024-01-02: CLS 0.200, LCP 2336 ms; /wnba/players/ratings: CLS 0.200, LCP 2306 ms",
+   "routes": [
+    {
+     "route": "/nba/players/ratings",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2298.09345,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2336.2065000000002,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/wnba/players/ratings",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2305.52865,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/pastRatings.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/pastRatings.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1149
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/ratings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-ratings/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/ratings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-ratings/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/ratings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-ratings/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/ratings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-ratings/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-ratings_season_2024_date_2024-01-02/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-ratings_season_2024_date_2024-01-02/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-ratings_season_2024_date_2024-01-02/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-ratings_season_2024_date_2024-01-02/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/players/ratings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-players-ratings/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/players/ratings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-players-ratings/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/players/ratings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-players-ratings/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/players/ratings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-players-ratings/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "b7c288169e99727db17d3707681452425eb755c783be44829d00bb79e61a1eac"
+}

@@ -1,0 +1,161 @@
+{
+ "servedVersions": {
+  "/realignment": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-realignment",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment, utils/realignment.ts), with the yearly games a move keeps or breaks and a map of each league, shared as a link. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/realignment"
+  ],
+  "reads": [
+   "cfb/ratings_weekly",
+   "cfb/team_summaries",
+   "cfb/team_info"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036,
+   1072
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:03:59.339965+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/realignment",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/realignment",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/realignment: CLS 0.202, LCP 2186 ms",
+   "routes": [
+    {
+     "route": "/realignment",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2186.2125,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbWhatIf.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036,
+    1072
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/realignment",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/realignment/preview-mobile.jpg"
+    },
+    {
+     "route": "/realignment",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/realignment/preview-desktop.jpg"
+    },
+    {
+     "route": "/realignment",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/realignment/public-mobile.jpg"
+    },
+    {
+     "route": "/realignment",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/realignment/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "3c6fc0c5df0956312f88d31f337846094e695e9952f4d8d8a40a15cda5ef7cf6"
+}

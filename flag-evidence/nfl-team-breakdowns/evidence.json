@@ -1,0 +1,584 @@
+{
+ "servedVersions": {
+  "/nfl/year/2025/team/12": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2026/team/26": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/1999/team/12": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nfl-team-breakdowns",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league average by plays, none adjusted for opponent (no NFL split earned it), so the panel does not say adjusted. Off: no read, and the page is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/team/12",
+   "/nfl/year/2026/team/26",
+   "/nfl/year/1999/team/12"
+  ],
+  "reads": [
+   "nfl/adjusted_breakdowns"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   906
+  ],
+  "samples": [
+   {
+    "read": "nfl/adjusted_breakdowns",
+    "season": 2025,
+    "filter": {
+     "team_id": 12
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "epa_all_off_adj",
+     "epa_all_off_shrunk",
+     "epa_all_off_n",
+     "epa_all_off_rank",
+     "epa_all_def_adj",
+     "epa_all_def_shrunk",
+     "epa_all_def_n",
+     "epa_all_def_rank",
+     "epa_pass_off_adj",
+     "epa_pass_off_shrunk",
+     "epa_pass_off_n",
+     "epa_pass_off_rank",
+     "epa_rush_off_adj",
+     "epa_rush_off_shrunk",
+     "epa_rush_off_n",
+     "epa_rush_off_rank",
+     "epa_early_down_off_adj",
+     "epa_early_down_off_shrunk",
+     "epa_early_down_off_n",
+     "epa_early_down_off_rank",
+     "epa_early_down_def_adj",
+     "epa_early_down_def_shrunk",
+     "epa_early_down_def_n",
+     "epa_early_down_def_rank",
+     "epa_standard_down_off_adj",
+     "epa_standard_down_off_shrunk",
+     "epa_standard_down_off_n",
+     "epa_standard_down_off_rank",
+     "epa_passing_down_off_adj",
+     "epa_passing_down_off_shrunk",
+     "epa_passing_down_off_n",
+     "epa_passing_down_off_rank",
+     "epa_first_half_off_adj",
+     "epa_first_half_off_shrunk",
+     "epa_first_half_off_n",
+     "epa_first_half_off_rank",
+     "epa_q4_off_adj",
+     "epa_q4_off_shrunk",
+     "epa_q4_off_n",
+     "epa_q4_off_rank",
+     "success_all_off_adj",
+     "success_all_off_shrunk",
+     "success_all_off_n",
+     "success_all_off_rank",
+     "success_all_def_adj",
+     "success_all_def_shrunk",
+     "success_all_def_n",
+     "success_all_def_rank",
+     "success_pass_off_adj",
+     "success_pass_off_shrunk",
+     "success_pass_off_n",
+     "success_pass_off_rank",
+     "success_rush_off_adj",
+     "success_rush_off_shrunk",
+     "success_rush_off_n",
+     "success_rush_off_rank",
+     "success_rush_def_adj",
+     "success_rush_def_shrunk",
+     "success_rush_def_n",
+     "success_rush_def_rank",
+     "success_late_down_off_adj",
+     "success_late_down_off_shrunk",
+     "success_late_down_off_n",
+     "success_late_down_off_rank",
+     "explosive_rate_off_adj",
+     "explosive_rate_off_shrunk",
+     "explosive_rate_off_n",
+     "explosive_rate_off_rank"
+    ],
+    "metrics": [
+     "epa_all_off_shrunk",
+     "epa_all_def_shrunk"
+    ]
+   },
+   {
+    "read": "nfl/adjusted_breakdowns",
+    "season": 2026,
+    "filter": {
+     "team_id": 26
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "epa_all_off_adj",
+     "epa_all_off_shrunk",
+     "epa_all_off_n",
+     "epa_all_off_rank",
+     "epa_all_def_adj",
+     "epa_all_def_shrunk",
+     "epa_all_def_n",
+     "epa_all_def_rank",
+     "epa_pass_off_adj",
+     "epa_pass_off_shrunk",
+     "epa_pass_off_n",
+     "epa_pass_off_rank",
+     "epa_rush_off_adj",
+     "epa_rush_off_shrunk",
+     "epa_rush_off_n",
+     "epa_rush_off_rank",
+     "epa_early_down_off_adj",
+     "epa_early_down_off_shrunk",
+     "epa_early_down_off_n",
+     "epa_early_down_off_rank",
+     "epa_early_down_def_adj",
+     "epa_early_down_def_shrunk",
+     "epa_early_down_def_n",
+     "epa_early_down_def_rank",
+     "epa_standard_down_off_adj",
+     "epa_standard_down_off_shrunk",
+     "epa_standard_down_off_n",
+     "epa_standard_down_off_rank",
+     "epa_passing_down_off_adj",
+     "epa_passing_down_off_shrunk",
+     "epa_passing_down_off_n",
+     "epa_passing_down_off_rank",
+     "epa_first_half_off_adj",
+     "epa_first_half_off_shrunk",
+     "epa_first_half_off_n",
+     "epa_first_half_off_rank",
+     "epa_q4_off_adj",
+     "epa_q4_off_shrunk",
+     "epa_q4_off_n",
+     "epa_q4_off_rank",
+     "success_all_off_adj",
+     "success_all_off_shrunk",
+     "success_all_off_n",
+     "success_all_off_rank",
+     "success_all_def_adj",
+     "success_all_def_shrunk",
+     "success_all_def_n",
+     "success_all_def_rank",
+     "success_pass_off_adj",
+     "success_pass_off_shrunk",
+     "success_pass_off_n",
+     "success_pass_off_rank",
+     "success_rush_off_adj",
+     "success_rush_off_shrunk",
+     "success_rush_off_n",
+     "success_rush_off_rank",
+     "success_rush_def_adj",
+     "success_rush_def_shrunk",
+     "success_rush_def_n",
+     "success_rush_def_rank",
+     "success_late_down_off_adj",
+     "success_late_down_off_shrunk",
+     "success_late_down_off_n",
+     "success_late_down_off_rank",
+     "explosive_rate_off_adj",
+     "explosive_rate_off_shrunk",
+     "explosive_rate_off_n",
+     "explosive_rate_off_rank"
+    ],
+    "metrics": [
+     "epa_all_off_shrunk",
+     "epa_all_def_shrunk"
+    ]
+   },
+   {
+    "read": "nfl/adjusted_breakdowns",
+    "season": 1999,
+    "filter": {
+     "team_id": 12
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "epa_all_off_adj",
+     "epa_all_off_shrunk",
+     "epa_all_off_n",
+     "epa_all_off_rank",
+     "epa_all_def_adj",
+     "epa_all_def_shrunk",
+     "epa_all_def_n",
+     "epa_all_def_rank",
+     "epa_pass_off_adj",
+     "epa_pass_off_shrunk",
+     "epa_pass_off_n",
+     "epa_pass_off_rank",
+     "epa_rush_off_adj",
+     "epa_rush_off_shrunk",
+     "epa_rush_off_n",
+     "epa_rush_off_rank",
+     "epa_early_down_off_adj",
+     "epa_early_down_off_shrunk",
+     "epa_early_down_off_n",
+     "epa_early_down_off_rank",
+     "epa_early_down_def_adj",
+     "epa_early_down_def_shrunk",
+     "epa_early_down_def_n",
+     "epa_early_down_def_rank",
+     "epa_standard_down_off_adj",
+     "epa_standard_down_off_shrunk",
+     "epa_standard_down_off_n",
+     "epa_standard_down_off_rank",
+     "epa_passing_down_off_adj",
+     "epa_passing_down_off_shrunk",
+     "epa_passing_down_off_n",
+     "epa_passing_down_off_rank",
+     "epa_first_half_off_adj",
+     "epa_first_half_off_shrunk",
+     "epa_first_half_off_n",
+     "epa_first_half_off_rank",
+     "epa_q4_off_adj",
+     "epa_q4_off_shrunk",
+     "epa_q4_off_n",
+     "epa_q4_off_rank",
+     "success_all_off_adj",
+     "success_all_off_shrunk",
+     "success_all_off_n",
+     "success_all_off_rank",
+     "success_all_def_adj",
+     "success_all_def_shrunk",
+     "success_all_def_n",
+     "success_all_def_rank",
+     "success_pass_off_adj",
+     "success_pass_off_shrunk",
+     "success_pass_off_n",
+     "success_pass_off_rank",
+     "success_rush_off_adj",
+     "success_rush_off_shrunk",
+     "success_rush_off_n",
+     "success_rush_off_rank",
+     "success_rush_def_adj",
+     "success_rush_def_shrunk",
+     "success_rush_def_n",
+     "success_rush_def_rank",
+     "success_late_down_off_adj",
+     "success_late_down_off_shrunk",
+     "success_late_down_off_n",
+     "success_late_down_off_rank",
+     "explosive_rate_off_adj",
+     "explosive_rate_off_shrunk",
+     "explosive_rate_off_n",
+     "explosive_rate_off_rank"
+    ],
+    "metrics": [
+     "epa_all_off_shrunk",
+     "epa_all_def_shrunk"
+    ]
+   }
+  ],
+  "todo": "Verify the historical load, API schema and both sides of the breakdown before promotion."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nfl/adjusted_breakdowns",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:58:38.337188+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/adjusted_breakdowns?season=2025&team_id=12",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    },
+    {
+     "read": "nfl/adjusted_breakdowns?season=2026&team_id=26",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    },
+    {
+     "read": "nfl/adjusted_breakdowns?season=1999&team_id=12",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/team/12 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:275]; /nfl/year/2025/team/12 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:275]; /nfl/year/2026/team/26 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:283]; /nfl/year/2026/team/26 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/1999/team/12 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:289]; /nfl/year/1999/team/12 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:289]",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:275]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:275]"
+     ]
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:275]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:275]"
+     ]
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:283]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:283]"
+     ]
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:289]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:289]"
+     ]
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:289]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:289]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2668 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2593 ms; /nfl/year/1999/team/12: CLS 0.198, LCP 2573 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "cls": 0,
+     "lcp_ms": 2668.3003499999995,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.1703124685037715,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "cls": 0,
+     "lcp_ms": 2593.3543499999996,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.1703124685037715,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "cls": 0.1975736708397808,
+     "lcp_ms": 2573.1602499999995,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1703124685037715,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nflTeamBreakdowns.test.ts"
+   ],
+   "naming": [
+    "astro/test/evidenceSamples.test.ts",
+    "astro/test/nflTeamBreakdowns.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    906
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-1999-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-1999-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-1999-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-1999-team-12/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "fd54537d000ecec25131ae6bb9195c9117867a034e5507b2a4954051eead1582"
+}

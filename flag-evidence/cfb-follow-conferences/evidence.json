@@ -1,0 +1,270 @@
+{
+ "servedVersions": {
+  "/": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/standings": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/rivalries": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-follow-conferences",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/",
+   "/standings",
+   "/rivalries"
+  ],
+  "reads": [],
+  "sources": [
+   "the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json"
+  ],
+  "selectors": {
+   "/rivalries": "tr[data-follow-rivalry] input[data-follow^=\"r:\"]:enabled"
+  },
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1039
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the page's own ESPN scoreboard and standings, and static/cfb-rivalries.json)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/rivalries @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]; /rivalries @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "loads": [
+    {
+     "route": "/",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/standings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/standings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rivalries",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]"
+     ]
+    },
+    {
+     "route": "/rivalries",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/: CLS 0.206, LCP 2231 ms; /standings: CLS 0.200, LCP 2670 ms; /rivalries: CLS 0.202, LCP 2399 ms",
+   "routes": [
+    {
+     "route": "/",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2231.4389,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/standings",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2669.80025,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/rivalries",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2399.331,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/followGroups.test.ts",
+    "astro/test/standings.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/followGroups.test.ts",
+    "astro/test/standings.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1039
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home/preview-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home/preview-desktop.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home/public-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home/public-desktop.jpg"
+    },
+    {
+     "route": "/standings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/standings/preview-mobile.jpg"
+    },
+    {
+     "route": "/standings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/standings/preview-desktop.jpg"
+    },
+    {
+     "route": "/standings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/standings/public-mobile.jpg"
+    },
+    {
+     "route": "/standings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/standings/public-desktop.jpg"
+    },
+    {
+     "route": "/rivalries",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rivalries/preview-mobile.jpg"
+    },
+    {
+     "route": "/rivalries",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rivalries/preview-desktop.jpg"
+    },
+    {
+     "route": "/rivalries",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rivalries/public-mobile.jpg"
+    },
+    {
+     "route": "/rivalries",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rivalries/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "804c88d335c12939bfdfceadfca0e20bd1a1fc4a8481e84a1f57260f8edf2d80"
+}

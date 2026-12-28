@@ -1,0 +1,270 @@
+{
+ "servedVersions": {
+  "/styles": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/styles?view=tempo": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/styles?view=style": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-team-styles",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/styles",
+   "/styles?view=tempo",
+   "/styles?view=style"
+  ],
+  "reads": [
+   "cfb/team_tendencies",
+   "cfb/team_summaries",
+   "cfb/schedule"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:13.641550+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:06.379845+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/styles",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=tempo",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=tempo",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=style",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/styles?view=style",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/styles: CLS 0.202, LCP 2326 ms; /styles?view=tempo: CLS 0.202, LCP 2604 ms; /styles?view=style: CLS 0.202, LCP 2438 ms",
+   "routes": [
+    {
+     "route": "/styles",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2326.2862999999998,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2603.5554999999995,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/styles?view=style",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2438.3687500000005,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbTeamStyles.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/styles",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/styles/preview-mobile.jpg"
+    },
+    {
+     "route": "/styles",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/styles/preview-desktop.jpg"
+    },
+    {
+     "route": "/styles",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/styles/public-mobile.jpg"
+    },
+    {
+     "route": "/styles",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/styles/public-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/styles_view_tempo/preview-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/styles_view_tempo/preview-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/styles_view_tempo/public-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=tempo",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/styles_view_tempo/public-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/styles_view_style/preview-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/styles_view_style/preview-desktop.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/styles_view_style/public-mobile.jpg"
+    },
+    {
+     "route": "/styles?view=style",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/styles_view_style/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "93252e81ad9888c548d342bb98cd61c0e3e794034ff95d4bf9d184b8d36a33bf"
+}

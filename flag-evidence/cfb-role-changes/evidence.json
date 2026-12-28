@@ -1,0 +1,214 @@
+{
+ "servedVersions": {
+  "/roles": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/roles?view=targets": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-role-changes",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games (utils/roleChanges.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/roles",
+   "/roles?view=targets"
+  ],
+  "reads": [
+   "cfb/adv_player_usage",
+   "cfb/schedule",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/adv_player_usage",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:01:53.716940+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:06.379845+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/roles",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/roles",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/roles?view=targets",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/roles?view=targets",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/roles: CLS 0.202, LCP 2755 ms; /roles?view=targets: CLS 0.202, LCP 2824 ms",
+   "routes": [
+    {
+     "route": "/roles",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2754.727250000001,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/roles?view=targets",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2823.6060000000007,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/roles",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/roles/preview-mobile.jpg"
+    },
+    {
+     "route": "/roles",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/roles/preview-desktop.jpg"
+    },
+    {
+     "route": "/roles",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/roles/public-mobile.jpg"
+    },
+    {
+     "route": "/roles",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/roles/public-desktop.jpg"
+    },
+    {
+     "route": "/roles?view=targets",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/roles_view_targets/preview-mobile.jpg"
+    },
+    {
+     "route": "/roles?view=targets",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/roles_view_targets/preview-desktop.jpg"
+    },
+    {
+     "route": "/roles?view=targets",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/roles_view_targets/public-mobile.jpg"
+    },
+    {
+     "route": "/roles?view=targets",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/roles_view_targets/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "93252e81ad9888c548d342bb98cd61c0e3e794034ff95d4bf9d184b8d36a33bf"
+}

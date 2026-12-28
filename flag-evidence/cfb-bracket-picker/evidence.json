@@ -1,0 +1,218 @@
+{
+ "servedVersions": {
+  "/playoff/pick": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/playoff/pick?season=2024": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-bracket-picker",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0590: fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link (/playoff/pick, utils/bracketPick.ts), linked from /playoff. Off: a 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/playoff/pick",
+   "/playoff/pick?season=2024"
+  ],
+  "reads": [
+   "cfb/schedule",
+   "cfb/ratings_weekly",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:06.379845+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:03:59.339965+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/playoff/pick",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/playoff/pick",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/playoff/pick?season=2024",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/playoff/pick?season=2024",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/playoff/pick: CLS 0.202, LCP 2222 ms; /playoff/pick?season=2024: CLS 0.202, LCP 2351 ms",
+   "routes": [
+    {
+     "route": "/playoff/pick",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2222.25,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/playoff/pick?season=2024",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2351.025675,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/cfbWhatIf.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/playoff/pick",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/playoff-pick/preview-mobile.jpg"
+    },
+    {
+     "route": "/playoff/pick",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/playoff-pick/preview-desktop.jpg"
+    },
+    {
+     "route": "/playoff/pick",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/playoff-pick/public-mobile.jpg"
+    },
+    {
+     "route": "/playoff/pick",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/playoff-pick/public-desktop.jpg"
+    },
+    {
+     "route": "/playoff/pick?season=2024",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/playoff-pick_season_2024/preview-mobile.jpg"
+    },
+    {
+     "route": "/playoff/pick?season=2024",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/playoff-pick_season_2024/preview-desktop.jpg"
+    },
+    {
+     "route": "/playoff/pick?season=2024",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/playoff-pick_season_2024/public-mobile.jpg"
+    },
+    {
+     "route": "/playoff/pick?season=2024",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/playoff-pick_season_2024/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "7b2bf0a77412d978a992bab9eba18c653258e3d0ec90075ae189a319748538c1"
+}

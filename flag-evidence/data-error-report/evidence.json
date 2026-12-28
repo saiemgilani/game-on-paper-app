@@ -1,0 +1,266 @@
+{
+ "servedVersions": {
+  "/report-error": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/teams": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "data-error-report",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0614: a footer line on every page and the form it opens, /report-error: which page, which number, what it should be, where to check. It files a `data` post in the feedback forum, marked as a public, unverified report, and asks for no name, address or browser. Limits: 5 posts a minute per IP (DATA_REPORT_RATE), Turnstile, 40 a day for the site. Needs DISCORD_INBOX_WEBHOOK_URL. On promotion: the footer is on every cached page, so it appears as each one turns over; purge-game-cache with tags=league-flip to not wait, and tags=game-completed for finals. Off: no footer line, /report-error is the 404, and every page is byte-for-byte today's.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/report-error",
+   "/teams"
+  ],
+  "reads": [],
+  "selectors": {
+   "/report-error": "[data-flag=\"data-error-report\"] form#report-form textarea#report-wrong",
+   "/teams": "[data-flag=\"data-error-report\"] a[href*=\"/report-error\"]"
+  },
+  "sources": [
+   "a form post to the feedback forum (DISCORD_INBOX_WEBHOOK_URL) and the feedback tracker (KV GOP_ADMIN); reads nothing"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1071
+  ],
+  "todo": "before promotion: both Turnstile keys set, and the privacy page public (legal-pages: it says what the form keeps once this is on)"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (a form post to the feedback forum (DISCORD_INBOX_WEBHOOK_URL) and the feedback tracker (KV GOP_ADMIN); reads nothing)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (2 loads reported Cloudflare Turnstile console probe x8, not counted)",
+   "loads": [
+    {
+     "route": "/report-error",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/report-error",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/report-error: CLS 0.202, LCP 2001 ms; /teams: CLS 0.206, LCP 2230 ms",
+   "routes": [
+    {
+     "route": "/report-error",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2001.3222,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/teams",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2230.1773,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "30 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/conferenceHubFlagOff.render.test.ts",
+    "astro/test/dataReport.test.ts",
+    "astro/test/defenseVsPositionFlagOff.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/driveEfficiencyFlagOff.render.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/playerStatNulls.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/teamLeaderIds.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/conferenceHubFlagOff.render.test.ts",
+    "astro/test/dataReport.test.ts",
+    "astro/test/defenseVsPositionFlagOff.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/driveEfficiencyFlagOff.render.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/playerStatNulls.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/teamLeaderIds.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1071,
+    1133
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/report-error",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/report-error/preview-mobile.jpg"
+    },
+    {
+     "route": "/report-error",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/report-error/preview-desktop.jpg"
+    },
+    {
+     "route": "/report-error",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/report-error/public-mobile.jpg"
+    },
+    {
+     "route": "/report-error",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/report-error/public-desktop.jpg"
+    },
+    {
+     "route": "/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/teams/public-mobile.jpg"
+    },
+    {
+     "route": "/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/teams/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a016c9b9c250543967467f1391d8ddd2395e1c9eae863af58a62002e85afc78a"
+}

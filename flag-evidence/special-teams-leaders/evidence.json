@@ -1,0 +1,368 @@
+{
+ "servedVersions": {
+  "/leaders/special-teams": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/leaders/special-teams?view=punting&season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/leaders/special-teams?view=kick-returns": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/leaders/special-teams": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "special-teams-leaders",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0450: the Special Teams Leaders boards, /leaders/special-teams and the /nfl twin: kicking, punting, kick and punt returns (?view=), all-time or one season (?season=), from usage_st_* (utils/specialTeams.ts). Listed in the Leaderboards menu and the sitemap only once public. Off: both pages are the site's 404. All-time is Plus, as above.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/leaders/special-teams",
+   "/leaders/special-teams?view=punting&season=2025",
+   "/leaders/special-teams?view=kick-returns",
+   "/nfl/leaders/special-teams"
+  ],
+  "reads": [
+   "cfb/usage_st_kickers",
+   "cfb/usage_st_punters",
+   "cfb/usage_st_returners",
+   "nfl/usage_st_kickers",
+   "nfl/usage_st_punters",
+   "nfl/usage_st_returners"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   960
+  ],
+  "todo": "about half of the 2023 college returns are missing from usage_st_returners (the page says so); a producer fix and reload needs the owner"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:16.787063+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:17.202785+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_returners",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:17.636166+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:03.703668+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:04.146852+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/usage_st_returners",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:04.590951+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/leaders/special-teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/special-teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/leaders/special-teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/leaders/special-teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/leaders/special-teams: CLS 0.219, LCP 2357 ms; /leaders/special-teams?view=punting&season=2025: CLS 0.221, LCP 2242 ms; /leaders/special-teams?view=kick-returns: CLS 0.215, LCP 2304 ms; /nfl/leaders/special-teams: CLS 0.221, LCP 2425 ms",
+   "routes": [
+    {
+     "route": "/leaders/special-teams",
+     "cls": 0.2190931571574466,
+     "lcp_ms": 2356.5251500000004,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1885250763657557,
+     "status": "fail"
+    },
+    {
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "cls": 0.22123573928475657,
+     "lcp_ms": 2241.996,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.19408600007850663,
+     "status": "fail"
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "cls": 0.21518061588148923,
+     "lcp_ms": 2304.1820000000002,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1848177938905884,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/leaders/special-teams",
+     "cls": 0.22104942779542525,
+     "lcp_ms": 2425.25635,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.192232358840923,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/specialTeams.test.ts",
+    "astro/test/taskNavigation.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/plus.test.ts",
+    "astro/test/plusCacheRules.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/specialTeams.test.ts",
+    "astro/test/taskNavigation.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    960,
+    1189,
+    1190
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/leaders/special-teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/leaders-special-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/leaders/special-teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/leaders-special-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/leaders/special-teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/leaders-special-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/leaders/special-teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/leaders-special-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/leaders-special-teams_view_punting_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/leaders-special-teams_view_punting_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/leaders-special-teams_view_punting_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/leaders-special-teams_view_punting_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/leaders-special-teams_view_kick-returns/preview-mobile.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/leaders-special-teams_view_kick-returns/preview-desktop.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/leaders-special-teams_view_kick-returns/public-mobile.jpg"
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/leaders-special-teams_view_kick-returns/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/leaders/special-teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-leaders-special-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/leaders/special-teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-leaders-special-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/leaders/special-teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-leaders-special-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/leaders/special-teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-leaders-special-teams/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "96711c20f3cdead5a5ff9f71a934b5b9b5f628c6fc9867b779371d5a2137cd9d"
+}

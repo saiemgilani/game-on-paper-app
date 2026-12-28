@@ -1,0 +1,374 @@
+{
+ "servedVersions": {
+  "/team/228": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/team/21": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nba/team/1610612738": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nba/players/1629008": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "follow-alerts",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Alerts for a followed team or player, a Plus feature (utils/followAlerts.ts, ACC-2026-0612): injury status changes, big moves in our ratings and new season highs, each ticked by the reader on a team or player page and listed on /plus. Off, the pages and the hourly check do nothing. On or in preview, nothing is sent until FOLLOW_ALERTS_SEND is \"1\".",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/team/228",
+   "/nfl/team/21",
+   "/nba/team/1610612738",
+   "/nba/players/1629008"
+  ],
+  "reads": [],
+  "sources": [
+   "SESSION KV plus:alerts:<email> (Plus viewers)",
+   "KV: ESPN_API_CACHE push:follow-state (what the last check saw)",
+   "the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box",
+   "secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch)"
+  ],
+  "requires": [
+   "gop-plus",
+   "web-push",
+   "pwa"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1073
+  ],
+  "todo": "before promotion: signed into Plus on a phone, follow a team and a player, set FOLLOW_ALERTS_SEND=1 with WEB_PUSH_SEND=1, and see an injury status change arrive once; the Plus card names the alerts, so the switch goes on with the flag"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (SESSION KV plus:alerts:<email> (Plus viewers); KV: ESPN_API_CACHE push:follow-state (what the last check saw); the hourly check: espn_injuries, player_crosswalk, ratings_weekly, player games and player_box; secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; FOLLOW_ALERTS_SEND (go-live switch))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/team/1610612738 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]; /nba/players/1629008 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:14]; /nba/players/1629008 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:14]",
+   "loads": [
+    {
+     "route": "/team/228",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/228",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/team/21",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/team/21",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:11]"
+     ]
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/1629008",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:14]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:14]"
+     ]
+    },
+    {
+     "route": "/nba/players/1629008",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:14]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:14]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/team/21: CLS 0.202, LCP 3021 ms; /nba/team/1610612738: CLS 0.202, LCP 3027 ms; /nba/players/1629008: CLS 0.202, LCP 3024 ms",
+   "routes": [
+    {
+     "route": "/team/228",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2443.0112,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/team/21",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 3020.7535,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 3027.4509169677735,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 3024.2448999999997,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/followAlerts.test.ts",
+    "astro/test/followAlertsClient.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1073
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/team/228",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-228/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/228",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-228/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/228",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-228/public-mobile.jpg"
+    },
+    {
+     "route": "/team/228",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-228/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-team-21/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-team-21/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-team-21/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/team/21",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-team-21/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612738/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612738/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612738/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612738/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629008/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629008/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "dbf7cdedd4387b035a4fdad3bdea72d1fccfb3526f2e87109915c32ed7d8ca48"
+}

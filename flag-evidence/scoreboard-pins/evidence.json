@@ -1,0 +1,224 @@
+{
+ "servedVersions": {
+  "/year/2025/type/2/week/1": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2025/type/2/week/13": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "scoreboard-pins",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "#136. A browser-local shortlist above the football scoreboard. No account or cloud sync.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/year/2025/type/2/week/1",
+   "/nfl/year/2025/type/2/week/13"
+  ],
+  "reads": [],
+  "requires": [
+   "scoreboard-compact"
+  ],
+  "selector": "[data-flag=\"scoreboard-pins\"][data-ready=\"true\"] summary",
+  "sources": [
+   "Rendered scoreboard games and browser-local pins"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1011
+  ],
+  "todo": "Verify pin, refresh and clear in both leagues without changing Live first order. Check disabled storage."
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (Rendered scoreboard games and browser-local pins)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/type/2/week/13 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2025/type/2/week/13 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "loads": [
+    {
+     "route": "/year/2025/type/2/week/1",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/type/2/week/1",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/year/2025/type/2/week/1: CLS 0.206, LCP 1846 ms; /nfl/year/2025/type/2/week/13: CLS 0.206, LCP 2281 ms",
+   "routes": [
+    {
+     "route": "/year/2025/type/2/week/1",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 1846.3021999999996,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2281.2027,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/followGroups.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/taskNavigation.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/followGroups.test.ts",
+    "astro/test/gamePins.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/taskNavigation.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1011,
+    1186
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/type/2/week/1",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-type-2-week-1/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/type/2/week/1",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-type-2-week-1/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/type/2/week/1",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-type-2-week-1/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/type/2/week/1",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-type-2-week-1/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-type-2-week-13/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-type-2-week-13/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-type-2-week-13/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-type-2-week-13/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "2aa807b9809eddb1de8af355c896946ff171c48b92b88cd19e351279929ac6ad"
+}

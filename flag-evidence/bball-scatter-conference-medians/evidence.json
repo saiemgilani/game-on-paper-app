@@ -1,0 +1,216 @@
+{
+ "servedVersions": {
+  "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wbb/scatter?season=2026&view=teams&conference=sec": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-scatter-conference-medians",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0374 (BB-G64), inside 'bball-college-impact-scatter': the college team view of one conference (/mbb/scatter?view=teams&conference=sec) gets a medians select, the conference's own medians (the default) or every D-I team's (`?medians=di`, each metric's median over the season's rated teams, the plot widened to show them). All D-I has no select. Off: the crosshair is the plotted teams' medians and the page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+   "/wbb/scatter?season=2026&view=teams&conference=sec"
+  ],
+  "reads": [],
+  "sources": [
+   "the scatter team view's own reads (team_strength, team_group_seasons, group_seasons)"
+  ],
+  "requires": [
+   "bball-college-impact-scatter"
+  ],
+  "prs": [
+   850
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the scatter team view's own reads (team_strength, team_group_seasons, group_seasons))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di: CLS 0.202, LCP 2034 ms; /wbb/scatter?season=2026&view=teams&conference=sec: CLS 0.202, LCP 1877 ms",
+   "routes": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2033.9690000000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412049042849415,
+     "status": "fail"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 1876.5981000000002,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412049042849415,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/mbb/scatterConferenceMedians.test.ts"
+   ],
+   "naming": [
+    "astro/test/mbb/scatterConferenceMedians.test.ts",
+    "astro/test/mbb/scatterMediansDraw.dom.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    850
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "6f77a221e9e3e8aa34807f21453b8ced2f813f3eba5be4de2d0091c3a3b7c149"
+}

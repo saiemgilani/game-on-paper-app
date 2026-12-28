@@ -1,0 +1,332 @@
+{
+ "servedVersions": {
+  "/nfl/coordinators": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/coordinators?side=defense&season=2024": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/coordinators?view=all": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nfl-coordinators",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/coordinators",
+   "/nfl/coordinators?side=defense&season=2024",
+   "/nfl/coordinators?view=all"
+  ],
+  "reads": [
+   "nfl/coordinator_seasons"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1158
+  ],
+  "todo": "before promotion: nfl.coordinator_seasons has to be loaded into the database (until then the page answers 503), and rebuilt from the checked NFL files"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nfl/coordinator_seasons: HTTP 404",
+   "reads": [
+    {
+     "read": "nfl/coordinator_seasons",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/coordinators @ mobile: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators @ desktop: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ mobile: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ desktop: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ mobile: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ desktop: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+   "loads": [
+    {
+     "route": "/nfl/coordinators",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+     ]
+    },
+    {
+     "route": "/nfl/coordinators",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+     ]
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+     ]
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+     ]
+    },
+    {
+     "route": "/nfl/coordinators?view=all",
+     "device": "mobile",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+     ]
+    },
+    {
+     "route": "/nfl/coordinators?view=all",
+     "device": "desktop",
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/coordinators: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /nfl/coordinators?side=defense&season=2024: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /nfl/coordinators?view=all: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
+   "routes": [
+    {
+     "route": "/nfl/coordinators",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.06341077902717618,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.06341077902717618,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    },
+    {
+     "route": "/nfl/coordinators?view=all",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.04753936344646347,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/nflCoordinators.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/nflCoordinators.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1158
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/coordinators",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-coordinators/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coordinators",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-coordinators/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coordinators",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-coordinators/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coordinators",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-coordinators/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-coordinators_side_defense_season_2024/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-coordinators_side_defense_season_2024/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-coordinators_side_defense_season_2024/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-coordinators_side_defense_season_2024/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?view=all",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-coordinators_view_all/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?view=all",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-coordinators_view_all/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?view=all",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-coordinators_view_all/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coordinators?view=all",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-coordinators_view_all/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "96dbdc1bf26880631ad1f8beece75c6c410319cd767208bdb39c4a9184a2ddea"
+}

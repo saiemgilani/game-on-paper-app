@@ -1,0 +1,163 @@
+{
+ "servedVersions": {
+  "/team/61": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-team-pulse",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0571: a strip under the heading of a college team page: the next game, the team's transfer portal losses and gains, and how far its rating moved with its latest counted game. Free. Off: the page without the strip and without its reads. Preview: Saiem's decision.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/team/61"
+  ],
+  "reads": [
+   "cfb/schedule",
+   "cfb/ratings_weekly",
+   "cfb/portal_entries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:06.379845+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:03:59.339965+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/portal_entries",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:03:57.964901+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/team/61",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/team/61",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/team/61: CLS 0.202, LCP 2465 ms",
+   "routes": [
+    {
+     "route": "/team/61",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2465.2158000000004,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbProgramBoards.test.ts",
+    "astro/test/teamSeasonBands.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbProgramBoards.test.ts",
+    "astro/test/teamSeasonBands.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/team/61",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/team-61/preview-mobile.jpg"
+    },
+    {
+     "route": "/team/61",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/team-61/preview-desktop.jpg"
+    },
+    {
+     "route": "/team/61",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/team-61/public-mobile.jpg"
+    },
+    {
+     "route": "/team/61",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/team-61/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "7b2bf0a77412d978a992bab9eba18c653258e3d0ec90075ae189a319748538c1"
+}

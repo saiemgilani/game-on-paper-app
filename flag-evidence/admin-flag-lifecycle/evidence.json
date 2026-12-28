@@ -1,0 +1,143 @@
+{
+ "servedVersions": {
+  "/admin/flag-lifecycle?admin_view=preview": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "admin-flag-lifecycle",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Owner-only lifecycle review for release flags and ongoing controls.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/admin/flag-lifecycle?admin_view=preview"
+  ],
+  "reads": [],
+  "sources": [
+   "Feature registry, policy and deployment history"
+  ],
+  "selector": null,
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1184
+  ],
+  "todo": "As a named owner, verify the filters and history. A signed-out login redirect cannot verify the dashboard."
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (Feature registry, policy and deployment history)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "2 of 2 loads not measured: /admin/flag-lifecycle?admin_view=preview @ mobile: not measured: preview redirects to admin login by design; owner verification required; /admin/flag-lifecycle?admin_view=preview @ desktop: not measured: preview redirects to admin login by design; owner verification required",
+   "loads": [
+    {
+     "route": "/admin/flag-lifecycle?admin_view=preview",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: owner verification required",
+     "ok": null,
+     "problems": [
+      "not measured: preview redirects to admin login by design; owner verification required"
+     ]
+    },
+    {
+     "route": "/admin/flag-lifecycle?admin_view=preview",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: owner verification required",
+     "ok": null,
+     "problems": [
+      "not measured: preview redirects to admin login by design; owner verification required"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/admin/flag-lifecycle?admin_view=preview: not measured: admin login requires owner verification",
+   "routes": [
+    {
+     "route": "/admin/flag-lifecycle?admin_view=preview",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: admin login requires owner verification"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/adminFlagLifecycle.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminFlagLifecycle.render.test.ts",
+    "astro/test/flagGovernance.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1184
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/admin/flag-lifecycle?admin_view=preview",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/flag-lifecycle?admin_view=preview",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/flag-lifecycle?admin_view=preview",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/flag-lifecycle?admin_view=preview",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: owner verification required"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "b953830699766c1ba0f7a8a906184c1ac50fb18b4ae27b0ec4f5143ab1ea42c6"
+}

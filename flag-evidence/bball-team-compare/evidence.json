@@ -1,0 +1,278 @@
+{
+ "servedVersions": {
+  "/nba/teams/compare?ids=1610612751,1610612738&season=2027": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/teams/compare?ids=150,153&season=2027": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-team-compare",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+   "/mbb/teams/compare?ids=150,153&season=2027"
+  ],
+  "reads": [
+   "nba_stats/team_season_rates",
+   "nba_stats/team_strength",
+   "wnba_stats/team_season_rates",
+   "wnba_stats/team_strength",
+   "mbb/team_season_rates",
+   "mbb/team_strength",
+   "wbb/team_season_rates",
+   "wbb/team_strength"
+  ],
+  "prs": [
+   501
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:00:07.954269+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:00:08.790947+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/team_season_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T16:02:00.531742+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T16:02:00.974892+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:03:18.364818+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T22:30:16.361749+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_season_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:07:45.508292+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T22:31:29.491661+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/teams/compare?ids=1610612751,1610612738&season=2027: CLS 0.202, LCP 2009 ms; /mbb/teams/compare?ids=150,153&season=2027: CLS 0.202, LCP 2185 ms",
+   "routes": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2008.7800000000002,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2184.5533499999997,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/matchupProjection.test.ts",
+    "astro/test/teamCompare.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/matchupProjection.test.ts",
+    "astro/test/teamCompare.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    501,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2027/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "21b63496ca4eb1fda60f2667046dfb9d43e7a9cb0eda839e6c66f52ba1a5bd87"
+}

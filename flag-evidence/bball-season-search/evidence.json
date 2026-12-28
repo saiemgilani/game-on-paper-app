@@ -1,0 +1,396 @@
+{
+ "servedVersions": {
+  "/nba/search/seasons?pts=2000&ast=500": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wnba/search/seasons?pts=500": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wbb/search/seasons?pts=700": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-season-search",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/search/seasons?pts=2000&ast=500",
+   "/wnba/search/seasons?pts=500",
+   "/wbb/search/seasons?pts=700"
+  ],
+  "viewer": "plus",
+  "selector": "#season-search-count + .row table tbody tr td",
+  "reads": [
+   "nba/player_season_box_rates",
+   "nba/player_season_stats",
+   "wnba/player_season_box_rates",
+   "wnba/player_season_stats",
+   "mbb/player_season_box_rates",
+   "mbb/player_season_stats",
+   "wbb/player_season_box_rates",
+   "wbb/player_season_stats"
+  ],
+  "prs": [
+   802
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T20:27:00.780718+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:12:03.630760+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T20:27:26.156574+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/player_season_stats",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-01T15:47:28.712757+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T20:28:37.219569+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:10:27.722600+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T20:29:25.106279+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:51:03.180201+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/search/seasons?pts=2000&ast=500 @ mobile: 2 console errors: paid page console error; /nba/search/seasons?pts=2000&ast=500 @ desktop: 2 console errors: paid page console error; /wnba/search/seasons?pts=500 @ mobile: 2 console errors: paid page console error; /wnba/search/seasons?pts=500 @ desktop: 2 console errors: paid page console error; /wbb/search/seasons?pts=700 @ mobile: 2 console errors: paid page console error; /wbb/search/seasons?pts=700 @ desktop: 2 console errors: paid page console error",
+   "loads": [
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/search/seasons?pts=2000&ast=500: CLS 0.198, LCP 2148 ms; /wnba/search/seasons?pts=500: CLS 0.198, LCP 2274 ms; /wbb/search/seasons?pts=700: CLS 0.198, LCP 2295 ms",
+   "routes": [
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "cls": 0.197819462801538,
+     "lcp_ms": 2148.0759,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.16992750078884553,
+     "status": "fail"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "cls": 0.19782668706608816,
+     "lcp_ms": 2273.8088,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.16992421798194196,
+     "status": "fail"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "cls": 0.1978230749338131,
+     "lcp_ms": 2295.03045,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.16992421798194196,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/bballSeasonSearch.test.ts",
+    "astro/test/journey.test.ts",
+    "astro/test/planCatalog.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballSeasonSearch.test.ts",
+    "astro/test/journey.test.ts",
+    "astro/test/planCatalog.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    802
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "4a7de8e717951cf81af82a7cbe96a49cce8d7c91fe7eca9ec300b37aa0a6f9a9"
+}

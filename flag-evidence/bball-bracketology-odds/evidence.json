@@ -1,0 +1,253 @@
+{
+ "servedVersions": {
+  "/mbb/bracketology": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wbb/bracketology": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-bracketology-odds",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 .. win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's. Plus (owner 2026-12-12, \"Bracket free, odds Plus\"; BBALL_PLUS_FLAGS): once 'gop-plus' is on, a reader without Plus gets the first PLUS_TEASER_ROWS rows and the Plus card. Keep it at 'preview' until 'gop-plus' is on: before the launch the gate is open (isPlusLaunched), so 'on' would show every reader the full odds; for the same reason, a 'gop-plus' rollback takes this flag back to 'preview' first (test/bracketology.test.ts fails CI on 'on' here with 'gop-plus' not 'on').",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/bracketology",
+   "/wbb/bracketology"
+  ],
+  "reads": [
+   "mbb/season_sims",
+   "wbb/season_sims"
+  ],
+  "requires": [
+   "bball-bracketology"
+  ],
+  "prs": [
+   810
+  ],
+  "todo": "the round columns fill from the first daily snapshot after the sdv-db deploy and are null from the first tournament game on; the section hides while they are null"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "mbb/season_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:03:47.646325+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/season_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:08:14.481137+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/bracketology @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:369]; /mbb/bracketology @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]; /wbb/bracketology @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]; /wbb/bracketology @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+   "loads": [
+    {
+     "route": "/mbb/bracketology",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:369]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:369]"
+     ]
+    },
+    {
+     "route": "/mbb/bracketology",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]"
+     ]
+    },
+    {
+     "route": "/wbb/bracketology",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]"
+     ]
+    },
+    {
+     "route": "/wbb/bracketology",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/mbb/bracketology: CLS 0.200, LCP 2256 ms; /wbb/bracketology: CLS 0.200, LCP 2186 ms",
+   "routes": [
+    {
+     "route": "/mbb/bracketology",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2256.1765000000005,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2186.187,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/bracketology.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/bracketology.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    810,
+    823,
+    1031
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/bracketology",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-bracketology/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/bracketology",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-bracketology/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/bracketology",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-bracketology/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/bracketology",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-bracketology/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-bracketology/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-bracketology/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-bracketology/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/bracketology",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-bracketology/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "d84acb0b601164590c8d5dca096f214ea629e90287109ab0ec1a9f6964b34ab5"
+}

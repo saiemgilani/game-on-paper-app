@@ -1,0 +1,203 @@
+{
+ "servedVersions": {
+  "/stadiums": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/stadiums?sort=crowd": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-stadiums",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0602: College stadiums (/stadiums): every FBS home field on a map, with capacity, opening year, elevation and this season's crowds. The surface is left out: our table has it wrong for several teams.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/stadiums",
+   "/stadiums?sort=crowd"
+  ],
+  "reads": [
+   "cfb/team_info",
+   "cfb/schedule"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1039
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:06.379845+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/stadiums",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/stadiums",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/stadiums?sort=crowd",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/stadiums?sort=crowd",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/stadiums: CLS 0.204, LCP 2302 ms; /stadiums?sort=crowd: CLS 0.202, LCP 2202 ms",
+   "routes": [
+    {
+     "route": "/stadiums",
+     "cls": 0.20421045375546515,
+     "lcp_ms": 2302.3869999999997,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/stadiums?sort=crowd",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2201.6315,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1039
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/stadiums",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/stadiums/preview-mobile.jpg"
+    },
+    {
+     "route": "/stadiums",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/stadiums/preview-desktop.jpg"
+    },
+    {
+     "route": "/stadiums",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/stadiums/public-mobile.jpg"
+    },
+    {
+     "route": "/stadiums",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/stadiums/public-desktop.jpg"
+    },
+    {
+     "route": "/stadiums?sort=crowd",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/stadiums_sort_crowd/preview-mobile.jpg"
+    },
+    {
+     "route": "/stadiums?sort=crowd",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/stadiums_sort_crowd/preview-desktop.jpg"
+    },
+    {
+     "route": "/stadiums?sort=crowd",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/stadiums_sort_crowd/public-mobile.jpg"
+    },
+    {
+     "route": "/stadiums?sort=crowd",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/stadiums_sort_crowd/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "3ca40e3036465dbbe48083bd101ab12107f8c6a64bba87b460a4cbfd1ee0396f"
+}

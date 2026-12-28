@@ -1,0 +1,148 @@
+{
+ "servedVersions": {
+  "/admin/access?admin_view=preview": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "admin-access",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Owner-only plan comparison and sandboxed page previews from Admin → Route access.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/admin/access?admin_view=preview"
+  ],
+  "reads": [],
+  "sources": [
+   "Named owner session and the site entitlement rules"
+  ],
+  "selector": null,
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   933
+  ],
+  "todo": "A login screen cannot prove ownership. As a named owner check /admin/access?admin_view=preview for all tiers and both add-ons. Verify a reviewer cannot open a snapshot."
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (Named owner session and the site entitlement rules)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "2 of 2 loads not measured: /admin/access?admin_view=preview @ mobile: not measured: preview redirects to admin login by design; owner verification required; /admin/access?admin_view=preview @ desktop: not measured: preview redirects to admin login by design; owner verification required",
+   "loads": [
+    {
+     "route": "/admin/access?admin_view=preview",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: owner verification required",
+     "ok": null,
+     "problems": [
+      "not measured: preview redirects to admin login by design; owner verification required"
+     ]
+    },
+    {
+     "route": "/admin/access?admin_view=preview",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: owner verification required",
+     "ok": null,
+     "problems": [
+      "not measured: preview redirects to admin login by design; owner verification required"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/admin/access?admin_view=preview: not measured: admin login requires owner verification",
+   "routes": [
+    {
+     "route": "/admin/access?admin_view=preview",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: admin login requires owner verification"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/adminAccess.test.ts",
+    "astro/test/adminAccessSources.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminAccess.test.ts",
+    "astro/test/adminAccessSources.test.ts",
+    "astro/test/evidenceReview.test.ts",
+    "astro/test/flagGovernance.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    933,
+    952,
+    1026
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/admin/access?admin_view=preview",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/access?admin_view=preview",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/access?admin_view=preview",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/access?admin_view=preview",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: owner verification required"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "a6e13c89c05230aa165779ad39e889083211f5eea166f25480f90e1dcfa3e6fe"
+}

@@ -1,0 +1,145 @@
+{
+ "servedVersions": {
+  "/year/2025/team/84": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-breakdowns-raw",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0026: hovering an opponent-adjusted cell of a college team's Adjusted Breakdowns also shows the raw number it started from (components/team/AdjustedBreakdownsTable.astro). It needs 'cfb-adjusted-breakdowns'. Off: the hover as it was, and the same read.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2025/team/84"
+  ],
+  "reads": [
+   "cfb/adjusted_breakdowns"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1085
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/adjusted_breakdowns",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:01:49.821940+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/team/84",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/year/2025/team/84",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/year/2025/team/84: CLS 0.198, LCP 2654 ms",
+   "routes": [
+    {
+     "route": "/year/2025/team/84",
+     "cls": 0.1975736708397808,
+     "lcp_ms": 2653.61805,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1703124685037715,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/adjustedBreakdowns.route.test.ts",
+    "astro/test/adjustedBreakdowns.test.ts"
+   ],
+   "naming": [
+    "astro/test/adjustedBreakdowns.route.test.ts",
+    "astro/test/adjustedBreakdowns.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1085
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/team/84",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-team-84/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/84",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-team-84/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/84",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-team-84/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/84",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-team-84/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "ff50d915af0879ef837e38ea73c6feae389e74cd3e6e077a20b25822bc835e2b"
+}

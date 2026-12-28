@@ -1,0 +1,302 @@
+{
+ "servedVersions": {
+  "/nba/cup": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nba/cup?view=odds": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nba/standings": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-nba-cup",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/cup",
+   "/nba/cup?view=odds",
+   "/nba/standings"
+  ],
+  "reads": [
+   "nba_stats/cup_standings",
+   "nba_stats/cup_sims"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   597
+  ],
+  "todo": "time-boxed: the Cup runs through December"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/cup_standings",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-12T20:36:06.920846+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/cup_sims",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-12T20:36:39.213965+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/standings @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]; /nba/standings @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+   "loads": [
+    {
+     "route": "/nba/cup",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/cup",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/standings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]"
+     ]
+    },
+    {
+     "route": "/nba/standings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/cup: CLS 0.200, LCP 2299 ms; /nba/cup?view=odds: CLS 0.200, LCP 1854 ms; /nba/standings: CLS 0.200, LCP 2337 ms",
+   "routes": [
+    {
+     "route": "/nba/cup",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2298.5146999999997,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17266415589081702,
+     "status": "fail"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 1853.6987,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/nba/standings",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2336.7344999999996,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "8 tests turn it on",
+   "covering": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminNavLink.render.test.ts",
+    "astro/test/evidenceRelease.test.ts",
+    "astro/test/flagReadyNotify.test.ts",
+    "astro/test/nbaCup.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    597,
+    613,
+    785
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/cup",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-cup/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-cup/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/cup",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-cup/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-cup/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-cup_view_odds/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-cup_view_odds/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-cup_view_odds/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-cup_view_odds/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-standings/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-standings/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-standings/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/standings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-standings/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a10fa187931334f267cd4e82457668b1438bc94883d473bb3fb74288f71e2d86"
+}

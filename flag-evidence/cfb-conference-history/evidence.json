@@ -1,0 +1,196 @@
+{
+ "servedVersions": {
+  "/conferences/history": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/conferences/history?conference=ACC": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-conference-history",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one (/conferences/history, utils/conferenceHistory.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/conferences/history",
+   "/conferences/history?conference=ACC"
+  ],
+  "reads": [
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1036
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/conferences/history",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/conferences/history",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/conferences/history: CLS 0.202, LCP 2009 ms; /conferences/history?conference=ACC: CLS 0.202, LCP 2010 ms",
+   "routes": [
+    {
+     "route": "/conferences/history",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2008.8913000000002,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2010.0821,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbLineup.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1036
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/conferences/history",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/conferences-history/preview-mobile.jpg"
+    },
+    {
+     "route": "/conferences/history",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/conferences-history/preview-desktop.jpg"
+    },
+    {
+     "route": "/conferences/history",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/conferences-history/public-mobile.jpg"
+    },
+    {
+     "route": "/conferences/history",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/conferences-history/public-desktop.jpg"
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/conferences-history_conference_ACC/preview-mobile.jpg"
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/conferences-history_conference_ACC/preview-desktop.jpg"
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/conferences-history_conference_ACC/public-mobile.jpg"
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/conferences-history_conference_ACC/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "93252e81ad9888c548d342bb98cd61c0e3e794034ff95d4bf9d184b8d36a33bf"
+}

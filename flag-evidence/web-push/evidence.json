@@ -1,0 +1,169 @@
+{
+ "servedVersions": {
+  "/game/401856682": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "web-push",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Final-score alerts (NM-0385 Phase 1): a bell beside Share and Watch on a football game that has not finished asks for notifications and follows the game, and the cron pushes the final score once it is in. Needs 'pwa' on too (the push arrives through its service worker). Off until the owner sets it up, in steps: no bell, a 503 from /api/push and no sends while the secrets VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are unset (scripts/vapid-keys.mjs makes the pair); with them set a viewer can follow a game, and nothing is sent until WEB_PUSH_SEND is \"1\", the go-live switch (utils/webPush.ts pushSendingOn). VAPID_SUBJECT (a mailto: or https: contact for the push services) is optional. A follow is a KV key in ESPN_API_CACHE (push:watch:*), deleted once its push is accepted or its subscription is gone, and expiring two days after kickoff.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/401856682"
+  ],
+  "reads": [],
+  "selector": null,
+  "sources": [
+   "ESPN's game summary (the cron's final check)",
+   "KV: ESPN_API_CACHE push:watch:* follows",
+   "secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; WEB_PUSH_SEND (go-live switch)"
+  ],
+  "requires": [
+   "pwa"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   827
+  ],
+  "todo": "before promotion: set the VAPID pair, follow a game from an installed app on Android Chrome and iOS (16.4+), set WEB_PUSH_SEND=1 and see the final arrive; for scale, key follows by kickoff (the list reads 5,000 at most, sorted by subscription) and read finals from the scoreboard (one call a league, not a summary a game), and bound follows made from fabricated endpoints (Turnstile on a first follow, or a global cap); after the promoting deploy, purge-game-cache tags=league-flip"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (ESPN's game summary (the cron's final check); KV: ESPN_API_CACHE push:watch:* follows; secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; WEB_PUSH_SEND (go-live switch))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/game/401856682 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]; /game/401856682 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]",
+   "loads": [
+    {
+     "route": "/game/401856682",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]"
+     ]
+    },
+    {
+     "route": "/game/401856682",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/game/401856682: CLS 0.000, LCP 2997 ms",
+   "routes": [
+    {
+     "route": "/game/401856682",
+     "cls": 0,
+     "lcp_ms": 2997.0591000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/webPush.api.test.ts"
+   ],
+   "naming": [
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/legalPages.test.ts",
+    "astro/test/webPush.api.test.ts",
+    "astro/test/webPush.sw.test.ts",
+    "astro/test/webPush.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    827
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401856682/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401856682/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401856682/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401856682/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "62c7231e67120cd53e31c9d8081b742336893be3f4e30f6f44379d966f221704"
+}

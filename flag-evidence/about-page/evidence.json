@@ -1,0 +1,143 @@
+{
+ "servedVersions": {
+  "/about": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "about-page",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The About page (/about): who builds the site, with each person's bio. All three bios are in; promote to 'on' (the owner's call) to publish the URL and the footer link.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/about"
+  ],
+  "reads": [],
+  "sources": [
+   "the page's own copy"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   376
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the page's own copy)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/about",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/about",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/about: CLS 0.200, LCP 1877 ms",
+   "routes": [
+    {
+     "route": "/about",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 1877.3310000000004,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/aboutPage.render.test.ts",
+    "astro/test/adminGameTools.test.ts",
+    "astro/test/sitemapAboutOn.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/aboutPage.render.test.ts",
+    "astro/test/adminGameTools.test.ts",
+    "astro/test/sitemapAboutOn.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    376,
+    613,
+    853
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/about",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/about/preview-mobile.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/about/preview-desktop.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/about/public-mobile.jpg"
+    },
+    {
+     "route": "/about",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/about/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "c0352b24f71326126343b1fd66dc946e8e4112eb392cd97c1d92d1b66e51d91f"
+}

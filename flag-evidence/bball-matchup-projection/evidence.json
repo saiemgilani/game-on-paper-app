@@ -1,0 +1,269 @@
+{
+ "servedVersions": {
+  "/nba/teams/compare?ids=1610612751,1610612738&season=2026": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/teams/compare?ids=150,153&season=2026": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-matchup-projection",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The projection of any two teams at either home or a neutral site (ACC-2026-0504) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors` rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+   "/mbb/teams/compare?ids=150,153&season=2026"
+  ],
+  "reads": [
+   "nba/rated_priors",
+   "wnba/rated_priors",
+   "mbb/rated_priors",
+   "wbb/rated_priors"
+  ],
+  "requires": [
+   "bball-team-compare"
+  ],
+  "prs": [
+   1022
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T19:34:23.113649+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/rated_priors",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T19:40:23.212212+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:07:06.863668+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:11:18.906577+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/teams/compare?ids=1610612751,1610612738&season=2026 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]; /nba/teams/compare?ids=1610612751,1610612738&season=2026 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /mbb/teams/compare?ids=150,153&season=2026 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]; /mbb/teams/compare?ids=150,153&season=2026 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]",
+   "loads": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]"
+     ]
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]"
+     ]
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/teams/compare?ids=1610612751,1610612738&season=2026: CLS 0.202, LCP 2152 ms; /mbb/teams/compare?ids=150,153&season=2026: CLS 0.202, LCP 2158 ms",
+   "routes": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2152.0432499999997,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389633795690768,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2158.4703,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/matchupProjection.test.ts"
+   ],
+   "naming": [
+    "astro/test/matchupProjection.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1022,
+    1031
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-compare_ids_1610612751_1610612738_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-teams-compare_ids_150_153_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "bd6d02b44d8eea60faf2fc949a286c5c18733cf54973cdae39f7b5126052164a"
+}

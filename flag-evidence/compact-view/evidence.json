@@ -1,0 +1,272 @@
+{
+ "servedVersions": {
+  "/kneel": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/charts/trends": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/charts/trends": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "compact-view",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser (components/CompactView.astro). Off: no switch, no script and no style.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/kneel",
+   "/charts/trends",
+   "/nfl/charts/trends"
+  ],
+  "reads": [],
+  "sources": [
+   "static (the choice is localStorage in the browser)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1039
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static (the choice is localStorage in the browser))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/kneel @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]; /kneel @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
+   "loads": [
+    {
+     "route": "/kneel",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]"
+     ]
+    },
+    {
+     "route": "/kneel",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]"
+     ]
+    },
+    {
+     "route": "/charts/trends",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/charts/trends",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/kneel: CLS 0.202, LCP 2155 ms; /charts/trends: CLS 0.202, LCP 1994 ms; /nfl/charts/trends: CLS 0.203, LCP 2151 ms",
+   "routes": [
+    {
+     "route": "/kneel",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2154.7809,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/charts/trends",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 1993.7359999999999,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "cls": 0.2028223068764162,
+     "lcp_ms": 2151.2166,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17867193650763483,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/compactView.test.ts",
+    "astro/test/deservedWins.render.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/ratingsShelf.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/compactView.test.ts",
+    "astro/test/deservedWins.render.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/ratingsShelf.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1039
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/kneel",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/kneel/preview-mobile.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/kneel/preview-desktop.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/kneel/public-mobile.jpg"
+    },
+    {
+     "route": "/kneel",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/kneel/public-desktop.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/charts-trends/preview-mobile.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/charts-trends/preview-desktop.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/charts-trends/public-mobile.jpg"
+    },
+    {
+     "route": "/charts/trends",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/charts-trends/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-charts-trends/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-charts-trends/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-charts-trends/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-charts-trends/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "804c88d335c12939bfdfceadfca0e20bd1a1fc4a8481e84a1f57260f8edf2d80"
+}

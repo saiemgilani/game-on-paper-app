@@ -1,0 +1,245 @@
+{
+ "servedVersions": {
+  "/players/5197065?season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/players/3117251?season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "player-profile-tiles",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/players/5197065?season=2025",
+   "/nfl/players/3117251?season=2025"
+  ],
+  "reads": [
+   "cfb/usage_players",
+   "nfl/usage_players"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   855
+  ],
+  "todo": "Require NFL usage parity with regular-season and postseason game credits after the producer rebuild and ingestion (NM-0572). Check both the board and player tiles."
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nfl/usage_players?season=2026: NFL schedule: 8 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+   "reads": [
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:01.309370+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "excludedGames": 0,
+     "expected": 618,
+     "extra": 0,
+     "missing": 0,
+     "changed": 0,
+     "unattributedTouches": 0,
+     "overcreditedSides": 0,
+     "read": "nfl/usage_players?season=2025",
+     "status": "pass",
+     "reason": "618 player-team rows matched counted games",
+     "completedGames": 285,
+     "missingGames": 0,
+     "partialGames": 0,
+     "unexpectedGames": 0,
+     "parity": "pass"
+    },
+    {
+     "excludedGames": 49,
+     "expected": 589,
+     "extra": 0,
+     "missing": 0,
+     "changed": 0,
+     "unattributedTouches": 0,
+     "overcreditedSides": 0,
+     "read": "nfl/usage_players?season=2026",
+     "status": "fail",
+     "reason": "NFL schedule: 8 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+     "completedGames": 238,
+     "missingGames": 8,
+     "partialGames": 0,
+     "unexpectedGames": 0,
+     "parity": "pass"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/players/5197065?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/5197065?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/players/3117251?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/players/3117251?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/players/5197065?season=2025: CLS 0.202, LCP 2367 ms; /nfl/players/3117251?season=2025: CLS 0.202, LCP 2330 ms",
+   "routes": [
+    {
+     "route": "/players/5197065?season=2025",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2367.14855,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/players/3117251?season=2025",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2329.78915,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17441808378097573,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/playerProfile.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/flagHistory.test.ts",
+    "astro/test/playerProfile.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    855,
+    962
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/players/5197065?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/players-5197065_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/players/5197065?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/players-5197065_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/players/5197065?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/players-5197065_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/players/5197065?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/players-5197065_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/players/3117251?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-players-3117251_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/players/3117251?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-players-3117251_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/players/3117251?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-players-3117251_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/players/3117251?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-players-3117251_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "96e3da1ff70856d45f0e2cd173c8ca25c3a2aee20965de864304de54467f1847"
+}

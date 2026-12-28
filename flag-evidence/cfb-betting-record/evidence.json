@@ -1,0 +1,339 @@
+{
+ "servedVersions": {
+  "/against-the-spread": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/against-the-spread?season=2025&by=coach": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/against-the-spread?season=all&by=situation": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-betting-record",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread, utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/against-the-spread",
+   "/against-the-spread?season=2025&by=coach",
+   "/against-the-spread?season=all&by=situation"
+  ],
+  "reads": [
+   "cfb/matchup_line",
+   "cfb/betting_lines",
+   "cfb/schedule",
+   "cfb/head_coach_stints"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1129
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/matchup_line",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:18.484932+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/betting_lines",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:59:15.302572+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:06.379845+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/head_coach_stints",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:16.466298+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/against-the-spread @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]; /against-the-spread @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]; /against-the-spread?season=2025&by=coach @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]; /against-the-spread?season=2025&by=coach @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]; /against-the-spread?season=all&by=situation @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]; /against-the-spread?season=all&by=situation @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+   "loads": [
+    {
+     "route": "/against-the-spread",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]"
+     ]
+    },
+    {
+     "route": "/against-the-spread",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]"
+     ]
+    },
+    {
+     "route": "/against-the-spread?season=2025&by=coach",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]"
+     ]
+    },
+    {
+     "route": "/against-the-spread?season=2025&by=coach",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]"
+     ]
+    },
+    {
+     "route": "/against-the-spread?season=all&by=situation",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]"
+     ]
+    },
+    {
+     "route": "/against-the-spread?season=all&by=situation",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/against-the-spread: CLS 0.202, LCP 2397 ms; /against-the-spread?season=2025&by=coach: CLS 0.202, LCP 2606 ms",
+   "routes": [
+    {
+     "route": "/against-the-spread",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2397.1069500000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/against-the-spread?season=2025&by=coach",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2606.4790000000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/against-the-spread?season=all&by=situation",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2153.1778499999996,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
+   "naming": [
+    "astro/test/cfbBettingLines.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1129
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/against-the-spread",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/against-the-spread/preview-mobile.jpg"
+    },
+    {
+     "route": "/against-the-spread",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/against-the-spread/preview-desktop.jpg"
+    },
+    {
+     "route": "/against-the-spread",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/against-the-spread/public-mobile.jpg"
+    },
+    {
+     "route": "/against-the-spread",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/against-the-spread/public-desktop.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=2025&by=coach",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/against-the-spread_season_2025_by_coach/preview-mobile.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=2025&by=coach",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/against-the-spread_season_2025_by_coach/preview-desktop.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=2025&by=coach",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/against-the-spread_season_2025_by_coach/public-mobile.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=2025&by=coach",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/against-the-spread_season_2025_by_coach/public-desktop.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=all&by=situation",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/against-the-spread_season_all_by_situation/preview-mobile.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=all&by=situation",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/against-the-spread_season_all_by_situation/preview-desktop.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=all&by=situation",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/against-the-spread_season_all_by_situation/public-mobile.jpg"
+    },
+    {
+     "route": "/against-the-spread?season=all&by=situation",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/against-the-spread_season_all_by_situation/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "24c6e25a17e1419739a8d7ec67148a1f2ba75ff38a09e38488b19aa890582b82"
+}

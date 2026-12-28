@@ -1,0 +1,258 @@
+{
+ "servedVersions": {
+  "/nfl/year/2025/type/2/week/10": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2024/type/3/week/3": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2024/type/3/week/1": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nfl-disagreed-results",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": null,
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/type/2/week/10",
+   "/nfl/year/2024/type/3/week/3",
+   "/nfl/year/2024/type/3/week/1"
+  ],
+  "reads": [
+   "nfl/paper_index_games"
+  ],
+  "selectors": {
+   "/nfl/year/2024/type/3/week/3": "[data-flag=\"nfl-disagreed-results\"] [data-disagreed-game=\"401671887\"]",
+   "/nfl/year/2024/type/3/week/1": "body:not(:has([data-flag=\"nfl-disagreed-results\"])) a[href$=\"/nfl/game/401671878\"]"
+  },
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   759
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nfl/paper_index_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:00:59.046940+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/type/2/week/10",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/10",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/3",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/3",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/type/2/week/10: CLS 0.206, LCP 2135 ms; /nfl/year/2024/type/3/week/3: CLS 0.206, LCP 1885 ms; /nfl/year/2024/type/3/week/1: CLS 0.206, LCP 2136 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/type/2/week/10",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2134.7974000000004,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/3",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 1885.02275,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2135.9063,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nflParityBoards.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/evidenceReview.test.ts",
+    "astro/test/nflParityBoards.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    759
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/type/2/week/10",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-type-2-week-10/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/10",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-type-2-week-10/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/10",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-type-2-week-10/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/10",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-type-2-week-10/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/3",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2024-type-3-week-3/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/3",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2024-type-3-week-3/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/3",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2024-type-3-week-3/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/3",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2024-type-3-week-3/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2024-type-3-week-1/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2024-type-3-week-1/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2024-type-3-week-1/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2024-type-3-week-1/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "088059451cf675aff176f81caafaae08868191e99ad63383db074c1d5847b439"
+}

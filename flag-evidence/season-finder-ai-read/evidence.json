@@ -1,0 +1,165 @@
+{
+ "servedVersions": {
+  "/search/seasons?ask=lefty+quarterbacks+with+4000+yards": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "season-finder-ai-read",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "\"Try reading it with AI\" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats, values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and the ANTHROPIC_API_KEY secret. Off: no button.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "requires": [
+   "stat-search",
+   "season-finder-v2",
+   "team-season-finder",
+   "season-finder-ask"
+  ],
+  "routes": [
+   "/search/seasons?ask=lefty+quarterbacks+with+4000+yards"
+  ],
+  "viewer": "plus",
+  "selector": "#season-finder-ask:has(#season-finder-ask-ignored) ~ .table-responsive #season-finder-table tbody tr td",
+  "reads": [
+   "cfb/player_seasons_wide"
+  ],
+  "sources": [
+   "Claude API (POST /api/season-read)"
+  ],
+  "prs": [
+   1005,
+   1060
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "todo": "the owner decides on subscribers; before that, turn on the shared spend count (SEASON_READER_COUNTER, docs/secrets.md: KV can miss calls made at once)"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "cfb/player_seasons_wide",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:32.068812+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards: CLS 0.196, LCP 2247 ms",
+   "routes": [
+    {
+     "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
+     "cls": 0.19612172250194784,
+     "lcp_ms": 2247.4948999999997,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.16817486795611145,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/seasonFinderAnswer.test.ts",
+    "astro/test/seasonFinderAsk.test.ts"
+   ],
+   "naming": [
+    "astro/test/flagRetirement.test.ts",
+    "astro/test/seasonFinderAnswer.test.ts",
+    "astro/test/seasonFinderAsk.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1005,
+    1060
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "732b85c063b9db876ed75b00f02e766334285822d2d646a8c32362e39c0748ce"
+}

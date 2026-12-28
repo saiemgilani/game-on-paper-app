@@ -1,0 +1,197 @@
+{
+ "servedVersions": {
+  "/nba/players/shot-defense?season=2026": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nba/players/shot-defense?season=2024&pos=C": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-shot-defense",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Shot defense (ACC-2026-0257), /nba/players/shot-defense: what shooters made with each player as the closest defender, against what they usually make, a season at a time. The rows ship with the site (static/nba-shot-defense.json). Off: the site's 404 and no menu entry.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/players/shot-defense?season=2026",
+   "/nba/players/shot-defense?season=2024&pos=C"
+  ],
+  "reads": [],
+  "sources": [
+   "static/nba-shot-defense.json, built from the public nba_stats_shooting release"
+  ],
+  "prs": [
+   1141
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static/nba-shot-defense.json, built from the public nba_stats_shooting release)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/shot-defense?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2024&pos=C",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2024&pos=C",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/players/shot-defense?season=2026: CLS 0.200, LCP 2301 ms; /nba/players/shot-defense?season=2024&pos=C: CLS 0.200, LCP 2488 ms",
+   "routes": [
+    {
+     "route": "/nba/players/shot-defense?season=2026",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2300.6964,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2024&pos=C",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2488.4194,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/savedBoards.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/savedBoards.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1141
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/shot-defense?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-shot-defense_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-shot-defense_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-shot-defense_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-shot-defense_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2024&pos=C",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-shot-defense_season_2024_pos_C/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2024&pos=C",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-shot-defense_season_2024_pos_C/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2024&pos=C",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-shot-defense_season_2024_pos_C/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/shot-defense?season=2024&pos=C",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-shot-defense_season_2024_pos_C/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a686efa13ff88570a189c7920c7972f58d3e7e8a5fb973fe882f86f9a74fff1b"
+}

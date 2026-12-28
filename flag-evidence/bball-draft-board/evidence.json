@@ -1,0 +1,342 @@
+{
+ "servedVersions": {
+  "/mbb/draft?season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/draft?view=board": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/draft?view=seasons&season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wbb/draft?season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-draft-board",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Draft page (ACC-2026-0465) inside each college league's flag: /<mbb|wbb>/draft, a draft class (NBA 2006 on, WNBA 2018 on) with each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser; and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/draft?season=2025",
+   "/mbb/draft?view=board",
+   "/mbb/draft?view=seasons&season=2025",
+   "/wbb/draft?season=2025"
+  ],
+  "reads": [
+   "nba/draft",
+   "wnba/draft",
+   "mbb/player_value",
+   "wbb/player_value"
+  ],
+  "prs": [
+   1075
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "nba/draft: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "nba/draft",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T21:10:43.691541+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wnba/draft",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-25T22:20:34.979434+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_value",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:10:28.376489+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_value",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:51:04.084950+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/draft?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/draft?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/draft?view=board",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/draft?view=board",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/mbb/draft?season=2025: CLS 0.200, LCP 2342 ms; /mbb/draft?view=board: CLS 0.230, LCP 2167 ms; /mbb/draft?view=seasons&season=2025: CLS 0.200, LCP 2165 ms; /wbb/draft?season=2025: CLS 0.200, LCP 2316 ms",
+   "routes": [
+    {
+     "route": "/mbb/draft?season=2025",
+     "cls": 0.1997140634702454,
+     "lcp_ms": 2342.0352000000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17210568827646303,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/draft?view=board",
+     "cls": 0.2298782853552461,
+     "lcp_ms": 2167.2644999999998,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.05071354806939998,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
+     "cls": 0.1997140634702454,
+     "lcp_ms": 2165.3700000000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17210568827646303,
+     "status": "fail"
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "cls": 0.1997140634702454,
+     "lcp_ms": 2316.2737500000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17210568827646303,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "5 tests turn it on",
+   "covering": [
+    "astro/test/draftBoard.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/mbb/memberSeasons.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/draftBoard.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/mbb/memberSeasons.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1075,
+    1138
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/draft?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-draft_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/draft?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-draft_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/draft?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-draft_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/draft?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-draft_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=board",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-draft_view_board/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=board",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-draft_view_board/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=board",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-draft_view_board/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=board",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-draft_view_board/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-draft_view_seasons_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-draft_view_seasons_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-draft_view_seasons_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-draft_view_seasons_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-draft_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-draft_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-draft_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-draft_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "e2691c5f6c2b41a3d3d3e8c7f99add355a4d9eb4df92db306f0f00942cf02bb6"
+}

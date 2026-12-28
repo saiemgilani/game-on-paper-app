@@ -1,0 +1,338 @@
+{
+ "servedVersions": {
+  "/leaders/teams": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/leaders/teams?view=programs&sort=EPAplay_def": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "team-leaders",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs), from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag is public; in preview it is reached by URL. Off: both pages are the site's 404. All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/leaders/teams",
+   "/leaders/teams?view=programs&sort=EPAplay_def",
+   "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+   "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "nfl/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   960,
+   1186
+  ],
+  "todo": "Review the proposed 162 free and 25 Plus season metrics in both leagues. Verify overall Havoc and rush stuff rate stay free, with blocking columns, all-time and averages in Plus."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T00:00:53.690324+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/leaders/teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/teams?view=programs&sort=EPAplay_def",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/teams?view=programs&sort=EPAplay_def",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/leaders/teams: CLS 0.295, LCP 2425 ms; /leaders/teams?view=programs&sort=EPAplay_def: CLS 0.295, LCP 2336 ms; /leaders/teams?season=2025&sort=play_stuffed_off_rush: CLS 0.253, LCP 2184 ms; /nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush: CLS 0.260, LCP 2178 ms",
+   "routes": [
+    {
+     "route": "/leaders/teams",
+     "cls": 0.2946851563425094,
+     "lcp_ms": 2425.2242500000007,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.26784444934675744,
+     "status": "fail"
+    },
+    {
+     "route": "/leaders/teams?view=programs&sort=EPAplay_def",
+     "cls": 0.2946851563425094,
+     "lcp_ms": 2336.192049999999,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.26784444934675744,
+     "status": "fail"
+    },
+    {
+     "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "cls": 0.2530619505312537,
+     "lcp_ms": 2183.8905,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.22862027380643335,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "cls": 0.25963015215035756,
+     "lcp_ms": 2178.2791499999994,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.2149854709922615,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "8 tests turn it on",
+   "covering": [
+    "astro/test/metricPages.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/taskNavigation.render.test.ts",
+    "astro/test/teamLeaders.test.ts",
+    "astro/test/teamMetricPolicy.test.ts"
+   ],
+   "naming": [
+    "astro/test/metricPages.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCacheRules.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/taskNavigation.render.test.ts",
+    "astro/test/teamLeaders.test.ts",
+    "astro/test/teamMetricPolicy.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    960,
+    1073,
+    1186,
+    1190
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/leaders/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/leaders-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/leaders/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/leaders-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/leaders/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/leaders-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/leaders/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/leaders-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/leaders/teams?view=programs&sort=EPAplay_def",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/leaders-teams_view_programs_sort_EPAplay_def/preview-mobile.jpg"
+    },
+    {
+     "route": "/leaders/teams?view=programs&sort=EPAplay_def",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/leaders-teams_view_programs_sort_EPAplay_def/preview-desktop.jpg"
+    },
+    {
+     "route": "/leaders/teams?view=programs&sort=EPAplay_def",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/leaders-teams_view_programs_sort_EPAplay_def/public-mobile.jpg"
+    },
+    {
+     "route": "/leaders/teams?view=programs&sort=EPAplay_def",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/leaders-teams_view_programs_sort_EPAplay_def/public-desktop.jpg"
+    },
+    {
+     "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/leaders-teams_season_2025_sort_play_stuffed_off_rush/preview-mobile.jpg"
+    },
+    {
+     "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/leaders-teams_season_2025_sort_play_stuffed_off_rush/preview-desktop.jpg"
+    },
+    {
+     "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/leaders-teams_season_2025_sort_play_stuffed_off_rush/public-mobile.jpg"
+    },
+    {
+     "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/leaders-teams_season_2025_sort_play_stuffed_off_rush/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-leaders-teams_season_2025_sort_play_stuffed_off_rush/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-leaders-teams_season_2025_sort_play_stuffed_off_rush/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-leaders-teams_season_2025_sort_play_stuffed_off_rush/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-leaders-teams_season_2025_sort_play_stuffed_off_rush/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "5f31275bdb5a874f7520593d37295436bfb25ecf65be48334acbb2d852bdc626"
+}

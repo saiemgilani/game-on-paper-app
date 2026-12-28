@@ -1,0 +1,191 @@
+{
+ "servedVersions": {
+  "/mbb/pros": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/pros?school=96": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-college-pros",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "College programs in the NBA (ACC-2026-0465), /mbb/pros: how many NBA players each school has sent since the 2003 draft, and what they did there. The rows ship with the site (static/mbb-college-pros.json). Off: the site's 404 and no link on the players page.",
+ "manifest": {
+  "leagues": [
+   "mbb"
+  ],
+  "routes": [
+   "/mbb/pros",
+   "/mbb/pros?school=96"
+  ],
+  "reads": [],
+  "sources": [
+   "static/mbb-college-pros.json, built from the public nba_college_to_pro release"
+  ],
+  "prs": [
+   1141
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static/mbb-college-pros.json, built from the public nba_college_to_pro release)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/pros",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/pros",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/pros?school=96",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/pros?school=96",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/mbb/pros: CLS 0.200, LCP 2180 ms; /mbb/pros?school=96: CLS 0.200, LCP 2342 ms",
+   "routes": [
+    {
+     "route": "/mbb/pros",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2180.1752,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/pros?school=96",
+     "cls": 0.1997140634702454,
+     "lcp_ms": 2341.8396000000002,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17210568827646303,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/savedBoards.test.ts",
+    "astro/test/mbb/memberSeasons.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/savedBoards.test.ts",
+    "astro/test/mbb/memberSeasons.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1141
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/pros",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-pros/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/pros",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-pros/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/pros",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-pros/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/pros",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-pros/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/pros?school=96",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-pros_school_96/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/pros?school=96",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-pros_school_96/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/pros?school=96",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-pros_school_96/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/pros?school=96",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-pros_school_96/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "a686efa13ff88570a189c7920c7972f58d3e7e8a5fb973fe882f86f9a74fff1b"
+}

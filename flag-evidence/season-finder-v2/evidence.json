@@ -1,0 +1,233 @@
+{
+ "servedVersions": {
+  "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "season-finder-v2",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Season Finder (ACC-2026-0373): a new page for football's /search/seasons and the /nfl twin that finds every player season matching up to six stats, each at least or at most a value, by season range, team, conference and position, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on, as Season Search is. Off: Season Search at the same address. Rows from sdv-db's GraphQL API (features/seasonFinder/data.ts); 'stat-search' still gates the path.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "requires": [
+   "stat-search"
+  ],
+  "routes": [
+   "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+   "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE"
+  ],
+  "reads": [
+   "cfb/player_seasons_wide",
+   "nfl/player_seasons_wide"
+  ],
+  "sources": [
+   "Data API GraphQL playerSeasons (POST /v1/graphql)"
+  ],
+  "viewer": "plus",
+  "selector": "#season-finder-table:has(tbody tr td)",
+  "prs": [
+   993
+  ],
+  "todo": "the owner decides when it replaces Season Search"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/player_seasons_wide",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:32.068812+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/player_seasons_wide",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:33.453395+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8: CLS 0.196, LCP 2224 ms; /nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE: CLS 0.196, LCP 2224 ms",
+   "routes": [
+    {
+     "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+     "cls": 0.19572881940954048,
+     "lcp_ms": 2223.9718249999996,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1681722978638646,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
+     "cls": 0.19572881940954048,
+     "lcp_ms": 2224.37225,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.16817486795611145,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/journey.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonFinder.test.ts",
+    "astro/test/statSearch.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/evidenceReview.test.ts",
+    "astro/test/journey.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
+    "astro/test/seasonFinder.test.ts",
+    "astro/test/statSearch.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    993
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "e506aa8af08a94cf239570d10cb54af87186e16c05deb7c7c9a653f92cd9e28d"
+}

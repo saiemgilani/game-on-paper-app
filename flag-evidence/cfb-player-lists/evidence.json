@@ -1,0 +1,349 @@
+{
+ "servedVersions": {
+  "/players/positions/qb": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/players/positions/lb?season=2025&conference=SEC": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/players/positions/wr?season=2023": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/players/positions/k": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-player-lists",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters, defenders and specialists included (utils/playerLists.ts). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/players/positions/qb",
+   "/players/positions/lb?season=2025&conference=SEC",
+   "/players/positions/wr?season=2023",
+   "/players/positions/k"
+  ],
+  "reads": [
+   "cfb/passing",
+   "cfb/usage_players",
+   "cfb/usage_tackles",
+   "cfb/usage_st_kickers",
+   "cfb/usage_st_punters",
+   "cfb/rosters"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1032
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_tackles",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:18.593815+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_kickers",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:16.787063+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/usage_st_punters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:17.202785+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/rosters",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:05.462162+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/players/positions/qb",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/positions/qb",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/positions/lb?season=2025&conference=SEC",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/positions/lb?season=2025&conference=SEC",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/positions/wr?season=2023",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/positions/wr?season=2023",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/positions/k",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/players/positions/k",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/players/positions/qb: CLS 0.202, LCP 2439 ms; /players/positions/lb?season=2025&conference=SEC: CLS 0.202, LCP 2298 ms; /players/positions/wr?season=2023: CLS 0.202, LCP 2288 ms; /players/positions/k: CLS 0.202, LCP 2577 ms",
+   "routes": [
+    {
+     "route": "/players/positions/qb",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2438.8192,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1741256306129879,
+     "status": "fail"
+    },
+    {
+     "route": "/players/positions/lb?season=2025&conference=SEC",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2298.0702,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/players/positions/wr?season=2023",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2287.8479999999995,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/players/positions/k",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2577.11065,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1032
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/players/positions/qb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/players-positions-qb/preview-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/qb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/players-positions-qb/preview-desktop.jpg"
+    },
+    {
+     "route": "/players/positions/qb",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/players-positions-qb/public-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/qb",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/players-positions-qb/public-desktop.jpg"
+    },
+    {
+     "route": "/players/positions/lb?season=2025&conference=SEC",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/players-positions-lb_season_2025_conference_SEC/preview-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/lb?season=2025&conference=SEC",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/players-positions-lb_season_2025_conference_SEC/preview-desktop.jpg"
+    },
+    {
+     "route": "/players/positions/lb?season=2025&conference=SEC",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/players-positions-lb_season_2025_conference_SEC/public-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/lb?season=2025&conference=SEC",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/players-positions-lb_season_2025_conference_SEC/public-desktop.jpg"
+    },
+    {
+     "route": "/players/positions/wr?season=2023",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/players-positions-wr_season_2023/preview-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/wr?season=2023",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/players-positions-wr_season_2023/preview-desktop.jpg"
+    },
+    {
+     "route": "/players/positions/wr?season=2023",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/players-positions-wr_season_2023/public-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/wr?season=2023",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/players-positions-wr_season_2023/public-desktop.jpg"
+    },
+    {
+     "route": "/players/positions/k",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/players-positions-k/preview-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/k",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/players-positions-k/preview-desktop.jpg"
+    },
+    {
+     "route": "/players/positions/k",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/players-positions-k/public-mobile.jpg"
+    },
+    {
+     "route": "/players/positions/k",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/players-positions-k/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "3e3fca80abb14a0277d481aa5ae83fd78ec34083a195936f97c9e34d9c7575f4"
+}

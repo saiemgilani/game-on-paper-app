@@ -1,0 +1,252 @@
+{
+ "servedVersions": {
+  "/nba/leaders": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wnba/leaders": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/leaders": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-rolling-movers",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Rolling leaders' improvers and decliners (BB-G11): a \"Most declined\" board beside \"Most improved\" on /<league>/leaders (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the change's definition on the page. Off: the boards, the island's props and the page are today's.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/leaders",
+   "/wnba/leaders",
+   "/mbb/leaders"
+  ],
+  "reads": [],
+  "sources": [
+   "the leaders page's own shot reads (no read of its own)"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the leaders page's own shot reads (no read of its own))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nba/leaders",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/leaders",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/leaders",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/leaders",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/leaders",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/leaders",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/leaders: CLS 0.202, LCP 2300 ms; /wnba/leaders: CLS 0.202, LCP 2297 ms; /mbb/leaders: CLS 0.202, LCP 2468 ms",
+   "routes": [
+    {
+     "route": "/nba/leaders",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2299.98555,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/wnba/leaders",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2297.07465,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/leaders",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2468.1602000000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketball/rollingMovers.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/leaders",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-leaders/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/leaders",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-leaders/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/leaders",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-leaders/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/leaders",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-leaders/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/leaders",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-leaders/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/leaders",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-leaders/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/leaders",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-leaders/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/leaders",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-leaders/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaders",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-leaders/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaders",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-leaders/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaders",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-leaders/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaders",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-leaders/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "0ad5b95b9d8cdc8e0dc61b36f2928e44baa8ed24d4433a205685ef20a0b415f3"
+}

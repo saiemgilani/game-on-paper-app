@@ -1,0 +1,155 @@
+{
+ "servedVersions": {
+  "/nfl/game/401873147": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nfl-live-cpoe",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "NM-0559: the NFL game page's passing lines carry an estimated CPOE while the box has none (ESPN gives air yards on completions only), read from the play text by the service (python/play_text_cpoe.py) and marked \"(est.)\", for 10 or more throws. Off: the lines are unchanged.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/game/401873147"
+  ],
+  "reads": [],
+  "sources": [
+   "processor: GET /nfl/{id}/process (advBoxScore.pass CPOE_est, CPOE_est_att)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1166
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (processor: GET /nfl/{id}/process (advBoxScore.pass CPOE_est, CPOE_est_att))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/game/401873147 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:474]; /nfl/game/401873147 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:267]",
+   "loads": [
+    {
+     "route": "/nfl/game/401873147",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:474]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:474]"
+     ]
+    },
+    {
+     "route": "/nfl/game/401873147",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:267]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:267]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/game/401873147: CLS 0.000, LCP 2886 ms",
+   "routes": [
+    {
+     "route": "/nfl/game/401873147",
+     "cls": 0,
+     "lcp_ms": 2886.2609,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/liveCpoe.test.ts"
+   ],
+   "naming": [
+    "astro/test/liveCpoe.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1166
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/game/401873147",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873147/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873147",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873147/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401873147",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873147/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873147",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873147/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "f2cae1f5853aea066ed81eb3f55200db9a142d50efafc3122d94d4c45b14dbe1"
+}

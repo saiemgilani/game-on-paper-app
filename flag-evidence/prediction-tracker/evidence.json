@@ -1,0 +1,443 @@
+{
+ "servedVersions": {
+  "/predictions": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/predictions": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/predictions": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wbb/predictions": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "prediction-tracker",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability, GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/predictions",
+   "/nfl/predictions",
+   "/mbb/predictions",
+   "/wbb/predictions"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "nfl/team_summaries",
+   "nba/rated_priors",
+   "wnba/rated_priors",
+   "mbb/rated_priors",
+   "wbb/rated_priors",
+   "mbb/schedule",
+   "mbb/team_group_seasons",
+   "mbb/group_seasons",
+   "wbb/schedule",
+   "wbb/team_group_seasons",
+   "wbb/group_seasons"
+  ],
+  "sources": [
+   "KV: pred:v1: (the 30-minute pregame snapshot)"
+  ],
+  "gates": [
+   "enough-settled-games"
+  ],
+  "prs": [
+   542,
+   1096
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "12 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T00:00:53.690324+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T19:34:23.113649+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/rated_priors",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-27T19:40:23.212212+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:07:06.863668+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T16:11:18.906577+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:10:52.142312+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-26T15:02:50.393562+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-11T15:02:44.040424+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T15:51:28.642771+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-12T15:20:01.499766+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-11T15:17:35.009290+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/predictions @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]; /mbb/predictions @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]",
+   "loads": [
+    {
+     "route": "/predictions",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/predictions",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/predictions",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/predictions",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/predictions",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]"
+     ]
+    },
+    {
+     "route": "/mbb/predictions",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:9]"
+     ]
+    },
+    {
+     "route": "/wbb/predictions",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/predictions",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/predictions: CLS 0.202, LCP 2155 ms; /nfl/predictions: CLS 0.202, LCP 2004 ms",
+   "routes": [
+    {
+     "route": "/predictions",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2155.4485000000004,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/predictions",
+     "cls": 0.2018544561007101,
+     "lcp_ms": 2003.50785,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389890804915456,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/predictions",
+     "cls": 0,
+     "lcp_ms": 2330.0685,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/predictions",
+     "cls": 0,
+     "lcp_ms": 2298.8422,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts"
+   ],
+   "naming": [
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    542,
+    545,
+    613,
+    782,
+    1096
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-predictions/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "5d93eb3a884f2ffd51229631c032dd498e5712a3859bc6392495ffa21c346ab5"
+}

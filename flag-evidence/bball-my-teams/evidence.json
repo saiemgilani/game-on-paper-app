@@ -1,0 +1,219 @@
+{
+ "servedVersions": {
+  "/nba/scoreboard": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/scoreboard": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-my-teams",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0360: Plus's \"My teams\" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key per league). Off: the scoreboards are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/scoreboard",
+   "/mbb/scoreboard"
+  ],
+  "reads": [],
+  "requires": [
+   "gop-plus"
+  ],
+  "sources": [
+   "ESPN scoreboard",
+   "SESSION KV plus:teams:<email>:<league> (Plus viewers)"
+  ],
+  "prs": [
+   799
+  ],
+  "todo": "the bar needs a day with games; an empty day renders none"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (ESPN scoreboard; SESSION KV plus:teams:<email>:<league> (Plus viewers))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/scoreboard @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /mbb/scoreboard @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "loads": [
+    {
+     "route": "/nba/scoreboard",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/scoreboard",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/scoreboard: CLS 0.202, LCP 2300 ms; /mbb/scoreboard: CLS 0.202, LCP 2223 ms",
+   "routes": [
+    {
+     "route": "/nba/scoreboard",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2299.8896999999997,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "cls": 0.2021183930472431,
+     "lcp_ms": 2222.9359999999997,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    799
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/scoreboard",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-scoreboard/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/scoreboard",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-scoreboard/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/scoreboard",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-scoreboard/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/scoreboard",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-scoreboard/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-scoreboard/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-scoreboard/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-scoreboard/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-scoreboard/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "df66534b2baff2b8a3599c5e3d0bce7fa060ce8b03324527d7ea8b5546d59071"
+}

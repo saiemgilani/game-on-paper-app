@@ -1,0 +1,337 @@
+{
+ "servedVersions": {
+  "/best-games?season=2025": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/teams": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/rankings": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/rankings": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "hide-columns-more",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0454: the same menu on the tables that aren't leaderboards: Best Games (every league), the football team index, /rankings (today's polls, and the Volatility and GoP vs Polls views) and /nfl/rankings. The column a page is ranked by stays. Inside 'hide-columns', and inside each page's own flag. On promotion: purge-game-cache tags=season,nba,wnba,mbb,wbb. Off: those pages are byte-for-byte today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/best-games?season=2025",
+   "/nfl/teams",
+   "/rankings",
+   "/nfl/rankings"
+  ],
+  "reads": [],
+  "requires": [
+   "hide-columns"
+  ],
+  "sources": [
+   "client-side only: the menu reads the page's own table"
+  ],
+  "selector": "[data-flag=\"hide-columns\"]",
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1057
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (client-side only: the menu reads the page's own table)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/rankings @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]; /nfl/rankings @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
+   "loads": [
+    {
+     "route": "/best-games?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/best-games?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rankings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/rankings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/rankings",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]"
+     ]
+    },
+    {
+     "route": "/nfl/rankings",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/best-games?season=2025: CLS 0.200, LCP 2172 ms; /nfl/teams: CLS 0.206, LCP 2045 ms; /rankings: CLS 0.200, LCP 3325 ms; /nfl/rankings: CLS 0.200, LCP 1986 ms",
+   "routes": [
+    {
+     "route": "/best-games?season=2025",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2172.3642,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17266415589081702,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/teams",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2045.2089,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    },
+    {
+     "route": "/rankings",
+     "cls": 0.1999780004167784,
+     "lcp_ms": 3325.369299999999,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/rankings",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 1986.3809999999999,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "5 tests turn it on",
+   "covering": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/footballBestGames.test.ts",
+    "astro/test/nflLeaderboards.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/cfbPollRatings.test.ts",
+    "astro/test/footballBestGames.test.ts",
+    "astro/test/nflLeaderboards.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1057
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/best-games?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/best-games_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/best-games?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/best-games_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/best-games?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/best-games_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/best-games?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/best-games_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/rankings/preview-mobile.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/rankings/preview-desktop.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/rankings/public-mobile.jpg"
+    },
+    {
+     "route": "/rankings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/rankings/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-rankings/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-rankings/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-rankings/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/rankings",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-rankings/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "df2b76000ba79bd3e45fcf638b4900c84c7aafc4112a7ab59464779de3f5f58d"
+}

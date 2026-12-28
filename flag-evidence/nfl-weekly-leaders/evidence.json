@@ -1,0 +1,394 @@
+{
+ "servedVersions": {
+  "/nfl/year/2025/players/passing?week=1": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2025/players/rushing?week=13": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2012/players/receiving?week=9": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/year/2025/type/2/week/13": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "nfl-weekly-leaders",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving, linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/players/passing?week=1",
+   "/nfl/year/2025/players/rushing?week=13",
+   "/nfl/year/2012/players/receiving?week=9",
+   "/nfl/year/2025/type/2/week/13"
+  ],
+  "reads": [
+   "nfl/adv_passing",
+   "nfl/adv_rushing",
+   "nfl/adv_receiving",
+   "nfl/espn_player_box",
+   "nfl/espn_schedule",
+   "nfl/passing",
+   "nfl/rushing",
+   "nfl/receiving"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   760
+  ],
+  "todo": "before 2014 the per-game rows name players as nflverse does (\"T.Brady\"), so their links come only from the season tables by team and name: a name two of a team's players share there (2012 Dallas's two \"D.Bryant\"), or one the season row spells otherwise (\"T.Duckett\" for \"T.J. Duckett\"), is unlinked"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nfl/adv_passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:00:23.642684+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/adv_rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:00:24.092909+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/adv_receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:00:24.587040+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/espn_player_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:00:43.753540+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/espn_schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T01:01:20.142601+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T00:00:54.280992+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T00:00:54.730464+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T00:00:55.169474+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/type/2/week/13 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2025/type/2/week/13 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/players/passing?week=1",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?week=1",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/players/rushing?week=13",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/players/rushing?week=13",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2012/players/receiving?week=9",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2012/players/receiving?week=9",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/players/passing?week=1: CLS 0.202, LCP 2300 ms; /nfl/year/2025/players/rushing?week=13: CLS 0.202, LCP 2281 ms; /nfl/year/2012/players/receiving?week=9: CLS 0.206, LCP 2271 ms; /nfl/year/2025/type/2/week/13: CLS 0.206, LCP 2281 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/players/passing?week=1",
+     "cls": 0.20218027768843802,
+     "lcp_ms": 2299.6952499999998,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17390147814140142,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/year/2025/players/rushing?week=13",
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2280.893,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17390147814140142,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/year/2012/players/receiving?week=9",
+     "cls": 0.2062961294017433,
+     "lcp_ms": 2271.0370000000003,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17836556183791327,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "cls": 0.20613524136163938,
+     "lcp_ms": 2281.2027,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17748534759453766,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    760
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/players/passing?week=1",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-passing_week_1/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?week=1",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-passing_week_1/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?week=1",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-passing_week_1/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?week=1",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-passing_week_1/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/rushing?week=13",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-rushing_week_13/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/rushing?week=13",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-rushing_week_13/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/rushing?week=13",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-rushing_week_13/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/rushing?week=13",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-rushing_week_13/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/players/receiving?week=9",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2012-players-receiving_week_9/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/players/receiving?week=9",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2012-players-receiving_week_9/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/players/receiving?week=9",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2012-players-receiving_week_9/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/players/receiving?week=9",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2012-players-receiving_week_9/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-type-2-week-13/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-type-2-week-13/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-type-2-week-13/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/type/2/week/13",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-type-2-week-13/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "007be9b3443ecaa6c9be1b2653a47e05a71e2a1de65b0f7840c7dc33f2c19c20"
+}

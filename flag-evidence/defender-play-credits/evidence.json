@@ -1,0 +1,266 @@
+{
+ "servedVersions": {
+  "/nfl/game/401873094": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/game/400869270": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/nfl/game/401671789": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "defender-play-credits",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0276: the football game page's Defense lines add each defender's forced fumbles and fumble recoveries, and a defender no line holds gets one from the play-by-play (sacks, interceptions, passes broken up, forced fumbles, recoveries; no tackles, which nothing counted). That gives a Defense section to a team ESPN publishes no defensive box for, and to the quarter and half windows that had none. From the processor's defensive_players rows the payload already carries (utils/defenderPlays.ts). Off: the player sections are unchanged.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/game/401873094",
+   "/game/400869270",
+   "/nfl/game/401671789"
+  ],
+  "reads": [],
+  "sources": [
+   "processor: GET /{league}/{id}/process (advBoxScore.defensive_players)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   906
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (processor: GET /{league}/{id}/process (advBoxScore.defensive_players))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/game/401873094 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:479]; /nfl/game/401873094 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:274]",
+   "loads": [
+    {
+     "route": "/nfl/game/401873094",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:479]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:479]"
+     ]
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:274]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:274]"
+     ]
+    },
+    {
+     "route": "/game/400869270",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/game/400869270",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 3067 ms; /game/400869270: CLS 0.000, LCP 3046 ms; /nfl/game/401671789: CLS 0.000, LCP 3047 ms",
+   "routes": [
+    {
+     "route": "/nfl/game/401873094",
+     "cls": 0,
+     "lcp_ms": 3067.159599999999,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/game/400869270",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3046.046149999999,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "cls": 0,
+     "lcp_ms": 3047.4780000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/defenderPlays.test.ts"
+   ],
+   "naming": [
+    "astro/test/defenderPlays.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    906
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/public-desktop.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-400869270/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-400869270/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-400869270/public-mobile.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-400869270/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401671789/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401671789/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401671789/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401671789/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "d406fee1e906e83e915dcdcd6e27217b47702ff5246dc193651a34e18ced56fb"
+}

@@ -1,0 +1,309 @@
+{
+ "servedVersions": {
+  "/nba/methods": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wnba/methods": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/mbb/methods": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/wbb/methods": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-methods",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/methods",
+   "/wnba/methods",
+   "/mbb/methods",
+   "/wbb/methods"
+  ],
+  "reads": [],
+  "sources": [
+   "our recorded model tests, written into utils/methods.ts"
+  ],
+  "prs": [
+   1031,
+   1116
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (our recorded model tests, written into utils/methods.ts)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/nba/methods",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/methods",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/methods",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/methods",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/methods",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/methods",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/methods",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/methods",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/methods: CLS 0.200, LCP 2009 ms; /wnba/methods: CLS 0.200, LCP 2136 ms; /mbb/methods: CLS 0.200, LCP 1979 ms; /wbb/methods: CLS 0.200, LCP 2161 ms",
+   "routes": [
+    {
+     "route": "/nba/methods",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2009.3224500000001,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/wnba/methods",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2136.138,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723272706558026,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/methods",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 1978.5539999999996,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    },
+    {
+     "route": "/wbb/methods",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2161.0323000000003,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/methods.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/methods.test.ts",
+    "astro/test/shotQuality.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1031,
+    1034,
+    1068,
+    1116,
+    1149
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/methods",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-methods/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/methods",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-methods/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/methods",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-methods/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/methods",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-methods/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/methods",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-methods/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/methods",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-methods/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/methods",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-methods/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/methods",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-methods/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-methods/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-methods/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-methods/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/methods",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-methods/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/methods",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-methods/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/methods",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-methods/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/methods",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-methods/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/methods",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-methods/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "68f50301839753c7bed82b4198b787f65fd39ca0063ec5b0eaf1da0ac54fdba2"
+}

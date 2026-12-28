@@ -1,0 +1,161 @@
+{
+ "servedVersions": {
+  "/nba/projections": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "bball-projected-box",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "Projected box scores (ACC-2026-0426), /nba/projections: each NBA player's chance of playing, minutes and stats in the next game, kept as they were before tip-off, with how far the season's have been off (projected_box, projected_box_grades). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the site's 404.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/projections"
+  ],
+  "reads": [
+   "nba_stats/projected_box",
+   "nba_stats/projected_box_grades"
+  ],
+  "prs": [
+   1092
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/projected_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T20:06:56.700925+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/projected_box_grades",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-27T20:06:56.767469+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/nba/projections",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/projections",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/projections: CLS 0.200, LCP 2230 ms",
+   "routes": [
+    {
+     "route": "/nba/projections",
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2230.01025,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.1723298407480495,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/plus.test.ts",
+    "astro/test/projectedBox.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/plus.test.ts",
+    "astro/test/projectedBox.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1092
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/projections",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-projections/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/projections",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-projections/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/projections",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-projections/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/projections",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-projections/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "041c51f990addeb980276615fe4d6d42c0beb1c3297fc09bea6ce0560bb291ec"
+}

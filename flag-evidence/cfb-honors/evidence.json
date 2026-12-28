@@ -1,0 +1,191 @@
+{
+ "servedVersions": {
+  "/honors": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ],
+  "/honors?award=all-america": [
+   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+  ]
+ },
+ "flag": "cfb-honors",
+ "generated_at": "2026-12-28T06:49:36.381Z",
+ "base": "https://gameonpaper.com",
+ "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "method": "production-preview",
+ "summary": "ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/honors",
+   "/honors?award=all-america"
+  ],
+  "reads": [],
+  "sources": [
+   "static/cfb-honors.json"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1072
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static/cfb-honors.json)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/honors",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors?award=all-america",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/honors?award=all-america",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/honors: CLS 0.202, LCP 2279 ms; /honors?award=all-america: CLS 0.202, LCP 2153 ms",
+   "routes": [
+    {
+     "route": "/honors",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2279.1583,
+     "runs": 3,
+     "failed_runs": 3,
+     "failed_cls": 3,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    },
+    {
+     "route": "/honors?award=all-america",
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2153.0666999999994,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/allConference.test.ts"
+   ],
+   "naming": [
+    "astro/test/allConference.test.ts",
+    "astro/test/explicitRoutes.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1072
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-28T06:49:36.381Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/honors",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/honors/preview-mobile.jpg"
+    },
+    {
+     "route": "/honors",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/honors/preview-desktop.jpg"
+    },
+    {
+     "route": "/honors",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/honors/public-mobile.jpg"
+    },
+    {
+     "route": "/honors",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/honors/public-desktop.jpg"
+    },
+    {
+     "route": "/honors?award=all-america",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/honors_award_all-america/preview-mobile.jpg"
+    },
+    {
+     "route": "/honors?award=all-america",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/honors_award_all-america/preview-desktop.jpg"
+    },
+    {
+     "route": "/honors?award=all-america",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/honors_award_all-america/public-mobile.jpg"
+    },
+    {
+     "route": "/honors?award=all-america",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/honors_award_all-america/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "04ea84fa2328e8ebd890d1cc1eaa281100f08e18471e4c07b9f8764670748d00"
+}
