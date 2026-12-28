@@ -200,7 +200,7 @@ def test_2007_archive_credits_match_both_teams_without_filling_unpriced_game():
 
 
 def test_independent_2013_passing_totals_and_2007_opener():
-    from tools.nfl_archive_replay import opener_crosswalk, passing_projection, verify_weekly
+    from tools.nfl_archive_replay import model_ledger, opener_crosswalk, passing_projection, verify_weekly
     from tools.nfl_usage import ContractError
 
     passing = passing_projection(capture()["passing"])
@@ -209,6 +209,15 @@ def test_independent_2013_passing_totals_and_2007_opener():
     verify_weekly(passing, games, weekly.reverse())
     with pytest.raises(ContractError, match="weekly"):
         verify_weekly(passing, games, weekly.slice(1))
+    with pytest.raises(ContractError, match="weekly"):
+        verify_weekly(passing, games, weekly.with_columns(pl.col("player_id").reverse()))
+    # ESPN's exhibition box is the independent source for all six lines.
+    controls = json.loads(gzip.decompress(FIXTURE.with_name("nfl_archive_controls.json.gz").read_bytes()))
+    expected = {(row["team_id"], row["athlete_id"], *(row["stats"][i] for i in (0, 1, 3, 4, 6)))
+                for row in controls["passing"] if row["game_id"] == 340126035}
+    exhibition = passing.filter(pl.col("game_id") == 340126035)
+    assert len(expected) == 6
+    assert set(exhibition.select("team_id", "athlete_id", *PASSING).rows()) == expected
 
     espn = pl.read_parquet(FIXTURE.with_name("nfl_2007_credit.parquet"))
     independent = pl.read_parquet(FIXTURE.with_name("nfl_2007_opener.parquet"))
@@ -217,3 +226,11 @@ def test_independent_2013_passing_totals_and_2007_opener():
     assert mapped.filter(pl.col("espn_id") == 2709060110638)["play_id"].item() == 3525
     with pytest.raises(ContractError, match="incomplete"):
         opener_crosswalk(espn, independent.slice(1))
+    model = pl.read_parquet(FIXTURE.with_name("nfl_2007_model.parquet"))
+    credits = model_ledger(mapped, model)
+    assert credits.select("posteam", "priced_rows").rows() == [("IND", 79), ("NO", 90)]
+    assert credits["model_epa_sum"].to_list() == pytest.approx([5.084179206052795, -26.20208632288268])
+    with pytest.raises(ContractError, match="sequence"):
+        model_ledger(mapped, model.slice(1))
+    with pytest.raises(ContractError, match="pricing"):
+        model_ledger(mapped, model.with_columns(pl.col("epa").fill_null(0)))

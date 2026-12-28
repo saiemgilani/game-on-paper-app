@@ -7,7 +7,7 @@ from pathlib import Path
 import polars as pl
 
 from tools.cfb_coverage import read_digest, rows
-from tools.nfl_usage import Row
+from tools.nfl_usage import ContractError, Row
 
 # Pinned SDK replay over captured plays, documented in docs/cfb-rebuild-controls.md.
 SEASONS = {272580024: 2007, 302450005: 2010, 401628333: 2024}
@@ -99,12 +99,75 @@ def drive_differences(raw: pl.DataFrame, season: pl.DataFrame) -> list[Row]:
     return differences
 
 
+def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[Row]:
+    """Explain the 2010 conflict only when ESPN confirms the next scoring play."""
+    if not drive_check(season)["passed"]:
+        raise ContractError("unexpected season drive export")
+    events = {int(p["id"]): p for p in summary["scoringPlays"]}
+    if len(events) != len(summary["scoringPlays"]):
+        raise ContractError("duplicate scoring play")
+    windows = []
+    corrected = season.select(DRIVE_COLUMNS)
+    # These three early changes already include the later TD's entire credit.
+    for field, start, end in (
+        ("awayScore", 302450005052, 302450005068),
+        ("homeScore", 302450005077, 302450005078),
+        ("homeScore", 302450005094, 302450005095),
+    ):
+        if min((i for i in events if i >= start), default=None) != end:
+            raise ContractError("unexpected scoring play")
+        before = season.filter(pl.col("id") == start - 1)[field].item()
+        after = season.filter(pl.col("id") == end)[field].item()
+        totals = (
+            season.filter(pl.col("id") == end).select("homeScore", "awayScore").row(0)
+        )
+        if (events[end]["homeScore"], events[end]["awayScore"]) != totals:
+            raise ContractError("scoring total disagrees")
+        window = pl.col("id").is_between(start, end - 1)
+        corrected = corrected.with_columns(
+            pl.when(window).then(before).otherwise(pl.col(field)).alias(field)
+        )
+        windows.append(
+            {
+                "field": field,
+                "first_early_play": start,
+                "scoring_play": end,
+                "before": before,
+                "after": after,
+                "rows": end - start,
+            }
+        )
+    if not corrected.sort("game_id", "id").equals(
+        raw.select(DRIVE_COLUMNS).sort("game_id", "id")
+    ):
+        raise ContractError("unexplained drive differences after scoring replay")
+    return windows
+
+
 # Game, play ID, WPA and EPA from each December 14 season file. The API
 # represents long play IDs as strings. Never pass them through a float.
 PLAY_SHA256 = {
     272580024: "1afaa05ea00c106da7387e76fc5010f737941e54313097d5a3113f71b1c5d498",
     302450005: "47f9cf291b3ba06d85a166b65add8461a6fd72ae2f2c14ef751c9a7434498b21",
     401628333: "19c8a7142c14285954b305d1befcca46807ca20d17c9f63afb4e5b0224e1809d",
+}
+
+
+# Bind score timing, order and team assignments even on non-moment plays.
+CONTEXT_FIELDS = [
+    "game_id",
+    "id",
+    "game_play_number",
+    "homeTeamId",
+    "awayTeamId",
+    "pos_team_id",
+    "homeScore",
+    "awayScore",
+]
+CONTEXT_SHA256 = {
+    272580024: "d7f01648de7146a976b77ce1b4d40b799cc71f1f97bd6ca4ca0b6a07048c8012",
+    302450005: "5ccfc0d443e0dc10a310fee434351e90f423009e241f16c2308f38812fbda80b",
+    401628333: "b16bc2a56e34f4713fb77125fa14ba9a5a29f832eca8fd64b3a134f6aa32fce9",
 }
 
 
@@ -115,6 +178,11 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
         for p in plays
     ]
     report["play_revision_matches"] = read_digest(data) == PLAY_SHA256[game]
+    context = [
+        {k: str(p["id"]) if k == "id" else p.get(k) for k in CONTEXT_FIELDS}
+        for p in plays
+    ]
+    report["play_context_matches"] = read_digest(context) == CONTEXT_SHA256[game]
     # Express the starting offense's WPA from the home perspective, as in the story.
     moments = frames.get("moment", [])
     moment = moments[0] if len(moments) == 1 else {}
@@ -134,6 +202,10 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
         and offense in (home, away)
         and (p.get("homeTeamId"), p.get("awayTeamId")) == (home, away)
         and p.get("pos_team_id") == offense
+        and p.get("game_id") == game
+        and p.get("game_play_number") == moment.get("order")
+        and p.get("homeScore") == moment.get("home_score")
+        and p.get("awayScore") == moment.get("away_score")
     ]
     report["moment_matches_play"] = (
         len(values) == 1
@@ -143,6 +215,7 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     report["passed"] = (
         report["passed"]
         and report["play_revision_matches"]
+        and report["play_context_matches"]
         and report["moment_matches_play"]
     )
     return report
@@ -154,6 +227,11 @@ def main() -> int:
     drive = commands.add_parser("drives", help="Two control-only Parquet exports")
     drive.add_argument("raw", type=Path)
     drive.add_argument("season", type=Path)
+    drive.add_argument(
+        "--score-replay",
+        type=Path,
+        help="Explain early score changes with the 302450005 ESPN summary",
+    )
     commands.add_parser(
         "served", help="Check all six game-story tables for each control"
     )
@@ -170,6 +248,13 @@ def main() -> int:
             {"producer": "season", **drive_check(season_data)},
         ]
         reports[0]["differences_from_season"] = drive_differences(raw, season_data)
+        if args.score_replay:
+            try:
+                reports[0]["early_scores"] = score_replay(
+                    raw, season_data, json.loads(args.score_replay.read_bytes())
+                )
+            except (ContractError, KeyError, ValueError) as exc:
+                parser.error(str(exc))
     else:
         reports = [
             served_check(
@@ -179,7 +264,7 @@ def main() -> int:
                     for name in STORY_SHA256[game]
                 },
                 rows(
-                    f"pbp?season={season}&game_id={game}&select=game_id,id,wpa,EPA,pos_team_id,homeTeamId,awayTeamId"
+                    f"pbp?season={season}&game_id={game}&select={','.join(CONTEXT_FIELDS)},wpa,EPA"
                 ),
             )
             for game, season in SEASONS.items()

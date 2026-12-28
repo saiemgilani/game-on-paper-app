@@ -146,9 +146,20 @@ tools.nfl_archive_replay require the pinned nflverse-data release files
 stats_player/stats_player_week_2013.parquet and pbp/play_by_play_2007.parquet.
 The fixtures nfl_2013_passing and nfl_2007_opener contain just the compared
 fields. nfl_2013_game_ids comes from the ESPN player archive. The 619 mapped
-passing lines match by game, including counts of duplicate stat lines, over
+passing lines match by game and player, including duplicate counts, over
 completions, attempts, yards, touchdowns and interceptions. Six Pro Bowl
-lines lack a mapping. This provides no independent player or rating check.
+lines lack a weekly game mapping. Check their teams, players and ratings
+against the original ESPN box in nfl_archive_controls.json.gz. The derived
+play table splits Brees and reverses team assignments for this exhibition.
+
+To reproduce nfl_2013_passers.csv use SDV's nfl-offline1218 cut a72066a9
+of espn/pbp/play_by_play_2013.parquet and model_pbp/model_pbp_2013.parquet.
+Join on nflverse game and the numeric play suffix after ESPN's nine-digit
+game ID. Require identical short names and non-null IDs on both sides.
+Discard three name conflicts. The 19,972 matching passes establish 86
+pairs. For ESPN athlete 9646 use the same rule on 234 rushes. Keep each
+pair's first witness sorted by ESPN game and play ID and the match count.
+All 87 pairs are one-to-one. The weekly comparison excludes ratings.
 
 For game 270906011, ESPN core has 29 first-quarter rows and the archive
 has 28. The nflverse game 2007_01_NO_IND has 178 rows through a 41–10
@@ -156,6 +167,13 @@ final. The first touchdown between plays 616 and 658 is 638 in ESPN and
 3525 in nflverse. Preserve source order. The comparison writes a local
 crosswalk with 150 unpaired rows and no EPA. Reprocessing needs the model
 owner to reconcile the source and credit rules before filling either box.
+
+Add --opener-model model_pbp/model_pbp_2007.parquet from the same cut
+to compare the 172 model rows by play, quarter, score and priced team.
+Exclude six standalone timeouts from the 178 rows, retaining pass 3370.
+Two end markers are unpriced and play 1 has zero EPA without possession.
+The model-only file sums all priced team rows, including special teams.
+Never substitute those totals for the four ESPN box splits.
 
 The Paper Index trainer and preflight now use the same chronological
 split check, including a continuous training range as reported in the
