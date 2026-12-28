@@ -99,7 +99,12 @@ describe('the NFL props view', () => {
         for (const plays of [[conflict, ...g.plays], [...g.plays, conflict]]) {
             const box = nflPropsBox({ ...g, plays }, TB, CAR, true);
             expect(box.away.players.find(p => p.athlete_id === YOUNG)).toBeUndefined();
-            expect(box.away.players.find(p => p.athlete_id === HUBBARD)?.stats.rush_yds).toBe(198);
+            const lines = [...ROWS, row(HUBBARD, 29, 'Chuba Hubbard', 'pass_yds', 0.5),
+                row(HUBBARD, 29, 'Chuba Hubbard', 'pass_tds', 0.5)];
+            const cells = propsView(lines, box, NFL_PROPS_OPTIONS)!.away.find(p => p.athleteId === HUBBARD)!.cells;
+            expect(cells.rush_yds).toMatchObject({ actual: 198, result: 'over' });
+            expect(cells.pass_yds).toMatchObject({ actual: null, result: null });
+            expect(cells.pass_tds).toMatchObject({ actual: null, result: null });
             expect(box.home.players.find(p => p.athlete_id === MAYFIELD)?.stats.pass_yds).toBe(322);
         }
     });

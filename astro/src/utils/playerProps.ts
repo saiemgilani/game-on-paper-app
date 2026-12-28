@@ -174,19 +174,31 @@ export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; sta
 export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, homeId: string | number, awayId: string | number, completed: boolean): PropsBox<NflPropsPlayer> {
     // The box is grouped by name. If two IDs share that name on the
     // same team, neither can safely inherit the combined total.
-    const ids = new Map<string, number | null>();
+    const ids = new Map<string, Set<number>>();
     for (const p of game.plays ?? []) {
         for (const [id, name] of [[p.passer_player_id, p.passer_player_name], [p.rusher_player_id, p.rusher_player_name], [p.receiver_player_id, p.receiver_player_name]] as const) {
             const n = num(id);
             if (n == null || !Number.isSafeInteger(n) || n <= 0 || !name) continue;
             const key = `${num(p.pos_team)}|${name}`;
-            ids.set(key, ids.has(key) && ids.get(key) !== n ? null : n);
+            if (!ids.has(key)) ids.set(key, new Set());
+            ids.get(key)!.add(n);
         }
     }
     const players = new Map<string, NflPropsPlayer & { team: number }>();
+    const ambiguous = new Map<string, Set<NflPropStat>>();
     const add = (team: number | null, name: string | undefined, counts: Partial<Record<NflPropStat, number | null | undefined>>) => {
-        const id = team != null && name ? ids.get(`${team}|${name}`) : undefined;
-        if (id == null || team == null || !name) return;
+        if (team == null || !name) return;
+        const candidates = ids.get(`${team}|${name}`);
+        if (!candidates) return;
+        if (candidates.size > 1) {
+            for (const id of candidates) {
+                const key = `${team}|${id}`;
+                if (!ambiguous.has(key)) ambiguous.set(key, new Set());
+                for (const stat of Object.keys(counts) as NflPropStat[]) ambiguous.get(key)!.add(stat);
+            }
+            return;
+        }
+        const [id] = candidates;
         const key = `${team}|${id}`;
         const p = players.get(key) ?? { athlete_id: id, name, did_not_play: false, stats: {}, team };
         for (const [k, v] of Object.entries(counts) as [NflPropStat, number | null | undefined][]) {
@@ -202,6 +214,12 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     for (const r of box?.pass ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
     for (const r of box?.rush ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
     for (const r of box?.receiver ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
+    // A candidate with an unambiguous row elsewhere would otherwise
+    // settle the disputed counts as zero or as an incomplete sum.
+    for (const [key, stats] of ambiguous) {
+        const player = players.get(key);
+        if (player) for (const stat of stats) player.stats[stat] = null;
+    }
     const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
     return { status: { completed }, home: side(homeId), away: side(awayId) };
 }
