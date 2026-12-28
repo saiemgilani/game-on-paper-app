@@ -56,15 +56,35 @@ export function deploymentTracker(commit, base, onConflict, deployId = '') {
 // The top level describes the last writer, which can be a partial refresh.
 // Compare each card to the checked-out manifest. A live game can add a route.
 export function publicationProblems(index, build, expected) {
+    return publicationAudit(index, build, expected).problems;
+}
+
+// One card can require more than one repair. Keep the local flag names in
+// each group, never copy arbitrary keys or URLs from the published index.
+export function publicationAudit(index, build, expected) {
     const commit = build.split('-')[0];
     const problems = [];
     if (index.commit !== commit || index.method !== 'production-preview') problems.push('index');
     const flags = index.flags ?? {};
+    const groups = { missing: [], wrongSource: [], otherCommit: [], changedManifest: [], routes: [], servedBuild: [] };
     for (const [name, manifest] of Object.entries(expected)) {
         const card = flags[name];
-        if (!card || card.method !== 'production-preview' || card.commit !== commit
-            || card.manifestDigest !== manifest.manifestDigest || !servesBuild(card, build)
-            || !manifest.routes.every(route => card.routes.includes(route))) problems.push(name);
+        if (!card) {
+            groups.missing.push(name);
+            problems.push(name);
+            continue;
+        }
+        const invalid = [];
+        if (card.method !== 'production-preview') invalid.push('wrongSource');
+        if (card.commit !== commit) invalid.push('otherCommit');
+        if (card.manifestDigest !== manifest.manifestDigest) invalid.push('changedManifest');
+        if (!Array.isArray(card.routes) || !card.routes.every(route => typeof route === 'string' && route.startsWith('/'))
+            || !manifest.routes.every(route => card.routes.includes(route))) invalid.push('routes');
+        if (!servesBuild(card, build)) invalid.push('servedBuild');
+        for (const reason of invalid) groups[reason].push(name);
+        if (invalid.length) problems.push(name);
     }
-    return problems.concat(Object.keys(flags).filter(name => !Object.hasOwn(expected, name)));
+    const unexpected = Object.keys(flags).filter(name => !Object.hasOwn(expected, name)).length;
+    if (unexpected) problems.push('unexpected cards: ' + unexpected);
+    return { problems, groups, unexpected };
 }

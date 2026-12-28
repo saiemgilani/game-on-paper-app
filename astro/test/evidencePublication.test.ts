@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { workflowBash, workflowEnv } from './helpers/workflowBash';
 import { describe, expect, test, vi } from 'vitest';
-import { deploymentTracker, publicationProblems } from '../scripts/lib/evidence-deployment.mjs';
+import { deploymentTracker, publicationAudit, publicationProblems } from '../scripts/lib/evidence-deployment.mjs';
 import { githubRead } from '../scripts/lib/live-publication.mjs';
 import { manifestDigest } from '../scripts/lib/evidence-registry.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
@@ -48,6 +48,18 @@ describe('GitHub deployment reads', () => {
 });
 
 describe('published production evidence', () => {
+    test('groups overlapping repairs by local flag and redacts unexpected remote names', () => {
+        const changed = { ...card, manifestDigest: '', commit: 'old', routes: [...routes, null] };
+        const flags = { [name]: changed, 'unexpected/private': card };
+        const audit = publicationAudit({ ...index, flags }, build, expected);
+        expect(audit.groups).toMatchObject({ changedManifest: [name], otherCommit: [name], routes: [name], servedBuild: [name] });
+        expect(audit.problems).toEqual([name, 'unexpected cards: 1']);
+        expect(JSON.stringify(audit)).not.toContain('private');
+        const redeploy = publicationAudit(index, commit + '-1', expected);
+        expect(redeploy.groups.servedBuild).toEqual([name]);
+        expect(redeploy.groups.otherCommit).toEqual([]);
+    });
+
     test('matches every route, including an extra live route when verified', () => {
         expect(publicationProblems(index, build, expected)).toEqual([]);
         const live = '/nba/game/401910160';

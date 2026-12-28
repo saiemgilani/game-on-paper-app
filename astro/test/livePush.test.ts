@@ -259,6 +259,31 @@ describe('the connection', () => {
         expect(wait()).toBeLessThanOrEqual(3);
         stop();
     });
+    test('bad snapshots do not prevent the next valid captured score', () => {
+        const { got, stop } = start();
+        const [ws] = Fake.made;
+        const current = line(POSTS[0]);
+        for (const data of ['{', 'null', '{}', JSON.stringify({ ...current, home: -1 }),
+            JSON.stringify({ ...current, seq: '99999' }), JSON.stringify({ ...current, status: 'unknown' })]) {
+            ws.onmessage!({ data });
+        }
+        ws.onmessage!({ data: JSON.stringify(current) });
+        expect(got).toEqual([current]);
+        stop();
+    });
+
+    test('a refused connection backs off and a stop cancels the retry', () => {
+        vi.useFakeTimers();
+        const blocked = vi.fn(class { constructor() { throw new Error('Connection unavailable'); } });
+        const stop = listen('ws://x/1', vi.fn(), blocked as unknown as typeof WebSocket);
+        vi.advanceTimersByTime(3100);
+        expect(blocked.mock.calls.length).toBeGreaterThan(1);
+        stop();
+        const count = blocked.mock.calls.length;
+        vi.advanceTimersByTime(600_000);
+        expect(blocked).toHaveBeenCalledTimes(count);
+    });
+
     test('a stop is final', () => {
         const { stop } = start();
         stop();

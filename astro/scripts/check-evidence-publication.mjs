@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { publicationProblems } from './lib/evidence-deployment.mjs';
+import { publicationAudit } from './lib/evidence-deployment.mjs';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 import { releaseReview, routeCoverage, saveReleaseReview } from './lib/evidence-release.mjs';
 import { publicationHealth } from './lib/evidence-health.mjs';
@@ -33,7 +33,9 @@ const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name
     return [name, { routes: manifest.routes, manifestDigest: manifestDigest(manifest) }];
 }));
 const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-const issues = publicationProblems(index, build, expected);
+const { problems: issues, groups, unexpected } = publicationAudit(index, build, expected);
+if (issues.length) console.log('Affected cards by cause (can overlap)',
+    Object.fromEntries(Object.entries(groups).map(([key, names]) => [key, names.length])));
 const routes = routeCoverage(index, expected, build);
 console.log('Expected preview routes by served build', routes.totals);
 if (routes.totals.missing) console.log('Missing route evidence by cause', routes.missing);
@@ -43,11 +45,12 @@ const checkedAt = Date.now();
 const health = publicationHealth(index, build, checkedAt, completed);
 if (health.status !== 'matches latest deploy') issues.push(health.status);
 if (live) {
-    console.log(`Published index at ${index.commit} with ${Object.keys(index.flags ?? {}).length} cards`);
+    const revision = typeof index.commit === 'string' && /^[a-f0-9]{40}$/.test(index.commit) ? index.commit : 'unknown';
+    console.log(`Published index at ${revision} with ${Object.keys(index.flags ?? {}).length} cards`);
     if (report || !issues.length) requireServedBuild(build, requestedBuild);
     if (report) {
         const review = releaseReview(live, registry, checkedAt, issues);
-        saveReleaseReview(output, live, review);
+        saveReleaseReview(output, live, { ...review, cardIssues: { groups, unexpected } });
         console.log('Release proposals for review only', review.totals);
     }
     if (!issues.length) {

@@ -111,6 +111,18 @@ export function headerLine(doc: Document): (line: LiveLine) => void {
     return (next) => { line = next; show(); };
 }
 
+// The wire format is flat, unlike the producer hook. Drop malformed
+// snapshots before they can advance the sequence or enter a delayed queue.
+function receivedLine(data: unknown): LiveLine | null {
+    if (typeof data !== 'string') return null;
+    try {
+        const { seq, ts, status, detail, home, away } = JSON.parse(data);
+        if (![seq, ts, home, away].every(whole) || !['pre', 'in', 'post'].includes(status)
+            || !(detail === null || typeof detail === 'string')) return null;
+        return { seq, ts, status, detail: detail?.slice(0, 80) ?? null, home, away };
+    } catch { return null; }
+}
+
 /** Keeps a connection to `url` and hands over each line. Answers a stop. */
 export function listen(url: string, got: (line: LiveLine) => void, Socket: typeof WebSocket = WebSocket): () => void {
     let ws: WebSocket | undefined, timer: ReturnType<typeof setTimeout>, beat: ReturnType<typeof setInterval>;
@@ -129,13 +141,16 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         timer = setTimeout(open, Math.min(RETRY_MS, 1000 * 2 ** ++tries) * (0.5 + Math.random()));
     };
     const open = () => {
-        ws = new Socket(url);
+        // Browsers can refuse a connection synchronously. Page refresh
+        // must keep working and the regular reconnect backoff still applies.
+        try { ws = new Socket(url); } catch { again(); return; }
         ws.onclose = again;
         ws.onmessage = ({ data }) => {
+            const line = data === 'pong' ? null : receivedLine(data);
+            if (!line && data !== 'pong') return;
             heard = true;
-            tries = 0; // a pong too: this connection has held for a while
-            if (data === 'pong') return;
-            got(JSON.parse(data));
+            tries = 0;
+            if (line) got(line);
         };
         heard = true; // the first beat asks, the next one checks
         beat = setInterval(() => {
