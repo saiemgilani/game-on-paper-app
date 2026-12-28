@@ -199,6 +199,32 @@ Read `heldReview.gamebooks` for in-window agreement, conflict, missing books
 and unresolved sources. Only independently corroborated public and schedule
 finals can be compared. An agreement never clears a hold or rewrites a result.
 
+### Assign the next college checks offline
+
+Keep the dual-window JSON outside the checkout. From `astro`, run
+`node scripts/check-college-holds.mjs /path/to/college-review.json`.
+It reads the saved file only. For each league, compare the season and dates
+to the requested sample. The checklist orders review steps by affected games.
+A missing league, incomplete window or inconsistent inventory returns exit 2.
+You can still use a complete result for the other league. Exit 1 indicates
+remaining holds. Exit 0 means both windows reconcile with zero holds. This
+narrow check never clears unrelated issues in the original qualification run.
+
+The checklist reconciles the difference between stored and published scored
+counts with the held games and checks the action totals against both phases.
+Use these fields in the original `heldReview` for further investigation.
+
+- `scheduleReview.beforeTip` counts missing games where the schedule predates
+  tipoff. Recheck after ingestion. `absent` counts other missing games and
+  `conflicting` counts listed scores contradicted by ESPN and the tracker.
+- `settlements` separates corrections that would change the winner from
+  same-winner score differences and stored ties. It excludes changed team
+  designations. A tied public college final or contradictory winner is unverified.
+- With independent gamebooks, `booksByAction` separates reversed scores,
+  changed designations and ordinary settlement disputes. Unresolved sources
+  remain in `gamebooks.unresolved`. Investigate conflicting books first.
+  Recheck a specific public game with `--verify-final` in a separate run.
+
 For each phase, `calibrationReview.schedule.verifiedShare` divides settled,
 leak-free score matches by all listed finals. This describes the observed
 schedule, including pre-tracker games and teams outside the model. It cannot

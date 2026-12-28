@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
 import { assetState, coachAction, coachPublication, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { collegeHolds } from '../scripts/lib/college-holds.mjs';
 import { gamebookIndex } from '../scripts/lib/gamebook-review.mjs';
 import capturedFinals from './fixtures/college-neutral-finals.json';
 import endMarkers from './fixtures/settlement-end-markers.json';
@@ -392,9 +393,17 @@ describe('independent final inventory', () => {
         expect(review).toMatchObject({ state: 'unavailable', held: 2, unverified: 1, preseason: 1, outside: 0 });
         expect(review).toHaveProperty('actions', {});
         expect((await batch()).heldReview).toMatchObject({ state: 'mismatch', held: 2, unverified: 0, preseason: 1,
-            actions: { 'review-settlement': 1 } });
+            actions: { 'review-settlement': 1 }, settlements: { sameWinner: 1, changedWinner: 0, storedTie: 0 } });
+        for (const [home, field] of [[68, 'changedWinner'], [70, 'storedTie']] as const) {
+            const metadata = { ...disputed.metadata, final: { ...disputed.metadata.final, home } };
+            const result = await batch(stamped, [{ ...disputed, metadata }]);
+            expect(result.heldReview).toMatchObject({ settlements: { [field]: 1 } });
+        }
         expect((await batch(stamped, [preseason])).heldReview).toMatchObject({ state: 'unavailable', held: 1, preseason: 1 });
-        expect((await batch(stamped, [settled])).heldReview).toMatchObject({ state: 'checked', held: 0, preseason: 0 });
+        const clear = await batch(stamped, [settled]);
+        expect(clear.heldReview).toMatchObject({ state: 'checked', held: 0, preseason: 0 });
+        expect(collegeHolds({ predictions: [clear] })[0]).toMatchObject({ state: 'checked', held: 0, steps: [] });
+        expect(collegeHolds({ predictions: [{ ...clear, tracker: { scored: 0 } }] })[0].state).toBe('unavailable');
     });
 
     // SDV 2027 schedule and rated_priors, plus public ESPN summary headers, captured Dec 25.
@@ -438,12 +447,17 @@ describe('independent final inventory', () => {
             compareSettlements(keys, league, prior.season, page, async () => page, [], async () => keys, board, index([entry]));
         const verified = await check(book);
         expect(verified.heldReview).toMatchObject({ state: 'mismatch', gamebooks: { agreed: 1, conflicting: 0, missing: 0, unresolved: 0 } });
+        expect(verified.heldReview).toMatchObject({ booksByAction: {
+            'review-reversed-score': { agreed: 1, conflicting: 0, missing: 0 },
+        } });
         expect(verified.collegePage).toEqual(result.collegePage);
         expect(JSON.stringify(verified)).not.toContain(book.source);
         expect(JSON.stringify(verified)).not.toContain(gameId);
         expect((await check({ ...book, teams: teams.map(t => ({ ...t, score: t.score + 1 })) })).heldReview)
             .toMatchObject({ gamebooks: { conflicting: 1 } });
-        expect((await check({ ...book, gameId: '1' })).heldReview).toMatchObject({ gamebooks: { missing: 1 } });
+        expect((await check({ ...book, gameId: '1' })).heldReview).toMatchObject({
+            gamebooks: { missing: 1 }, booksByAction: { 'review-reversed-score': { missing: 1 } },
+        });
         expect(() => index([book, book])).toThrow();
         expect(() => index([{ ...book, source: '' }])).toThrow();
         expect(() => index([{ ...book, winnerId: '0' }])).toThrow();
@@ -453,6 +467,19 @@ describe('independent final inventory', () => {
             actions: { 'review-reversed-score': 1 } });
         expect(JSON.stringify(reviewSet)).not.toContain(gameId);
         expect(reviewSet.collegePage).toEqual(result.collegePage);
+        const checklist = (predictions: unknown[]) => collegeHolds({ predictions }).find(r => r.league === league);
+        expect(checklist([reviewSet])).toMatchObject({ state: 'held', held: 1,
+            steps: [{ action: 'review-reversed-score', count: 1 }] });
+        expect(JSON.stringify(checklist([reviewSet]))).not.toContain(gameId);
+        expect(checklist([reviewSet, reviewSet])?.state).toBe('unavailable');
+        for (const change of [{ tracker: null }, { state: 'unavailable' }, { inventory: { ...reviewSet.inventory,
+            regular: { ...reviewSet.inventory.regular, reversedScoreSlots: 0 } } }]) {
+            expect(checklist([{ ...reviewSet, ...change }])?.state).toBe('unavailable');
+        }
+        for (const change of [{ outside: 1 }, { failedDays: 1 }, { held: 2 }, { actions: { unexpected: 1 } },
+            { actions: { 'await-schedule': 1 } }, { actions: { 'review-schedule': 1 } }, { from: [] }, { to: '2027-01-31' }]) {
+            expect(checklist([{ ...reviewSet, heldReview: { ...reviewSet.heldReview, ...change } }])?.state).toBe('unavailable');
+        }
         // Both captured forecasts picked the actual winner, credited to the
         // opposite slot. A counterfactual must never affect the tracker.
         expect(reviewSet.heldReview).toMatchObject({
@@ -512,6 +539,23 @@ describe('independent final inventory', () => {
         expect((await verify(missing)).finalReview?.[0].action).toBe('review-schedule');
         const stale = { ...missing, ingestedAt: '2026-11-11T15:23:18.000Z' };
         expect((await verify(stale)).finalReview?.[0].action).toBe('await-schedule');
+        const date = '2026-11-11';
+        const board = { league: 'mbb', dates: [date], failedDays: 0, events: new Map([[row.gameId, { date, header }]]) };
+        const review = (page: typeof missing) => compareSettlements([settled], 'mbb', 2027, page,
+            async () => page, [], async () => [settled], board);
+        const held = await review(stale);
+        expect(held.heldReview).toMatchObject({ scheduleReview: { beforeTip: 1, absent: 0, conflicting: 0 } });
+        expect(collegeHolds({ predictions: [held] })).toMatchObject([
+            { league: 'mbb', state: 'held', steps: [{ action: 'await-schedule', count: 1 }] },
+            { league: 'wbb', state: 'unavailable' },
+        ]);
+        const absent = await review(missing);
+        expect(absent.heldReview).toMatchObject({ scheduleReview: { absent: 1 } });
+        expect(collegeHolds({ predictions: [absent] })[0].state).toBe('held');
+        const misclassified = { ...held, heldReview: { ...held.heldReview, actions: { 'review-schedule': 1 } } };
+        expect(collegeHolds({ predictions: [misclassified] })[0].state).toBe('unavailable');
+        expect((await review({ ...stamped, ...schedule([{ ...game, home_score: 82 }]) })).heldReview)
+            .toMatchObject({ scheduleReview: { conflicting: 1 } });
         expect((await verify(stale, header, missing)).finalReview?.[0].state).toBe('unavailable');
         expect((await verify(stamped, header, missing)).finalReview?.[0].state).toBe('unavailable');
         expect((await verify({ ...stale, ...schedule([{ ...game, status_type_name: 'STATUS_CANCELED' }]) })).finalReview?.[0].state)
@@ -524,6 +568,8 @@ describe('independent final inventory', () => {
         for (const event of [null, { ...header, id: '401909525' }, { ...header, season: { year: 2027, type: 3 } },
             ...[{ id: '401909525' }, { date: row.kickoff.replace('12T', '13T') }, { status: null },
                 { competitors: clubs.map(c => ({ ...c, score: '' })) },
+                { competitors: clubs.map(c => ({ ...c, score: '70' })) },
+                { competitors: clubs.map(c => ({ ...c, winner: c.homeAway === 'away' })) },
                 { competitors: clubs.map(c => ({ ...c, team: { id: '269' } })) },
             ].map(change => ({ ...header, competitions: [{ ...competition, ...change }] }))]) {
             const result = await verify(stamped, event);
