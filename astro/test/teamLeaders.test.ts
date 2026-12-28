@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom';
 import { seasonBoardLink } from '../src/utils/seasonBoardLink';
 import { selectElement } from '../src/utils/selectElement';
 import { setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
+import { renderLocals } from './helpers/renderLocals';
 import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
@@ -181,7 +182,7 @@ describe('render', () => {
         const url = 'https://gameonpaper.com/nfl/year/2025/teams/defensive?sort=EPAplay_def&conference=nfc-west&hide=sr-pct';
         const legacy = (preview: boolean) => container.renderToString(Page, {
             props: { season: 2025, category: 'defensive', metric: 'EPAplay_def', teamRows: { rows }, averageRows: [] },
-            request: new Request(url), locals: { league: 'nfl', preview, flagOverrides: { 'leaderboards-v2': true } } as App.Locals,
+            request: new Request(url), locals: renderLocals({ league: 'nfl', preview, flagOverrides: { 'leaderboards-v2': true } }),
         });
         expect(await legacy(false)).not.toContain('id="lb-team-leaders"');
         const html = await legacy(true);
