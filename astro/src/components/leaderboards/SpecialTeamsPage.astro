@@ -99,7 +99,7 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
         {listed !== null && listed.length > 0 && (
             <Fragment>
             <DarkModeLogos teamIds={[...new Set(listed.map((r) => r.pos_team_id))]} league={league} />
-            <SortableLeaders id="special-teams-leaders" label="Special teams leaders" headers={headers} metric={view.sort}
+            <SortableLeaders id="special-teams-leaders" label="Special teams leaders" headers={headers} metric={view.sort} count={listed.length}
                 searchLabel="Player or team">
                 <ColumnPicker slot="columns" board={`special-teams/${view.board}`} lock={[headers.findIndex(h => h.key === view.sort) + 1]} />
                 {listed.map((r, i) => (

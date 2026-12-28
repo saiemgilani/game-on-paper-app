@@ -7,6 +7,7 @@ import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astr
 import SortableLeaders from './SortableLeaders.astro';
 import ColumnPicker from './ColumnPicker.astro';
 import DarkModeLogos from "../DarkModeLogos.astro";
+import HoldSpace from "./HoldSpace.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import PhoneFold from "./PhoneFold.astro";
@@ -138,7 +139,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                             {seasons.toReversed().map(s => <option value={teamLeadersPath(league, metric, { kind: "season", season: s })} selected={view.kind === "season" && s === view.season}>{s}</option>)}
                         </select>
                     </div>
-                    <div class="col d-print-none" hidden data-metric-filter>
+                    <div class="col d-print-none" hidden data-metric-filter data-hold-space>
                         <input type="search" class="form-control" placeholder="Find a metric" aria-label="Find a metric"
                             maxlength="60" aria-controls="leader-metric" autocomplete="off" />
                         <span class="small text-muted" role="status"></span>
@@ -155,6 +156,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 </div>
             </div>
         </div>
+        <HoldSpace />
         {rows === null && <p class="m-0 mb-3 text-muted text-small" id="team-leaders-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p>}
         {rows !== null && ranks.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="team-leaders-empty">No teams on this board yet.</p>}
         {ranks.length > 0 && (
@@ -181,15 +183,15 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                         data-slugs={JSON.stringify(originalGroups)}
                         href={keepPreviewSurface(carryAdminParams(original.path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Original season board</a>
                 )}
-                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-copy-board hidden>Copy board link</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-save-board hidden>Save on this device</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-copy-board data-hold-space hidden>Copy board link</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-save-board data-hold-space hidden>Save on this device</button>
                 <a class="btn btn-sm btn-outline-secondary" data-open-board hidden>Open saved board<span data-saved-name></span></a>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-remove-board hidden>Remove saved board</button>
                 <span class="small text-muted" role="status" data-copy-status></span>
                 <input type="text" class="form-control" readonly hidden aria-label="Board link" data-board-link />
             </div>
             <DarkModeLogos teamIds={logoIds} league={league} />
-            <SortableLeaders id="team-leaders" label="Team leaders" headers={headers} metric={metric}
+            <SortableLeaders id="team-leaders" label="Team leaders" headers={headers} metric={metric} count={Math.min(ranks.length, shown ?? ranks.length)}
                 groups={seasonGroups}
                 conferences={(programs ?? teams ?? []).slice(0, shown).map(r => r.conference)}>
                 <ColumnPicker slot="columns" board="team-leaders" lock={[allTime ? 4 : 3]} />

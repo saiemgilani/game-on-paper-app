@@ -9,6 +9,13 @@ export function compareLeaderValues(a: string | undefined, b: string | undefined
     return ascending ? x - y : y - x;
 }
 
+/** How many rows show, and what they are sorted by. */
+export const leaderStatus = (shown: number, of: number, label: string | undefined, ascending = false) =>
+    `${shown} of ${of} rows · ${label}, ${ascending ? 'ascending' : 'descending'}`;
+
+/** Shows a control the page sent hidden, whether or not HoldSpace.astro kept its place. */
+const reveal = (el: Element | null) => { el?.removeAttribute('hidden'); el?.classList.remove('invisible'); };
+
 export function setupLeaderTable(root: HTMLElement) {
     const win = root.ownerDocument.defaultView;
     const table = root.querySelector('table');
@@ -58,7 +65,7 @@ export function setupLeaderTable(root: HTMLElement) {
             if (!row.hidden) count++;
         }
         if (clear) clear.hidden = !term && !conference?.value;
-        status.textContent = `${count} of ${rows.length} rows · ${current.dataset.label}, ${asc ? 'ascending' : 'descending'}`;
+        status.textContent = leaderStatus(count, rows.length, current.dataset.label, asc);
     };
 
     const mobile = root.querySelector<HTMLElement>('[data-mobile-sort]');
@@ -111,7 +118,7 @@ export function setupLeaderTable(root: HTMLElement) {
         updateChoices();
         filter();
     };
-    root.querySelector('[data-leader-filters]')?.removeAttribute('hidden');
+    reveal(root.querySelector('[data-leader-filters]'));
     for (const h of headers) {
         const button = h.querySelector('button');
         if (!button) continue;
@@ -124,7 +131,7 @@ export function setupLeaderTable(root: HTMLElement) {
         });
     }
     if (mobile && picker) {
-        mobile.hidden = false;
+        reveal(mobile);
         picker.addEventListener('change', () => {
             const next = headers.find(h => h.dataset.order === picker.value);
             if (!next) return;
@@ -176,7 +183,7 @@ function setupMetricFilter(root: HTMLElement) {
         })),
     }));
     if (!groups.length) return;
-    field.hidden = false;
+    reveal(field);
     input.addEventListener('input', () => {
         const words = input.value.trim().toLowerCase().split(/\s+/);
         const visible = [];
@@ -233,7 +240,7 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
     // A clipboard permission prompt can outlive this view or another copy.
     let revision = 0;
     const reset = () => { revision++; status.textContent = ''; fallback.hidden = true; };
-    button.hidden = false;
+    reveal(button);
     const boardUrl = () => {
         const url = new URL(base.pathname, win.location.origin);
         for (const key of ['season', 'view', 'from', 'sort']) {
@@ -296,7 +303,7 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 status.textContent = 'Device storage unavailable. Copy the board link instead.';
             }
         };
-        save.hidden = false;
+        reveal(save);
         update();
         save.addEventListener('click', () => update('save'));
         remove.addEventListener('click', () => update('remove'));

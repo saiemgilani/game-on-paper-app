@@ -1,0 +1,9 @@
+---
+/**
+ * Keeps the place of the controls just above it that a page script shows (`[data-hold-space]`, sent `hidden`), so the table under
+ * them does not move when it does. Runs before first paint; without scripts they stay hidden and take no room.
+ */
+---
+<script is:inline>
+    document.querySelectorAll('[data-hold-space][hidden]').forEach(function (el) { el.classList.add('invisible'); el.hidden = false; });
+</script>

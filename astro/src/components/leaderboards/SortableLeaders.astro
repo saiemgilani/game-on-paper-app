@@ -1,4 +1,6 @@
 ---
+import { leaderStatus } from '../../utils/sortableLeaders';
+import HoldSpace from './HoldSpace.astro';
 /**
  * SSR keeps the full board readable before hydration. Numeric measures supply a full-precision data-value.
  * Players, teams and conferences sort on their visible names.
@@ -11,13 +13,16 @@ interface Props {
     conferences?: (string | null)[];
     groups?: { value: string; label: string }[];
     searchLabel?: string;
+    /** how many rows the board opens with, for the line the script then keeps up to date */
+    count: number;
 }
-const { id, label, headers, metric, conferences = [], groups = [], searchLabel = "Team" } = Astro.props;
+const { id, label, headers, metric, conferences = [], groups = [], searchLabel = "Team", count } = Astro.props;
 const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
+const focal = headers.find(h => h.key === metric);
 ---
 <div class="leader-board align-items-end gap-2" id={id === 'team-leaders' ? 'leader-controls' : undefined} data-sortable-leaders>
-    <p class="text-muted small mb-2">Select a column to reorder these rows. Select it again to reverse. Ranks stay with {headers.find(h => h.key === metric)?.label}. <span class="d-md-none">Scroll sideways for more stats.</span></p>
-    <div class="leader-filters d-print-none" data-leader-filters hidden>
+    <p class="text-muted small mb-2">Select a column to reorder these rows. Select it again to reverse. Ranks stay with {focal?.label}. <span class="d-md-none">Scroll sideways for more stats.</span></p>
+    <div class="leader-filters d-print-none" data-leader-filters data-hold-space hidden>
         <label>{searchLabel}<input class="form-control" type="search" data-leader-search maxlength="80" autocomplete="off" /></label>
         {(names.length > 0 || groups.length > 0) && <label>{groups.length ? "Team group" : "Conference"}<select class="form-select" data-leader-conference>
             <option value="">{groups.length ? "All teams" : "All conferences"}</option>
@@ -25,12 +30,12 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
             {names.map(c => <option>{c}</option>)}
         </select></label>}
         <div class="d-flex align-items-center flex-wrap gap-2">
-            <span role="status" class="small text-muted" data-leader-status></span>
+            <span role="status" class="small text-muted" data-leader-status>{leaderStatus(count, count, focal?.label, focal?.lowFirst)}</span>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-clear-leaders hidden>Clear filters</button>
         </div>
     </div>
     {id === "team-leaders" && (
-        <div class="leader-mobile-sort gap-2 d-md-none d-print-none" data-mobile-sort hidden>
+        <div class="leader-mobile-sort gap-2 d-md-none d-print-none" data-mobile-sort data-hold-space hidden>
             <label class="flex-grow-1">Sort listed rows
                 <select class="form-select" data-sort-column aria-controls={id}>
                     {headers.filter(h => h.key).map(h => <option value={h.key} selected={h.key === metric}>{h.label}</option>)}
@@ -39,6 +44,7 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
             <button type="button" class="btn btn-outline-secondary btn-sm" data-sort-reverse aria-controls={id}>Reverse</button>
         </div>
     )}
+    <HoldSpace />
     <slot name="columns" />
     <div class="table-responsive leader-scroll mb-3" role="region" aria-label={label} tabindex="0">
         <table class="table table-sm" id={id} aria-label={label}>
