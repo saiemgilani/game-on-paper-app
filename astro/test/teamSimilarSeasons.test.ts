@@ -157,7 +157,7 @@ describe('the panel', () => {
     test('the longer list: 25 seasons on every measure, its first five the ones above it', async () => {
         const { doc, text } = await render('cfb', '61', 2025);
         const [short, long] = [...doc.querySelectorAll('table')].map((t) => [...t.querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent!.trim())));
-        expect(doc.querySelector('details summary')!.textContent).toBe('The 25 closest seasons, on all 18 measures');
+        expect(doc.querySelector('details summary')!.textContent).toBe('The 25 closest seasons on all 18 measures');
         expect(long).toHaveLength(27);
         expect(long[0].slice(6)).toEqual(SIMILAR_TEAM_MEASURES.map((m) => m.label));
         expect(long.slice(0, 7).map((r) => r.slice(0, 6))).toEqual(short.map((r) => r.slice(0, 6)));
@@ -171,7 +171,7 @@ describe('the panel', () => {
         const free = await render('cfb', '61', 2025, launched);
         expect(free.doc.querySelectorAll('table')).toHaveLength(1);
         expect(free.doc.querySelectorAll('tbody tr')).toHaveLength(6);
-        expect(free.text).toContain('See the 25 closest seasons, on all 18 measures with Game on Paper Plus.');
+        expect(free.text).toContain('See the 25 closest seasons on all 18 measures with Game on Paper Plus.');
         const sixth = similarTeams(ROWS.cfb, '61', 2025, SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_PLUS)!.matches[5];
         expect(free.doc.documentElement.outerHTML).not.toContain(`/year/${sixth.season}/team/${sixth.teamId}"`);
         const plus = await render('cfb', '61', 2025, { ...launched, plus: { email: 'reader@example.com', tier: 'plus' } });

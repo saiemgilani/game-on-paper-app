@@ -18,7 +18,7 @@ const { league, season, similar } = Astro.props;
 const { found } = similar;
 const locked = playerSectionLocked(Astro.locals);
 const more = found?.matches.length ?? 0;
-const longer = `${more} closest seasons, on all ${SIMILAR_TEAM_MEASURES.length} measures`;
+const longer = `${more} closest seasons on all ${SIMILAR_TEAM_MEASURES.length} measures`;
 // a closest match this far off says the season had no real precedent, so the page says it too (as the player version does)
 const FAR = 50;
 const far = found !== null && (found.matches[0]?.match ?? 0) < FAR;

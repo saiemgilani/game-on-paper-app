@@ -20,12 +20,13 @@
     }
 }
 
-/* a rank column first: the name beside it is what stays */
+/* a rank column first: the name beside it is what stays. z-index: a cell's faded rank (opacity) would show through it */
 .table.table-fix-second-col th:nth-child(2),
 .table.table-fix-second-col td:nth-child(2) {
 	background-color: white;
 	position: sticky;
 	left: 0;
+	z-index: 1;
 }
 
 @media (prefers-color-scheme: dark) {
