@@ -33,7 +33,11 @@ async function read(path) {
         await page.waitForTimeout(1500);
         const timing = await page.evaluate(() => ({
             canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
-            version: document.body.textContent.match(/App version:\s*([a-f0-9]{40}-\d+)\b/)?.[1] ?? null,
+            version: (() => {
+                const versions = [...document.querySelectorAll('.container-fluid.border-top .text-muted > p')]
+                    .map(p => p.textContent.trim()).filter(value => value.startsWith('App version:'));
+                return versions.length === 1 ? versions[0].match(/^App version:\s*([a-f0-9]{40}-\d+)$/)?.[1] ?? null : null;
+            })(),
             ttfb: Math.round(performance.getEntriesByType('navigation')[0].responseStart),
             lcp: Math.round(window.lastPaint) || null,
             overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),

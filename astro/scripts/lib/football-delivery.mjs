@@ -1,11 +1,11 @@
 // A queue acknowledgement cannot tell us which document the next reader gets.
 // Require the complete deployment identifier, including the Actions run suffix.
 export function deliveryState(sample, expected) {
-    if (!/^[a-f0-9]{40}-\d+$/.test(expected) || sample.status !== 200 || !sample.canonical ||
-        !sample.version || !/^[a-f0-9]{40}-\d+$/.test(sample.version)) return 'unverified';
+    if (typeof expected !== "string" || !/^[a-f0-9]{40}-\d+$/.test(expected) || sample?.status !== 200 || sample.canonical !== true ||
+        typeof sample.version !== "string" || !/^[a-f0-9]{40}-\d+$/.test(sample.version)) return 'unverified';
     if (sample.version !== expected) return 'different-build';
     if (!Number.isFinite(sample.lcp) || sample.lcp <= 0 || !Number.isFinite(sample.ttfb)
-        || sample.ttfb < 0 || sample.ttfb > sample.lcp || !Number.isFinite(sample.overflow)) return 'incomplete';
+        || sample.ttfb < 0 || sample.ttfb > sample.lcp || !Number.isFinite(sample.overflow) || sample.overflow < 0) return 'incomplete';
     return sample.overflow > 0 ? 'overflow' : 'matched';
 }
 

@@ -20,6 +20,7 @@
 #task-directory[data-all] { width: min(68rem, 94vw); }
 #task-sections { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); }
 #task-directory a { display: flex; align-items: center; overflow-wrap: anywhere; scroll-margin-block: 4rem; }
+#task-directory [data-directory-filter] { padding-top: .5rem; }
 #task-directory [data-directory-filter] input { min-height: 44px; }
 #task-directory a[hidden] { display: none; }
 #task-directory a:focus-visible, #task-strip > :focus-visible { outline: 2px solid currentColor; }
