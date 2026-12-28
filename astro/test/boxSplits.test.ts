@@ -53,9 +53,12 @@ describe('retrieveBoxSplits', () => {
             expect(await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId)).toEqual([]);
             expect(api.calls.at(-1)).toMatchObject({ table: 'schedule_crosswalk', ttl: 60 });
         }
-        api.fix = { ...nba, crosswalk: [{ ...nba.crosswalk[0], nba_home_team_id: null }] };
-        await expect(retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId)).rejects.toThrow('Invalid team mapping');
-        expect(api.calls.at(-1)).toMatchObject({ table: 'schedule_crosswalk', ttl: 60 });
+        const mapping = nba.crosswalk[0];
+        for (const id of [null, '0', -1, mapping.nba_away_team_id]) {
+            api.fix = { ...nba, crosswalk: [{ ...mapping, nba_home_team_id: id }] };
+            await expect(retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId)).rejects.toThrow('Invalid team mapping');
+            expect(api.calls.at(-1)).toMatchObject({ table: 'schedule_crosswalk', ttl: 60 });
+        }
         expect(await read('nba')).toHaveLength(nba.splits.length);
         expect(api.calls.filter(c => c.table === 'schedule_crosswalk').at(-1)).toMatchObject({ ttl: 21600 });
     });
