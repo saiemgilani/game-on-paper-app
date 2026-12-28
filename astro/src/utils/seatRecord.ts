@@ -33,18 +33,27 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
 /** The record in a sentence: how many seats each contract has now. No limit is implied or checked. */
 export function seatNote(seats: Seat[]): string {
     if (!seats.length) return '';
-    const byContract = new Map<string, { name: string; n: number }>();
+    const byContract = new Map<string, { name: string; n: number; tiers: Set<string>; teams: Set<string> }>();
     for (const s of seats) {
-        const c = byContract.get(seatKey(s.contract)) ?? { name: s.contract.trim(), n: 0 };
-        if (s.live) c.n++;
-        byContract.set(seatKey(s.contract), c);
+        const key = seatKey(s.contract);
+        const c = byContract.get(key) ?? { name: s.contract.trim(), n: 0, tiers: new Set<string>(), teams: new Set<string>() };
+        if (s.live) {
+            c.n++;
+            c.tiers.add(s.tier);
+            if (s.team.trim()) c.teams.add(seatKey(s.team));
+        }
+        byContract.set(key, c);
     }
     const none = byContract.get('');
     byContract.delete('');
+    // Flag scope differences for the owner. A shared name alone cannot
+    // tell us whether these are distinct agreements or legitimate exceptions.
+    const review = [...byContract.values()].filter(c => c.tiers.size > 1 || c.teams.size > 1);
     const live = seats.filter((s) => s.live).length, ended = seats.length - live;
     return [
         `${live} ${live === 1 ? 'seat' : 'seats'} held now${ended ? `, ${ended} ended` : ''}.`,
         byContract.size ? `By contract: ${[...byContract.values()].map((c) => `${c.name} (${c.n})`).join(', ')}.` : '',
+        review.length ? 'Check active seats with different tiers or organizations under the same contract (' + review.map(c => c.name).join(', ') + ').' : '',
         none?.n ? `${none.n} ${none.n === 1 ? 'has' : 'have'} no contract recorded: save the seat again under Overview with one, and with its team and add-ons.` : '',
     ].filter(Boolean).join(' ');
 }

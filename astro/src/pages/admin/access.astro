@@ -119,7 +119,7 @@ const title = 'Route access';
                             <th scope="row">{sample.name}<small class="d-block fw-normal">{sample.path}</small></th>
                             <td data-access={current.access}>{!sample.matrixOnly && readable(current.access)
                                 ? <a class="text-reset" aria-label={'Preview ' + sample.path + ' as ' + view.tier} href={'/admin/access?' + params + '&page=' + encodeURIComponent(sample.path) + '#snapshot'}>Preview</a>
-                                : <small>{sample.matrixOnly ? 'Policy only' : current.reason}</small>}</td>
+                                : <small>{sample.matrixOnly && current.access === 'Open' ? 'Policy only' : current.reason}</small>}</td>
 
                             {results.map(r => <td class:list={{ chosen: r.tier === view.tier }} title={r.reason}>{r.access}</td>)}
                         </tr>;

@@ -140,6 +140,20 @@ describe('the list', () => {
         expect(seatsNote(body)).toContain('1 seat held now, 1 ended. By contract: State 2027 (0).');
     });
 
+    test('a shared name flags conflicting active seat scopes even outside the current filter', async () => {
+        const seat = async (name: string, tier: string, team: string, days = 7) =>
+            SESSION.put('pro:ent:' + name + '@x.org', JSON.stringify({ tier, team, expires: iso(days), contract: name === 'ann' ? 'State 2027' : 'STATE  2027' }));
+        await seat('ann', 'program', 'State');
+        await seat('bo', 'program', ' STATE ');
+        await seat('cee', 'agency', 'Agency', -1);
+        const note = async () => seatsNote((await list('?q=absent')).body);
+        expect(await note()).not.toContain('Check active seats');
+        await seat('bo', 'program', 'Other');
+        expect(await note()).toContain('Check active seats');
+        await seat('bo', 'agency', 'State');
+        expect(await note()).toContain('Check active seats');
+    });
+
     test('who holds a Program or Agency seat, under which contract: every one, whatever the page or filter shows', async () => {
         await SESSION.put('pro:ent:dee@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'State 2027' }));
         await SESSION.put('pro:ent:abe@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'state  2027' }));

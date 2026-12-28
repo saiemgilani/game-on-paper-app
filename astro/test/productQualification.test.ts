@@ -456,7 +456,16 @@ describe('independent final inventory', () => {
         expect(JSON.stringify(verified)).not.toContain(gameId);
         const { confirmation, ...singleBook } = book;
         expect(JSON.stringify(verified)).not.toContain(confirmation.source);
-        expect(() => index([{ ...book, confirmation: { ...confirmation, source: book.source } }])).toThrow();
+        const confirmed = (extra: object) => index([{ ...book, confirmation: { ...confirmation, ...extra } }]);
+        expect(() => confirmed({ source: book.source })).toThrow();
+        expect(() => confirmed({ source: book.source + '#final' })).toThrow();
+        const otherGame = schoolBooks.find(b => b.gameId !== gameId)!;
+        for (const field of ['league', 'gameId', 'winnerId'] as const) {
+            expect(() => confirmed({ [field]: otherGame[field] })).toThrow('Conflicting gamebook confirmation');
+        }
+        expect(confirmed({ teams: teams.toReversed() }).size).toBe(1);
+        const changed = teams.map(t => ({ ...t, periods: t.periods.toReversed() }));
+        expect(() => confirmed({ teams: changed })).toThrow('Conflicting gamebook confirmation');
         expect(() => index([{ ...book, confirmation: { ...confirmation, teams: teams.map((t, i) =>
             ({ ...t, score: teams[1 - i].score })) } }])).toThrow();
         expect((await check({ ...singleBook, teams: teams.map(t => ({ ...t, score: t.score + 1, periods: t.periods.map((n, i) => i ? n : n + 1) })) })).heldReview)

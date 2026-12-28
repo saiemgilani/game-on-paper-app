@@ -603,8 +603,10 @@ export async function proObject<T = unknown>(key: string): Promise<T | null> {
             const text = await fixtureText(key);
             return text === null ? null : (JSON.parse(text) as T);
         }
-    } catch (err) {
-        console.error(`[pro] read ${key}: ${err}`);
+    } catch {
+        // JSON parser errors can contain licensed excerpts. Neither an
+        // exception nor the report's object key belongs in request logs.
+        console.error('[pro] report read failed');
     }
     return null;
 }
@@ -640,7 +642,7 @@ export async function budgetDoc(season = PRO_SEASON): Promise<BudgetDoc | null> 
 async function shapedFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {
     const raw = await proObject(key);
     if (raw === null || is(raw)) return raw;
-    console.error(`[pro] ${key} is not the shape its page reads`);
+    console.error('[pro] invalid report format');
     return null;
 }
 

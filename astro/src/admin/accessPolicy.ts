@@ -1,7 +1,7 @@
 import { isFeatureEnabled, isFlagLive, isPlusLaunched } from '../utils/features';
 import {
     PRO_ADDONS, PRO_TIERS, isProTier, type ProAddon, type ProViewer,
-    hasProPanels, isOpenProPath, isProPath, proAllows,
+    hasProPanels, isOpenProPath, isProPath, proAllows, proRequirement,
 } from '../utils/pro';
 import {
     isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, playerSectionLocked, plusTeamBoard, plusTeaserDefault, plusTeaserPage, teamBoardLive,
@@ -132,6 +132,19 @@ export function selection(query: URLSearchParams): Selection | undefined {
     return { tier, surface, addons: PRO_ADDONS.filter(a => query.getAll('addon').includes(a)) };
 }
 
+// Explain the same requirement the live route enforced. Do not infer
+// missing add-ons from a denial on a tier-only route.
+function restriction(path: string) {
+    const need = proRequirement(path);
+    if (need?.tiers) {
+        if (!need.tiers.length) return 'No eligible tier';
+        const names = need.tiers.map(tier => tier[0].toUpperCase() + tier.slice(1));
+        return names.join(' or ') + ' required';
+    }
+    if (need?.addon) return 'Professional plan with ' + need.addon + ' add-on required';
+    return 'Professional plan required';
+}
+
 export type Access = 'Open' | 'Teaser' | 'Plus' | 'Restricted' | 'Off';
 export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     const url = new URL(sample.path, 'https://gameonpaper.com');
@@ -151,7 +164,7 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     if (path === '/pricing' && !live('pro') && !plusOn) return result('Off', 'Pricing unavailable');
     if (isProPath(path)) {
         if (!live('pro')) return result('Off', 'pro');
-        if (!isOpenProPath(path) && (!pro || !proAllows(pro, path))) return result('Restricted', 'Plan or add-on required');
+        if (!isOpenProPath(path) && (!pro || !proAllows(pro, path))) return result('Restricted', restriction(path));
         locals.pro = pro;
     }
     if (isPlusPath(path) && !plusOn) return result('Off', 'gop-plus');
