@@ -71,6 +71,6 @@ test.each([
     const onChart = await vi.waitFor(() => { const d = draws.find((d) => d.on === chart.canvas && d.args[0] === mark); expect(d).toBeDefined(); return d!; });
 
     expect(onChart.args.slice(1)).toEqual([-drawn / 2, -drawn / 2, drawn, drawn]);
-    expect(bitmapWidth(mark)).toBeGreaterThanOrEqual(drawn * ratio);
+    expect(bitmapWidth(mark)).toBeGreaterThanOrEqual(drawn * Math.max(2, ratio)); // two at least, for a later move to a 2x screen
     expect(width * scale).toBeCloseTo(bitmapWidth(mark)); // and it fills the bitmap, not a corner of it
 });
