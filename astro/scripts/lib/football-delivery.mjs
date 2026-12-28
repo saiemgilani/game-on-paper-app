@@ -28,12 +28,13 @@ export function cacheState(header) {
         ? state : 'UNKNOWN';
 }
 
-// A queue acknowledgement cannot tell us which document the next reader gets.
-// Require the complete deployment identifier, including the Actions run suffix.
 // Serialized by Playwright. A text paint on an unfinished first screen
 // cannot stand in for a visit with the team marks and fonts loaded.
 export function firstScreenReady() {
-    return document.fonts.status === 'loaded' && [...document.images].every(image => {
+    // FontFaceSet returns to 'loaded' even after a download fails.
+    // Unused faces may stay unloaded indefinitely.
+    if (document.fonts.status !== 'loaded' || [...document.fonts].some(face => face.status === 'error')) return false;
+    return [...document.images].every(image => {
         const rect = image.getBoundingClientRect();
         if (!rect.width || !rect.height || rect.top >= innerHeight || rect.left >= innerWidth
             || rect.bottom <= 0 || rect.right <= 0 || getComputedStyle(image).visibility !== 'visible') return true;
@@ -41,6 +42,8 @@ export function firstScreenReady() {
     });
 }
 
+// A queue acknowledgement cannot tell us which document the next reader gets.
+// Require the complete deployment identifier, including the Actions run suffix.
 export function deliveryState(sample, expected) {
     if (typeof expected !== "string" || !/^[a-f0-9]{40}-\d+$/.test(expected) || sample?.status !== 200 || sample.canonical !== true ||
         typeof sample.version !== "string" || !/^[a-f0-9]{40}-\d+$/.test(sample.version)) return 'unverified';

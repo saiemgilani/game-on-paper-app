@@ -1,10 +1,26 @@
-import { describe, expect, it } from 'vitest';
-import { allowResource, cacheState, consumerState, deliveryState, mobileSummary } from '../scripts/lib/football-delivery.mjs';
+import { describe, expect, it, vi } from 'vitest';
+import { allowResource, cacheState, consumerState, deliveryState, firstScreenReady, mobileSummary } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
 const sample = { status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
 
 describe('anonymous delivery evidence', () => {
+    it('rejects failed fonts after loading ends but permits unused faces', () => {
+        const face = { status: 'unloaded' };
+        const fonts = Object.assign([face], { status: 'loaded' });
+        vi.stubGlobal('document', { fonts, images: [] });
+        try {
+            expect(firstScreenReady()).toBe(true);
+            fonts.status = 'loading';
+            expect(firstScreenReady()).toBe(false);
+            fonts.status = 'loaded';
+            face.status = 'error';
+            expect(firstScreenReady()).toBe(false);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('includes captured ESPN images without allowing external scripts or redirects', () => {
         const target = 'https://gameonpaper.com/game/401729745';
         const image = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop';
