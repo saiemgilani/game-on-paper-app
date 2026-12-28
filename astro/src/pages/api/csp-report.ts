@@ -9,10 +9,10 @@ export const prerender = false;
 // The logs are UNTRUSTED: anyone can post a report naming any origin. The enforcing PR checks every origin a report
 // names against the code before it allows it; a report alone is never a reason to allow a host.
 const MAX_BODY = 8 * 1024;
-const FIELDS = ['effective-directive', 'violated-directive', 'blocked-uri', 'source-file', 'line-number', 'disposition'];
+const FIELDS = ['effective-directive', 'violated-directive', 'blocked-uri', 'source-file', 'line-number', 'column-number', 'status-code', 'disposition'];
 // browser extensions inject their own scripts on any page: their reports say nothing about the site
 // (some browsers name the scheme alone, without its colon)
-const EXTENSION = /^(chrome|moz|safari|safari-web|ms-browser)-extension(:|$)/i;
+const EXTENSION = /^(?:(?:blob|filesystem):)?(?:chrome|moz|safari|safari-web|ms-browser)-extension(:|$)/i;
 
 // Per-isolate bucket, as api/client-log.ts keeps: 30 reports a minute per IP. Imperfect on Workers (memory is
 // per isolate), enough to keep one client from flooding the log.
@@ -52,7 +52,7 @@ export const POST: APIRoute = async ({ request }) => {
     try {
         const r = JSON.parse(new TextDecoder().decode(raw))?.['csp-report'];
         if (!r || typeof r !== 'object' || Array.isArray(r)) return done();
-        if (['blocked-uri', 'source-file'].some(f => typeof r[f] === 'string' && EXTENSION.test(r[f].trim()))) return done();
+        if (['blocked-uri', 'source-file', 'document-uri'].some(f => typeof r[f] === 'string' && EXTENSION.test(r[f].trim()))) return done();
         const line: Record<string, string> = {};
         for (const f of FIELDS) {
             const value = r[f];
@@ -61,14 +61,17 @@ export const POST: APIRoute = async ({ request }) => {
             // as a directive, disposition or line number into the logs.
             if (f === 'disposition') {
                 if (value === 'report' || value === 'enforce') line[f] = value;
-            } else if (f === 'line-number') {
+            } else if (f === 'status-code') {
+                if ((typeof value === 'string' || typeof value === 'number') && /^(0|[1-5][0-9]{2})$/.test(String(value))) line[f] = String(value);
+            } else if (f === 'line-number' || f === 'column-number') {
                 if ((typeof value === 'string' || typeof value === 'number') && /^[0-9]{1,10}$/.test(String(value))) line[f] = String(value);
             } else if (f.endsWith('-directive')) {
                 const directive = typeof value === 'string' ? value.trim().split(/[?#\s]/, 1)[0] : '';
                 if (/^[a-z][a-z0-9-]{0,63}$/i.test(directive)) line[f] = directive;
             } else line[f] = strip(value);
         }
-        if (!Object.keys(line).length) return done();
+        // Lines, HTTP status and URI fields alone cannot identify a policy violation.
+        if (!line['effective-directive'] && !line['violated-directive']) return done();
         if (r['document-uri'] !== undefined) line.page = strip(r['document-uri']);
         console.warn(`csp-report ${JSON.stringify(line)}`);
     } catch { /* not a report: nothing to log */ }

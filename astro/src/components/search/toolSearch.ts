@@ -45,9 +45,9 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
     if (!root || !league) return [];
     // A league name can narrow this directory, never switch leagues or invent routes.
     const term = normalize(phrase);
-    const prefix = /^(cfb|nfl|nba|wnba|mbb|wbb)\b/.exec(term)?.[1];
-    if (prefix && prefix !== league) return [];
-    const query = prefix ? term.slice(prefix.length).trim() : term;
+    const parts = term.split(' ');
+    if (parts.some(word => /^(cfb|nfl|nba|wnba|mbb|wbb)$/.test(word) && word !== league)) return [];
+    const query = parts.filter(word => word !== league).join(' ');
     if (query.length < 3) return [];
     const tokens = [...new Set(query.split(' '))];
 

@@ -4,6 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { checkEveryColumn } from './helpers/columnPicker';
+import { ngsBoardCheck, ngsTTL } from '../src/resources/ngs';
 import { NGS_BOARDS, formatNgs, ngsBoard, ngsBoardPath, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel } from '../src/utils/ngs';
 
 // The NFL Next Gen Stats boards ('nfl-ngs', ACC-2026-0181), from real 2025 rows: test/fixtures/nfl-ngs-2025.json
@@ -51,6 +52,37 @@ describe('the NGS boards (pure)', () => {
         expect(ngsWeekLabel(22, 2025)).toBe('Super Bowl');
         expect(ngsWeekLabel(18, 2019)).toBe('Wild Card');
         expect(ngsWeekLabel(21, 2019)).toBe('Super Bowl');
+    });
+
+    test('the free season cache rejects weekly rows and a weekly cache rejects another period', () => {
+        // The original capture selected the metric columns only. Restore
+        // the exact season/week query values recorded in fixtures/README.
+        const page = (rows: Record<string, unknown>[], week: number) => ({
+            data: rows.map(row => ({ ...row, season: 2025, week })), next: null, count: rows.length,
+        });
+        const free = ngsBoardCheck(2025, null);
+        for (const board of NGS_BOARDS) expect(free(page(fx[board.slug], 0))).toBe(true);
+        const season = page(fx.receiving, 0);
+        const weekly = page(fx.receiving_week3, 3);
+        const week = ngsBoardCheck(2025, 3);
+        expect(week(weekly)).toBe(true);
+        expect(free(weekly)).toBe(false);
+        expect(week(season)).toBe(false);
+        expect(ngsBoardCheck(2025, 2)(weekly)).toBe(false);
+        expect(ngsBoardCheck(2024, null)(season)).toBe(false);
+        expect(free({ ...season, next: 'more' })).toBe(false);
+        expect(free({ ...season, count: season.count + 1 })).toBe(false);
+        expect(free({ ...season, data: [...season.data.slice(1), weekly.data.at(-1)!] })).toBe(false);
+        expect(free(page(fx.receiving_week3, 0))).toBe(false);
+    });
+
+    test('both the board and the week selector retry when only preseason games have arrived', () => {
+        const pre = fx.receiving_week3.filter((r: { season_type: string }) => r.season_type === 'PRE');
+        expect(pre.length).toBeGreaterThan(0);
+        expect(ngsTTL({ data: [] })).toBe(60);
+        expect(ngsTTL({ data: pre })).toBe(60);
+        expect(ngsTTL({ data: fx.receiving_week3 })).toBe(21600);
+        expect(ngsTTL({ data: fx.receiving })).toBe(21600);
     });
 
     test('every board column is a column of its Data API rows', () => {
@@ -168,13 +200,15 @@ describe('the NGS board pages', () => {
 
     test('a failed read: the outage note, never an empty board, and the response is not cached', async () => {
         down = true;
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             const res = await render('passing');
             const html = await res.text();
             expect(html).toContain('Next Gen Stats are unavailable right now.');
             expect(order(html)).toEqual([]);
             expect(res.headers.get('Cache-Control')).toBe('no-store');
-        } finally { down = false; }
+            expect(JSON.stringify(log.mock.calls)).not.toContain('Data API down');
+        } finally { down = false; log.mockRestore(); }
     }, 60_000);
 
     test("flag off, the NFL site off, or a board NGS does not have: the site's 404, and no read", async () => {

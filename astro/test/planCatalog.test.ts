@@ -134,6 +134,27 @@ test('review compares the same rated basketball seasons, with college RAPM kept 
     }
 });
 
+test('guest policy compares matching examples and separates missing coverage from gated access', () => {
+    const parity = report.guestParity;
+    expect(parity.map(r => r.examples.length)).toEqual([6, 6, 6, 6, 6, 4, 4, 4, 4]);
+    expect(parity.filter(r => r.differences.includes('launch')).map(r => r.name)).toEqual([
+        'Player WAR', 'Form', 'Simulated odds history',
+    ]);
+    expect(parity.filter(r => r.changes.length).map(r => r.changes)).toEqual([
+        ['cfb', 'nba', 'wnba', 'mbb', 'wbb'], ['mbb', 'wbb'],
+    ]);
+    const props = parity.find(r => r.name === 'Player props')!.examples;
+    expect(props.map(e => e.scope).sort()).toEqual(['mbb', 'nba', 'nfl', 'wnba']);
+    expect(props.every(e => e.launch === 'Restricted')).toBe(true);
+    expect(markdown(report)).toContain('Guest policy differences');
+});
+
+test('largest leads match both sides of six captured finals, including a team that never led', () => {
+    const margins = Object.fromEntries(report.guestBaseline.map(({ scope, scoring }) =>
+        [scope, [scoring.homeLead, scoring.awayLead]]));
+    expect(margins).toEqual({ cfb: [20, 14], nfl: [0, 18], nba: [13, 22], wnba: [8, 5], mbb: [4, 6], wbb: [8, 13] });
+});
+
 test('all four model examples match captured rated priors, independently of market rights', () => {
     const read = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/' + name + '.json.gz', import.meta.url))).toString());
     const { rated_priors } = read('pregame-projection');

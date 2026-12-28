@@ -58,6 +58,40 @@ test.each(['cfb', 'nfl'] as const)('%s browser pins and pin search work without 
     window.close();
 }, 60_000);
 
+test.each(['cfb', 'nfl'] as const)('%s My teams narrows the picker without hiding pins or limiting search', async league => {
+    const html = await scoreboard(league, { preview: true });
+    const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/#game-pins' });
+    const doc = window.document;
+    const banners = [...doc.querySelectorAll<HTMLAnchorElement>('.game-compact-list a.game-banner')];
+    const saved = events(league)[0].competitions[0].competitors[0].id;
+    window.localStorage.setItem(listKey(league), JSON.stringify([String(saved)]));
+    initGamePins(doc, () => window.localStorage);
+    initMyTeams(doc, () => window.localStorage, async () => { throw new Error('offline'); });
+    const picker = doc.querySelector('#game-pins')!;
+    const boxes = [...picker.querySelectorAll<HTMLInputElement>('fieldset input')];
+    const mine = doc.querySelector<HTMLButtonElement>('[data-my-teams-view="mine"]')!;
+    mine.click();
+    await Promise.resolve();
+    const outside = banners.findIndex(a => a.hidden);
+    expect(outside).toBeGreaterThanOrEqual(0);
+    expect(boxes[outside].parentElement!.hidden).toBe(true);
+    const search = picker.querySelector<HTMLInputElement>('input[type=search]')!;
+    search.value = boxes[outside].parentElement!.textContent!.split(' ')[0];
+    search.dispatchEvent(new window.Event('input'));
+    expect(boxes[outside].parentElement!.hidden).toBe(false);
+    boxes[outside].click();
+    search.value = '';
+    search.dispatchEvent(new window.Event('input'));
+    expect(boxes[outside].parentElement!.hidden).toBe(false);
+    expect(banners[outside].hidden).toBe(true);
+    expect(picker.querySelector('li a')?.getAttribute('href')).toBe(banners[outside].getAttribute('href'));
+    expect(JSON.parse(window.localStorage.getItem(listKey(league))!)).toEqual([String(saved)]);
+    doc.querySelector<HTMLButtonElement>('[data-my-teams-view="all"]')!.click();
+    await Promise.resolve();
+    expect(picker.querySelectorAll('label[hidden]')).toHaveLength(0);
+    window.close();
+}, 60_000);
+
 const gz = (s: string) => gzipSync(s, { level: 9 }).length;
 // what My teams adds: the bar, and the module script tag for utils/myTeams.ts
 const BAR = /<div id="my-teams"[\s\S]*?<\/div>\s*<\/div>/;

@@ -226,13 +226,21 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     let target = new URL('/', self.location.origin);
-    try {
-        const url = new URL(event.notification.data?.url || '/', self.location.origin);
-        // Follow alerts also link to player and team pages. Never focus an account or admin action.
-        if (url.origin === self.location.origin && url.protocol === target.protocol
-            && !url.username && !url.password && !NEVER.test(url.pathname)) target = url;
-    } catch { /* the home page */ }
-    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (open) => {
+    const tag = event.notification.tag || '';
+    const game = /^final-(cfb|nfl)-(\d{6,12})$/.exec(tag);
+    if (game) {
+        // Use the identity that replaced prior alerts for this game, even
+        // when an older payload lost its URL or named a different game.
+        target.pathname = (game[1] === 'nfl' ? '/nfl' : '') + '/game/' + game[2];
+    } else if (!tag.startsWith('final-')) {
+        try {
+            const url = new URL(event.notification.data?.url || '/', self.location.origin);
+            // Follow alerts also link to player and team pages. Never focus an account or admin action.
+            if (url.origin === self.location.origin && url.protocol === target.protocol
+                && !url.username && !url.password && !NEVER.test(url.pathname)) target = url;
+        } catch { /* the home page */ }
+    }
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).catch(() => []).then(async (open) => {
         // Prefer the exact page, then an existing tab on another section
         // of that game. Keep its scroll position and never cross queries.
         const matching = open.filter(client => client.url.split('#', 1)[0] === target.href);

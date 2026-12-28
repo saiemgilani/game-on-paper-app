@@ -146,6 +146,24 @@ describe('POST /api/csp-report', () => {
     const post = (body: BodyInit, ip = '192.0.2.1') => cspReport({ request: new Request('https://gameonpaper.com/api/csp-report',
         { method: 'POST', body, headers: { 'cf-connecting-ip': ip } }) } as any);
     const report = (r: Record<string, string>) => JSON.stringify({ 'csp-report': { 'effective-directive': 'img-src', ...r } });
+    test('retains the location of a Chromium report-only violation without logging private data', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const raw = readFileSync(new URL('./fixtures/csp-chromium-report.json', import.meta.url), 'utf8');
+            const event = JSON.parse(raw)['csp-report'];
+            expect((await post(raw)).status).toBe(204);
+            const logged = () => JSON.parse(warn.mock.calls.at(-1)![0].slice('csp-report '.length));
+            expect(logged()).toMatchObject({ 'column-number': '9', 'line-number': '1', 'status-code': '200',
+                'effective-directive': 'script-src-elem', disposition: 'report', 'blocked-uri': 'inline' });
+            expect(JSON.stringify(logged())).not.toMatch(/trial|private|original-policy|script-sample/);
+            await post(JSON.stringify({ 'csp-report': { ...event, 'status-code': 'private', 'column-number': '-1' } }));
+            expect(logged()).not.toHaveProperty('status-code');
+            expect(logged()).not.toHaveProperty('column-number');
+            await post(report({ 'source-file': 'blob:chrome-extension://example/123' }));
+            await post(JSON.stringify({ 'csp-report': { 'line-number': 10, 'status-code': 404 } }));
+            expect(warn).toHaveBeenCalledTimes(2);
+        } finally { warn.mockRestore(); }
+    });
     test('logs the directive and the page path, never the query string', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const res = await post(JSON.stringify({ 'csp-report': { 'document-uri': 'https://gameonpaper.com/pro/auth?token=secret',

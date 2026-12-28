@@ -38,13 +38,20 @@ export default async function taskNavigation(page, base) {
         await page.keyboard.press('Control+k');
         if (!await directory.evaluate(el => el.contains(document.activeElement))) throw Error('Shortcut stole modal focus');
         await directory.locator('a[href="/nfl/teams"]').waitFor();
+        const players = directory.locator('[data-jump="Players"]');
+        await players.click();
+        if (!await directory.locator('[data-task="Players"] a').first().evaluate(el => el === document.activeElement)) throw Error('Player jump lost focus');
+        if (await directory.evaluate(el => el.querySelector('[data-task="Players"] h3').getBoundingClientRect().top <
+            el.querySelector('#task-title').parentElement.getBoundingClientRect().bottom)) throw Error('Sticky bar obscures Players');
+        await directory.getByRole('button', { name: 'All tasks', exact: true }).click();
+        if (!await players.evaluate(el => el === document.activeElement)) throw Error('No focus return to Players');
         const filter = directory.getByRole('searchbox');
         await filter.fill('zzz-no-such-page');
         if (await directory.locator('a:visible').count()) throw Error('Directory filter left unmatched links visible');
         await filter.press('Escape');
         if (await filter.inputValue() || !await directory.isVisible()) throw Error('Escape must clear before closing');
-        await filter.fill('Team Leaders');
-        await filter.press('ArrowDown');
+        await filter.fill('Team Leaders NFL');
+        await filter.press('Enter');
         if (!await directory.evaluate(el => el.contains(document.activeElement) && document.activeElement.textContent.includes('Team Leaders'))) {
             throw Error('Directory skipped the first matching link');
         }

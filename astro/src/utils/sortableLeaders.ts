@@ -202,6 +202,25 @@ function setupMetricFilter(root: HTMLElement) {
     });
 }
 
+// Read the rendered controls. A stale URL can name a hidden column or
+// a group that the current season does not offer.
+function localOrder(root: HTMLElement) {
+    const sorted = root.querySelector<HTMLElement>('th[aria-sort]');
+    const params = new URLSearchParams();
+    const query = root.querySelector<HTMLInputElement>('[data-leader-search]')?.value.trim();
+    if (query) params.set('q', query);
+    if (sorted?.dataset.order) {
+        params.set('lsort', sorted.dataset.order);
+        params.set('ldir', sorted.getAttribute('aria-sort') === 'ascending' ? 'asc' : 'desc');
+    }
+    return params;
+}
+
+function hiddenLeaderColumns(root: HTMLElement) {
+    const hidden = root.querySelectorAll<HTMLInputElement>('[data-columns-list] input[data-key]:not(:checked):not(:disabled)');
+    return Array.from(hidden, box => box.dataset.key!);
+}
+
 // Copy only the rendered board and its display choices. Never forward preview tokens,
 // admin overrides, tracking parameters or an inaccessible metric from a stale URL.
 function setupBoardCopy(root: HTMLElement, win: Window) {
@@ -221,17 +240,11 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             const value = base.searchParams.get(key);
             if (value) url.searchParams.set(key, value);
         }
-        const sorted = root.querySelector<HTMLElement>('th[aria-sort]');
-        const state = {
-            q: root.querySelector<HTMLInputElement>('[data-leader-search]')?.value.trim(),
-            conference: selectElement(root, '[data-leader-conference]')?.value,
-            lsort: sorted?.dataset.order,
-            ldir: sorted?.getAttribute('aria-sort') === 'ascending' ? 'asc' : 'desc',
-        };
-        for (const [key, value] of Object.entries(state)) if (value) url.searchParams.set(key, value);
+        const conference = selectElement(root, '[data-leader-conference]')?.value;
+        if (conference) url.searchParams.set('conference', conference);
+        for (const [key, value] of localOrder(root)) url.searchParams.set(key, value);
         // Even a fully visible board should override the recipient's local layout.
-        const hidden = root.querySelectorAll<HTMLInputElement>('[data-columns-list] input[data-key]:not(:checked):not(:disabled)');
-        url.searchParams.set('hide', Array.from(hidden, box => box.dataset.key).join('.'));
+        url.searchParams.set('hide', hiddenLeaderColumns(root).join('.'));
         return url;
     };
     const save = root.querySelector<HTMLButtonElement>('[data-save-board]');
@@ -241,6 +254,10 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         // Store only presentation parameters. Rebuild on the current league and
         // surface so storage can never supply a destination or an override.
         const key = 'gop:team-leaders:' + base.pathname.replace(/^\/preview\//, '/');
+        const name = open.querySelector('[data-saved-name]');
+        // Read titles from the current menu before the metric search narrows it.
+        const labels = new Map(Array.from(root.querySelectorAll<HTMLOptionElement>('option[data-metric]'),
+            option => [option.dataset.metric, option.textContent]));
         const showSaved = () => {
             const params = new URLSearchParams(win.localStorage.getItem(key) ?? '');
             const url = new URL(base.pathname, win.location.origin);
@@ -250,6 +267,17 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             }
             open.href = url.href;
             const saved = url.searchParams.has('lsort');
+            if (name && saved) {
+                const season = params.get('season') ?? '';
+                const view = /^\d{4}$/.test(season) ? season : params.get('view') === 'programs'
+                    ? (base.pathname.includes('/nfl/') ? 'Franchises' : 'Programs') : 'All-Time';
+                const metric = labels.get(params.get('sort') ?? '');
+                const groups = selectElement(root, '[data-leader-conference]')?.options;
+                // The same CFB tier code changes names between seasons.
+                const group = groups && season === (base.searchParams.get('season') ?? '')
+                    ? Array.from(groups).find(option => option.value === params.get('conference')) : undefined;
+                name.textContent = ' (' + [view, metric, group?.textContent].filter(Boolean).join(' / ') + ')';
+            }
             const active = root.ownerDocument.activeElement;
             if (!saved && (active === open || active === remove)) save.focus();
             open.hidden = remove.hidden = !saved;
@@ -292,12 +320,39 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
     root.addEventListener('click', e => { if (e.target !== button && e.target !== fallback) reset(); }, true);
 }
 
+// Reordering does not change the ranking metric. Use the sorted companion
+// when it is a supported axis. Otherwise prefer the first visible comparison.
+function setupSeasonChart(root: HTMLElement, win: Window) {
+    const chart = root.querySelector<HTMLAnchorElement>('[data-chart-board]');
+    const label = chart?.querySelector('[data-chart-axis]');
+    if (!chart || !label) return;
+    const axes = new Set<string>(JSON.parse(chart.dataset.axes!));
+    const headers = Array.from(root.querySelectorAll<HTMLElement>('th[data-order]'))
+        .filter(h => axes.has(h.dataset.order!));
+    const update = () => {
+        const chosen = headers.find(h => h.hasAttribute('aria-sort'))
+            ?? headers.find(h => win.getComputedStyle(h).display !== 'none') ?? headers[0];
+        if (!chosen) return;
+        const url = new URL(chart.href);
+        url.searchParams.set('y', chosen.dataset.order!);
+        chart.href = url.href;
+        label.textContent = chosen.dataset.label!;
+    };
+    root.querySelector('#team-leaders')?.addEventListener('leader-sort', update);
+    const columns = root.querySelector('[data-flag="hide-columns"]');
+    columns?.addEventListener('change', update);
+    columns?.addEventListener('click', update);
+    win.addEventListener('pageshow', update);
+    update();
+}
+
 /** Only carry presentation state into the next view. A fresh focal metric resets the sort. */
 export function setupLeaderNavigation(root: HTMLElement) {
     const win = root.ownerDocument.defaultView;
     if (!win) return;
     setupMetricFilter(root);
     setupBoardCopy(root, win);
+    setupSeasonChart(root, win);
     const original = root.querySelector<HTMLAnchorElement>('[data-original-board]');
     if (original) {
         const base = original.href;
@@ -311,8 +366,15 @@ export function setupLeaderNavigation(root: HTMLElement) {
             // Only forward hidden headings recognized by the original board.
             const hidden = new URLSearchParams(win.location.search).get('hide') ?? '';
             url.searchParams.set('hide', hidden.split('.').map(key => columns.get(key)).filter(Boolean).join('.'));
+            // The original board has no local sort or team search. Keep
+            // these in a fragment for the return trip, outside its API request.
+            const state = localOrder(root);
+            const extra = hiddenLeaderColumns(root).filter(key => !columns.has(key));
+            if (extra.length) state.set('hide', extra.join('.'));
+            if (state.size) url.hash = 'leaders?' + state;
             original.href = url.href;
         };
+        update();
         for (const event of ['focus', 'click', 'auxclick', 'contextmenu']) original.addEventListener(event, update);
     }
     const carry = (target: string, changeMetric: boolean) => {

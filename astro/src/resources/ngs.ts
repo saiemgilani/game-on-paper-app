@@ -1,24 +1,43 @@
 // The Data API reads behind the NFL Next Gen Stats boards (utils/ngs.ts, 'nfl-ngs'). Strict: a failed read throws, so the
 // page can tell an outage from an empty board and keep the outage out of the cache.
 import { retrieveRows } from './sdv';
+import type { TableCheck } from './sdv/response';
+import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
+import { nflRegularSeasonWeeks } from '../utils/league';
 import type { NgsBoard } from '../utils/ngs';
 
 const TTL = 60 * 60 * 6;
+const BOARD_LIMIT = 500;
+
+// A nonempty preseason feed still has nothing to show on the board or in the week selector.
+const eligible = (row: Record<string, unknown>) => row.season_type === 'REG' || row.season_type === 'POST';
+export const ngsTTL = ({ data }: { data: Record<string, unknown>[] }) =>
+    data.some(eligible) ? TTL : PUBLICATION_RETRY_SECONDS;
+
+// Week zero is the free regular-season aggregate. Enforce the requested
+// boundary before caching, even when the API accepts but ignores a filter.
+// Preseason shares week numbers with regular games and is dropped by ngsRows.
+export function ngsBoardCheck(season: number, week: number | null): TableCheck {
+    const type = week !== null && week > nflRegularSeasonWeeks(season) ? 'POST' : 'REG';
+    return ({ data, count, next }) => next === null && count === data.length && data.length < BOARD_LIMIT
+        && data.every(row => row.season === season && row.week === (week ?? 0)
+            && (row.season_type === type || (week !== null && row.season_type === 'PRE')));
+}
 
 /** A board's rows: the season's (week 0, regular season) or one week's (preseason rows are dropped by utils/ngs.ts ngsRows). */
 export function retrieveNgsRows(board: NgsBoard, season: number, week: number | null): Promise<Record<string, any>[]> {
-    const select = ['season_type', 'team_id', 'player_gsis_id', 'player_display_name', 'player_position', ...board.columns.map((c) => c.key)].join(',');
+    const select = ['season', 'week', 'season_type', 'team_id', 'player_gsis_id', 'player_display_name', 'player_position', ...board.columns.map((c) => c.key)].join(',');
     const query: Record<string, string> = week === null
-        ? { season: String(season), week: '0', season_type: 'REG', select, limit: '500' }
-        : { season: String(season), week: String(week), select, limit: '500' };
-    return retrieveRows('nfl', board.table, query, TTL, true);
+        ? { season: String(season), week: '0', season_type: 'REG', select, limit: String(BOARD_LIMIT) }
+        : { season: String(season), week: String(week), select, limit: String(BOARD_LIMIT) };
+    return retrieveRows<Record<string, any>>('nfl', board.table, query, ngsTTL, true, ngsBoardCheck(season, week));
 }
 
 /** The weeks a board has rows for in a season, regular season and postseason, in order. */
 export async function retrieveNgsWeeks(board: NgsBoard, season: number): Promise<number[]> {
     const rows = await retrieveRows<{ week: number; season_type: string }>('nfl', board.table,
-        { season: String(season), week__gte: '1', select: 'week,season_type', limit: '5000' }, TTL, true);
-    return [...new Set(rows.filter((r) => r.season_type !== 'PRE').map((r) => r.week))].sort((a, b) => a - b);
+        { season: String(season), week__gte: '1', select: 'week,season_type', limit: '5000' }, ngsTTL, true);
+    return [...new Set(rows.filter(eligible).map((r) => r.week))].sort((a, b) => a - b);
 }
 
 /** nfl.team_info by its nflverse_team_id (NGS's team_id, zero-padded): the abbreviation and the ESPN id the team pages use. */

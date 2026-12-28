@@ -35,7 +35,7 @@ import { isFeatureEnabled } from '../utils/features';
 import { PLUS_NEXT_COOKIE, plusNextCookie, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
-    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, isPffReportKey, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement, normalizeEmail,
 } from '../utils/pro';
@@ -450,6 +450,16 @@ export async function sweepLoginMarkers(now = Date.now()): Promise<number> {
     return swept;
 }
 
+/** Both account display and file claims must reject an incomplete receipt before considering rollover. */
+function downloadUsage(raw: unknown, day: string) {
+    const q = raw as { day?: unknown; month?: unknown; n?: unknown; pdf?: unknown } | null;
+    const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+    if (typeof q?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(q.day)
+        || !Number.isFinite(Date.parse(q.day)) || new Date(q.day).toISOString().slice(0, 10) !== q.day
+        || q.month !== q.day.slice(0, 7) || !count(q.n) || !count(q.pdf)) throw new Error('invalid download counter');
+    return { today: q.day === day ? q.n : 0, pdfs: q.month === day.slice(0, 7) ? q.pdf : 0 };
+}
+
 /**
  * Count one file download against the viewer's quotas; false = over quota (nothing counted).
  * Daily cap for everyone, plus Analyst's 10 PDFs a month. The counter is one R2 object per
@@ -468,19 +478,18 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
     const objKey = `quota/dl/${await sha256Hex(viewer.email)}.json`;
     for (let attempt = 0; attempt < 5; attempt++) {
         const cur = await b.get(objKey);
-        let q: { day?: string; n?: number; month?: string; pdf?: number } = {};
+        let usage = { today: 0, pdfs: 0 };
         if (cur) {
             // an unreadable counter must not read as zero (that would reset the day and the month);
             // refuse, and replace it with a full one, so it clears itself at the next rollover
-            try { q = await cur.json(); } catch (err) {
-                console.error(`[pro quota] unreadable counter: ${err}`);
+            try { usage = downloadUsage(await cur.json(), day); } catch {
+                console.error('[pro quota] unreadable counter');
                 await b.put(objKey, JSON.stringify({ day, n: PRO_FILES_PER_DAY, month, pdf: PRO_ANALYST_PDFS_PER_MONTH }),
                     { onlyIf: { etagMatches: cur.etag } });
                 return false;
             }
         }
-        const nDay = q.day === day ? Number(q.n) || 0 : 0;
-        const nMonth = q.month === month ? Number(q.pdf) || 0 : 0;
+        const { today: nDay, pdfs: nMonth } = usage;
         if (nDay >= PRO_FILES_PER_DAY || (metered && nMonth >= PRO_ANALYST_PDFS_PER_MONTH)) return false;
         const next = JSON.stringify({ day, n: nDay + 1, month, pdf: nMonth + (metered ? 1 : 0) });
         const put = await b.put(objKey, next, { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } });
@@ -494,8 +503,7 @@ export async function readDownloadUsage(email: string, now = new Date()): Promis
     const day = now.toISOString().slice(0, 10);
     const cur = await bucket()?.get(`quota/dl/${await sha256Hex(email)}.json`);
     // unreadable throws, as claimDownload refuses it: callers show it as unknown, never as zero
-    const q = (cur ? await cur.json() : {}) as { day?: string; n?: number; month?: string; pdf?: number };
-    return { today: q.day === day ? Number(q.n) || 0 : 0, pdfs: q.month === day.slice(0, 7) ? Number(q.pdf) || 0 : 0 };
+    return cur ? downloadUsage(await cur.json(), day) : { today: 0, pdfs: 0 };
 }
 
 /** Which saved board: basketball keeps its own, since the two boards' ESPN athlete ids can coincide. */
@@ -591,7 +599,8 @@ async function fixtureText(key: string): Promise<string | null> {
  */
 export function isProKey(key: string): boolean {
     // a name may end '.pff.pdf', the PFF report (proRequirement gates it to program/agency); never '.pff.csv'
-    return /^pro\/[A-Za-z0-9_\-/]+(\.pff\.pdf|\.pdf|\.csv)$/.test(key) && !key.includes('//') && !key.includes('..');
+    if (isPffReportKey(key)) return true;
+    return /^pro\/[A-Za-z0-9_\-/]+(\.pdf|\.csv)$/.test(key) && !key.includes('//') && !key.includes('..');
 }
 
 /** A JSON artifact from the bucket, parsed; null when missing or unreadable. */
@@ -671,7 +680,15 @@ const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'te
 export async function proFile(key: string): Promise<{ body: BodyInit; contentType: string } | null> {
     const contentType = CONTENT_TYPES[key.split('.').pop() ?? ''] ?? 'application/octet-stream';
     const obj = await env.PRO_BUCKET?.get(key);
-    if (obj) return { body: obj.body, contentType };
+    if (obj) {
+        // Refuse an empty or mismatched report before claiming a download.
+        // Never fall through to the local fixture on a bad object.
+        if (obj.key !== key || !Number.isSafeInteger(obj.size) || obj.size <= 0 || !obj.body) {
+            if (obj.body instanceof ReadableStream) await obj.body.cancel().catch(() => {});
+            throw new Error('Invalid report object');
+        }
+        return { body: obj.body, contentType };
+    }
     if (LOCAL) {
         const text = await fixtureText(key);
         if (text !== null) return { body: text, contentType };

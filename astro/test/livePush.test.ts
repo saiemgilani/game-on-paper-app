@@ -332,6 +332,46 @@ describe('the page\'s script, with a broadcast delay', () => {
         expect(header()).toBe('A 3 @ B 10Final');
         stop();
     });
+    test.each([['offline', 'online'], ['pagehide', 'pageshow']])('resumes once after %s with the delay intact', (leave, enter) => {
+        const { doc, push, header, stop } = start(15);
+        const view = doc.defaultView!;
+        const event = (type: string) => view.dispatchEvent(new view.Event(type));
+        const first = Quiet.last;
+        push(7);
+        event(leave);
+        expect(first.onmessage).toBeNull();
+        vi.advanceTimersByTime(5_000);
+        event(enter);
+        const second = Quiet.last;
+        expect(second).not.toBe(first);
+        event(enter);
+        expect(Quiet.last).toBe(second);
+        push(3);
+        vi.advanceTimersByTime(9_999);
+        expect(header()).toContain('B 0');
+        vi.advanceTimersByTime(1);
+        expect(header()).toContain('B 7');
+        push(14);
+        stop();
+        event(leave);
+        event(enter);
+        vi.advanceTimersByTime(60_000);
+        expect(Quiet.last).toBe(second);
+        expect(header()).toContain('B 7');
+    });
+
+    test('a phone returning online while the page is away waits for history restore', () => {
+        const { doc, stop } = start(null);
+        const view = doc.defaultView!;
+        const first = Quiet.last;
+        for (const type of ['pagehide', 'offline', 'online']) view.dispatchEvent(new view.Event(type));
+        vi.advanceTimersByTime(90_000);
+        expect(Quiet.last).toBe(first);
+        view.dispatchEvent(new view.Event('pageshow'));
+        expect(Quiet.last).not.toBe(first);
+        stop();
+    });
+
     test('a saved one holds the score before the picker shows it, and a shorter one lets it go', () => {
         const { doc, store, push, header, stop } = start(60);
         push(7);

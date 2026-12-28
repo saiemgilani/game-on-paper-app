@@ -1,0 +1,16 @@
+{
+  "csp-report": {
+    "document-uri": "http://127.0.0.1:57571/csp?trial=private",
+    "referrer": "",
+    "violated-directive": "script-src-elem",
+    "effective-directive": "script-src-elem",
+    "original-policy": "script-src 'none'; report-uri /csp-report",
+    "disposition": "report",
+    "blocked-uri": "inline",
+    "line-number": 1,
+    "column-number": 9,
+    "source-file": "http://127.0.0.1:57571/csp",
+    "status-code": 200,
+    "script-sample": ""
+  }
+}

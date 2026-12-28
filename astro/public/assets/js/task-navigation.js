@@ -2,15 +2,21 @@
 // Keep the original header as the fallback on clients that cannot open and focus a modal.
 (() => {
     const root = document.getElementById('task-navigation');
+    if (!root) return;
     const menu = root.closest('#navOptions');
     const directory = root.querySelector('dialog');
-    const list = menu.querySelector(':scope > ul');
+    const list = menu?.querySelector(':scope > ul');
+    if (!directory || !directory.querySelector('[autofocus]') || !directory.querySelector('#task-title')) return;
     // Cached HTML can outlive its hashed script. Keep the ordinary Header
     // intact until every enhancement control is available.
     const filter = directory.querySelector('[data-directory-filter]');
     const input = filter?.querySelector('input');
     const result = filter?.querySelector('[role=status]');
-    if (!list || !directory.showModal || !input || !result) return;
+    const header = menu?.closest('header');
+    const strip = root.querySelector('#task-strip');
+    if (!header || !strip?.querySelector('[data-open="Directory"]')) return;
+    const all = directory.querySelector('[data-open]');
+    if (!list || !directory.showModal || !input || !result || !root.dataset.league || !all) return;
 
     // Set the repeated styling and dialog relationships before revealing the hidden controls.
     for (const control of root.querySelectorAll('#task-strip > *')) {
@@ -26,6 +32,13 @@
 
     const groups = [...directory.querySelectorAll('[data-task]')];
     const section = task => groups.find(group => group.dataset.task === task);
+    // Validate every destination before moving the first link from the fallback.
+    for (const control of strip.querySelectorAll('[data-open]')) {
+        if (control.dataset.open !== 'Directory' && !section(control.dataset.open)) return;
+    }
+    function leaguePath(link) {
+        return link.pathname.replace(/^\/(?:nfl|nba|wnba|mbb|wbb)(?=\/|$)/, '') || '/';
+    }
     function taskFor(path) {
         if (/^\/year\/\d+\/teams$/.test(path)) return 'Archive';
         if (/^\/(?:scoreboard|games\/find|best-games|watch|daily|predictions|projections|teams\/tonight)?$/.test(path)) return 'Games';
@@ -35,21 +48,22 @@
         return 'Explore';
     }
 
-    for (const link of list.querySelectorAll('a[href]:not([href="#"])')) {
-        const path = link.pathname.replace(/^\/(?:nfl|nba|wnba|mbb|wbb)(?=\/|$)/, '') || '/';
-        if (path === '/pro') continue; // one workspace entry in Professional
+    const placements = Array.from(list.querySelectorAll('a[href]:not([href="#"])'), link => {
+        const path = leaguePath(link);
+        return { link, path, group: section(taskFor(path)) };
+    }).filter(({ path }) => path !== '/pro'); // one workspace entry in Professional
+    if (groups.some(group => !group.querySelector('h3')) || placements.some(({ group }) => !group)) return;
+    for (const { link, path, group } of placements) {
         if (path === '/leaders/teams') link.textContent = link.textContent.replace('All-Time', 'All-Time Teams');
         if (path.startsWith('/all-time/players/')) link.textContent = link.textContent.replace('All-Time', 'All-Time Players');
         if (path.startsWith('/charts/')) link.textContent = 'Charts – ' + link.textContent;
         if (/^\/year\/\d+\/teams$/.test(path)) link.textContent += ' teams';
         link.classList.remove('dropdown-item', 'nav-link', 'px-2', 'link-secondary');
-        const group = section(taskFor(path));
         if (path === '/teams' || path === '/players') group.querySelector('h3').after(link);
         else group.append(link);
     }
 
     const title = directory.querySelector('#task-title');
-    const all = directory.querySelector('[data-open]');
     // Work only with the links already granted by the Header. Filtering
     // never sends search text or changes the destination order.
     const normalize = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -61,13 +75,36 @@
     // The compact strip hides four tasks on phones. Jump within the directory
     // without creating a second set of destinations or changing the filter.
     const jumps = filter.querySelector('[data-directory-jumps]');
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'btn btn-link d-md-none';
+    back.textContent = 'Tasks';
+    back.setAttribute('aria-label', 'All tasks');
+    back.hidden = true;
+    title.after(back);
+    let previousJump;
+    back.addEventListener('click', () => {
+        directory.scrollTop = 0;
+        previousJump?.focus();
+        back.hidden = true;
+    });
     for (const button of jumps?.querySelectorAll('[data-jump]') ?? []) {
-        const first = section(button.dataset.jump)?.querySelector('a');
+        const group = section(button.dataset.jump);
+        const first = group?.querySelector('a');
         button.hidden = !first;
-        button.addEventListener('click', () => first?.focus());
+        button.addEventListener('click', () => {
+            if (!first) return;
+            previousJump = button;
+            back.hidden = false;
+            first.focus({ preventScroll: true });
+            // Account for a wrapped title when the sticky bar grows on a phone.
+            directory.scrollTop += group.getBoundingClientRect().top - title.parentElement.getBoundingClientRect().bottom - 8;
+        });
     }
+    const filterWords = () => normalize(input.value).split(' ').filter(word => word && word !== root.dataset.league.toLowerCase());
     function select(task) {
-        const words = normalize(input.value).split(' ').filter(Boolean);
+        back.hidden = true;
+        const words = filterWords();
         if (jumps) jumps.hidden = task !== 'Directory' || words.length > 0;
         let count = 0;
         for (const { group, links } of entries) {
@@ -96,18 +133,28 @@
             select('Directory');
             return;
         }
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        // The mobile Search key should reveal the match without guessing
+        // which destination the reader intended or submitting a form.
+        const submit = typing && event.key === 'Enter' && filterWords().length > 0;
+        if (!submit && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         const matches = [...directory.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])')];
         const index = typing ? -1 : matches.indexOf(event.target);
         if (!typing && index < 0) return;
-        const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+        const next = index + (submit || event.key === 'ArrowDown' ? 1 : -1);
         const target = next === -1 ? input : matches[next];
         if (!target) return;
         event.preventDefault();
         if (target === input) directory.scrollTop = 0;
         target.focus();
     });
+    let trigger;
+    directory.addEventListener('close', () => {
+        // Touch activation does not focus a button in every browser. Do
+        // not steal focus from a newly opened dialog or page destination.
+        if (!directory.open && document.activeElement === document.body) trigger?.focus({ preventScroll: true });
+    });
     function open(button) {
+        if (!directory.open) trigger = button;
         const task = button.dataset.open;
         const full = task === 'Directory';
         directory.removeAttribute('data-anchored');
@@ -149,9 +196,8 @@
         else menu.querySelector('[aria-controls="site-search-form"]')?.click();
     });
 
-    const strip = root.querySelector('#task-strip');
     const reserve = () => document.documentElement.style.setProperty('--task-space', strip.offsetHeight + 'px');
-    menu.closest('header').classList.add('task-ready');
+    header.classList.add('task-ready');
     root.hidden = false;
     reserve();
     if (window.ResizeObserver) new ResizeObserver(reserve).observe(strip);

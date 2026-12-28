@@ -15,7 +15,7 @@ import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
 import {
-    floorColumn, lowLeads, formatTeamStat, parseTeamLeaders, playsColumn, rankPrograms, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeaderRow,
+    floorColumn, lowLeads, formatTeamStat, parseTeamLeaders, seasonChartCompanions, teamLeaderColumns, playsColumn, rankPrograms, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeaderRow,
 } from '../src/utils/teamLeaders';
 
 // 'team-leaders' (ACC-2026-0450). Rows are the live Data API's (fixtures/team-leaders.json, 2026-12-22): the top five team-seasons
@@ -141,6 +141,22 @@ test('values print in the stat\'s own format', () => {
     expect(formatTeamStat('EPAplay_def', 0)).toBe('0.00');
 });
 
+test('drive volume and available yardage retain the paired denominator by side and split', () => {
+    for (const side of ['off', 'def']) {
+        for (const split of ['', '_rush', '_pass']) {
+            const suffix = '_' + side + split;
+            expect(teamLeaderColumns('drives' + suffix, false)[1]).toBe('drivesgame' + suffix);
+            expect(teamLeaderColumns('drivesgame' + suffix, false)[1]).toBe('drives' + suffix);
+        }
+        const totals = ['total_gained_yards_' + side, 'total_available_yards_' + side];
+        expect(teamLeaderColumns(totals[0], false).slice(0, 2)).toEqual(totals);
+        expect(teamLeaderColumns('available_yards_pct_' + side, true).slice(1, 3)).toEqual(totals);
+        const free = seasonChartCompanions(teamLeaderColumns(totals[0], true));
+        expect(free).toContain(totals[1]);
+        expect(free).not.toContain('available_yards_pct_' + side);
+    }
+});
+
 describe('render', () => {
     let container: AstroContainer;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
@@ -193,7 +209,7 @@ describe('render', () => {
         expect(root.querySelector('[aria-sort]')?.getAttribute('aria-sort')).toBe('ascending');
         const original = window.document.querySelector<HTMLAnchorElement>('[data-original-board]')!;
         original.focus();
-        expect(original.href).toBe('https://gameonpaper.com/nfl/year/2025/teams/defensive?sort=EPAplay_def&conference=nfc-west&hide=sr-pct');
+        expect(original.href).toBe('https://gameonpaper.com/nfl/year/2025/teams/defensive?sort=EPAplay_def&conference=nfc-west&hide=sr-pct#leaders?lsort=plays_def&ldir=asc');
         // This capture contains four teams, two from the NFC West.
         expect(rows).toHaveLength(4);
         expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(2);
@@ -219,6 +235,13 @@ describe('render', () => {
         const target = new URL(link.href);
         expect(target.searchParams.get('conference')).toBe('NFC West');
         expect(target.searchParams.get('hide')).toMatch(/def/);
+        window.history.replaceState(null, '', '?sort=EPAplay_def&conference=nfc-west#leaders?q=San+Fran&lsort=plays_def&ldir=asc&hide='
+            + target.searchParams.get('hide') + '.def-plays&flags=bad&sort=wrong');
+        link.focus();
+        expect(Object.fromEntries(new URL(link.href).searchParams)).toEqual({
+            season: '2025', sort: 'EPAplay_def', conference: 'NFC West', hide: 'def-plays', q: 'San Fran', lsort: 'plays_def', ldir: 'asc',
+        });
+        link.blur();
         window.history.replaceState(null, '', '?sort=EPAplay_def&conference=nfc-west');
         link.focus();
         expect(new URL(link.href).searchParams.get('hide')).toBe('');
@@ -236,6 +259,15 @@ describe('render', () => {
         const chart = new URL(root.querySelector<HTMLAnchorElement>('[data-chart-board]')!.href);
         expect(chart.pathname).toBe('/nfl/charts/builder');
         expect(chart.searchParams.get('x')).toBe('net_adj_epa');
+        expect(chart.searchParams.get('y')).toBe('plays_def');
+        const companion = root.querySelector<HTMLElement>('th[data-order="adj_def_epa"]')!;
+        companion.querySelector('button')!.click();
+        const changed = new URL(root.querySelector<HTMLAnchorElement>('[data-chart-board]')!.href);
+        expect(changed.searchParams.get('y')).toBe('adj_def_epa');
+        expect(root.querySelector('[data-chart-axis]')!.textContent).toBe(companion.dataset.label);
+        const plays = root.querySelector<HTMLButtonElement>('th[data-order="plays_def"] button')!;
+        plays.click();
+        plays.click();
         const shortcuts = root.querySelectorAll<HTMLAnchorElement>('a[data-leader-view="metric"]');
         expect(Array.from(shortcuts, a => new URL(a.href).searchParams.get('sort')))
             .toEqual([null, 'EPAplay_off', 'EPAplay_def', 'havoc_off', 'havoc_def']);
@@ -252,6 +284,8 @@ describe('render', () => {
         save.click();
         const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
         expect(open.href).toBe(field.value);
+        expect(open.textContent).toContain('2025 / ' + root.querySelector('option[data-metric=""]')!.textContent);
+        expect(open.textContent).toContain('NFC West');
         expect(open.hidden).toBe(false);
         expect(window.localStorage.getItem('gop:team-leaders:/nfl/leaders/teams')).toBe(new URL(field.value).search);
         root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
@@ -262,6 +296,13 @@ describe('render', () => {
         save.click();
         open.focus();
         expect(window.document.activeElement).toBe(open);
+        const prior = new URL(open.href);
+        prior.searchParams.set('season', '2023');
+        prior.searchParams.set('conference', 'NFC West');
+        window.localStorage.setItem('gop:team-leaders:/nfl/leaders/teams', prior.search);
+        window.dispatchEvent(new window.StorageEvent('storage'));
+        expect(open.textContent).toContain('2023');
+        expect(open.textContent).not.toContain('NFC West');
         window.localStorage.clear();
         window.dispatchEvent(new window.StorageEvent('storage'));
         expect(open.hidden).toBe(true);

@@ -90,11 +90,11 @@ export function customerCells(r: CustomerRow): Cell[] {
     return [r.email, tier, day(r.access ?? e.expires), stripe.length ? stripe : [{ label: 'none (entered by hand)', cls: 'muted' }], day(r.firstSeen), signIn];
 }
 
-export const SEAT_HEAD = ['Held by', 'Contract', 'School or agency', 'Tier', 'Access to'];
+export const SEAT_HEAD = ['Held by', 'Contract', 'School or agency', 'Tier', 'Access to', 'Active add-ons'];
 /** One seat: who holds it, under which contract. */
 export function seatCells(s: Seat): Cell[] {
     return [s.email, s.contract || [{ label: 'none recorded', cls: 'warn' }], s.team || '—', s.tier,
-        s.live ? day(s.expires) : [{ label: `ended ${day(s.expires)}`, cls: 'crit' }]];
+        s.live ? day(s.expires) : [{ label: `ended ${day(s.expires)}`, cls: 'crit' }], s.addons ? s.addons.join(', ') || '—' : 'Unknown'];
 }
 /** What the seat record says above its table, with what it could not cover. */
 export const seatsNote = (d: Pick<CustomerListing, 'seats' | 'seatsUnread' | 'capped'>): string => [seatNote(d.seats),

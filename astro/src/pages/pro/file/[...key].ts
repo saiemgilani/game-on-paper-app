@@ -15,12 +15,19 @@ export const GET: APIRoute = async ({ params, locals }) => {
     // the tier too (a .pff.pdf report is program/agency only), not just a signed-in viewer
     if (!locals.pro || !proAllows(locals.pro, `/pro/file/${key}`)) return new Response('Forbidden', { status: 403, headers });
     if (isProMbbPath(`/pro/file/${key}`) && !isFeatureEnabled('pro-mbb', locals)) return new Response('Not found', { status: 404, headers });
-    const file = isProKey(key) ? await proFile(key) : null;
-    if (!file) return new Response('Not found', { status: 404, headers });
-    if (!(await claimDownload(locals.pro, key))) {
-        // the object was opened before the claim: don't leave its stream hanging (a local fixture is a string)
-        if (file.body instanceof ReadableStream) await file.body.cancel();
-        return new Response('Download limit reached for today (or this month on Analyst). See /pricing.', { status: 429, headers });
+    let file: Awaited<ReturnType<typeof proFile>> = null;
+    try {
+        file = isProKey(key) ? await proFile(key) : null;
+        if (!file) return new Response('Not found', { status: 404, headers });
+        if (!(await claimDownload(locals.pro, key))) {
+            if (file.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
+            return new Response('Download limit reached for today (or this month on Analyst). See /pricing.', { status: 429, headers });
+        }
+    } catch {
+        // A store failure is neither an absent report nor proof of an
+        // exhausted allowance. Keep the object key and exception private.
+        if (file?.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
+        return new Response('Report unavailable', { status: 503, headers });
     }
     return new Response(file.body, {
         headers: {

@@ -50,7 +50,7 @@ export function skipNextHold(getStore: () => Pick<Storage, 'setItem'>, path: str
  * Holds each arrival for the delay chosen at the time it is due, then hands over the newest one that is old enough (a later
  * page has every play an earlier one had). `check` runs on a new choice: a shorter delay lets go of what it no longer covers.
  */
-export function heldSwaps<T>(delay: () => number, apply: (item: T) => void): { add: (item: T) => void; check: () => void } {
+export function heldSwaps<T>(delay: () => number, apply: (item: T) => void): { add: (item: T) => void; check: () => void; cancel: () => void } {
     let held: { at: number; item: T }[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
@@ -61,7 +61,8 @@ export function heldSwaps<T>(delay: () => number, apply: (item: T) => void): { a
         if (due.length > 0) apply(due[due.length - 1].item);
         if (held.length > 0) timer = setTimeout(check, Math.max(0, held[0].at + ms - Date.now()));
     };
-    return { add: (item) => { held.push({ at: Date.now(), item }); check(); }, check };
+    const cancel = () => { clearTimeout(timer); held = []; };
+    return { add: (item) => { held.push({ at: Date.now(), item }); check(); }, check, cancel };
 }
 
 /** The Latest panel's picker: shows the saved choice, saves a new one and calls `changed`. Answers a reader of the current choice. */
