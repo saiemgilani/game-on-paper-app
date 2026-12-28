@@ -43,14 +43,40 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         choices.set(id, { label, href });
     }
     if (!choices.size) return;
+    // Only the task-navigation preview supplies a stable deep link.
+    const linked = root.id === 'game-pins';
     // A college slate can contain a hundred games. Do not mount two nodes
     // per choice on a scoreboard that may never open the picker.
     function populate() {
-        if (!details.open) return;
+        if (!details.open || picker.querySelector('input')) return;
         details.removeEventListener('toggle', populate);
+        if (linked) {
+            const field = doc.createElement('input');
+            field.className = 'form-control mb-2';
+            field.type = 'search';
+            field.placeholder = 'Find a team on this scoreboard';
+            field.setAttribute('aria-label', field.placeholder);
+            const results = doc.createElement('span');
+            results.className = 'd-block text-muted small mb-2';
+            results.setAttribute('role', 'status');
+            details.insertBefore(field, picker);
+            details.insertBefore(results, picker);
+            field.addEventListener('input', () => {
+                const query = field.value.trim().toLowerCase();
+                let visible = 0;
+                for (const { label, checkbox } of choices.values()) {
+                    const row = checkbox!.parentElement!;
+                    row.hidden = !label.toLowerCase().includes(query);
+                    row.classList.toggle('d-block', !row.hidden);
+                    if (!row.hidden) visible++;
+                }
+                results.textContent = query ? visible + ' of ' + choices.size + ' games' : '';
+            });
+        }
         for (const [id, choice] of choices) {
             const row = doc.createElement('label');
             row.className = 'd-block py-2 px-1';
+            if (linked) row.style.minHeight = '44px';
             const checkbox = doc.createElement('input');
             checkbox.type = 'checkbox';
             checkbox.className = 'me-2';
@@ -122,6 +148,13 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     root.dataset.ready = 'true';
     render();
     details.addEventListener('toggle', populate);
+    if (linked) {
+        const openLinkedPicker = () => {
+            if (doc.location.hash === '#game-pins') details.open = true;
+        };
+        doc.defaultView?.addEventListener('hashchange', openLinkedPicker);
+        openLinkedPicker();
+    }
     populate();
     root.classList.remove('invisible');
 }

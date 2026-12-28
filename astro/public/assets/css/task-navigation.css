@@ -29,6 +29,8 @@ html:has(#task-directory[open]) { overflow: hidden; }
 .task-ready #navOptions > form .dropdown-menu { max-width: 90vw; }
 .task-ready #navOptions > form .dropdown-item { white-space: normal; }
 .task-ready .blog-header-logo { white-space: nowrap; }
+.task-ready #site-search-results { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; }
+.task-ready #site-search-results [role="option"] { min-height: 44px; overflow-wrap: anywhere; }
 .task-ready #navOptions > ul, .task-ready [data-bs-target="#navOptions"] { display: none !important; }
 @media (min-width: 576px) and (max-width: 1399.98px) {
     .task-ready .navbar > .container { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; }

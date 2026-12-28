@@ -8,20 +8,22 @@
 </script>
 
 <script lang="ts">
-    import { tick } from 'svelte';
+    import { onMount, tick } from 'svelte';
+    import { toolSearch } from './toolSearch';
     import { carryAdminParams } from '../../utils/adminView';
     import { keepPreviewSurface } from '../../utils/preview';
 
-    // The header search box. The hrefs come built from /api/search, so this island needs
-    // nothing from utils/ but the import-free adminView.ts and preview.ts (other utils'
-    // imports would ride along into every page's bundle).
-    type Hit = { type: 'team' | 'player' | 'game'; id: string; label: string; sublabel: string; href: string; logo?: string; logoDark?: string };
+    // Local tools come from the preview directory. The API still supplies only
+    // teams, players and games. Keep the island free of the server registry.
+    type Hit = { type: 'tool' | 'team' | 'player' | 'game'; id: string; label: string; sublabel: string; href: string; logo?: string; logoDark?: string };
     const GROUPS = [['team', 'Teams'], ['player', 'Players'], ['game', 'Games']] as const;
 
     const { league = 'cfb' } = $props();
 
     let q = $state('');
     let hits: Hit[] = $state([]);
+    // No placeholder for another group on public pages or before a matching query.
+    const groups = $derived(hits[0]?.type === 'tool' ? [['tool', 'Tools'] as const, ...GROUPS] : GROUPS);
     let answered = $state(''); // the query `hits` answers
     let open = $state(false);
     let active = $state(-1);
@@ -38,6 +40,10 @@
     let toggle: HTMLButtonElement;
     let form: HTMLFormElement;
     let input: HTMLInputElement;
+
+    onMount(() => {
+        if (document.querySelector('.task-ready #task-navigation')) input.placeholder = 'Teams, players, tools';
+    });
 
     async function openPanel() {
         panel = true;
@@ -63,22 +69,36 @@
 
     async function search(term: string) {
         ctrl?.abort();
-        ctrl = new AbortController();
+        const request = new AbortController();
+        ctrl = request;
         let next: Hit[] = [];
         // an admin's per-request ?admin_view= / ?flags= go to the API, or the box an override
         // rendered would 404, and onto every hit, or a hit the override surfaced would lead
         // to a gated 404 (the middleware reads them only for an admin session)
         const page = window.location.search;
+        // Keep local matches usable during a slow or unavailable API read.
+        const tools = toolSearch(document, term).map(h => ({ ...h, href: carryAdminParams(h.href, page) }));
+        if (tools.length) {
+            hits = tools;
+            answered = term;
+            active = -1;
+            if (goWhenAnswered) {
+                goWhenAnswered = false;
+                go(tools[0].href);
+                return;
+            }
+        }
         const url = carryAdminParams(`/api/search?${new URLSearchParams({ q: term, league })}`, page);
         try {
-            const res = await fetch(url, { signal: ctrl.signal });
+            const res = await fetch(url, { signal: request.signal });
             if (res.ok) next = ((await res.json()) as Hit[]).map((h) => ({ ...h, href: carryAdminParams(h.href, page) }));
         } catch (e) {
             if ((e as Error).name === 'AbortError') return;
         }
-        hits = next;
+        if (request.signal.aborted) return;
+        hits = [...tools, ...next];
         answered = term;
-        active = -1;
+        if (!tools.length) active = -1;
         if (goWhenAnswered) {
             goWhenAnswered = false;
             if (next[0]) go(next[0].href);
@@ -88,23 +108,23 @@
     // A tap or click on a result is a link, which Footer.astro keeps on /preview; Enter
     // navigates from script, so it keeps the surface itself.
     function go(href: string) {
+        if (href.endsWith('#game-pins')) closePanel(false); // a same-page tool may only update the hash
         window.location.href = keepPreviewSurface(href, window.location.pathname);
     }
 
     function oninput() {
         clearTimeout(timer);
-        // an edit cancels an Enter still waiting for its answer, and the highlight belonged
-        // to the old answer (whose rows stay visible until the new one lands, without flicker)
+        ctrl?.abort();
+        // Cancel a pending Enter and clear stale tool shortcuts during the debounce.
         goWhenAnswered = false;
         active = -1;
         open = true;
         const term = q.trim();
-        if (term.length < 2) {
-            ctrl?.abort();
+        if (term.length < 2 || hits[0]?.type === 'tool') {
             hits = [];
             answered = '';
-            return;
         }
+        if (term.length < 2) return;
         timer = setTimeout(() => search(term), 150);
     }
 
@@ -115,6 +135,7 @@
             e.preventDefault();
             open = true;
             active = moveActive(active, e.key === 'ArrowDown' ? 1 : -1, hits.length);
+            void tick().then(() => form.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }));
         } else if (e.key === 'Escape' && showing) {
             // first Esc closes the list; only a second one gets the search field's native clear
             e.preventDefault();
@@ -231,7 +252,7 @@
         {#if !hits.length}
             <span class="dropdown-item-text text-muted">No results</span>
         {/if}
-        {#each GROUPS as [type, name] (type)}
+        {#each groups as [type, name] (type)}
             {@const group = hits.filter((h) => h.type === type)}
             {#if group.length}
                 <div role="group" aria-labelledby="site-search-group-{type}">
