@@ -1,7 +1,8 @@
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MAX_CHARS, MOMENT_MIN_SWING, storyFromRows, storyMatchesHeader, storyView, marginEdges, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
+import { coherentPartial, edgeLabel, isRateEdge, momentSwing, momentText, MOMENT_MAX_CHARS, MOMENT_MIN_SWING, storyFromRows, storyMatchesHeader, storyView, marginEdges, STORY_EDGES, type GameStory, type GameStoryRows } from '../src/utils/gameStory';
 
 // Real games, written by python/game_story.py from sportsdataverse-py's game story (python/tests/fixtures/game_story):
 // a college overtime game, an NFL tie (GB 40, DAL 40) and an NBA game.
@@ -104,6 +105,18 @@ describe('storyView', () => {
         expect(storyView({ ...nba, summary: { ...nba.summary, periods_agree: false, n_periods: 2 } }, false)!.partial).toBe(false);
     });
 
+    it('reconciles every historical partial while preserving early finals and the overtime control', () => {
+        const file = new URL('../../python/tests/fixtures/cfb_rebuild.json.gz', import.meta.url);
+        const capture: { summary: GameStory['summary'][]; periods: (GameStory['periods'][number] & { game_id: number })[] }
+            = JSON.parse(gunzipSync(readFileSync(file)).toString());
+        expect(capture.summary).toHaveLength(50);
+        expect(capture.summary.filter(s => s.pbp_partial)).toHaveLength(42);
+        for (const summary of capture.summary) {
+            const periods = capture.periods.filter(r => r.game_id === summary.game_id).sort((a, b) => a.period - b.period);
+            expect(coherentPartial(summary, periods), String(summary.game_id)).toBe(summary.pbp_partial);
+        }
+    });
+
     it('shows nothing without a story or a priced edge', () => {
         expect(storyView(null, true)).toBeNull();
         expect(storyView(undefined, false)).toBeNull();
@@ -146,6 +159,10 @@ describe('storyFromRows', () => {
         const r = rows('cfb-401856874');
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], decided: 'True', overtime: 'false' }] })!.summary.decided).toBe(true);
         expect(storyFromRows({ ...r, summary: [] })).toBeNull();
+        const another = rows('nba-401910042');
+        for (const frame of ['moment', 'performers', 'runs', 'edges', 'periods'] as const) {
+            expect(storyFromRows({ ...r, [frame]: another[frame] }), frame).toBeNull();
+        }
         expect(storyFromRows({ ...r, summary: [...r.summary, ...r.summary] })).toBeNull();
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: 'unknown' }] })).toBeNull();
         // pbp_partial: read as a boolean where the row has it, left out where it does not

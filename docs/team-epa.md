@@ -115,3 +115,26 @@ in both feeds. In the NFL, 230 of 267 pairs matched, 270906011 was
 absent, and 36 pairs had different values in the archive and API.
 Reconcile these separately before using the historical totals. The
 check does not assess games outside these schedule cohorts.
+
+## Reconcile a disputed EPA split
+
+`python -m tools.football_release` lists each disputed field with its
+game, team, archive value, served value and sign change. Compare the
+ESPN-keyed `nfl/espn_pbp` feed with `espn_nfl_pbp` for these games.
+The NFL 2007 December 27 controls reproduced all 38 differences across
+36 games, including six sign changes. The totals differ for 22 rushing,
+14 passing, one scrimmage and one special teams measure. Of those 38,
+35 reflect changes in credited plays alone, two reflect changed play
+values alone and one involves both. This establishes how each total
+was computed. It does not determine which producer version to ship.
+
+`python/tests/fixtures/nfl_archive_controls.json.gz` contains the
+reconciliation projection. The two sources had the same 6,035 play
+IDs across the 36 games and 270906011. That scheduled final has 28
+plays, all unpriced. The public `play_by_play_2007.parquet` SHA-256 is
+`aed7a2c9c5ec76737543d689fa1a543d79fc1adcde4b264f9394b95471150e6b`.
+Each EPA entry lists game, team, measure, archive sum, served sum and
+the plays contributing to either sum. Each play lists ID, both credit
+flags and both values (archive then served). Use scrimmage plays for
+offense, with the corresponding pass or rush flag for each split, and
+`sp` with `EPA_sp` for special teams.

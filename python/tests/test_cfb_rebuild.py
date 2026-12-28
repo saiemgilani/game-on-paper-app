@@ -567,6 +567,15 @@ def test_scenario_requires_the_original_retained_plays():
     missing = baseline.with_columns(pl.when(pl.col("id") != 401858528819).then(pl.col("wpa")).alias("wpa"))
     replay = _rankings(missing.reverse(), changes.reverse())
     assert replay["wpa"]["baseline_missing"] == 1
+    assert replay["wpa"]["rank_crossings"] == []
+    # In the December 27 archive, the tying field goal was incorrectly
+    # scored as a large loss. The restored attempts alone do not move rank.
+    ohio = pl.read_parquet(FIXTURE.with_name("cfb_2026_ohio.parquet"), columns=COLUMNS)
+    published = pl.concat([baseline.filter(pl.col("game_id") != 401866418), ohio], how="vertical_relaxed")
+    reranked = _rankings(published, changes)
+    assert reranked["wpa"]["baseline_missing"] == 4
+    assert reranked["wpa"]["rank_crossings"] == [{"game": 401866418, "play": 401866418846, "rank_delta": -1}]
+    assert reranked["EPA"]["rank_crossings"] == []
     restored, = [r for r in replay["control_changes"] if r["play"] == 401858528819]
     assert restored["changes"]["wpa"][0] is None and restored["changes"]["wpa"][1] < 0
     with pytest.raises(ContractError, match="Indiana"):

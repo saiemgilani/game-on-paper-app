@@ -264,3 +264,14 @@ samples for 270909013, 270916010 and 272440333 use the same day's
 `adv_team` API and 2007 Parquet projections. A changed schedule digest
 requires checking the new schedule against the original games before
 updating the pin.
+
+The passing gate now also verifies `nfl/espn_player_box` against the
+same expected digest. This table uses ESPN game IDs. On December 27,
+the API and release agreed on all 625 lines including the defects.
+The 23 unnamed rows match the seven displayed labels and stat values
+in ESPN's NFL summary box scores for nine games. Their seven labels
+end in RTG, while the eight keys also include adjQBR. The
+`passing` projection in `tests/fixtures/nfl_archive_controls.json.gz`
+retains the ESPN game, team and athlete IDs, keys, labels and values. Verify
+the layout separately from the rating formula because an RTG label
+alone does not establish a valid passer rating.

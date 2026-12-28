@@ -209,6 +209,22 @@ def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
                    if left[name] != right[name]}
         if changed:
             changes.append({"game": left["game_id"], "play": left["id"], "changes": changed})
+    # Attribute movement at the exact, unrounded competition threshold.
+    # A newly priced row can change the denominator without changing rank.
+    for field in ("wpa", "EPA"):
+        metric = rankings[field]
+        threshold = metric["target"]
+        crossed: list[Row] = []
+        for change in changes:
+            if field not in change["changes"]:
+                continue
+            before, after = change["changes"][field]
+            delta = int(after < threshold) - int(before is not None and before < threshold)
+            if delta:
+                crossed.append({"game": change["game"], "play": change["play"], "rank_delta": delta})
+        if metric["rank"] != metric["baseline_rank_among_scored"] + sum(r["rank_delta"] for r in crossed):
+            raise ContractError(f"unexplained {field} ranking change")
+        metric["rank_crossings"] = crossed
     rankings["control_changes"] = changes
     return rankings
 
