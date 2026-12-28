@@ -333,6 +333,19 @@ test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns'
     }
 }, 60_000);
 
+test('a midseason coaching change shares one team game count without double credit', () => {
+    const rows = fx.nba.seasons;
+    const shared = rows.find(r => rows.some(s => s.team_id === r.team_id && r.coach_id !== s.coach_id))!;
+    const data = rows.filter(r => r.team_id === shared.team_id);
+    const check = coachBoardCheck(fx.nba.season, 500, bballCoachSelect(false));
+    expect(data.length).toBeGreaterThan(1);
+    expect(check({ data, count: data.length, next: null })).toBe(true);
+    const altered = (fields: Record<string, unknown>) => check({ count: data.length, next: null,
+        data: [{ ...shared, ...fields }, ...data.slice(1)] });
+    expect(altered({ team_games: Number(shared.team_games) + 1 })).toBe(false);
+    expect(altered({ games: shared.team_games, wins: Number(shared.team_games) - Number(shared.losses) })).toBe(false);
+});
+
 test('coach reads keep partial seasons and reject duplicate, truncated and misdated records', () => {
     for (const sample of [college.mbb, college.wbb, fx.nba, fx.wnba]) {
         for (const season of [sample.season, null]) {
@@ -351,6 +364,7 @@ test('coach reads keep partial seasons and reject duplicate, truncated and misda
                 expect(changed({ team: ' ' })).toBe(false);
             } else {
                 expect(changed({ last_season: Number(data[0].first_season) - 1 })).toBe(false);
+                expect(changed({ games: 1, wins: 1, losses: 0, pbp_games: 1, seasons: 2 })).toBe(false);
                 expect(changed({ seasons: Number(data[0].last_season) - Number(data[0].first_season) + 2 })).toBe(false);
             }
         }

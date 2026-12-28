@@ -7,16 +7,23 @@ import type { CoordinatorRow } from '../utils/nflCoordinators';
 import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 
-// A vacant assignment still has a unit row, and shared assignments
-// contribute only one side. Never infer a fixed number of franchises.
+// A vacant assignment still has a unit row. For a shared assignment
+// both sides may exist before all of the coordinator credits arrive.
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
+    const shares = new Map<string, number>();
     for (const row of rows) {
         const key = row.season + '/' + row.team_id;
         if (!sides.has(key)) sides.set(key, new Set());
         sides.get(key)!.add(row.side);
+        if (row.coach_name !== null) {
+            if (row.share === null || !row.coach_id) return false;
+            const unit = key + '/' + row.side;
+            shares.set(unit, (shares.get(unit) ?? 0) + row.share);
+        }
     }
-    return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'));
+    return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'))
+        && [...shares.values()].every(value => Math.abs(1 - value) < 1e-9);
 }
 
 export const coordinatorTTL = ({ data }: { data: CoordinatorRow[] }) =>

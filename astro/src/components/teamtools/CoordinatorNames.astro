@@ -11,4 +11,7 @@ const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.u
 ---
 {people.length === 0
     ? <div class="text-muted">None listed{head && <small class="d-block">Head coach {head}</small>}</div>
-    : people.map((p) => <div><a href={keep(coordinatorsPath({ coach: p.coach_id }))}>{p.coach_name}</a>{p.weeks && p.weeks !== 'shared' && <Fragment>{' '}<small class="text-muted">weeks {p.weeks}</small></Fragment>}</div>)}
+    : people.map((p) => <div>
+        {p.coach_id ? <a href={keep(coordinatorsPath({ coach: p.coach_id }))}>{p.coach_name}</a> : p.coach_name}
+        {p.weeks && p.weeks !== 'shared' && <Fragment>{' '}<small class="text-muted">weeks {p.weeks}</small></Fragment>}
+    </div>)}

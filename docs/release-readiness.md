@@ -228,7 +228,11 @@ quarters for WBB. Both arrays must include every overtime, match the final
 scores and show a tie before each overtime. To include the opposing school's
 result, add a `confirmation` object with its own `source` and two `teams`
 entries containing `id` and `score`. A disagreement stops processing before
-any reads. The operator verifies that the references are independent.
+any reads. Only matching HTTP or HTTPS citations with different final two
+hostname labels can count as confirmed. This conservative rule groups
+school subdomains and can also group sites under a shared hosting domain.
+Offline references or other pages from the same host can still agree.
+The operator must verify independence, since two hosts may syndicate one report.
 See the two public examples in
 `astro/test/fixtures/college-gamebooks.json`. Their identity and dates do
 not establish that either game is in the private sample. Each league needs its own requested window. Duplicate games,

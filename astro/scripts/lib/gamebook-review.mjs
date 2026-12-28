@@ -35,6 +35,21 @@ function reference(source) {
     }
 }
 
+// A second page on the same school site is another match, not
+// independent evidence. Keep offline references for manual review.
+function publisher(source) {
+    try {
+        const url = new URL(source);
+        if (url.protocol === 'https:' || url.protocol === 'http:') {
+            // Treat sibling sites (stats and athletics, for example)
+            // conservatively. The operator still checks syndication.
+            const labels = url.hostname.replace(/\.$/, '').split('.');
+            return labels.length > 1 ? labels.slice(-2).join('.') : null;
+        }
+    } catch { /* offline citation */ }
+    return null;
+}
+
 function confirmationAgrees(row) {
     const other = row.confirmation;
     if (typeof other?.source !== 'string' || !other.source.trim() || reference(other.source) === reference(row.source)
@@ -66,7 +81,10 @@ export function gamebookIndex(rows, leagues) {
         // use it to replace an incomplete book or identify a private game.
         if (Object.hasOwn(row, 'confirmation') && !confirmationAgrees(row))
             throw new Error('Conflicting gamebook confirmation');
-        books.set(key, { teams, confirmed: Object.hasOwn(row, 'confirmation') });
+        const first = publisher(source);
+        const second = row.confirmation && publisher(row.confirmation.source);
+        const confirmed = !!first && !!second && first !== second;
+        books.set(key, { teams, confirmed });
     }
     return books;
 }

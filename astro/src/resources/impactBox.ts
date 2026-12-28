@@ -13,6 +13,7 @@
  * a game with no impact rows.
  */
 import { retrieveRowsFrom } from './sdv';
+import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
@@ -187,7 +188,10 @@ interface ProGame { gameId: string; teams: { home: number; away: number } }
 async function readProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
     const p = league; // the crosswalk's prefix: nba_game_id / wnba_game_id
     const [x] = await retrieveRowsFrom<ProCrosswalk>(BASKETBALL[league].gamesSource, 'schedule_crosswalk',
-        { season: String(season), espn_game_id: espnGameId, select: `${p}_game_id,${p}_home_team_id,${p}_away_team_id`, limit: '1' }, TTL, true, NBA_READ_TIMEOUT_MS);
+        { season: String(season), espn_game_id: espnGameId, select: `${p}_game_id,${p}_home_team_id,${p}_away_team_id`, limit: '1' },
+        // The split page can retry in a minute only if its game ID can too.
+        ({ data: [row] }) => row?.[`${p}_game_id`] && row[`${p}_home_team_id`] && row[`${p}_away_team_id`]
+            ? TTL : PUBLICATION_RETRY_SECONDS, true, NBA_READ_TIMEOUT_MS);
     if (!x?.[`${p}_game_id`]) return null;
     return { gameId: String(x[`${p}_game_id`]), teams: { home: Number(x[`${p}_home_team_id`]), away: Number(x[`${p}_away_team_id`]) } };
 }

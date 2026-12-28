@@ -15,8 +15,8 @@ const api = vi.hoisted(() => ({ calls: [] as { schema: string; table: string; qu
 vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRowsFrom: async (source: { schema: string }, table: string, query: Record<string, string>) => {
-        api.calls.push({ schema: source.schema, table, query });
+    retrieveRowsFrom: async (source: { schema: string }, table: string, query: Record<string, string>, ttl: (page: { data: unknown[] }) => number) => {
+        api.calls.push({ schema: source.schema, table, query, ...(table === 'schedule_crosswalk' ? { ttl: ttl({ data: api.fix.crosswalk }) } : {}) });
         if (api.fail && table === 'game_player_box_splits') throw new Error('down');
         if (table === 'game_player_box_splits') return api.splits ?? api.fix.splits;
         if (table === 'schedule_crosswalk') return api.fix.crosswalk;
@@ -46,6 +46,19 @@ const players = (g: NbaGame) => ({ home: g.home.players, away: g.away.players })
 beforeEach(() => { api.calls.length = 0; api.fix = FIX.nba; api.splits = null; api.fail = false; });
 
 describe('retrieveBoxSplits', () => {
+    test('missing NBA mapping retries with the split page until the real game ID arrives', async () => {
+        const { nba } = FIX;
+        for (const crosswalk of [[], [{ ...nba.crosswalk[0], nba_game_id: null }]]) {
+            api.fix = { ...nba, crosswalk };
+            expect(await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId)).toEqual([]);
+            expect(api.calls.at(-1)).toMatchObject({ table: 'schedule_crosswalk', ttl: 60 });
+        }
+        api.fix = { ...nba, crosswalk: [{ ...nba.crosswalk[0], nba_home_team_id: null }] };
+        await expect(retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId)).rejects.toThrow('Invalid team mapping');
+        expect(api.calls.at(-1)).toMatchObject({ table: 'schedule_crosswalk', ttl: 60 });
+        expect(await read('nba')).toHaveLength(nba.splits.length);
+        expect(api.calls.filter(c => c.table === 'schedule_crosswalk').at(-1)).toMatchObject({ ttl: 21600 });
+    });
     test('NBA: the league game id, every row but the whole-game family, each row with its side and ESPN id', async () => {
         const got = await read('nba');
         const c = api.calls.find((x) => x.table === 'game_player_box_splits')!;
