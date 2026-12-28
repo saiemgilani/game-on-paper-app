@@ -112,7 +112,7 @@ const leagueName = LEAGUES[league].name;
         {held > 0 && <p class="text-muted text-small" id="prediction-unverified">
             {review?.unavailable ? 'The season schedule is unavailable. ' : ''}
             {held} {held === 1 ? 'final is' : 'finals are'} unverified. The tracker excludes {held === 1 ? 'this game' : 'these games'} from its results.
-            {!review?.unavailable && <span class="d-block">{Array.from(holdCounts, ([label, count]) => label + ' (' + count + ')').join(' · ')}</span>}
+            {!review?.unavailable && <span class="d-block">{Array.from(holdCounts, ([label, count]) => label + ' (' + count + ')').join(', ')}</span>}
         </p>}
         {/* outside the scored branch: a season whose every record was excluded still says why nothing is scored */}
         {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
