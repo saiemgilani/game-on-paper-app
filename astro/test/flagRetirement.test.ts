@@ -70,7 +70,10 @@ test('reject shadowed imports, unrelated consumers and ambiguous expressions', (
     ]) expect(() => retireAstro(path, source, row.name)).toThrow();
     const mixed = new Map(sources);
     mixed.set('src/utils/cacheKey.ts', "const key = 'game-links';");
-    expect(assessRetirement(row, mixed, false).eligible).toBe(false);
+    const blocked = assessRetirement(row, mixed, false);
+    expect(blocked.eligible).toBe(false);
+    expect(blocked.consumers).toContain('src/utils/cacheKey.ts');
+    expect(blocked.consumers).toContain(path);
 });
 
 test('a same-commit move preserves age but a reintroduced name starts a new observation period', () => {

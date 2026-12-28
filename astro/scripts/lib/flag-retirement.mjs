@@ -22,21 +22,22 @@ export function assessRetirement(row, sources, shallow) {
     if (row.resolverGate) blockers.push('entitlement gate');
 
     let component = null;
+    let consumers = [];
     if (!blockers.length) {
-        const paths = [...sources].filter(([path, text]) => isReference(path, text, row.name)).map(([path]) => path);
-        if (paths.length !== 1 || !paths[0].endsWith('.astro')) {
+        consumers = [...sources].filter(([path, text]) => isReference(path, text, row.name)).map(([path]) => path);
+        if (consumers.length !== 1 || !consumers[0].endsWith('.astro')) {
             blockers.push('expected a single Astro consumer');
         } else {
             try {
-                retireAstro(paths[0], sources.get(paths[0]), row.name);
-                component = paths[0];
+                retireAstro(consumers[0], sources.get(consumers[0]), row.name);
+                component = consumers[0];
             } catch (error) {
                 blockers.push('manual review: ' + error.message.split('\n')[0].slice(0, 100));
             }
         }
     }
     if (shallow || row.ageDays == null) blockers.push('incomplete history');
-    return { component, blockers, eligible: !blockers.length && row.ageDays >= 30 };
+    return { component, consumers, blockers, eligible: !blockers.length && row.ageDays >= 30 };
 }
 
 function removeState(text, name) {

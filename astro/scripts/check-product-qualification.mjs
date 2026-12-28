@@ -11,13 +11,15 @@ import { assetText, inspect, paths } from './lib/install-shell.mjs';
 import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
 import { basketballSources } from './lib/basketball-sources.mjs';
 import { nflPropsSource, previewSources, projectionSources, sourceReview } from './lib/preview-sources.mjs';
+import { footballSources } from './lib/football-sources.mjs';
+import { gamebookIndex } from './lib/gamebook-review.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const now = new Date();
 // The deployed Worker's football season changes at build time, not request time.
 const { values } = parseArgs({ options: {
-    'built-at': { type: 'string' }, 'verify-final': { type: 'string', multiple: true },
+    'gamebooks': { type: 'string' }, 'built-at': { type: 'string' }, 'verify-final': { type: 'string', multiple: true },
     'verify-college': { type: 'string', multiple: true },
 } });
 const requests = finalRequests(values['verify-final'] ?? []);
@@ -34,6 +36,15 @@ const builtAt = deploymentTimestamp(values['built-at'], now);
 if (!builtAt) {
     console.error('Pass --built-at with the deployed build timestamp in UTC.');
     process.exit(2);
+}
+let gamebooks;
+if (values.gamebooks !== undefined) {
+    try {
+        gamebooks = gamebookIndex(JSON.parse(await readFile(values.gamebooks, 'utf8')), windows);
+    } catch {
+        console.error('Use --gamebooks with a valid local review file and matching --verify-college league windows.');
+        process.exit(2);
+    }
 }
 const token = process.env.SDV_AUTH_TOKEN;
 const out = { asOf: now.toISOString(), builtAt: builtAt.toISOString(), predictions: [], college: [], timeline: [], assets: [] };
@@ -68,7 +79,7 @@ async function predictions() {
             const window = windows.get(league);
             const scoreboard = window ? await readCollegeWindow(window) : undefined;
             const scores = await compareSettlements(keys, league, season, schedule,
-                () => readSchedule(get, league, season), requested, listKeys, scoreboard);
+                () => readSchedule(get, league, season), requested, listKeys, scoreboard, gamebooks);
             if (scores.heldReview) record(scores.heldReview.state);
             for (const result of scores.finalReview ?? []) record(result.state);
             record(scores.inventory.state);
@@ -158,9 +169,9 @@ async function assets() {
     }
 }
 
-const [sources, projections, props, boards] = await Promise.all([previewSources(get), projectionSources(get), nflPropsSource(get), basketballSources(get),
-    predictions(), college(), timeline(), assets()]);
-out.previewSources = [...sources, ...projections, props, ...boards].map(sourceReview);
+const [sources, projections, props, boards, football] = await Promise.all([previewSources(get), projectionSources(get), nflPropsSource(get), basketballSources(get),
+    footballSources(get, trackedSeason('nfl', now, builtAt)), predictions(), college(), timeline(), assets()]);
+out.previewSources = [...sources, ...projections, props, ...boards, ...football].map(sourceReview);
 for (const source of out.previewSources) record(source.state);
 out.manual = {
     install: out.assets.every(asset => asset.state === 'match') ? 'verify-on-devices'

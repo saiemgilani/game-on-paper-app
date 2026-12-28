@@ -53,7 +53,14 @@ export function weeklySummary(report, previous) {
         ['No literal consumers', rows.filter(r => !r.references)],
     ]) {
         lines.push('## ' + label + ' (' + subset.length + ')', '');
-        for (const row of subset) lines.push('- ' + row.owner + ' / `' + row.name + '`');
+        for (const row of subset) {
+            lines.push('- ' + row.owner + ' / `' + row.name + '`');
+            if (row.state === 'on' && !row.eligible && row.consumers?.length) {
+                // Include plain repository paths only. This is a Markdown summary.
+                for (const path of row.consumers.filter(p => /^src\/[a-zA-Z0-9_./[\]-]+$/.test(p)).slice(0, 8))
+                    lines.push('  - `' + path + '`');
+            }
+        }
         lines.push('');
     }
     return lines.join('\n');

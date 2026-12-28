@@ -187,6 +187,18 @@ window as covering every hold. Do not sum held counts across windows. Recheck
 each gamebook and preserve the original forecast. A fully corroborated dispute
 remains a mismatch and does not qualify for calibration or launch.
 
+To compare these holds with independently reviewed official finals, add
+`--gamebooks /path/to/private.json` to the same college window command.
+Keep the file outside the checkout. Supply a JSON array of 1–500 entries
+with `league` (mbb or wbb), `gameId`, `teams` (two objects with `id` and integer
+`score`), `winnerId` and a nonempty `source` reference. Use decimal strings for
+ESPN IDs. Each league needs its own requested window. Duplicate games,
+ambiguous teams, ties and contradictory winners fail before any reads.
+The operator verifies provenance. The command never fetches the reference.
+Read `heldReview.gamebooks` for in-window agreement, conflict, missing books
+and unresolved sources. Only independently corroborated public and schedule
+finals can be compared. An agreement never clears a hold or rewrites a result.
+
 For each phase, `calibrationReview.schedule.verifiedShare` divides settled,
 leak-free score matches by all listed finals. This describes the observed
 schedule, including pre-tracker games and teams outside the model. It cannot
@@ -276,6 +288,20 @@ and UTC month rollover against an isolated store. Review counts of
 `season read: claim unavailable`, `spend in progress`, `season reservation`
 storage failures and `season spend: correction failed` without recording
 prompts or digests. Run model evaluation only with approved data and spend.
+
+## Football availability controls
+
+The qualification report checks the full coordinator page projection, then
+tests Kansas City offense in the active season, 2024 defense and the 2023–25
+offensive coordinator career. A missing table requires a producer or catalog
+check. These samples alone cannot qualify a historical release.
+
+For the 2007 and 2010 partial games and the 2024 overtime control, compare
+`game_id`, `n_periods` and `pbp_partial` with the coverage replay. Only an
+explicit unknown-marker error permits a second projection without the marker.
+A present row still fails that control until the marker is available and
+correct. The fallback is diagnostic only. Keep rebuilds, ingestion and
+publication with the source owners.
 
 ## Interpreting a qualification run during a rollout
 

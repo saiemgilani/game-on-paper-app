@@ -1,4 +1,5 @@
 import { isFootballTracker, isLeakFree, matchesPredictionTeams, scorePredictions } from '../../src/utils/predictionScores.ts';
+import { gamebookReview } from './gamebook-review.mjs';
 
 const sports = {
     cfb: 'football/college-football', nfl: 'football/nfl', nba: 'basketball/nba', wnba: 'basketball/wnba',
@@ -88,7 +89,8 @@ const easternDay = new Intl.DateTimeFormat('en-CA', {
 
 // Reuse the explicit final's checks after both schedule and tracker cuts
 // agree. Keep partial windows visible and never expose per-event outcomes.
-export function reviewHeld(window, held, records, schedule, stamp, priors) {
+export function reviewHeld(window, held, records, schedule, stamp, priors, books = undefined) {
+    const counts = { agreed: 0, conflicting: 0, missing: 0, unresolved: 0 };
     const { dates, events, failedDays } = window;
     const actions = {};
     const reversed = [], byTeam = [];
@@ -105,6 +107,14 @@ export function reviewHeld(window, held, records, schedule, stamp, priors) {
         }, record, schedule, stamp, priors?.get(Number(record.gameId)));
         if (result.state !== 'mismatch' || result.action === 'verify-sources') unverified++;
         else actions[result.action] = (actions[result.action] ?? 0) + 1;
+        if (books) {
+            // A schedule disagreement cannot be resolved by comparing the
+            // book to just one of the conflicting sources.
+            const outcome = ['review-reversed-score', 'review-designation', 'review-settlement'].includes(result.action)
+                ? gamebookReview(books, window.league, record.gameId, event.header.competitions[0].competitors)
+                : 'unresolved';
+            counts[outcome]++;
+        }
         // Only reviewFinal establishes a neutral reversal with a stable prior,
         // a matching schedule and two distinct team IDs on the public final.
         // Replay a copy in forecast order. Never change the held record or line.
@@ -119,7 +129,7 @@ export function reviewHeld(window, held, records, schedule, stamp, priors) {
     const corroborated = Object.keys(actions).length > 0;
     const state = failedDays || unverified || (held.size && !corroborated) ? 'unavailable'
         : corroborated ? 'mismatch' : 'checked';
-    const report = { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, preseason, outside, unverified, actions };
+    const report = { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, preseason, outside, unverified, actions, ...(books ? { gamebooks: counts } : {}) };
     if (state === 'unavailable' || outside || preseason || !reversed.length) return report;
     const original = scorePredictions(reversed);
     const replay = scorePredictions(byTeam);
