@@ -2,7 +2,7 @@
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
 import { readFileSync } from 'node:fs';
-import { allowResource, cacheState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary, receiptComparison } from './lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerSummary, deliveryState, firstScreenReady, layoutShiftWindow, mobileSummary, receiptComparison } from './lib/football-delivery.mjs';
 
 const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
@@ -41,16 +41,17 @@ async function read(path) {
                 for (const tag of ['nav', 'header', 'table', 'footer', 'main']) {
                     if (el.closest(tag)) return tag;
                 }
+                if (el.matches('.container, .container-fluid')) return 'page-container';
                 return 'other';
             };
             if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
                 window.shifts = [];
                 new PerformanceObserver(list => {
                     for (const { value, startTime, hadRecentInput, sources } of list.getEntries()) {
-                        window.shifts.push({ value, startTime, hadRecentInput });
+                        const regions = [...new Set((sources ?? []).map(source => area(source.node)))];
+                        window.shifts.push({ value, startTime, hadRecentInput, regions });
                         if (!hadRecentInput && value > (window.largestShift?.value ?? 0)) {
-                            window.largestShift = { value, atMs: Math.round(startTime),
-                                areas: [...new Set((sources ?? []).map(source => area(source.node)))] };
+                            window.largestShift = { value, atMs: Math.round(startTime), areas: regions };
                         }
                     }
                 }).observe({ type: 'layout-shift', buffered: true });
@@ -87,8 +88,10 @@ async function read(path) {
             largestShift: window.largestShift ?? null,
             overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
         }));
-        const cls = shifts ? layoutShiftScore(shifts) : null;
-        return { status, visualReady, cls, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
+        // The biggest single shift can fall outside the window that determines CLS.
+        const worstWindow = shifts ? layoutShiftWindow(shifts) : null;
+        const cls = shifts ? (worstWindow?.score ?? 0) : null;
+        return { status, visualReady, cls, worstWindow, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
     } catch { return { status: null }; }
     finally { await context.close(); }
 }

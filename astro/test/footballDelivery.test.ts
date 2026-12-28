@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary, receiptComparison } from '../scripts/lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, layoutShiftWindow, mobileSummary, receiptComparison } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
 const sample = { cache: 'HIT', status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
@@ -48,11 +48,21 @@ describe('anonymous delivery evidence', () => {
     it('separates purge acknowledgement from page delivery and failed retries', () => {
         const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0 };
         expect(consumerState(batch, build)).toBe('acknowledged');
+        expect(consumerState({ ...batch, acknowledged: 100, recovered: 100 }, build)).toBe('acknowledged');
+        for (const excess of [{ acknowledged: 101 }, { retrying: 99 }, { exhausted: 99 }]) {
+            const invalid = { ...batch, ...excess };
+            expect(consumerSummary(invalid, build)).toEqual({ state: 'unverified' });
+            expect(receiptComparison(invalid, [sample], build)).toBe('unverified');
+        }
         expect(receiptComparison(batch, [sample], build)).toBe('same-consumer');
         // Same old release on both sides still fails the target build check.
         expect(receiptComparison(batch, [sample], build + '1')).toBe('same-consumer');
         expect(receiptComparison(batch, [sample, { ...sample, version: build + '1' }], build)).toBe('different-consumer');
         expect(receiptComparison(batch, [{ status: 403 }], build)).toBe('unverified');
+        const challenge = { status: 403 };
+        expect(receiptComparison(batch, [sample, challenge], build)).toBe('unverified');
+        expect(receiptComparison({ ...batch, consumerBuild: build + '1' }, [sample, challenge], build))
+            .toBe('different-consumer');
         expect(receiptComparison(batch, [], build)).toBe('unverified');
         const receipt = consumerSummary({ ...batch, oldestSeconds: 75, request: 'private' }, build);
         expect(receipt).toEqual({ state: 'acknowledged', acknowledged: 2, recovered: 1,
@@ -85,6 +95,12 @@ describe('anonymous delivery evidence', () => {
         const entries = [0, 900, 1800, 2700, 3600, 4500, 5000].map(t => shift(t));
         expect(layoutShiftScore(entries)).toBeCloseTo(0.06);
         expect(layoutShiftScore([shift(100, 0.1), shift(500, 0.5, true), shift(1100, 0.2)])).toBe(0.2);
+        const window = layoutShiftWindow([
+            { ...shift(100, 0.07), regions: ['nav'] }, { ...shift(500, 0.6, true), regions: ['footer'] },
+            { ...shift(900, 0.06), regions: ['nav', 'table'] }, { ...shift(2000, 0.1), regions: ['main'] },
+        ]);
+        expect(window).toEqual({ score: 0.13, startMs: 100, endMs: 900, count: 2, areas: ['nav', 'table'] });
+        expect(layoutShiftWindow([])).toBeNull();
         const readings = [0, 0.01, 0.7].map(cls => ({ ...sample, cls }));
         expect(mobileSummary(readings, build).medianCls).toBe(0.01);
         expect(mobileSummary([sample, ...readings.slice(1)], build).medianCls).toBeNull();
