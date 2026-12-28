@@ -16,4 +16,6 @@ const { on } = Astro.props;
     .board-menus .form-select { width: auto; max-width: 100%; }
     /* the Hide columns list opens under the whole row, from its right edge: under a button at a phone's left edge it would leave the screen */
     .board-menus .dropdown { position: static; }
+    /* room for "12 columns hidden", so ticking a box moves no menu */
+    .board-menus [data-columns-button] { min-width: 9.5rem; }
 </style>
