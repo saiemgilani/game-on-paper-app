@@ -160,10 +160,16 @@ function reusableAsset(res) {
 }
 
 async function cacheFirst(req, event) {
+    // assetUrl.ts can supply a one-hour substitute for a missing old
+    // CSS/JS hash. Cache Storage does not enforce its expiry. Leave
+    // substitutes in the HTTP cache, both on upgrade and on new reads.
+    const versioned = new URL(req.url).pathname.startsWith('/assets/');
+    const permanent = res => reusableAsset(res) && (!versioned ||
+        /(?:^|,)\s*immutable\s*(?:,|$)/i.test(res.headers.get('cache-control') ?? ''));
     const kept = await lookup(STATIC_CACHE, req);
-    if (reusableAsset(kept)) return kept;
+    if (permanent(kept)) return kept;
     const res = await fetch(req);
-    if (reusableAsset(res)) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
+    if (permanent(res)) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
     return res;
 }
 

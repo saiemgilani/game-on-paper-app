@@ -255,13 +255,28 @@ describe('public/sw.js', () => {
         // Simulate an HTML challenge persisted by the previous worker.
         await w.get('/_astro/app.abc123.js');
         const cache = [...w.stores].find(([key]) => key.startsWith('gop-static-'))![1];
-        cache.set(ORIGIN + url, new Response(offline, { headers: { 'content-type': 'text/html ; charset=utf-8' } }));
+        cache.set(ORIGIN + url, new Response(offline, { headers: { 'content-type': 'text/html ; charset=utf-8', 'cache-control': 'public, immutable' } }));
         for (const [header, value] of [['content-type', 'text/html; charset=utf-8'],
-            ['cache-control', 'max-age=15, private'], ['cache-control', 'no-store']]) {
-            w.net.mockImplementationOnce(async () => new Response(value, { headers: { [header]: value } }));
+            ['cache-control', 'immutable, private'], ['cache-control', 'no-store, immutable']]) {
+            w.net.mockImplementationOnce(async () => new Response(value, {
+                headers: { 'cache-control': 'public, immutable', [header]: value },
+            }));
             expect(await (await w.get(url))!.text()).toBe(value);
+            expect(cache.get(ORIGIN + url)?.headers.get('content-type')).toBe('text/html ; charset=utf-8');
         }
-        w.net.mockImplementationOnce(async () => new Response(source, { headers: { 'content-type': 'text/javascript' } }));
+        const temporary = () => new Response(source, {
+            headers: { 'content-type': 'text/javascript', 'cache-control': 'public, max-age=3600' },
+        });
+        cache.set(ORIGIN + url, temporary());
+        w.net.mockImplementationOnce(async () => temporary());
+        const previous = cache.get(ORIGIN + url);
+        w.net.mockClear();
+        await w.get(url);
+        expect(w.net).toHaveBeenCalledOnce();
+        expect(cache.get(ORIGIN + url)).toBe(previous);
+        w.net.mockImplementationOnce(async () => new Response(source, {
+            headers: { 'content-type': 'text/javascript', 'cache-control': 'public, max-age=31536000, immutable' },
+        }));
         expect(await (await w.get(url))!.text()).toBe(source);
         expect(await (await w.get(url))!.text()).toBe(source);
     });
