@@ -738,3 +738,33 @@ def test_independent_raw_drive_and_season_story_controls():
     actual = plays.filter(pl.col("game_id") == 401628333).to_dicts()
     report = served_check(401628333, frames, actual)
     assert report["play_revision_matches"] and not report["moment_matches_play"]
+
+
+def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeypatch):
+    from tools import cfb_source
+
+    fresh = json.loads(gzip.decompress(FIXTURE.with_name("cfb_source.json.gz").read_bytes()))["stories"]
+    stale = json.loads(gzip.decompress(FIXTURE.with_name("cfb_served_stories.json.gz").read_bytes()))
+    plays = pl.read_parquet(FIXTURE.parent / "game_story" / "cfb_story_controls.parquet")
+    reads = []
+    def read(path):
+        reads.append(path)
+        game = path.split("game_id=")[1].split("&")[0]
+        if path.startswith("pbp?"):
+            return plays.filter(pl.col("game_id") == int(game)).to_dicts()
+        source = stale if len(reads) > switch else fresh
+        return source[game][path.split("?")[0].removeprefix("game_story_")]
+
+    monkeypatch.setattr(cfb_source, "rows", read)
+    monkeypatch.setattr(cfb_source, "revisions", lambda: {})
+    switch = 0
+    failed = cfb_source.verify_refresh()
+    assert [len(report["missing_frames"]) for report in failed] == [6, 6, 0]
+    assert not any(report["coverage_matches"] or report["passed"] for report in failed)
+    switch = len(reads)
+    reads.clear()
+    with pytest.raises(ContractError, match="changed during"):
+        cfb_source.verify_refresh()
+    reads.clear()
+    switch *= 2
+    assert all(report["passed"] for report in cfb_source.verify_refresh())

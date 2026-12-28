@@ -6,7 +6,7 @@ from pathlib import Path
 
 import polars as pl
 
-from tools.cfb_coverage import read_digest, rows
+from tools.cfb_coverage import matches_control, read_digest, revisions, rows
 from tools.nfl_usage import ContractError, Row
 
 # Pinned SDK replay over captured plays, documented in docs/cfb-rebuild-controls.md.
@@ -66,8 +66,11 @@ def drive_check(credits: pl.DataFrame) -> Row:
 
 def story_check(game: int, frames: dict[str, list[Row]]) -> Row:
     mismatches = []
+    missing = []
     for name, expected in STORY_SHA256[game].items():
         data = frames.get(name, [])
+        if not data and expected != read_digest([]):
+            missing.append(name)
         # Season is added during serving. All SDK fields, including the complete
         # period sequence, edge credits and exact moment play ID, remain bound.
         projected = [{k: v for k, v in row.items() if k != "season"} for row in data]
@@ -76,7 +79,12 @@ def story_check(game: int, frames: dict[str, list[Row]]) -> Row:
             or read_digest(projected) != expected
         ):
             mismatches.append(name)
-    return {"game_id": game, "different_frames": mismatches, "passed": not mismatches}
+    return {
+        "game_id": game,
+        "different_frames": mismatches,
+        "missing_frames": missing,
+        "passed": not mismatches,
+    }
 
 
 def drive_differences(raw: pl.DataFrame, season: pl.DataFrame) -> list[Row]:
@@ -188,6 +196,7 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     moment = moments[0] if len(moments) == 1 else {}
     summaries = frames.get("summary", [])
     summary = summaries[0] if len(summaries) == 1 else {}
+    report["coverage_matches"] = matches_control(game, summary)
     home, away = summary.get("home_team_id"), summary.get("away_team_id")
     offense = moment.get("team_id")
     # Two missing IDs must never count as a matching offense or side.
@@ -214,11 +223,43 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     )
     report["passed"] = (
         report["passed"]
+        and report["coverage_matches"]
         and report["play_revision_matches"]
         and report["play_context_matches"]
         and report["moment_matches_play"]
     )
     return report
+
+
+def verify_refresh() -> list[Row]:
+    """Reject a mixed refresh even when summary metadata lags the other tables."""
+    before = revisions()
+    first: dict[str, str] = {}
+    reports = []
+
+    def snapshot(path: str) -> list[Row]:
+        data = rows(path)
+        first[path] = read_digest(data)
+        return data
+
+    for game, season in SEASONS.items():
+        frames = {
+            name: snapshot(f"game_story_{name}?season={season}&game_id={game}")
+            for name in STORY_SHA256[game]
+        }
+        plays = snapshot(
+            f"pbp?season={season}&game_id={game}&select={','.join(CONTEXT_FIELDS)},wpa,EPA"
+        )
+        reports.append(served_check(game, frames, plays))
+    # Avoid a second pass on known failures. Only a successful snapshot could
+    # otherwise be mistaken for evidence that a refresh completed.
+    if all(r["passed"] for r in reports):
+        if (
+            any(read_digest(rows(path)) != digest for path, digest in first.items())
+            or revisions() != before
+        ):
+            raise ContractError("CFB story refresh changed during verification")
+    return reports
 
 
 def main() -> int:
@@ -256,19 +297,10 @@ def main() -> int:
             except (ContractError, KeyError, ValueError) as exc:
                 parser.error(str(exc))
     else:
-        reports = [
-            served_check(
-                game,
-                {
-                    name: rows(f"game_story_{name}?season={season}&game_id={game}")
-                    for name in STORY_SHA256[game]
-                },
-                rows(
-                    f"pbp?season={season}&game_id={game}&select={','.join(CONTEXT_FIELDS)},wpa,EPA"
-                ),
-            )
-            for game, season in SEASONS.items()
-        ]
+        try:
+            reports = verify_refresh()
+        except ContractError as exc:
+            parser.error(str(exc))
     print(json.dumps(reports))
     return int(not all(report["passed"] for report in reports))
 

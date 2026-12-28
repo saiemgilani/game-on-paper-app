@@ -234,3 +234,25 @@ def test_independent_2013_passing_totals_and_2007_opener():
         model_ledger(mapped, model.slice(1))
     with pytest.raises(ContractError, match="pricing"):
         model_ledger(mapped, model.with_columns(pl.col("epa").fill_null(0)))
+
+
+def test_exhibition_reconciles_both_ends_of_each_completion():
+    from tools.nfl_archive_replay import passing_projection
+    from tools.nfl_exhibition import replay
+    from tools.nfl_usage import ContractError
+
+    plays = pl.read_parquet(FIXTURE.with_name("nfl_2013_exhibition.parquet"))
+    summary = json.loads(gzip.decompress(FIXTURE.with_name("nfl_2013_exhibition.json.gz").read_bytes()))
+    passing = passing_projection(capture()["passing"])
+    rows = replay(plays.reverse(), summary, passing)
+    assert rows.height == 6
+    assert rows.filter(pl.col("athlete_id") == 8416).row(0) == (340126035, 8416, 35, 36, 22, 116)
+    assert rows.filter(pl.col("athlete_id") == 2580)["attempts"].item() == 19
+    with pytest.raises(ContractError, match="source"):
+        replay(plays.slice(1), summary, passing)
+    summary["boxscore"]["players"][0]["statistics"][1]["athletes"][0]["stats"][4] = "16"
+    with pytest.raises(ContractError, match="receiving"):
+        replay(plays, summary, passing)
+    summary["boxscore"]["players"][0]["statistics"][1]["athletes"].pop()
+    with pytest.raises(ContractError, match="roster"):
+        replay(plays, summary, passing)

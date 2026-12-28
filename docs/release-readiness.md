@@ -228,11 +228,21 @@ quarters for WBB. Both arrays must include every overtime, match the final
 scores and show a tie before each overtime. To include the opposing school's
 result, add a `confirmation` object with its own `source` and two `teams`
 entries containing `id` and `score`. A disagreement stops processing before
-any reads. Only matching HTTP or HTTPS citations with different final two
-hostname labels can count as confirmed. This conservative rule groups
-school subdomains and can also group sites under a shared hosting domain.
-Offline references or other pages from the same host can still agree.
-The operator must verify independence, since two hosts may syndicate one report.
+any reads. To claim independent confirmation, identify each publication
+with the reporting school's ESPN team ID in `publisherTeamId` and its
+original HTTP(S) publication URL in `originalSource`. Set `kind` to
+`school-box` on the primary book and `school-recap` on the opponent's
+own reporting. Use this designation only after checking authorship.
+If one school reproduces the other's account, record the actual original.
+For an unknown origin or a shared statistics feed, leave provenance unset.
+
+Confirmation requires opposing team IDs and distinct publishers. Each
+citation must share the original publication's final two hostname labels.
+This conservatively groups subdomains and some shared hosting services.
+Missing evidence, offline citations, mirrored articles and two matching
+box scores alone can still agree. They do not count as confirmed.
+The operator must verify syndication and independence. The command cannot
+authenticate the supplied declarations.
 See the two public examples in
 `astro/test/fixtures/college-gamebooks.json`. Their identity and dates do
 not establish that either game is in the private sample. Each league needs its own requested window. Duplicate games,

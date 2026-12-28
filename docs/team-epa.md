@@ -175,6 +175,24 @@ Two end markers are unpriced and play 1 has zero EPA without possession.
 The model-only file sums all priced team rows, including special teams.
 Never substitute those totals for the four ESPN box splits.
 
+For the exhibition, add `--exhibition PLAY_BY_PLAY_2013 ESPN_SUMMARY`.
+Use the ESPN PBP path from the same cut and a saved
+[ESPN 340126035 summary](https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=340126035).
+The fixtures project the 167 plays and the six passer and 20 receiver
+identities, labels and totals. On play 049 the direction is attached to
+Brees's name. On 191 the feed credits a loss of eight to the Rice 34.
+The following snap in the same drive starts at the Sanders 34. Using
+that spot yields a gain of 24, matching both Gordon's longest catch and
+his six catches for 66 yards. Smith then has 116 yards on 9/22.
+[The 49ers' recap](https://www.49ers.com/news/morning-tailgate-eric-reid-alex-smith-win-for-rice-12524708)
+independently places Smith on Team Rice with that passing line.
+
+The comparison keeps the ESPN box team and the opposing drive team in
+separate fields. It checks every attempt and completion against the drive
+team and each passer and receiver total. The spot interpretation remains
+a candidate pending gamebook review. Do not add a play for skipped ID 192
+or change the original passing projection.
+
 The Paper Index trainer and preflight now use the same chronological
 split check, including a continuous training range as reported in the
 fit metadata. The 2026 refit remains on hold.
