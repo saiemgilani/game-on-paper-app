@@ -1,3 +1,4 @@
+import { validIndexedVerdict } from './evidence-verdict.mjs';
 import { matchesEvidenceRoutes } from './evidence-route-match.mjs';
 import { ownerRoute } from './flag-evidence-checks.mjs';
 import { servesBuild } from './evidence-coverage.mjs';
@@ -67,7 +68,7 @@ export function publicationAudit(index, build, expected) {
     const problems = [];
     if (index.commit !== commit || index.method !== 'production-preview') problems.push('index');
     const flags = index.flags ?? {};
-    const groups = { missing: [], wrongSource: [], otherCommit: [], changedManifest: [], routes: [], servedBuild: [] };
+    const groups = { missing: [], wrongSource: [], otherCommit: [], changedManifest: [], routes: [], servedBuild: [], invalidVerdict: [] };
     for (const [name, manifest] of Object.entries(expected)) {
         const card = flags[name];
         if (!card) {
@@ -80,6 +81,7 @@ export function publicationAudit(index, build, expected) {
         if (card.commit !== commit) invalid.push('otherCommit');
         if (card.manifestDigest !== manifest.manifestDigest) invalid.push('changedManifest');
         if (!matchesEvidenceRoutes(name, card.routes, manifest.routes)) invalid.push('routes');
+        if (!validIndexedVerdict(card)) invalid.push('invalidVerdict');
         if (!servesBuild(card, build)) invalid.push('servedBuild');
         for (const reason of invalid) groups[reason].push(name);
         if (invalid.length) problems.push(name);

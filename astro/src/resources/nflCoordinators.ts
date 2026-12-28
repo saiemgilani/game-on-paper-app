@@ -7,16 +7,28 @@ import type { CoordinatorRow } from '../utils/nflCoordinators';
 import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 
-// A vacant assignment still has a unit row, and shared assignments
-// contribute only one side. Never infer a fixed number of franchises.
+// A vacant assignment still has a unit row. For a shared assignment
+// both sides may exist before all of the coordinator credits arrive.
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
+    const shares = new Map<string, number | null>();
     for (const row of rows) {
         const key = row.season + '/' + row.team_id;
         if (!sides.has(key)) sides.set(key, new Set());
         sides.get(key)!.add(row.side);
+        const unit = key + '/' + row.side;
+        const prior = shares.get(unit);
+        if (row.coach_name === null) {
+            // A vacancy stands alone and carries no credit.
+            if (prior !== undefined || row.share !== null || row.coach_id) return false;
+            shares.set(unit, null);
+        } else {
+            if (prior === null || row.share === null || !row.coach_id) return false;
+            shares.set(unit, (prior ?? 0) + row.share);
+        }
     }
-    return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'));
+    return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'))
+        && [...shares.values()].every(value => value === null || Math.abs(1 - value) < 1e-9);
 }
 
 export const coordinatorTTL = ({ data }: { data: CoordinatorRow[] }) =>

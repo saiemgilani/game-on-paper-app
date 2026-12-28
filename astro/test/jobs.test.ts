@@ -18,6 +18,7 @@ vi.mock('../src/pages/billing/webhook', () => ({ applyEvent: build.event }));
 import { askRepack, DEAD_QUEUE, enqueue, jobsOn, MAX_DELAY_S, QUEUES, REPORT_AT, runJobs, type JobHandlers, type JobKind, type Outcome } from '../src/resources/jobs';
 import { jobHandlers } from '../src/resources/jobHandlers';
 import { FLAGS } from '../src/utils/features';
+import { PURGE_BATCH_LIMIT } from '../scripts/lib/football-delivery.mjs';
 import { queues } from './helpers/queues';
 
 /** the switches as they ship: queues.off() below turns every one off */
@@ -113,6 +114,7 @@ describe('answering a batch', () => {
         memEnv.APP_VERSION = version;
         const info = vi.spyOn(console, 'info').mockImplementation(() => {});
         try {
+            expect(PURGE_BATCH_LIMIT).toBe(QUEUES.purge.consumer.max_batch_size);
             const messages = [1, 2, 3, QUEUES.purge.consumer.max_retries + 1].map(attempts => ({
                 body: { tags: ['sensitive'] }, timestamp: new Date(0), attempts, retry: vi.fn(), ack: vi.fn(),
             }));

@@ -9,7 +9,7 @@ import type { TableCheck } from './sdv/response';
 import { publicationTTL } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
-import { retrieveCollegeBox, retrieveProGame, titleCase } from './impactBox';
+import { retrieveCollegeBox, retrieveProGame, titleCase, validBoxTeams } from './impactBox';
 import { retrieveEspnRosters } from './gameStints';
 import type { BoxSplitRow } from '../utils/boxSplits';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
@@ -55,7 +55,7 @@ export async function retrieveBoxSplits(league: BasketballLeague, season: number
     // A player can appear on both season rosters after a trade. The game's
     // team crosswalk owns the side, never the last mapped player on a team.
     const { home, away } = game?.teams ?? { home: homeId, away: awayId };
-    if (![home, away].every(n => Number.isSafeInteger(n) && n > 0) || home === away)
+    if (!validBoxTeams(home, away))
         throw new Error('Invalid team mapping for box splits');
     const [rows, espn] = await Promise.all([
         retrieveRowsFrom<Omit<BoxSplitRow, 'espn' | 'side' | 'name'>>(leagueSource(league), 'game_player_box_splits',

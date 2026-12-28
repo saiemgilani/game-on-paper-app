@@ -258,9 +258,22 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
     unchanged = release.join(retained.select(["game_id"]).unique(), on="game_id", how="semi")
     if not unchanged.sort(keys).equals(retained.sort(keys)):
         raise ContractError("repair changed a frozen game outside the replay controls")
+    added = release.join(baseline.select("game_id").unique(), on="game_id", how="anti")
+    rankings = extremes(release, _target(release))
+    crossings = {field: added.filter(pl.col(field) < rankings[field]["target"])
+                 .select("game_id", "id", field).sort([field, "game_id", "id"]).to_dicts()
+                 for field in ("wpa", "EPA")}
+    # Recount on the frozen schedule independently of any new games.
+    for field, plays in crossings.items():
+        metric = rankings[field]
+        rank = 1 + sum((frame[field] < metric["target"]).sum() for frame in (unchanged, actual))
+        if rank + len(plays) != metric["rank"]:
+            raise ContractError(f"unexplained {field} movement in proposed repair")
+        metric["rank_without_additions"] = rank
     return {"repair_sha256": digest, "matched_plays": actual.height,
             "additional_plays": release.height - baseline.height,
-            "release_rankings": extremes(release, _target(release)), "passed": True}
+            "additional_games": added["game_id"].n_unique(), "additional_losses_above_target": crossings,
+            "release_rankings": rankings, "passed": True}
 
 
 def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFrame) -> Row:
@@ -271,15 +284,11 @@ def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFram
     raw = stream.getvalue()
     digest = hashlib.sha256(raw).hexdigest()
     checks = [_verify_repair(raw, digest, baseline, replay) for baseline in (original, extended)]
-    added = projected.join(original.select("game_id").unique(), on="game_id", how="anti")
-    rankings = checks[-1]["release_rankings"]
-    crossings = {field: added.filter(pl.col(field) < rankings[field]["target"])
-                 .select("game_id", "id", field).sort([field, "game_id", "id"]).to_dicts()
-                 for field in ("wpa", "EPA")}
     return {"scenario_only": True, "projection_rows": projected.height,
-            "additional_games": added["game_id"].n_unique(), "additional_losses_above_target": crossings,
+            "additional_games": checks[0]["additional_games"],
+            "additional_losses_above_target": checks[0]["additional_losses_above_target"],
             "additional_plays": [check["additional_plays"] for check in checks],
-            "rankings": checks[-1]["release_rankings"], "passed": True}
+            "rankings": checks[0]["release_rankings"], "passed": True}
 
 
 def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None,

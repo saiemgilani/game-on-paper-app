@@ -130,6 +130,18 @@ describe('the counts', () => {
         const t = portalTotals([row('QB', 'Georgia', null, null as any), row('WR', null, 'Hawaii'), row('WR', ' ', 'Hawaii')], 2026, easternDay);
         expect([t.total, t.fromBelow]).toEqual([{ losses: 1, gains: 2, net: 1, open: 0 }, 0]);
     });
+    test('each position reconciles to teams, days and individual team views', () => {
+        const all = totals();
+        for (const { position, ...counts } of all.positions) {
+            const view = totals(position);
+            expect(view.total).toEqual(counts);
+            expect(view.days.reduce((sum, d) => sum + d.count, view.undated)).toBe(counts.losses);
+            for (const team of view.teams.filter(t => t.gains || t.losses)) {
+                const own = portalTotals(ROWS, 2026, easternDay, position, team.id);
+                expect(team).toMatchObject(own.total);
+            }
+        }
+    });
     test('days are Eastern, with the empty ones between', () => {
         expect(totals().days).toEqual([
             { day: '2025-12-10', count: 2 }, { day: '2025-12-11', count: 0 }, { day: '2025-12-12', count: 0 }, { day: '2025-12-13', count: 1 },
@@ -217,7 +229,10 @@ describe('the read and the route', () => {
         reads.mockImplementation(async (_s: unknown, _t: unknown, q: { season: string }) => (q.season === '2026' ? ROWS : []));
         const a = fakeAstro('/portal');
         expect((await preparePortalTotals(a.astro, DEC_24)).season).toBe(2026);
-        expect(a.cache).toContainEqual(expect.objectContaining({ maxAge: 3600 }));
+        expect(a.cache).toContainEqual(expect.objectContaining({ maxAge: 60, swr: 0 }));
+        const past = fakeAstro('/portal?season=2026');
+        await preparePortalTotals(past.astro, DEC_24);
+        expect(past.cache).toContainEqual(expect.objectContaining({ maxAge: 3600 }));
         const b = fakeAstro('/portal?season=2027');
         expect((await preparePortalTotals(b.astro, DEC_24)).season).toBe(2027);
         expect(b.cache).not.toContainEqual(expect.objectContaining({ maxAge: 3600 }));

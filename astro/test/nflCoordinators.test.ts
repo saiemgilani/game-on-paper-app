@@ -105,6 +105,29 @@ describe('a season', () => {
         expect((await prepareCoordinators(astro))?.board).toMatchObject({ kind: 'season', season: 2024 });
         expect(cache.at(-1)).toMatchObject({ maxAge: 60, swr: 0 });
     });
+    test('a vacant unit cannot simultaneously have a credit or an assignment', () => {
+        const vacant = ROWS.find(r => r.coach_name === null)!;
+        const named = ROWS.find(r => r.coach_id && r.share === 1)!;
+        const filled = { ...vacant, coach_id: named.coach_id, coach_name: named.coach_name, share: 1 };
+        for (const data of [[...ROWS, filled], [filled, ...ROWS], ROWS.map(r => r === vacant ? { ...r, share: 0.5 } : r)]) {
+            expect(coordinatorTTL({ data: data as Parameters<typeof coordinatorTTL>[0]['data'] })).toBe(60);
+        }
+    });
+    test('an incomplete shared job or a missing ID keeps the unit visible and retries its credit', async () => {
+        const shared = ROWS.find(r => r.share === 0.5)!;
+        const path = `/nfl/coordinators?season=${shared.season}&side=${shared.side}`;
+        for (const rows of [ROWS.filter(r => r !== shared), ROWS.map(r => r === shared ? { ...r, coach_id: null } : r)]) {
+            feed.rows = rows;
+            expect(coordinatorTTL({ data: rows as Parameters<typeof coordinatorTTL>[0]['data'] })).toBe(60);
+            const { astro, cache } = request(path);
+            expect((await prepareCoordinators(astro))?.board?.kind).toBe('season');
+            expect(cache.at(-1)).toMatchObject({ maxAge: 60, swr: 0 });
+        }
+        const { page, text, status } = await open(path);
+        expect(status).toBe(200);
+        expect(text).toContain(shared.coach_name);
+        expect(page).not.toContain('>' + shared.coach_name + '</a>');
+    });
     test('switching sides from an unpublished offense keeps the requested season', async () => {
         feed.rows = ROWS.filter(r => r.season <= 2025 && (r.season !== 2024 || r.side === 'defense'));
         const { page, status, props } = await open('/nfl/coordinators?season=2024');

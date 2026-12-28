@@ -12,6 +12,7 @@ export function coachBoardCheck(season: number | null, limit: number, select: st
     return ({ data, count, next }) => {
         if (next !== null || count !== data.length || data.length >= limit) return false;
         const seen = new Set<string>();
+        const teams = new Map<number, { total: number; credited: number }>();
         for (const r of data) {
             if (!fields.every(key => Object.hasOwn(r, key)) || !positive(r.coach_id) || !named(r.coach)
                 || !countOf(r.games) || !countOf(r.wins) || !countOf(r.losses) || r.wins + r.losses !== r.games) return false;
@@ -20,9 +21,16 @@ export function coachBoardCheck(season: number | null, limit: number, select: st
             if (r.pbp_games !== null && (!countOf(r.pbp_games) || r.pbp_games > r.games)) return false;
             if (season === null) {
                 if (!named(r.teams) || !positive(r.first_season) || !positive(r.last_season)
-                    || !positive(r.seasons) || r.seasons > r.last_season - r.first_season + 1) return false;
-            } else if (r.season !== season || !positive(r.team_id) || !named(r.team) || !countOf(r.team_games)
-                || r.games > r.team_games) return false;
+                    || !positive(r.seasons) || r.seasons > r.last_season - r.first_season + 1 || r.seasons > r.games) return false;
+            } else {
+                if (r.season !== season || !positive(r.team_id) || !named(r.team) || !countOf(r.team_games)) return false;
+                // A midseason change can leave uncredited games. It cannot
+                // credit the same team with more games than it played.
+                const team = teams.get(r.team_id) ?? { total: r.team_games, credited: 0 };
+                team.credited += r.games;
+                if (team.total !== r.team_games || team.credited > team.total) return false;
+                teams.set(r.team_id, team);
+            }
             const key = season === null ? String(r.coach_id) : r.team_id + '/' + r.coach_id;
             if (seen.has(key)) return false;
             seen.add(key);

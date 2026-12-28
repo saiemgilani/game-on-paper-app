@@ -197,6 +197,18 @@ describe('readCapFile: the private release asset', () => {
         expect(await readCapFile()).toEqual({ ok: false, reason: 'unconfigured' });
         expect(fetchMock).not.toHaveBeenCalled();
     });
+    test('removing configuration stops a cached sheet from being served', async () => {
+        const { fetchMock } = github(file());
+        expect((await readCapFile(1_000)).ok).toBe(true);
+        secrets.NBA_CAP_DATA_TOKEN = undefined;
+        expect(await readCapFile(2_000)).toEqual({ ok: false, reason: 'unconfigured' });
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+    test('rejects a matching filename linked to another repository', async () => {
+        const { fetchMock } = github(file(), { assetUrl: ASSET_URL.replace('nba-cap-data', 'other') });
+        expect(await inspectCapFile()).toMatchObject({ ok: false, failure: 'asset-lookup' });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
     test('reads the asset by name, follows the redirect without the token, and keeps it 6 hours', async () => {
         const { calls, fetchMock } = github(file());
         const r = await readCapFile(1_000);

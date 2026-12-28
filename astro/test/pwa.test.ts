@@ -100,25 +100,19 @@ async function worker(replacement?: { path: string; response: Response }) {
     const waits: Promise<unknown>[] = [];
     handlers.install({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     await Promise.all(waits);
-    /** dispatches a fetch; undefined when the worker let it go to the network untouched */
-    /** dispatches a fetch and returns the answer without waiting on the copies behind it */
-    const respond = (path: string, init: { mode?: string; method?: string; origin?: string } = {}) => {
+    /** Undefined when the worker let it go to the network untouched. */
+    const respond = (path: string, init: { mode?: string; method?: string; origin?: string; preloadResponse?: Promise<Response> } = {}) => {
         let answer: Promise<Response> | undefined;
         handlers.fetch({
+            preloadResponse: init.preloadResponse,
             request: { url: (init.origin ?? ORIGIN) + path, method: init.method ?? 'GET', mode: init.mode },
             respondWith: (p: Promise<Response>) => { answer = p; },
             waitUntil: (p: Promise<unknown>) => waits.push(p),
         });
         return answer;
     };
-    const get = async (path: string, init: { mode?: string; method?: string; origin?: string } = {}) => {
-        let answer: Promise<Response> | undefined;
-        handlers.fetch({
-            request: { url: (init.origin ?? ORIGIN) + path, method: init.method ?? 'GET', mode: init.mode },
-            respondWith: (p: Promise<Response>) => { answer = p; },
-            waitUntil: (p: Promise<unknown>) => waits.push(p),
-        });
-        const res = answer ? await answer : undefined;
+    const get = async (...args: Parameters<typeof respond>) => {
+        const res = await respond(...args);
         await Promise.all(waits);  // the copies are kept behind the answer
         return res;
     };
@@ -149,6 +143,23 @@ describe('public/sw.js', () => {
             w.net.mockImplementationOnce(down);
             expect(await (await w.get(path, nav))!.text()).toBe('settled');
         }
+    });
+
+    test('a rejected navigation preload retries the network before replaying the saved final', async () => {
+        const w = await worker();
+        const path = '/game/401729745';
+        await w.get(path, { ...nav, preloadResponse: Promise.resolve(finalPage('older')) });
+        w.net.mockClear();
+        w.net.mockImplementationOnce(async () => finalPage('refreshed'));
+        expect(await (await w.get(path, { ...nav, preloadResponse: down() }))!.text()).toBe('refreshed');
+        expect(w.net).toHaveBeenCalledTimes(1);
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get(path, { ...nav, preloadResponse: down() }))!.text()).toBe('refreshed');
+        const gone = Promise.resolve(new Response('gone', { status: 410 }));
+        expect((await w.get(path, { ...nav, preloadResponse: gone }))!.status).toBe(410);
+        expect(w.net).toHaveBeenCalledTimes(2);
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get(path, nav))!.text()).toBe(offline);
     });
 
     test('a marked final is kept and read only when the network fails', async () => {

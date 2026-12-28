@@ -228,7 +228,11 @@ quarters for WBB. Both arrays must include every overtime, match the final
 scores and show a tie before each overtime. To include the opposing school's
 result, add a `confirmation` object with its own `source` and two `teams`
 entries containing `id` and `score`. A disagreement stops processing before
-any reads. The operator verifies that the references are independent.
+any reads. Only matching HTTP or HTTPS citations with different final two
+hostname labels can count as confirmed. This conservative rule groups
+school subdomains and can also group sites under a shared hosting domain.
+Offline references or other pages from the same host can still agree.
+The operator must verify independence, since two hosts may syndicate one report.
 See the two public examples in
 `astro/test/fixtures/college-gamebooks.json`. Their identity and dates do
 not establish that either game is in the private sample. Each league needs its own requested window. Duplicate games,
@@ -421,6 +425,13 @@ Paths and playoff formats. A trial can fail both metrics and counts only once
 in `failed_runs`. A null metric count is unknown. Recheck intermittent failures
 even when the median passes. Local runs do not grade LCP.
 
+An `invalidVerdict` in the publication check means a malformed digest,
+a missing or unknown grade field, a missing E10 stamp grade or a conflict
+between the blocking grades and the reported outcome. Incomplete cards can
+legitimately carry explicit null grades. When reviewing a promotion, refresh
+the card and the index together if their check grades or route versions
+differ. Extra version entries outside the listed routes also fail verification.
+
 ### College basketball prediction checks
 
 For MBB and WBB, the tracker checks settled forecasts against one season of
@@ -473,7 +484,9 @@ season when both reads find prior teams but no current teams. Shared table
 freshness cannot establish a publication date for an individual season.
 
 The Worker logs one `purge-batch` summary per delivered purge batch. Recovered
-messages count toward acknowledgements. The oldest age covers only observed
+messages count toward acknowledgements. Count acknowledged, retrying and
+exhausted deliveries once each. Their combined count cannot exceed the
+consumer's 100-message batch limit. The oldest age covers only observed
 deliveries with valid timestamps. Compare retries and exhausted deliveries
 with queue metrics and read back a public page separately to verify freshness.
 
@@ -486,8 +499,12 @@ pages match. A missing log leaves consumer delivery unverified. No live purge is
 
 Keep the CFB and NFL samples separate. Inspect TTFB, response-to-paint, LCP type
 and the cache result. Mixed cache states have no pooled median. UNKNOWN records
-no recognized cache signal. Three matching visits are a spot check only. If a
-challenge intervenes, stop and ask the owner for a normal device trace.
+no recognized cache signal. Three matching visits are a spot check only.
+Compare `worstWindow` against `largestShift`. The highest-scoring group
+of shifts can occur before or after the largest individual shift. The times
+in milliseconds and affected areas help locate the interval in a trace.
+Moving elements alone cannot establish the cause. If a challenge intervenes,
+stop and ask the owner for a normal device trace.
 
 ## Verify disputed sources before a repair
 

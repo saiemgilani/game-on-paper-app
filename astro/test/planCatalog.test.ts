@@ -34,7 +34,12 @@ test('guest loss counts use ranked teams, never per-position rows or truncated c
     }
     expect(report.guestChanges.filter(row => row.guest === 'Teaser' && !row.exampleRows)
         .map(row => row.name)).toEqual(['Career passing', 'Career passing']);
+    for (const row of complete) {
+        expect(row.seasons).toEqual([row.exampleRows, { season: 2026, full: 138, shown: 5, hidden: 133 }]);
+    }
+    expect(report.guestChanges.filter(row => !row.exampleRows).every(row => row.seasons.length === 0)).toBe(true);
     expect(markdown(report)).toContain('5 / 131');
+    expect(markdown(report)).toContain('2026 | 138 | 5 | 133 | 113');
 });
 
 test('headline review keeps guest samples separate from the modeled full plan', () => {

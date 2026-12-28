@@ -8,6 +8,8 @@
 // branch protection, and a push to it deploys), but it can start or cancel any workflow here, deploy.yml included, so it
 // is a deploy credential. Unset, the button is off and says so. The repository is public, so everything the pull request
 // quotes is too: votes, overrides, gate notes, the caveat and the backfill items.
+import { servesBuild } from '../../scripts/lib/evidence-coverage.mjs';
+import { validIndexedVerdict } from '../../scripts/lib/evidence-verdict.mjs';
 import { matchesEvidenceRoutes } from '../../scripts/lib/evidence-route-match.mjs';
 import { EVIDENCE_BASE, gateStamps, gateStates, loadCard, noteStamp, readFlag, tabDigest, tally, type Card, type EvidenceIndex, type FlagStore, type IndexEntry, type Tally } from './flagVotes';
 import type { FlagEvidence } from './flagEvidence';
@@ -47,6 +49,15 @@ export function matchesPublication({ flag, card, revision }: Approval, entry: In
     if (card.flag !== flag || card.verdict_digest !== entry.verdict_digest || card.generated_at !== entry.generated_at
         || card.automated_state !== entry.automated_state || card.commit !== entry.commit || card.method !== entry.method
         || !card.commit || !/^[a-f0-9]{40}$/.test(card.commit)) return false;
+    // Match the grades the owner saw with the separately cached index.
+    // Compare each check by name, independent of JSON property order.
+    const grades = entry.statuses;
+    if (!grades || !validIndexedVerdict(entry) || !card.checks
+        || Object.keys(card.checks).length !== Object.keys(grades).length
+        || !Object.entries(grades).every(([name, status]) => {
+            const check = card.checks[name];
+            return check && typeof check === 'object' && !Array.isArray(check) && (check.status ?? null) === status;
+        })) return false;
     const routes = entry.routes;
     if (!Array.isArray(routes) || JSON.stringify(routes) !== JSON.stringify(card.manifest?.routes)) return false;
     if (!matchesEvidenceRoutes(flag, routes, manifest.routes)
@@ -55,11 +66,7 @@ export function matchesPublication({ flag, card, revision }: Approval, entry: In
     const build = entry.servedVersions?.[routes[0]]?.[0];
     if (card.method !== 'production-preview' || typeof build !== 'string'
         || !/^[a-f0-9]{40}-[0-9]+$/.test(build) || !build.startsWith(card.commit + '-')) return false;
-    return routes.every(route => {
-        const observed = card.servedVersions?.[route], indexed = entry.servedVersions?.[route];
-        return Array.isArray(observed) && observed.length === 1 && observed[0] === build
-            && Array.isArray(indexed) && indexed.length === 1 && indexed[0] === build;
-    });
+    return servesBuild(entry, build) && servesBuild({ routes, servedVersions: card.servedVersions }, build);
 }
 
 // ---------------------------------------------------------------- the pull request's text

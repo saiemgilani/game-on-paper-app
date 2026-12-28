@@ -7,6 +7,7 @@ from pathlib import Path
 
 import polars as pl
 
+from tools.cfb_coverage import read_digest
 from tools.football_release import BOX, EPA, IDENTITY, PASSING, passing_report
 from tools.nfl_usage import ContractError, Row, same
 
@@ -96,8 +97,11 @@ def team_projection(plays: pl.DataFrame, archive: pl.DataFrame) -> pl.DataFrame:
 
 WEEKLY = "17c7c7010cc45105df0c3d3635c43e0436acc4a413e1a6a5bb4ee02b1d50e248"
 OPENER = "44b1ae45868d6e86ee41abcebc60c4a2574817a60e2b6f1a84065c18d9f98cfb"
+MODEL_2007 = "54df9c2f3e6a3d94f298334ddadc1ba4cb1f400a3c1dd3e531ed4de6234f1fc8"
+PASSER_MAP = "e17a24756def6dc6e505ff58177b9e7e28c1c74262c79cd24a031882cca46282"
 WEEK_FIELDS = [
     "game_id",
+    "player_id",
     "completions",
     "attempts",
     "passing_yards",
@@ -112,21 +116,33 @@ OPEN_FIELDS = [
     "total_home_score",
     "total_away_score",
     "touchdown",
+    "timeout",
+    "play_type",
 ]
 
 
 def verify_weekly(
     passing: pl.DataFrame, games: pl.DataFrame, weekly: pl.DataFrame
 ) -> None:
-    """Independent game-level multisets. Player IDs and passer ratings are not interchangeable."""
-    mapped = passing.join(games, on="game_id", how="left", validate="m:1")
+    """Bind each line to the same passer using matched ESPN and model play IDs."""
+    ids = pl.read_csv(Path(__file__).with_name("nfl_2013_passers.csv"))
+    if read_digest(ids.to_dicts()) != PASSER_MAP or ids["player_id"].n_unique() != 87:
+        raise ContractError("unexpected passer crosswalk")
+    mapped = passing.join(games, on="game_id", how="left", validate="m:1").join(
+        ids.select("athlete_id", "player_id"),
+        on="athlete_id",
+        how="left",
+        validate="m:1",
+    )
+    if mapped["player_id"].null_count():
+        raise ContractError("passing lines lack a player ID")
     unmapped = mapped.filter(pl.col("nflverse_game_id").is_null())
     if unmapped.height != 6 or set(unmapped["game_id"]) != {340126035}:
         raise ContractError("unexpected unmapped passing lines")
     actual = Counter(
-        (game, *map(int, attempts.split("/")), int(yards), int(td), int(picks))
-        for game, attempts, yards, td, picks in mapped.select(
-            "nflverse_game_id", *PASSING[:4]
+        (game, player, *map(int, attempts.split("/")), int(yards), int(td), int(picks))
+        for game, player, attempts, yards, td, picks in mapped.select(
+            "nflverse_game_id", "player_id", *PASSING[:4]
         ).iter_rows()
         if game is not None
     )
@@ -165,6 +181,51 @@ def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFr
     )
 
 
+MODEL_FIELDS = [
+    "game_id",
+    "play_id",
+    "qtr",
+    "posteam",
+    "total_home_score",
+    "total_away_score",
+    "epa",
+    "play_type",
+]
+
+
+def model_ledger(opener: pl.DataFrame, model: pl.DataFrame) -> pl.DataFrame:
+    """Check the independent model's complete sequence without assigning its EPA to ESPN."""
+    # Play 3370 is a pass with a timeout. Dropping every timeout loses a play.
+    timeout = (
+        (pl.col("timeout") == 1)
+        & (pl.col("play_type") == "no_play")
+        & pl.col("posteam").is_null()
+    )
+    retained = opener.filter(~timeout.fill_null(False))
+    game = model.filter(pl.col("game_id") == "2007_01_NO_IND")
+    fields = ["play_id", "qtr", "total_home_score", "total_away_score"]
+    if game.height != 172 or not game.select(fields).equals(retained.select(fields)):
+        raise ContractError("opener model sequence disagrees")
+    # END QUARTER 2 carries possession only in the model. Neither end marker is priced.
+    if game.filter(pl.col("epa").is_null())["play_id"].to_list() != [1975, 4127]:
+        raise ContractError("unexpected opener model pricing gaps")
+    if game.filter(pl.col("posteam").is_null()).select("play_id", "epa").rows() != [
+        (1, 0.0)
+    ]:
+        raise ContractError("unattributed opener model credit")
+    priced = game["epa"].is_not_null()
+    if not game["epa"].filter(priced).is_finite().all() or not game["posteam"].filter(
+        priced
+    ).equals(retained["posteam"].filter(priced)):
+        raise ContractError("opener model credits disagree")
+    return (
+        game.filter(pl.col("posteam").is_not_null() & pl.col("epa").is_not_null())
+        .group_by("posteam")
+        .agg(pl.len().alias("priced_rows"), pl.col("epa").sum().alias("model_epa_sum"))
+        .sort("posteam")
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("player_box", type=Path)
@@ -176,7 +237,14 @@ def main() -> None:
     parser.add_argument(
         "--nflverse", type=Path, nargs=2, metavar=("WEEKLY_2013", "PBP_2007")
     )
+    parser.add_argument(
+        "--opener-model",
+        type=Path,
+        help="Independent model_pbp_2007.parquet, requires --nflverse",
+    )
     args = parser.parse_args()
+    if args.opener_model and not args.nflverse:
+        parser.error("--opener-model requires --nflverse")
     lines = read(args.player_box, PLAYER_BOX).filter(pl.col("category") == "passing")
     passing = passing_projection(lines.to_dicts())
     plays = read(args.plays, PBP, PLAY_FIELDS)
@@ -190,7 +258,12 @@ def main() -> None:
             read(weekly, WEEKLY, WEEK_FIELDS),
         )
         opener = opener_crosswalk(plays, read(pbp, OPENER, OPEN_FIELDS))
+    ledger = None
+    if args.opener_model and opener is not None:
+        ledger = model_ledger(opener, read(args.opener_model, MODEL_2007, MODEL_FIELDS))
     args.directory.mkdir()
+    if ledger is not None:
+        ledger.write_parquet(args.directory / "opener-2007-model-only.parquet")
     if opener is not None:
         opener.write_parquet(args.directory / "opener-2007-crosswalk.parquet")
     passing.write_parquet(args.directory / "passing-2013-comparison.parquet")

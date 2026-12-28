@@ -345,3 +345,17 @@ The two-cut rehearsal counts added games and identifies every new loss
 strictly worse than Indiana's. The 11 additions include only one such EPA
 loss, 401874412619, and no such WPA losses. cfb_2026_extension.parquet
 contains the December 27 projected columns for that entire game.
+
+For the 2010 discrepancy append --score-replay 302450005.json to the
+drives command with the ESPN summary. The season scores advance on
+052, 077 and 094 before scoring plays 068, 078 and 095 respectively.
+Deferring those changes reproduces the entire raw drive projection.
+The command still exits 1 on the original disagreement. No source rows
+or publication checks change. The scoring fixture retains only the
+summary's scoring IDs and totals.
+
+The served check also compares play order, teams and score timing on
+every control play, with a separate moment check for order and score.
+The repair check reports the new games and exact plays moving each
+competition rank relative to each frozen schedule. It independently
+recounts the rank without additions before accepting the proposed file.

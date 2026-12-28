@@ -461,7 +461,17 @@ describe('independent final inventory', () => {
         expect(() => confirmed({ source: book.source })).toThrow();
         expect(() => confirmed({ source: book.source + '#final' })).toThrow();
         expect(() => confirmed({ source: book.source + '?utm_source=recap#box' })).toThrow();
+        const site = new URL(book.source);
+        for (const source of [book.source + '?print=1', 'http://www.' + site.host + site.pathname,
+            'https://stats.' + site.host + '/final', 'offline school recap']) {
+            const entry = { ...book, confirmation: { ...confirmation, source } };
+            const matching = await check(entry);
+            expect(matching.heldReview).toMatchObject({ gamebooks: { ...matchedBooks, confirmed: 0 } });
+        }
         const unconfirmed = await check(singleBook);
+        const sibling = index([{ ...book, source: 'https://stats.' + site.host + '/box',
+            confirmation: { ...confirmation, source: 'https://athletics.' + site.host + '/final' } }]);
+        expect(sibling.get(league + '/' + gameId)?.confirmed).toBe(false);
         expect(unconfirmed.heldReview).toMatchObject({ gamebooks: { ...matchedBooks, confirmed: 0 } });
         const otherGame = schoolBooks.find(b => b.gameId !== gameId)!;
         for (const field of ['league', 'gameId', 'winnerId'] as const) {

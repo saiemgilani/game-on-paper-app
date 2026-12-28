@@ -16,7 +16,11 @@ export function servedRoute(card, route, build) {
 }
 
 export function servesBuild(card, build) {
+    // A leftover observation outside the route list can hide an earlier
+    // deployment, even when every listed control points to the current one.
     return Array.isArray(card?.routes) && card.routes.length > 0 &&
+        Object.keys(card.servedVersions ?? {}).length === card.routes.length &&
+        new Set(card.routes).size === card.routes.length &&
         card.routes.every(route => servedRoute(card, route, build) === 'matched');
 }
 

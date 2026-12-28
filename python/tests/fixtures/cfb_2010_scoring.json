@@ -1,0 +1,54 @@
+{
+  "scoringPlays": [
+    {
+      "id": "302450005027",
+      "homeScore": 7,
+      "awayScore": 0
+    },
+    {
+      "id": "302450005039",
+      "homeScore": 14,
+      "awayScore": 0
+    },
+    {
+      "id": "302450005049",
+      "homeScore": 14,
+      "awayScore": 6
+    },
+    {
+      "id": "302450005068",
+      "homeScore": 14,
+      "awayScore": 12
+    },
+    {
+      "id": "302450005078",
+      "homeScore": 21,
+      "awayScore": 12
+    },
+    {
+      "id": "302450005079",
+      "homeScore": 21,
+      "awayScore": 12
+    },
+    {
+      "id": "302450005095",
+      "homeScore": 28,
+      "awayScore": 12
+    },
+    {
+      "id": "302450005096",
+      "homeScore": 28,
+      "awayScore": 12
+    },
+    {
+      "id": "302450005108",
+      "homeScore": 28,
+      "awayScore": 18
+    },
+    {
+      "id": "302450005118",
+      "homeScore": 28,
+      "awayScore": 25
+    }
+  ]
+}

@@ -139,7 +139,9 @@ function record(event, req, res) {
 const stall = () => new Promise((resolve) => setTimeout(resolve, STALL_MS));
 
 async function page(req, event) {
-    const network = Promise.resolve(event.preloadResponse).then((r) => r ?? fetch(req));
+    // Preload is only an optimization. Its rejection must not strand an
+    // online reader on a saved score. HTTP errors are still real answers.
+    const network = Promise.resolve(event.preloadResponse).catch(() => undefined).then((r) => r ?? fetch(req));
     // the copy follows the network's answer, even one that comes after a kept copy was shown
     event.waitUntil(network.then((res) => record(event, req, res), () => undefined));
     // An older worker's entry may no longer meet the conditions for an offline final.

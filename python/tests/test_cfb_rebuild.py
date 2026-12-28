@@ -558,7 +558,12 @@ def test_scenario_requires_the_original_retained_plays():
     assert trial["scenario_only"] and trial["additional_plays"] == [1, 0]
     bowl = pl.read_parquet(FIXTURE.with_name("cfb_2026_extension.parquet"))
     trial = rehearse(baseline, pl.concat([baseline, bowl], how="vertical_relaxed"), changes)
-    assert trial["additional_games"] == 1
+    verified = verify(pl.concat([release, bowl], how="vertical_relaxed"))
+    for field in ("EPA", "wpa"):
+        assert verified["release_rankings"][field]["rank_without_additions"] == rankings[field]["rank"]
+    assert trial["rankings"] == verified["release_rankings"]
+    assert verified["additional_games"] == trial["additional_games"] == 1
+    assert verified["additional_losses_above_target"] == trial["additional_losses_above_target"]
     assert trial["additional_losses_above_target"] == {
         "wpa": [], "EPA": [{"game_id": 401874412, "id": 401874412619, "EPA": -12.230924606323242}]
     }
@@ -684,7 +689,7 @@ def test_pinned_story_and_drive_outputs_require_each_credit_and_all_six_tables()
 
 
 def test_independent_raw_drive_and_season_story_controls():
-    from tools.cfb_source import drive_differences, served_check
+    from tools.cfb_source import drive_differences, score_replay, served_check
 
     data = json.loads(gzip.decompress(FIXTURE.with_name("cfb_source.json.gz").read_bytes()))
     season = pl.DataFrame(data["drive"], infer_schema_length=None)
@@ -692,6 +697,13 @@ def test_independent_raw_drive_and_season_story_controls():
     assert drive_differences(raw.reverse(), season) == [
         {"game_id": 302450005, "changes": {"homeScore": 2, "awayScore": 16}}
     ]
+    scoring = json.loads(FIXTURE.with_name("cfb_2010_scoring.json").read_bytes())
+    windows = score_replay(raw.reverse(), season, scoring)
+    assert [(w["rows"], w["before"], w["after"]) for w in windows] == [(16, 6, 12), (1, 14, 21), (1, 21, 28)]
+    with pytest.raises(ContractError, match="unexplained"):
+        score_replay(raw.slice(1), season, scoring)
+    with pytest.raises(ContractError, match="unexpected scoring"):
+        score_replay(raw, season, {"scoringPlays": scoring["scoringPlays"][:3]})
     assert drive_differences(raw.slice(1), season)[0]["different_play_ids"]
 
     plays = pl.read_parquet(FIXTURE.parent / "game_story" / "cfb_story_controls.parquet")
@@ -708,11 +720,19 @@ def test_independent_raw_drive_and_season_story_controls():
             {other: play[side]},
             {"homeTeamId": play["awayTeamId"], "awayTeamId": play["homeTeamId"]},
             {"pos_team_id": play[other]},
+            {"game_play_number": play["game_play_number"] + 1},
+            {"homeScore": None},
+            {"awayScore": play["awayScore"] + 1},
         ):
             changed = [p | changes if p is play else p for p in rows]
             report = served_check(int(game), frames, changed)
             assert report["play_revision_matches"]
             assert not report["moment_matches_play"] and not report["passed"]
+        other_play = next(p for p in rows if p is not play)
+        other_play["homeScore"] = None
+        changed_report = served_check(int(game), frames, rows)
+        assert changed_report["moment_matches_play"]
+        assert not changed_report["play_context_matches"] and not changed_report["passed"]
     stale = json.loads(FIXTURE.with_name("cfb_served_moment.json").read_text())
     frames = dict(data["stories"]["401628333"], moment=stale)
     actual = plays.filter(pl.col("game_id") == 401628333).to_dicts()

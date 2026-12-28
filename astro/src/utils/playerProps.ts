@@ -168,7 +168,7 @@ export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; sta
  * The NFL game page's box score as a props box (ACC-2026-0367): the page's passing, rushing and receiving rows (the
  * play-by-play box, keyed by the plays' names) with each name's ESPN athlete id from the plays that carry it, split by
  * the row's team. A box row whose name no play gives an id for is left out (its lines show with no count). A stat the
- * player has no row for counts 0 once they have any row (a quarterback with no carries ran for 0 yards). The counts are
+ * player has no row for in a published table counts 0. Missing tables and repeated aggregates stay unresolved. Counts are
  * this page's, which can differ by a yard from the official stat line the books settle on.
  */
 export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, homeId: string | number, awayId: string | number, completed: boolean): PropsBox<NflPropsPlayer> {
@@ -186,6 +186,7 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     }
     const players = new Map<string, NflPropsPlayer & { team: number }>();
     const ambiguous = new Map<string, Set<NflPropStat>>();
+    const reported = new Set<string>();
     const add = (team: number | null, name: string | undefined, counts: Partial<Record<NflPropStat, number | null | undefined>>) => {
         if (team == null || !name) return;
         const candidates = ids.get(`${team}|${name}`);
@@ -202,23 +203,40 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
         const key = `${team}|${id}`;
         const p = players.get(key) ?? { athlete_id: id, name, did_not_play: false, stats: {}, team };
         for (const [k, v] of Object.entries(counts) as [NflPropStat, number | null | undefined][]) {
-            const n = num(v);
+            const n = typeof v === 'number' && Number.isSafeInteger(v)
+                && (v >= 0 || k.endsWith('_yds')) ? v : null;
             // A row with an unknown count must not turn into a losing
             // zero or a partial sum, even if another row has a count.
-            const prior = p.stats[k];
+            // One aggregated box row per team, name and category. Two
+            // aliases can sum, but a repeated row cannot count twice.
+            const source = JSON.stringify([team, name, k]);
+            const prior = reported.has(source) ? null : p.stats[k];
+            reported.add(source);
             p.stats[k] = n === null || prior === null ? null : (prior ?? 0) + n;
         }
         players.set(key, p);
     };
     const box = game.advBoxScore;
-    for (const r of box?.pass ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
-    for (const r of box?.rush ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
-    for (const r of box?.receiver ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
+    // Missing and malformed categories cannot establish zero participation.
+    // Validate each category separately so others can still be graded.
+    const table = <T,>(rows: T[] | null | undefined) =>
+        Array.isArray(rows) && rows.every(r => r && typeof r === 'object' && !Array.isArray(r)) ? rows : null;
+    const passing = table(box?.pass);
+    const rushing = table(box?.rush);
+    const receiving = table(box?.receiver);
+    for (const r of passing ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
+    for (const r of rushing ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
+    for (const r of receiving ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
     // A candidate with an unambiguous row elsewhere would otherwise
     // settle the disputed counts as zero or as an incomplete sum.
     for (const [key, stats] of ambiguous) {
         const player = players.get(key);
         if (player) for (const stat of stats) player.stats[stat] = null;
+    }
+    for (const player of players.values()) {
+        if (!passing) player.stats.pass_yds = player.stats.pass_tds = null;
+        if (!rushing) player.stats.rush_yds = null;
+        if (!receiving) player.stats.receptions = player.stats.rec_yds = null;
     }
     const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
     return { status: { completed }, home: side(homeId), away: side(awayId) };

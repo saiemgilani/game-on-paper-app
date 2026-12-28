@@ -77,6 +77,20 @@ def play_blockers(season: int, games: list[dict], championship: int | None, play
     return blockers
 
 
+def unsettled_fbs(game: dict) -> bool:
+    """Unfinished FBS games would otherwise disappear from both sides of play_blockers."""
+    if game.get("fbs_participant") is False:
+        return False
+    if game.get("completed") is False and game.get("status") in {"STATUS_CANCELED", "STATUS_CANCELLED"}:
+        return False
+    home, away = game.get("home_id"), game.get("away_id")
+    scores = game.get("home_points"), game.get("away_points")
+    return (game.get("fbs_participant") is not True or game.get("completed") is not True
+            or game.get("status") != "STATUS_FINAL" or home == away
+            or any(type(team) is not int or team <= 0 for team in (home, away))
+            or any(type(score) is not int or score < 0 for score in scores) or scores[0] == scores[1])
+
+
 def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: str | None,
           release_file: Path | None = None, expected_inventory: str | None = None) -> dict:
     """A tag or a new timestamp alone cannot prove the last batch was published."""
@@ -90,8 +104,10 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
     ]
     blockers = []
     final = finals[0] if len(finals) == 1 else {}
-    if final.get("completed") is not True or final.get("status") != "STATUS_FINAL":
+    if final.get("completed") is not True or final.get("fbs_participant") is not True or unsettled_fbs(final):
         blockers.append("No unique completed CFP national championship")
+    if pending := sorted(game["game_id"] for game in games if unsettled_fbs(game)):
+        blockers.append(f"Unsettled FBS schedule rows: {pending}")
     name = f"play_by_play_{season}.parquet"
     asset = assets.get(name)
     identity = None

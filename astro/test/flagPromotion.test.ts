@@ -62,7 +62,7 @@ const card = (flag: string, over: Partial<Card> = {}): Card => ({
     servedVersions: Object.fromEntries(FLAG_EVIDENCE[flag]?.routes.map(r => [r, ['a'.repeat(40) + '-1']]) ?? []),
     flag, method: 'production-preview', commit: 'a'.repeat(40), manifest: FLAG_EVIDENCE[flag], generated_at: new Date(NOW - 3_600_000).toISOString(), automated_state: 'passing', verdict_digest: 'a'.repeat(64), summary: 'A panel.\nSee @someone <b>',
     checks: { E1: { status: 'pass' }, E2: { status: 'pass' }, E3: { status: 'pass', routes: [{ cls: 0.012, lcp_ms: 2210 }, { cls: 0.03, lcp_ms: 1800 }] }, E4: { status: 'warn' },
-        E5: { status: 'pass', shots: [{ path: 'shots/a/x.jpg', surface: 'preview', device: 'mobile' }, { path: '../x', surface: 'preview' }, { path: 'shots/a/before.jpg', surface: 'public' }] }, E6: { prs: [568, 'x'] } }, ...over,
+        E5: { status: 'pass', shots: [{ path: 'shots/a/x.jpg', surface: 'preview', device: 'mobile' }, { path: '../x', surface: 'preview' }, { path: 'shots/a/before.jpg', surface: 'public' }] }, E6: { prs: [568, 'x'] }, E10: { status: 'pass' } }, ...over,
 });
 const plain = preview.filter((f) => !FLAG_EVIDENCE[f].gates?.length && !FLAG_EVIDENCE[f].viewer && !FLAG_EVIDENCE[f].privateShots);
 const [A, B] = plain;
@@ -79,6 +79,7 @@ const published = (flag: string) => {
     const c = card(flag);
     const routes = FLAG_EVIDENCE[flag].routes;
     return {
+        statuses: Object.fromEntries(Object.entries(c.checks).map(([key, check]) => [key, check.status ?? null])),
         verdict_digest: c.verdict_digest, generated_at: c.generated_at, automated_state: c.automated_state,
         manifestDigest: createHash('sha256').update(JSON.stringify(c.manifest)).digest('hex'),
         commit: c.commit, method: c.method, routes, servedVersions: Object.fromEntries(routes.map(r => [r, [c.commit + '-1']])),
@@ -217,6 +218,24 @@ describe('/admin/api/flag-promote', () => {
         }
         index = null;
         expect((await ask([A])).status).toBe(409);
+        expect(started).toEqual([]);
+        expect(kv.has(REQUEST_KEY)).toBe(false);
+    });
+
+    test('the published grades and route observations must agree before claiming the request', async () => {
+        const entry = published(B);
+        for (const change of [
+            { statuses: undefined },
+            { statuses: { ...entry.statuses, E3: 'warn' } },
+            { statuses: { ...entry.statuses, E2: 'fail' } },
+            { servedVersions: { ...entry.servedVersions, '/other': [entry.commit + '-2'] } },
+        ]) {
+            index = { generated_at, commit: entry.commit, flags: { [A]: published(A), [B]: { ...entry, ...change } } };
+            expect((await ask([A, B])).status).toBe(409);
+        }
+        index = { generated_at, commit: entry.commit, flags: { [A]: published(A), [B]: entry } };
+        cards[B] = card(B, { servedVersions: { ...entry.servedVersions, '/other': [entry.commit + '-1'] } });
+        expect((await ask([A, B])).status).toBe(409);
         expect(started).toEqual([]);
         expect(kv.has(REQUEST_KEY)).toBe(false);
     });

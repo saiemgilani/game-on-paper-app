@@ -18,7 +18,10 @@ const routes = manifest.routes;
 const expected = { [name]: { manifestDigest: manifestDigest(manifest), routes } };
 const method = 'production-preview';
 const servedVersions = Object.fromEntries(routes.map(route => [route, [build]]));
-const card = { ...expected[name], commit, method, servedVersions };
+// Verdict projection from the team-epa-timeline card on ae7faf914, December 27.
+const statuses = { E1: 'pass', E2: 'pass', E3: 'pass', E4: 'pass', E6: 'n/a', E10: 'pass', E5: 'n/a' };
+const card = { ...expected[name], commit, method, servedVersions, statuses, automated_state: 'passing',
+    verdict_digest: '6266af4a1de94449bc8be5d3e52d88dfb13b48d07668769b8bdfaa0516fe7715' };
 const index = { commit, method, flags: { [name]: card } };
 
 describe('GitHub deployment reads', () => {
@@ -72,6 +75,20 @@ describe('published production evidence', () => {
         const redeploy = publicationAudit(index, commit + '-1', expected);
         expect(redeploy.groups.servedBuild).toEqual([name]);
         expect(redeploy.groups.otherCommit).toEqual([]);
+    });
+
+    test('a matching build alone cannot certify missing or contradictory grades', () => {
+        const audit = (changes: object) => publicationAudit({ ...index, flags: { [name]: { ...card, ...changes } } }, build, expected);
+        for (const changes of [
+            { verdict_digest: '' }, { statuses: {} }, { statuses: { ...statuses, E3: null } },
+            { statuses: { ...statuses, E2: 'fail' } }, { statuses: { ...statuses, E2: 'unknown' } },
+            { automated_state: 'failing' }, { statuses: { ...statuses, E10: null } },
+        ]) expect(audit(changes).groups.invalidVerdict).toEqual([name]);
+        // Missing browser measurements are legitimate incomplete evidence.
+        expect(audit({ automated_state: 'incomplete', statuses: { ...statuses, E3: null } }).problems).toEqual([]);
+        const stale = audit({ servedVersions: { ...servedVersions, '/private': [commit + '-1'] } });
+        expect(stale.groups.servedBuild).toEqual([name]);
+        expect(JSON.stringify(stale)).not.toContain('private');
     });
 
     test('matches every route, including an extra live route when verified', () => {

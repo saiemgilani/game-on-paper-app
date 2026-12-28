@@ -67,6 +67,20 @@ def test_matching_capture_and_release_required(monkeypatch):
     inventory = play_inventory(plays.reverse())
     args = (2025, [CHAMPIONSHIP], {name: metadata})
     assert check(*args, identity, CAPTURE, inventory)["ready_for_review"]
+    # A complete title-game release cannot make an unresolved FBS game disappear.
+    for changes in ({"completed": False, "status": "STATUS_SCHEDULED"}, {"status": "STATUS_POSTPONED"},
+                    {"home_id": CHAMPIONSHIP["away_id"]}, {"home_points": CHAMPIONSHIP["away_points"]},
+                    {"fbs_participant": None}):
+        revised = {**CHAMPIONSHIP, **changes}
+        report = check(2025, [revised], {name: metadata}, identity, CAPTURE, inventory)
+        assert not report["ready_for_review"]
+        assert "Unsettled FBS schedule rows: [401769076]" in report["blockers"]
+    # Another 2025 game (astro/test/fixtures/paper-index-refit.json), with its status regressed.
+    other = {"season": 2025, "game_id": 401752789, "completed": False, "status": "STATUS_SCHEDULED",
+             "fbs_participant": True}
+    assert not check(2025, [CHAMPIONSHIP, other], {name: metadata}, identity, CAPTURE, inventory)["ready_for_review"]
+    cancelled = {**other, "status": "STATUS_CANCELED"}
+    assert check(2025, [CHAMPIONSHIP, cancelled], {name: metadata}, identity, CAPTURE, inventory)["ready_for_review"]
     assert not check(*args, None, CAPTURE, inventory)["ready_for_review"]
     assert not check(*args, CONFIRMED, CAPTURE, inventory)["ready_for_review"]
     assert not check(*args, identity, CAPTURE)["ready_for_review"]

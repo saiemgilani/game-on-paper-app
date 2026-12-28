@@ -8,12 +8,17 @@ export function allowResource(request, target) {
         (url.origin === 'https://a.espncdn.com' && request.resourceType() === 'image');
 }
 
+// Bound a receipt to a single consumer batch (resources/jobs.ts).
+// Recovered deliveries are already included in acknowledged.
+export const PURGE_BATCH_LIMIT = 100;
+
 // Accept only the fields written by jobs.ts. A read-only comparison never
 // replays a message or treats an acknowledgement as proof of page freshness.
 export function consumerState(batch, expected) {
     const counts = [batch?.acknowledged, batch?.recovered, batch?.retrying, batch?.exhausted];
     if (!counts.every(n => Number.isSafeInteger(n) && n >= 0) ||
         batch.recovered > batch.acknowledged || !counts.some(Boolean) ||
+        batch.acknowledged + batch.retrying + batch.exhausted > PURGE_BATCH_LIMIT ||
         typeof batch.consumerBuild !== 'string' || !/^[a-f0-9]{40}-\d+$/.test(batch.consumerBuild)) return 'unverified';
     if (batch.consumerBuild !== expected) return 'different-build';
     if (batch.exhausted) return 'exhausted';
@@ -37,25 +42,38 @@ export function consumerSummary(batch, expected) {
 export function receiptComparison(batch, samples, expected) {
     if (!samples.length || consumerState(batch, expected) === 'unverified') return 'unverified';
     const states = samples.map(sample => deliveryState(sample, batch.consumerBuild));
-    if (states.includes('unverified')) return 'unverified';
-    return states.includes('different-build') ? 'different-consumer' : 'same-consumer';
+    // A later challenge cannot erase a mismatch already witnessed.
+    if (states.includes('different-build')) return 'different-consumer';
+    return states.includes('unverified') ? 'unverified' : 'same-consumer';
 }
 
 // Layout shifts within one second of each other count together for up
 // to five seconds. Input-driven shifts do not extend a window.
-export function layoutShiftScore(entries) {
-    let start = -Infinity, previous = -Infinity, sum = 0, highest = 0;
-    for (const { startTime, value, hadRecentInput } of entries) {
+export function layoutShiftWindow(entries) {
+    let start = -Infinity, previous = -Infinity, sum = 0, count = 0;
+    const areas = new Set();
+    let worst = null;
+    for (const { startTime, value, hadRecentInput, regions } of entries) {
         if (hadRecentInput) continue;
         if (startTime - previous >= 1000 || startTime - start >= 5000) {
             start = startTime;
             sum = 0;
+            count = 0;
+            areas.clear();
         }
         previous = startTime;
         sum += value;
-        highest = Math.max(highest, sum);
+        count++;
+        for (const area of regions ?? []) areas.add(area);
+        if (sum > (worst?.score ?? 0)) {
+            worst = { score: sum, startMs: Math.round(start), endMs: Math.round(previous), count, areas: [...areas] };
+        }
     }
-    return highest;
+    return worst;
+}
+
+export function layoutShiftScore(entries) {
+    return layoutShiftWindow(entries)?.score ?? 0;
 }
 
 // Preserve the cache signal, never the raw headers or page text.
