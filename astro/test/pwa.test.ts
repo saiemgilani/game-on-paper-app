@@ -134,6 +134,23 @@ const finalPage = (body: string) => new Response(body, { headers: { 'content-typ
 const down = () => Promise.reject(new TypeError('Failed to fetch'));
 
 describe('public/sw.js', () => {
+    test('redirects and private or non-HTML answers cannot replace a saved public final', async () => {
+        const w = await worker();
+        const path = '/game/401856682';
+        w.net.mockImplementationOnce(async () => finalPage('settled'));
+        await w.get(path, nav);
+        for (const reason of ['private, max-age=600', 'max-age=0, no-store', 'redirect', 'json']) {
+            const response = finalPage('other');
+            if (reason === 'redirect') Object.defineProperty(response, 'redirected', { value: true });
+            else if (reason === 'json') response.headers.set('content-type', 'application/json');
+            else response.headers.set('cache-control', reason);
+            w.net.mockImplementationOnce(async () => response);
+            expect(await (await w.get(path, nav))!.text()).toBe('other');
+            w.net.mockImplementationOnce(down);
+            expect(await (await w.get(path, nav))!.text()).toBe('settled');
+        }
+    });
+
     test('a marked final is kept and read only when the network fails', async () => {
         const w = await worker();
         w.net.mockImplementationOnce(async () => finalPage('final v1'));

@@ -108,3 +108,15 @@ They never register a real device or send a notification.
 A device removed from follow alerts can still have a separate single-game
 subscription. Test both controls separately and confirm the expected silence
 after revocation before signing off on delivery.
+
+## Checking a saved game
+
+Use a clean browser profile and load the same final again after the Worker
+takes control. When the server marks the page as a final, verify that the
+saved response is HTML for that exact game. Disconnect and reopen it. An
+unmarked game in a clean profile should show the offline page. Redirects and
+private responses must never replace a previously saved final.
+
+For a device trial, check notification clicks with both an open tab and a
+closed tab. Verify a valid game or follow link and the home fallback for a
+private destination. Keep live delivery and CSP enforcement with their owners.

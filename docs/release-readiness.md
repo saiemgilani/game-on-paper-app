@@ -394,3 +394,20 @@ for (const file of ['public/offline.html','public/assets/img/web-app-manifest-19
 
 Run `npx vitest run test/pwa.test.ts` against the checked-in assets. Verify
 installation, activation and offline navigation separately in a browser.
+
+## Distinguishing missing feeds from delayed routes
+
+For NFL props, compare the direct read with the catalog on both sides of the
+probe and the NFL usage control. A stable catalog omission calls for publisher
+confirmation. A listed table returning 404 calls for a route visibility check.
+If the catalog changes or the control fails, repeat the probe before assigning
+a cause. A readable feed alone does not establish redistribution rights.
+
+For college coaches, confirm that the producer explicitly requested the new
+season when both reads find prior teams but no current teams. Shared table
+freshness cannot establish a publication date for an individual season.
+
+The Worker logs one `purge-batch` summary per delivered purge batch. Recovered
+messages count toward acknowledgements. The oldest age covers only observed
+deliveries with valid timestamps. Compare retries and exhausted deliveries
+with queue metrics and read back a public page separately to verify freshness.
