@@ -9,8 +9,9 @@ import { retrieveRowsFrom } from './sdv';
 
 // A vacant assignment still has a unit row. For a shared assignment
 // both sides may exist before all of the coordinator credits arrive.
-// In a finished season credits can add up to less than 1 for good: nobody
-// is named for some weeks of the 2022 Colts offense and the 2023 Bears defense.
+// Before the newest season, credits can add up to less than 1 for good: nobody
+// is named for week 9 of the 2022 Colts offense or for the 2023 Bears defense
+// after week 2. The table is replaced whole, so such a gap is not a late row.
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
     const shares = new Map<string, number | null>();
