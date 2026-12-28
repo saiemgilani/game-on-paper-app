@@ -24,6 +24,11 @@ function reference(source) {
     try {
         const url = new URL(source);
         url.hash = '';
+        // Analytics tags and query order cannot turn one gamebook into two.
+        for (const key of [...url.searchParams.keys()]) {
+            if (/^(?:utm_.*|gclid|fbclid)$/i.test(key)) url.searchParams.delete(key);
+        }
+        url.searchParams.sort();
         return url.href;
     } catch {
         return source.trim();
@@ -61,13 +66,13 @@ export function gamebookIndex(rows, leagues) {
         // use it to replace an incomplete book or identify a private game.
         if (Object.hasOwn(row, 'confirmation') && !confirmationAgrees(row))
             throw new Error('Conflicting gamebook confirmation');
-        books.set(key, teams);
+        books.set(key, { teams, confirmed: Object.hasOwn(row, 'confirmation') });
     }
     return books;
 }
 
 export function gamebookReview(books, league, gameId, competitors) {
-    const teams = books.get(league + '/' + gameId);
+    const teams = books.get(league + '/' + gameId)?.teams;
     if (!teams) return 'missing';
     // reviewFinal already verified a public final. A home/away designation
     // change must not transfer either team's points to the other.

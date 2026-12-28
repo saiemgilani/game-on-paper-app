@@ -459,6 +459,10 @@ describe('independent final inventory', () => {
         const confirmed = (extra: object) => index([{ ...book, confirmation: { ...confirmation, ...extra } }]);
         expect(() => confirmed({ source: book.source })).toThrow();
         expect(() => confirmed({ source: book.source + '#final' })).toThrow();
+        expect(() => confirmed({ source: book.source + '?utm_source=recap#box' })).toThrow();
+        expect(verified.heldReview.gamebooks.confirmed).toBe(1);
+        const unconfirmed = await check(singleBook);
+        expect(unconfirmed.heldReview.gamebooks).toMatchObject({ agreed: 1, confirmed: 0 });
         const otherGame = schoolBooks.find(b => b.gameId !== gameId)!;
         for (const field of ['league', 'gameId', 'winnerId'] as const) {
             expect(() => confirmed({ [field]: otherGame[field] })).toThrow('Conflicting gamebook confirmation');
@@ -488,6 +492,9 @@ describe('independent final inventory', () => {
         expect(reviewSet.collegePage).toEqual(result.collegePage);
         const checklist = (predictions: unknown[]) => collegeHolds({ predictions }).find(r => r.league === league);
         expect(checklist([verified])).toMatchObject({ state: 'held', gamebooks: { agreed: 1, conflicting: 0, missing: 0, unresolved: 0 } });
+        expect(checklist([unconfirmed])).toMatchObject({ state: 'held', gamebooks: { confirmed: 0, awaitingConfirmation: 1 } });
+        expect(checklist([{ ...verified, heldReview: { ...verified.heldReview,
+            gamebooks: { ...verified.heldReview.gamebooks, confirmed: 2 } } }])?.state).toBe('unavailable');
         expect(checklist([{ ...verified, heldReview: { ...verified.heldReview, booksByAction: {} } }])?.state).toBe('unavailable');
         for (const patch of [{ scheduleReview: null }, { settlements: { changedWinner: 1, sameWinner: 0, storedTie: 0 } }])
             expect(checklist([{ ...reviewSet, heldReview: { ...reviewSet.heldReview, ...patch } }])?.state).toBe('unavailable');

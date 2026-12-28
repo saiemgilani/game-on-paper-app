@@ -32,13 +32,19 @@ const PORTAL_ALIASES: Record<string, string> = {
     'uconn': 'Connecticut', 'umass': 'Massachusetts', 'utsa': 'UT San Antonio',
 };
 
-/** In the order a depth chart lists them; a code not here (none seen) sorts last under its own name. */
+/** In the order a depth chart lists them; unrecognized source values contribute to Unknown, never to a public label. */
 export const PORTAL_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL', 'Edge', 'DL', 'LB', 'CB', 'S', 'K', 'P', 'LS', 'ATH'];
 /** Older seasons split some positions further. */
 const POSITION_GROUPS: Record<string, string> = {
     PRO: 'QB', DUAL: 'QB', APB: 'RB', OG: 'IOL', OC: 'IOL', DT: 'DL', SDE: 'Edge', WDE: 'Edge', EDGE: 'Edge', ILB: 'LB', OLB: 'LB',
 };
-export const portalPosition = (code: string | null): string => (code && Object.hasOwn(POSITION_GROUPS, code) ? POSITION_GROUPS[code] : code || 'Unknown');
+// Only controlled labels can reach the position table and its data attributes.
+// Preserve the denominator when a provider adds a code or misplaces a field.
+const positionsByCode = new Map(PORTAL_POSITIONS.map(p => [p.toUpperCase(), p]));
+export function portalPosition(code: string | null): string {
+    const key = code?.trim().toUpperCase() ?? '';
+    return Object.hasOwn(POSITION_GROUPS, key) ? POSITION_GROUPS[key] : positionsByCode.get(key) ?? 'Unknown';
+}
 
 const FBS = teamsRaw.teams as TeamIndex[];
 const LAST_INDEXED = Math.max(...FBS.flatMap((t) => t.seasons));

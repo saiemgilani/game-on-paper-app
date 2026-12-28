@@ -26,6 +26,17 @@ test('pricing review includes every actually open guest example at risk and no p
     }
 });
 
+test('guest loss counts use ranked teams, never per-position rows or truncated career samples', () => {
+    const complete = report.guestChanges.filter(row => row.exampleRows);
+    expect(complete).toHaveLength(3);
+    for (const row of complete) {
+        expect(row.exampleRows).toEqual({ season: 2025, full: 136, shown: 5, hidden: 131 });
+    }
+    expect(report.guestChanges.filter(row => row.guest === 'Teaser' && !row.exampleRows)
+        .map(row => row.name)).toEqual(['Career passing', 'Career passing']);
+    expect(markdown(report)).toContain('5 / 131');
+});
+
 test('headline review keeps guest samples separate from the modeled full plan', () => {
     expect(report.headlineReview).toHaveLength(16);
     expect(report.headlineReview).toContainEqual({ scope: 'cfb', name: 'Form', guest: 'Teaser', full: 'Plus', target: 'Free snapshot' });
