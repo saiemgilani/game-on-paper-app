@@ -275,3 +275,23 @@ end in RTG, while the eight keys also include adjQBR. The
 retains the ESPN game, team and athlete IDs, keys, labels and values. Verify
 the layout separately from the rating formula because an RTG label
 alone does not establish a valid passer rating.
+
+## Local NFL comparison files
+
+Run from python on the reviewed December 27 archive files. The output
+directory must be new. All three inputs are SHA-256 pinned.
+
+    python -m tools.nfl_archive_replay PLAYER_BOX_2013.parquet PBP_2007.parquet TEAM_BOX_2007.parquet NEW_DIRECTORY
+
+The passing comparison restores the 23 positional lines and clears
+inconsistent ratings. It retains 625 lines, including 586 empty ratings,
+and must match the full corrected digest. The EPA comparison aggregates
+44,607 plays by possession team using scrimmage, pass, rush and special
+teams flags and checks the four sums for all 534 published team rows.
+Game 270906011 has no credited possession teams and remains absent.
+The test fixture nfl_2007_credit.parquet contains the play fields used
+for that game and two complete controls, 270909013 and 270916010.
+
+These are narrow local projections. The archive and API checks still
+apply independently. Neither projection supplies missing game coverage
+or decides which version of the historical credits to publish.

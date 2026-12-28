@@ -13,7 +13,7 @@ import requests
 from tools import cfb_coverage
 from tools.cfb_coverage import live_control, stories, story_source
 from tools.cfb_play_controls import STANFORD, play_control
-from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, _verify_repair, candidate, scenario, story_controls
+from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, _verify_repair, candidate, rehearse, scenario, story_controls
 from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
 from tools.nfl_usage import ContractError, Row, ServingHTTPError
 
@@ -551,6 +551,10 @@ def test_scenario_requires_the_original_retained_plays():
     }])
     expanded = pl.concat([release, extra], how="vertical_relaxed")
     assert verify(expanded)["additional_plays"] == 1
+    trial = rehearse(baseline, pl.concat([baseline, extra], how="vertical_relaxed"), changes)
+    assert trial["scenario_only"] and trial["additional_plays"] == [1, 0]
+    with pytest.raises(ContractError, match="lost 1 frozen"):
+        rehearse(baseline, changes, changes)
     with pytest.raises(ContractError, match="duplicate game/play"):
         verify(pl.concat([expanded, extra], how="vertical_relaxed"))
     with pytest.raises(ContractError, match="outside the replay controls"):
@@ -654,3 +658,17 @@ def test_current_rank_requires_a_stable_serving_cut(monkeypatch, tmp_path):
     monkeypatch.setattr(cfb_coverage, "rows", unstable)
     with pytest.raises(ContractError, match="serving data changed"):
         _served(before, after, expected)
+
+
+def test_pinned_story_and_drive_outputs_require_each_credit_and_all_six_tables():
+    from tools.cfb_source import drive_check, story_check
+
+    data = json.loads(gzip.decompress(FIXTURE.with_name("cfb_source.json.gz").read_bytes()))
+    plays = pl.DataFrame(data["drive"], infer_schema_length=None)
+    assert drive_check(plays.reverse())["passed"]
+    assert not drive_check(pl.concat([plays.slice(1), plays.tail(1)]))["passed"]
+    for game, frames in data["stories"].items():
+        assert story_check(int(game), frames)["passed"]
+        del frames["summary"][0]["pbp_partial"]
+        frames["moment"] = []
+        assert set(story_check(int(game), frames)["different_frames"]) == {"moment", "summary"}

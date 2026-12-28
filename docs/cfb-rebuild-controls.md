@@ -285,3 +285,40 @@ from that pinned file using the control columns.
 The game story checks now cover all 42 partial feeds, seven early
 finals and one overtime game in the historical capture. The page falls
 back to the processor if the API mixes game IDs across story tables.
+
+## Two-cut rehearsal and producer checks
+
+When both pinned season files are supplied, the rebuild command now runs an
+additional in-memory retention check. It replaces the three replay games in
+the December 27 projection and verifies the result against both baselines.
+The expected additions are 1,824 plays relative to December 23 and zero
+relative to December 27. This checks the columns in the ranking projection
+only. A real release still needs its own digest and --verify-repair.
+
+Run from python with the app environment.
+
+    python -m tools.cfb_source drives RAW_CONTROL.parquet SEASON_CONTROL.parquet
+    python -m tools.cfb_source served
+
+Supply independent exports of games 272580024, 302450005 and 401628333 in
+the drive check. Select DRIVE_COLUMNS with integer play IDs, string drive
+IDs and floating point drive_pts. Each export must reproduce all 374 rows,
+irrespective of order. Passing only establishes parity on those controls.
+The checker cannot prove producer provenance. Retain both source revisions
+and the export commands with the results.
+
+The fixture cfb_source.json.gz contains the outputs of SDV Python revision
+c92bd1b6bcb9963e35c7f0682f37813a5aafc6f9. For each game, sort the captured CFB
+plays by game_play_number, apply football.drive_points.with_drive_points to
+the input fields and select DRIVE_COLUMNS. Generate the six story tables
+using cfb_game_story on the plays with the corresponding schedule row.
+Read digests use canonical sorted JSON rows including duplicates. Serving
+adds season, which is checked separately when present. Exact comparison
+also flags new columns and numeric representation changes. Investigate
+those differences before attributing a mismatch to gameplay.
+
+On December 27 the first two games had no served rows in any frame. For
+401628333 the periods and runs matched. The summary lacked pbp_partial,
+the edges and performers differed, and the served moment identified
+401628333104957801 while the pinned replay chose 401628333104999901.
+Compare the play revisions before publishing either interpretation.

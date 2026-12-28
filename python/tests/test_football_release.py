@@ -172,3 +172,28 @@ def test_2007_play_credits_reproduce_both_versions_of_all_38_conflicts():
         assert not football_release.same(released, served)
     assert len(controls["unpriced"]) == 28
     assert all(r["game_id"] == 270906011 and r["EPA"] is None for r in controls["unpriced"])
+
+def test_2013_archive_projection_only_keeps_supported_ratings():
+    from tools.nfl_archive_replay import passing_projection
+    from tools.nfl_usage import ContractError
+
+    lines = capture()["passing"]
+    projection = passing_projection(lines)
+    assert projection.height == 625 and projection["QBRating"].null_count() == 586
+    assert passing_report(projection.to_dicts())["passed"]
+    with pytest.raises(ContractError):
+        passing_projection(lines[1:])
+
+
+def test_2007_archive_credits_match_both_teams_without_filling_unpriced_game():
+    from tools.nfl_archive_replay import team_projection
+    from tools.nfl_usage import ContractError
+
+    plays = pl.read_parquet(FIXTURE.with_name("nfl_2007_credit.parquet"))
+    boxes = pl.DataFrame(schedules()["nflreleased"]).filter(pl.col("game_id").is_in([270909013, 270916010]))
+    projection = team_projection(plays, boxes)
+    assert projection.height == 4 and 270906011 not in projection["game_id"]
+    with pytest.raises(ContractError, match="credits"):
+        team_projection(plays.filter(~pl.col("scrimmage_play")), boxes)
+    with pytest.raises(ContractError, match="duplicate"):
+        team_projection(pl.concat([plays, plays.head(1)]), boxes)
