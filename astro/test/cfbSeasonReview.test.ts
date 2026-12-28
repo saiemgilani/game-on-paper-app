@@ -169,7 +169,7 @@ describe('the page', () => {
         expect(h).toContain(props.review!.story[0]);
         expect(h).toMatch(/<link[^>]*rel="canonical"[^>]*\/team\/61\/review\?season=2025"/);
         expect(text).toContain('Where georgia Ranked');
-        expect(text).toContain('The ranks under Where georgia Ranked count');
+        expect(text).toContain('The ranks under "Where georgia Ranked" count');
         expect(h).toMatch(/minus their opponent(&#39;|')s"/);
         expect(text).not.toMatch(/NaN|undefined|null/);
     });
