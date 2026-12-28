@@ -5,6 +5,8 @@
  * college player the crosswalk cannot map keeps the name stats.ncaa.org's box has for him. Season-filtered, capped and
  * strict: an outage is never shown as a game with no splits.
  */
+import type { TableCheck } from './sdv/response';
+import { publicationTTL } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveCollegeBox, retrieveProGame, titleCase } from './impactBox';
@@ -16,7 +18,32 @@ import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/leagu
 const TTL = 6 * 60 * 60;
 /** Two garbage rows and one per period for each player: ~150 a game, ~350 for two deep benches and four overtimes. */
 const SPLIT_LIMIT = 600;
-const SELECT = 'team_id,player_id,family,split,period,seconds,points,fgm,fga,fg3m,fg3a,ftm,fta,reb,ast,stl,blk,tov,pf';
+const SELECT = 'season,game_id,team_id,player_id,family,split,period,seconds,points,fgm,fga,fg3m,fg3a,ftm,fta,reb,ast,stl,blk,tov,pf';
+
+const id = (value: unknown, padded = false) => typeof value === 'number'
+    ? Number.isSafeInteger(value) && value > 0
+    : typeof value === 'string' && (padded ? /^0*[1-9]\d*$/ : /^[1-9]\d*$/).test(value);
+
+// Reject a wrong partition or a repeated player split before it reaches
+// the six-hour cache. A genuinely empty game still uses the short retry.
+export function splitCheck(season: number, gameId: string): TableCheck {
+    return ({ data, count, next }) => {
+        if (next !== null || count !== data.length || data.length >= SPLIT_LIMIT) return false;
+        const seen = new Set<string>();
+        for (const row of data) {
+            if (row.season !== season || !id(row.game_id, true) || String(row.game_id) !== gameId
+                || !id(row.team_id) || !id(row.player_id)) return false;
+            if (row.family === 'period') {
+                if (!Number.isSafeInteger(row.period) || Number(row.period) < 1 || row.split !== 'p' + row.period) return false;
+            } else if (row.family !== 'garbage' || row.period !== null
+                || (row.split !== 'garbage_time' && row.split !== 'not_garbage_time')) return false;
+            const key = [row.team_id, row.player_id, row.split].join('/');
+            if (seen.has(key)) return false;
+            seen.add(key);
+        }
+        return true;
+    };
+}
 
 /** The game's split rows, each with its player's ESPN athlete id or, unmapped, the producer's name; [] when the game or its splits are not built. */
 export async function retrieveBoxSplits(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number): Promise<BoxSplitRow[]> {
@@ -32,7 +59,7 @@ export async function retrieveBoxSplits(league: BasketballLeague, season: number
         throw new Error('Invalid team mapping for box splits');
     const [rows, espn] = await Promise.all([
         retrieveRowsFrom<Omit<BoxSplitRow, 'espn' | 'side' | 'name'>>(leagueSource(league), 'game_player_box_splits',
-            { season: String(season), game_id: String(gameId), family__ne: 'all', select: SELECT, limit: String(SPLIT_LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS),
+            { season: String(season), game_id: String(gameId), family__ne: 'all', select: SELECT, limit: String(SPLIT_LIMIT) }, publicationTTL(TTL), true, NBA_READ_TIMEOUT_MS, splitCheck(season, String(gameId))),
         retrieveEspnRosters(league, season, homeId, awayId),
     ]);
     if (rows.length >= SPLIT_LIMIT) throw new Error(`game_player_box_splits: ${rows.length} rows, at the ${SPLIT_LIMIT} cap`);

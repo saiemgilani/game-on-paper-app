@@ -394,7 +394,7 @@ export async function retrieveRowsFrom<T>(source: SdvSource, table: string, quer
     const content = await requestTable<T>(table, { source, query: new URLSearchParams(query), cacheTTL, strict, timeoutMs, checkTable, pin });
     return content.data;
 }
-export async function retrieveRows<T>(league: League, table: string, query: Record<string, string>, cacheTTL: number, strict = false, checkTable?: TableCheck, timeoutMs?: number): Promise<T[]> {
+export async function retrieveRows<T>(league: League, table: string, query: Record<string, string>, cacheTTL: CacheTTL<TableBody<T>>, strict = false, checkTable?: TableCheck, timeoutMs?: number): Promise<T[]> {
     return retrieveRowsFrom<T>(leagueSource(league), table, query, cacheTTL, strict, timeoutMs, checkTable);
 }
 

@@ -8,6 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { publicationTTL } from '../src/resources/sdv/publication';
 import { coachBoardCheck } from '../src/resources/sdv/coachChecks';
 import { checkEveryColumn } from './helpers/columnPicker';
 
@@ -124,6 +125,11 @@ describe('prepareBasketballCoaches', () => {
         const r = await prepareBasketballCoaches(astroFor('https://gameonpaper.com/nba/coaches?season=1997'), 'nba');
         expect(r).toMatchObject({ season: null });
         expect(rows.calls[0][1]).toBe('coach_careers');
+    });
+    test('an unpublished season retries before the next scheduled rebuild', () => {
+        const ttl = publicationTTL(6 * 60 * 60);
+        expect(ttl({ data: [] })).toBe(60);
+        for (const sample of [college.mbb, college.wbb]) expect(ttl({ data: sample.seasons })).toBe(21600);
     });
     test('an empty season is uncached; an outage is the unavailable state, uncached', async () => {
         const A = astroFor('https://gameonpaper.com/nba/coaches?season=2027');

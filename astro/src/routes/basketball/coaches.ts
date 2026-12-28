@@ -6,6 +6,7 @@
  */
 import type { AstroGlobal } from 'astro';
 import { coachBoardCheck } from '../../resources/sdv/coachChecks';
+import { publicationTTL } from '../../resources/sdv/publication';
 import { retrieveRows } from '../../resources/sdv';
 import { coachOpenDir, parseCoachDir, type CoachRow, type CoachSortDir } from '../../utils/coaches';
 import { isFeatureEnabled } from '../../utils/features';
@@ -53,7 +54,7 @@ export async function prepareBasketballCoaches(Astro: AstroGlobal, league: Bball
         const limit = season === null ? CAREERS_LIMIT[league] : SEASON_LIMIT[league];
         const table = season === null ? 'coach_careers' : 'coach_seasons';
         const query: Record<string, string> = season === null ? { select, limit } : { season: String(season), select, limit };
-        rows = await retrieveRows<CoachRow>(league, table, query, TTL, true, coachBoardCheck(season, Number(limit), select));
+        rows = await retrieveRows<CoachRow>(league, table, query, publicationTTL(TTL), true, coachBoardCheck(season, Number(limit), select));
     } catch {
         console.error(`ERROR while loading the ${league} coach ${season ?? 'careers'} board`);
         uncacheable(Astro);

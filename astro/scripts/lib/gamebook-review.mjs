@@ -30,6 +30,15 @@ export function gamebookIndex(rows, leagues) {
         const key = league + '/' + gameId;
         if (!validPeriods(league, teams) || a.id === b.id || a.score === b.score || winnerId !== (a.score > b.score ? a.id : b.id)
             || books.has(key)) throw new Error('Ambiguous gamebook entry');
+        // An optional opposing school result is corroboration only. Never
+        // use it to replace an incomplete book or identify a private game.
+        if (Object.hasOwn(row, 'confirmation')) {
+            const other = row.confirmation;
+            if (typeof other?.source !== 'string' || !other.source.trim() || other.source.trim() === source.trim()
+                || !Array.isArray(other.teams) || other.teams.length !== 2
+                || !teams.every(t => other.teams.some(c => c?.id === t.id && c.score === t.score)))
+                throw new Error('Conflicting gamebook confirmation');
+        }
         books.set(key, teams);
     }
     return books;

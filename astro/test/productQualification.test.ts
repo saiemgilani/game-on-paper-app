@@ -444,7 +444,7 @@ describe('independent final inventory', () => {
         const book = schoolBooks.find(b => b.gameId === gameId && b.league === league)!;
         const { teams } = book;
         const index = (rows: unknown[]) => gamebookIndex(rows, new Set([league]));
-        const check = (entry: typeof book) =>
+        const check = (entry: Omit<typeof book, 'confirmation'>) =>
             compareSettlements(keys, league, prior.season, page, async () => page, [], async () => keys, board, index([entry]));
         const verified = await check(book);
         expect(verified.heldReview).toMatchObject({ state: 'mismatch', gamebooks: { agreed: 1, conflicting: 0, missing: 0, unresolved: 0 } });
@@ -454,7 +454,12 @@ describe('independent final inventory', () => {
         expect(verified.collegePage).toEqual(result.collegePage);
         expect(JSON.stringify(verified)).not.toContain(book.source);
         expect(JSON.stringify(verified)).not.toContain(gameId);
-        expect((await check({ ...book, teams: teams.map(t => ({ ...t, score: t.score + 1, periods: t.periods.map((n, i) => i ? n : n + 1) })) })).heldReview)
+        const { confirmation, ...singleBook } = book;
+        expect(JSON.stringify(verified)).not.toContain(confirmation.source);
+        expect(() => index([{ ...book, confirmation: { ...confirmation, source: book.source } }])).toThrow();
+        expect(() => index([{ ...book, confirmation: { ...confirmation, teams: teams.map((t, i) =>
+            ({ ...t, score: teams[1 - i].score })) } }])).toThrow();
+        expect((await check({ ...singleBook, teams: teams.map(t => ({ ...t, score: t.score + 1, periods: t.periods.map((n, i) => i ? n : n + 1) })) })).heldReview)
             .toMatchObject({ gamebooks: { conflicting: 1 } });
         expect((await check({ ...book, gameId: '1' })).heldReview).toMatchObject({
             gamebooks: { missing: 1 }, booksByAction: { 'review-reversed-score': { missing: 1 } },

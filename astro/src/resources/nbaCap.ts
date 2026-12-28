@@ -12,7 +12,7 @@ export const CAP_TTL_MS = 6 * 60 * 60 * 1000;
 
 export type CapRead = { ok: true; file: CapFile; stale?: true } | { ok: false; reason: 'unconfigured' | 'unavailable' };
 
-type Failure = 'release-read' | 'asset-lookup' | 'asset-read' | 'invalid-file';
+type Failure = 'release-denied' | 'release-limited' | 'release-not-found' | 'release-read' | 'asset-lookup' | 'asset-read' | 'invalid-file';
 type CapInspection = CapRead & { failure?: Failure };
 let lastFailure: Failure | undefined;
 let memo: { at: number; file: CapFile } | null = null;
@@ -51,10 +51,19 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
     let stage: Failure = 'release-read';
     try {
         const rel = await fetch(CAP_RELEASE_URL, { headers: { ...auth, Accept: 'application/vnd.github+json' }, redirect: 'error', signal: AbortSignal.timeout(FETCH_MS) });
-        if (!rel.ok) throw new Error(`release answered ${rel.status}`);
+        if (!rel.ok) {
+            // A private release can return 404 for an unauthorized caller.
+            // Keep the cause ambiguous and never inspect the error body.
+            if (rel.status === 429 || (rel.status === 403 && rel.headers.get('x-ratelimit-remaining') === '0'))
+                stage = 'release-limited';
+            else if (rel.status === 401 || rel.status === 403) stage = 'release-denied';
+            else if (rel.status === 404) stage = 'release-not-found';
+            throw new Error('Release unavailable');
+        }
         const release = await rel.json() as { assets?: { name: string; url: string }[] };
         stage = 'asset-lookup';
-        const asset = release.assets?.find((a) => a.name === CAP_ASSET);
+        const matches = release.assets?.filter(a => a.name === CAP_ASSET);
+        const asset = matches?.length === 1 ? matches[0] : null;
         if (!asset?.url?.startsWith('https://api.github.com/')) throw new Error(`no ${CAP_ASSET} on the release`);
         // The asset URL answers 302 to a signed storage URL; follow it by hand so the token never goes past GitHub's API.
         stage = 'asset-read';

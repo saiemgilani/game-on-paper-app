@@ -30,7 +30,7 @@ vi.mock('../src/resources/nbaGames', async (orig) => ({ ...(await orig<typeof im
 vi.mock('../src/resources/gameLines', async (orig) => ({ ...(await orig<typeof import('../src/resources/gameLines')>()), retrieveGameLine: async () => null }));
 
 import NbaGamePage from '../src/components/nba/game/NbaGamePage.astro';
-import { retrieveBoxSplits } from '../src/resources/boxSplits';
+import { retrieveBoxSplits, splitCheck } from '../src/resources/boxSplits';
 import { fromDataApi, type NbaGame } from '../src/resources/nbaGame';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { boxSplitView, pickFrom, type BoxSplitPick, type BoxSplitRow } from '../src/utils/boxSplits';
@@ -89,6 +89,18 @@ describe('retrieveBoxSplits', () => {
         api.splits = [{ ...nba.splits[0], team_id: nba.homeId }];
         await expect(read('nba')).rejects.toThrow('Unexpected team');
     });
+    test.each(['nba', 'mbb'] as const)('%s: reject another partition and duplicates while allowing an unpublished game', lg => {
+        const sample = FIX[lg];
+        const id = lg === 'nba' ? sample.crosswalk[0].nba_game_id : sample.box[0].contest_id;
+        const data = sample.splits.map((row: BoxSplitRow) => ({ ...row, season: sample.season, game_id: id }));
+        const check = splitCheck(sample.season, id);
+        expect(check({ data, count: data.length, next: null })).toBe(true);
+        expect(check({ data: [], count: 0, next: null })).toBe(true);
+        expect(check({ data: [], count: 0, next: 'more' })).toBe(false);
+        expect(check({ data: [data[0], data[0]], count: 2, next: null })).toBe(false);
+        for (const bad of [{ game_id: sample.espnGameId }, { season: sample.season - 1 }, { period: 0 }])
+            expect(check({ data: [{ ...data[0], ...bad }], count: 1, next: null })).toBe(false);
+    });
     test('an unmapped game is no rows and no split read; a failed or capped read rejects', async () => {
         api.fix = { ...FIX.nba, crosswalk: [] };
         expect(await retrieveBoxSplits('nba', 2025, '1', 19, 1)).toEqual([]);
@@ -136,6 +148,12 @@ describe('boxSplitView', () => {
         const at = nba.findIndex((x) => x.split === 'not_garbage_time' && x.points >= 2);
         const basket = nba.map((r, i) => (i === at ? { ...r, points: r.points - 2, fgm: r.fgm - 1, fga: r.fga - 1 } : r));
         expect(boxSplitView(basket, n, 'out')).toMatchObject({ garbageMinutes: null, pick: null });
+        // The game totals still match after a basket is credited to a teammate.
+        const other = nba.findIndex((r, i) => i !== at && r.split === 'not_garbage_time' && r.team_id === nba[at].team_id);
+        expect(other).toBeGreaterThanOrEqual(0);
+        const moved = basket.map((r, i) => i === other ? { ...r, points: r.points + 2, fgm: r.fgm + 1, fga: r.fga + 1 } : r);
+        expect(boxSplitView(moved, n, 'out')).toMatchObject({ garbageMinutes: null, pick: null });
+        expect(boxSplitView(moved, n, 1)?.lines).toBeTruthy();
         // a player neither the crosswalk nor the box can name still counts, last on his team
         const anon = nba.map((r) => (r.espn === nba[0].espn ? { ...r, espn: null } : r));
         const lines = boxSplitView(anon, n, 1)!.lines![nba[0].side];

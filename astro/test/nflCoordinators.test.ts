@@ -85,6 +85,15 @@ describe('a season', () => {
         expect(props.board).toMatchObject({ kind: 'season', season: 2002 });
         expect(page.match(/>—</g)).toHaveLength(3);
     });
+    test('a publication gap cannot substitute another season or cache an empty ranking', async () => {
+        for (const missing of [ROWS.filter(r => r.season !== 2024), ROWS.filter(r => r.season !== 2024 || r.side !== 'defense')]) {
+            feed.rows = missing;
+            const { props, text, status, held } = await open('/nfl/coordinators?season=2024&side=defense');
+            expect([status, held, props.board]).toEqual([503, false, null]);
+            expect(text).toContain('No 2024 defense rankings are available');
+            expect(text).not.toContain('2026 NFL Defensive Coordinators');
+        }
+    });
     test('an unknown season, side or order falls back to the default view', async () => {
         const { props } = await open('/nfl/coordinators?season=1950&side=kicking&sort=nope');
         expect(props).toMatchObject({ side: 'offense', sort: 'above', board: { kind: 'season', season: 2026 } });

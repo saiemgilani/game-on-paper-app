@@ -147,6 +147,7 @@ describe("the NFL game page's props panel", () => {
         expect(html).not.toContain('data-flag="nfl-props"');
         expect(html).toContain('id="player-stats"');
         expect(err.mock.calls.filter((c) => String(c[0]).includes('nfl player props'))).toHaveLength(1);
+        expect(JSON.stringify(err.mock.calls)).not.toContain('SDV request failed: 404 player_props');
         err.mockRestore();
     }, 60_000);
     test('a Data API failure is logged by requestSDV alone: the page adds no second line', async () => {

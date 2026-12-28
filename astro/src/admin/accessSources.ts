@@ -64,9 +64,12 @@ async function nflPropsStatus(): Promise<PropsState> {
         const rows = await retrieveNflPlayerProps(season, game);
         if (!rows.length) return 'empty';
         const seen = new Set<string>();
+        const teams = new Map<number, number>();
         for (const row of rows) {
             if (!row.athlete_id || !row.player_name.trim() || (row.team_id !== away && row.team_id !== home))
                 return 'unmapped';
+            if (teams.has(row.athlete_id) && teams.get(row.athlete_id) !== row.team_id) return 'unmapped';
+            teams.set(row.athlete_id, row.team_id);
             const key = `${row.athlete_id}:${row.stat}`;
             if (row.line === null || seen.has(key) || !NFL_PROP_STATS.some(s => s.stat === row.stat)) return 'invalid';
             seen.add(key);
@@ -93,6 +96,8 @@ export async function accessSources() {
 
 type State = Failure | CapStatus['netsCap'] | NonNullable<CapStatus['netsValue']> | PropsState;
 const labels: Record<State, string> = {
+    'release-denied': 'Release request denied', 'release-limited': 'Release rate limit reached',
+    'release-not-found': 'Check release tag and visibility (404)',
     'release-read': 'Check release access and availability', 'asset-lookup': 'Check the release asset listing',
     'asset-read': 'Check the asset download', 'invalid-file': 'Check file format and required fields',
     eligible: 'Inputs available after redaction', ineligible: 'Required inputs missing after redaction',
