@@ -4,7 +4,7 @@
  * NFL) averaged over their seasons. The pure parts; resources/teamLeaders.ts reads and routes/teamLeaders.ts prepares.
  */
 import { resolveMetric } from '../resources/metricRegistry';
-import { isPlusTeamMetric, lowerIsBetter, metricRail, type RailFamily } from './chartBuilder';
+import { builderTeamAxis, builderUrl, isPlusTeamMetric, lowerIsBetter, metricRail, type RailFamily } from './chartBuilder';
 import { hasPlusView, isFeatureEnabled } from './features';
 import { LEAGUES, leaguePath } from './league';
 import { formatNumberForMetric, roundNumber } from './misc';
@@ -30,6 +30,15 @@ const metrics = new Set(TEAM_LEADER_METRICS.flatMap(f => f.metrics.map(m => m.ke
 
 // A rank selects its underlying measure. The unsplit opportunity rate is the rushing column.
 const canonicalMetric = (key: string) => key.replace(/_rank$/, '').replace(/^opportunity_rate_(off|def)$/, '$&_rush');
+
+// Plot the actual ranking metric with a visible companion. A free focal metric
+// must never point to a paid chart, even when a subscriber shares the link.
+export function seasonLeaderChart(league: FootballLeague, season: number, columns: string[]) {
+    const [x, ...rest] = columns;
+    if (!builderTeamAxis(x, '')) return null;
+    const y = rest.find(key => builderTeamAxis(key, '') && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
+    return y ? builderUrl(league, { season, x, y }) : null;
+}
 
 export function advancedTeamMetrics(locals: App.Locals): boolean {
     return !isFeatureEnabled('gop-plus', locals) || hasPlusView(locals);

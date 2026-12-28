@@ -215,9 +215,7 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
     let revision = 0;
     const reset = () => { revision++; status.textContent = ''; fallback.hidden = true; };
     button.hidden = false;
-    button.addEventListener('click', async () => {
-        reset();
-        const request = revision;
+    const boardUrl = () => {
         const url = new URL(base.pathname, win.location.origin);
         for (const key of ['season', 'view', 'from', 'sort']) {
             const value = base.searchParams.get(key);
@@ -234,6 +232,48 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         // Even a fully visible board should override the recipient's local layout.
         const hidden = root.querySelectorAll<HTMLInputElement>('[data-columns-list] input[data-key]:not(:checked):not(:disabled)');
         url.searchParams.set('hide', Array.from(hidden, box => box.dataset.key).join('.'));
+        return url;
+    };
+    const save = root.querySelector<HTMLButtonElement>('[data-save-board]');
+    const open = root.querySelector<HTMLAnchorElement>('[data-open-board]');
+    const remove = root.querySelector<HTMLButtonElement>('[data-remove-board]');
+    if (save && open && remove) {
+        // Store only presentation parameters. Rebuild on the current league and
+        // surface so storage can never supply a destination or an override.
+        const key = 'gop:team-leaders:' + base.pathname.replace(/^\/preview\//, '/');
+        const showSaved = () => {
+            const params = new URLSearchParams(win.localStorage.getItem(key) ?? '');
+            const url = new URL(base.pathname, win.location.origin);
+            for (const field of ['season', 'view', 'from', 'sort', 'q', 'conference', 'lsort', 'ldir', 'hide']) {
+                const value = params.get(field);
+                if (value !== null) url.searchParams.set(field, value);
+            }
+            open.href = url.href;
+            const saved = url.searchParams.has('lsort');
+            open.hidden = remove.hidden = !saved;
+            save.textContent = saved ? 'Replace saved board' : 'Save on this device';
+        };
+        const update = (action?: 'save' | 'remove') => {
+            try {
+                if (action === 'save') win.localStorage.setItem(key, boardUrl().search);
+                if (action === 'remove') win.localStorage.removeItem(key);
+                showSaved();
+                if (action) status.textContent = action === 'save' ? 'Board saved on this device' : 'Saved board removed';
+                if (action === 'remove') save.focus();
+            } catch {
+                status.textContent = 'Device storage unavailable. Copy the board link instead.';
+            }
+        };
+        save.hidden = false;
+        update();
+        save.addEventListener('click', () => update('save'));
+        remove.addEventListener('click', () => update('remove'));
+        win.addEventListener('storage', event => { if (!event.key || event.key === key) update(); });
+    }
+    button.addEventListener('click', async () => {
+        reset();
+        const request = revision;
+        const url = boardUrl();
         try {
             await win.navigator.clipboard.writeText(url.href);
             if (request === revision) status.textContent = 'Board link copied';
@@ -247,7 +287,7 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
     });
     root.addEventListener('input', reset);
     root.addEventListener('change', reset);
-    root.addEventListener('click', e => { if (e.target !== button && e.target !== fallback) reset(); });
+    root.addEventListener('click', e => { if (e.target !== button && e.target !== fallback) reset(); }, true);
 }
 
 /** Only carry presentation state into the next view. A fresh focal metric resets the sort. */

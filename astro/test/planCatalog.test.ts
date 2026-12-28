@@ -104,6 +104,46 @@ test.each(['cfb', 'nfl'])('%s season metric choices keep the free view separate 
     }
 });
 
+test('review compares the same rated basketball seasons, with college RAPM kept separate from BPM', () => {
+    const rows = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/player-war.json.gz', import.meta.url))).toString());
+    expect(report.valueReview).toHaveLength(6);
+    for (const { scope, war, form, bpm, impact, warBoard } of report.valueReview) {
+        if (scope === 'cfb' || scope === 'nfl') {
+            expect(form.guest).toBe('Teaser');
+            expect(warBoard).toBeNull();
+            continue;
+        }
+        const college = scope === 'mbb' || scope === 'wbb';
+        const season = rows[college ? scope + 'Team' : scope][0];
+        expect(Number.isFinite(season.war)).toBe(true);
+        expect(war.path).toBe('/' + scope + '/players/' + season.player_id + '?season=' + season.season);
+        expect([war.guest, warBoard?.guest, bpm?.guest, form.guest]).toEqual(['Plus', 'Plus', 'Open', 'Open']);
+        expect(impact?.name).toContain(college ? 'RAPM' : 'BPM');
+        expect(impact?.guest).toBe(college ? 'Plus' : 'Open');
+    }
+});
+
+test('all four model examples match captured rated priors, independently of market rights', () => {
+    const read = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/' + name + '.json.gz', import.meta.url))).toString());
+    const { rated_priors } = read('pregame-projection');
+    const propsGames = read('player-props');
+    expect(report.marketReview).toHaveLength(4);
+    for (const { scope, forecast, props, lines } of report.marketReview) {
+        const key = Object.keys(rated_priors).find(k => k.startsWith(scope + '.') && k.endsWith('.' + forecast.path.split('/').at(-1)))!;
+        const row = rated_priors[key][0];
+        const value = scope === 'nba' || scope === 'wnba' ? row.wp_prior_home_prob : row.rated_home_prob;
+        expect(value).toBeGreaterThan(0);
+        expect(value).toBeLessThan(1);
+        expect([forecast.guest, lines.guest]).toEqual(['Open', 'Restricted']);
+        if (scope === 'nba' || scope === 'mbb') {
+            const capture = propsGames[scope + '-' + props!.path.split('/').at(-1)];
+            expect(capture.rows.length).toBe(scope === 'nba' ? 77 : 28);
+        }
+        if (scope === 'wbb') expect(props).toBeNull();
+    }
+    expect(markdown(report)).toContain('Unavailable');
+});
+
 test('modeled access distinguishes forecasts, simulation history and market quotes', () => {
     for (const scope of BASKETBALL_LEAGUES) {
         expect(find(scope, 'Pregame win probability').launch.label).toBe('Free');

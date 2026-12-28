@@ -40,10 +40,15 @@ const saved = myTeams || pins || account;
         </div>
         <div data-directory-filter hidden class="px-3 mt-2">
             <label class="w-100">Filter {cfg.shortName} destinations
-                <input type="search" class="form-control" maxlength="80" autocomplete="off"
+                <input type="search" class="form-control border" maxlength="80" autocomplete="off"
                     aria-controls="task-sections" />
             </label>
             <small role="status"></small>
+            <nav aria-label="Jump to a task" class="d-md-none" data-directory-jumps hidden>
+                <div class="d-flex flex-wrap gap-1">
+                    {tasks.map(task => <button type="button" class="btn btn-sm btn-outline-secondary" data-jump={task}>{task}</button>)}
+                </div>
+            </nav>
         </div>
         <div id="task-sections" class="p-3 gap-3">
             {tasks.map((task) => (

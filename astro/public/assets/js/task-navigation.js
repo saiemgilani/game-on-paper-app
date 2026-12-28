@@ -58,8 +58,17 @@
             link, text: normalize(group.dataset.task + ' ' + link.textContent),
         })),
     }));
+    // The compact strip hides four tasks on phones. Jump within the directory
+    // without creating a second set of destinations or changing the filter.
+    const jumps = filter.querySelector('[data-directory-jumps]');
+    for (const button of jumps?.querySelectorAll('[data-jump]') ?? []) {
+        const first = section(button.dataset.jump)?.querySelector('a');
+        button.hidden = !first;
+        button.addEventListener('click', () => first?.focus());
+    }
     function select(task) {
         const words = normalize(input.value).split(' ').filter(Boolean);
+        if (jumps) jumps.hidden = task !== 'Directory' || words.length > 0;
         let count = 0;
         for (const { group, links } of entries) {
             const available = task === 'Directory' || group.dataset.task === task;

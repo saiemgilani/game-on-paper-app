@@ -2,7 +2,7 @@
 import { guestScoring } from './guest-scoring';
 import { audiences, inspect, nflSample, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
 import { isNcaaDashboards } from '../../src/basketball/dashboards';
-import { MBB_FINAL, MBB_PREGAME, NBA_FINAL, NBA_PREGAME, NBA_PLAYER_2026, WNBA_PLAYER } from '../../src/features/flags/evidence/shared';
+import { MBB_FINAL, NBA_FINAL, NBA_PLAYER_2026 } from '../../src/features/flags/evidence/shared';
 import { isFeatureEnabled, isFlagLive, isFlagName } from '../../src/utils/features';
 import { FLAG_EVIDENCE } from '../../src/utils/flagEvidence';
 import { alertsLive, alertTypes, ALERT_LABELS } from '../../src/utils/followAlerts';
@@ -61,8 +61,9 @@ function route(sample: Sample): Feature {
 // parent pages instead of inferring panel access from HTTP 200 or a feature's rollout state.
 const player = {
     cfb: '/players/5164313?season=2025', nfl: '/nfl/players/3139477?season=2025',
-    nba: NBA_PLAYER_2026, wnba: WNBA_PLAYER,
-    mbb: '/mbb/players/5041935?season=2026', wbb: '/wbb/players/5239592?season=2026',
+    nba: NBA_PLAYER_2026, wnba: '/wnba/players/1628932?season=2025',
+    // Match the rated seasons captured in player-war.json.gz, including the college team samples.
+    mbb: '/mbb/players/4848625?season=2026', wbb: '/wbb/players/5239100?season=2026',
 };
 const unlocked = (locals: Partial<App.Locals>) => !playerSectionLocked(locals);
 function panels(): Feature[] {
@@ -128,16 +129,18 @@ const games = {
 // Evaluate panels separately from the free game page. The example paths exercise
 // policy, not today's game status, populated odds or licensing approval.
 function forecastsAndMarkets(): Feature[] {
+    // Use games with captured rated priors, independently of games with quoted lines.
+    const priorGames = { nba: '401909994', wnba: '401856990', mbb: '401909524', wbb: '401911739' };
     const teams = { nba: '1610612738', wnba: '1611661328', mbb: '150', wbb: '41' };
     const features: Feature[] = [];
     for (const scope of BASKETBALL_LEAGUES) {
         const path = '/' + scope + '/game/' + games[scope];
         const college = isNcaaDashboards(scope);
         features.push({
-            scope, path: scope === 'nba' ? NBA_PREGAME : scope === 'mbb' ? MBB_PREGAME : path,
+            scope, path: '/' + scope + '/game/' + priorGames[scope],
             name: 'Pregame win probability', flags: [scope, 'bball-pregame-projection'],
             panel: locals => isFeatureEnabled('bball-pregame-projection', locals),
-            note: 'Policy only. Requires a rated game before tip.',
+            note: 'Captured model prior. Available before tip when rated. No sportsbook line required.',
         }, {
             scope, path: '/' + scope + '/team/' + teams[scope],
             name: 'Simulated odds history', flags: [scope, 'bball-odds-history', ...(college ? ['bball-bracketology-odds'] : [])],
@@ -146,12 +149,16 @@ function forecastsAndMarkets(): Feature[] {
         }, {
             scope, path, name: 'Lines and markets', flags: [scope, 'bball-lines'],
             requiresPro: true, panel: locals => isFeatureEnabled('bball-lines', locals),
+            note: 'Review market rights and confirm a quote for this game before promising coverage.',
         });
     }
     for (const scope of [...PROPS_LEAGUES, 'nfl'] as const) {
         const flag = scope === 'nfl' ? 'nfl-props' : 'bball-props';
         features.push({
-            scope, path: '/' + scope + '/game/' + games[scope], name: 'Player props', flags: [scope, flag],
+            scope, path: '/' + scope + '/game/' + (scope === 'nba' ? '401705127' : scope === 'mbb' ? '401808271' : games[scope]),
+            name: 'Player props', flags: [scope, flag],
+            note: scope === 'nba' || scope === 'mbb' ? 'Historical lines captured. Check source rights before use.'
+                : 'Policy example only. Verify game coverage and source rights.',
             requiresPro: true, panel: locals => isFeatureEnabled(flag, locals),
         });
     }
@@ -263,6 +270,31 @@ export function planCatalog() {
             guest: r.launch.tiers.find(t => t.tier === 'guest')!.access,
             target: r.name.endsWith('orm') ? 'Free snapshot' : 'Free headline',
         }));
+    // Match the player headline to its actual board. A college RAPM table is not a BPM board.
+    const launchExample = (scope: Scope, name: string) => {
+        const row = rows.find(r => r.scope === scope && r.name === name);
+        if (!row) return null;
+        return { name, path: row.path, full: row.launch.label, guest: row.launch.tiers.find(t => t.tier === 'guest')!.access };
+    };
+    const valueReview = PLUS_EXPORT_LEAGUES.map(scope => {
+        const sample = (name: string) => launchExample(scope, name);
+        const war = sample('Player WAR')!;
+        const form = (sample('Form') ?? sample('Recent form'))!;
+        const rapm = sample('College impact board (RAPM)');
+        return { scope, war, form, warBoard: sample('WAR and value board'), bpm: sample('Player BPM'),
+            impact: rapm ?? sample('Impact board (BPM headline)'),
+            action: [
+                war.guest === 'Open' ? 'Retain the open WAR view.' : 'Review a free WAR headline separately from components.',
+                form.guest === 'Teaser' ? 'Check the visible rows for a useful form snapshot.' : 'Preserve current form access.',
+                ...(rapm ? ['Review RAPM separately from player BPM.'] : []),
+            ].join(' ') };
+    });
+    const marketReview = BASKETBALL_LEAGUES.map(scope => ({
+        scope, forecast: launchExample(scope, 'Pregame win probability')!,
+        history: launchExample(scope, 'Simulated odds history')!,
+        lines: launchExample(scope, 'Lines and markets')!,
+        props: launchExample(scope, 'Player props'),
+    }));
     // Exercise both add-ons together as well as individually. Never infer a union of
     // permissions: team, market and licensed downloads have independent tier rules.
     const combinations = [[], ...PRO_ADDONS.map(addon => [addon]), [...PRO_ADDONS]];
@@ -310,10 +342,12 @@ export function planCatalog() {
             : 'Review guest access before describing this plan.';
         return { scope, steps, text, timeline, timelineOpen, scoring: guestScoring(scope, guestGames[scope]) };
     });
-    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline };
+    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview };
 }
 
-export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline }: ReturnType<typeof planCatalog>) {
+export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview }: ReturnType<typeof planCatalog>) {
+    const example = (row: typeof valueReview[number]['war'] | null) => row
+        ? row.full + (row.guest === 'Teaser' ? ' (guest sample)' : '') + ' `' + row.path + '`' : 'No example';
     const lines = [
         '# Access and plan review', '',
         'Full access for each example. Off means the feature is unavailable on that surface. Launch simulates Plus with preview flags still enabled.',
@@ -321,8 +355,8 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         'Guest teaser means limited access. See --json for each audience and individual add-on exceptions.', '',
         '## Draft free descriptions by league', '',
         'Each step shows public, preview and modeled launch access. Scoring plays and game flow use captured finals. Check live coverage separately.', '',
-        '| League | At launch | Captured final (home–away) | Scores | Game | Compare teams |', '|---|---|---|---|---|---|',
-        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, r.scoring.home + '–' + r.scoring.away + ' · ' + r.scoring.scores + ' scores · ' + r.scoring.changes + ' lead changes', ...r.steps.map(s =>
+        '| League | At launch | Captured final (homeâ€“away) | Scores | Game | Compare teams |', '|---|---|---|---|---|---|',
+        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, r.scoring.home + 'â€“' + r.scoring.away + ' Â· ' + r.scoring.scores + ' scores Â· ' + r.scoring.changes + ' lead changes', ...r.steps.map(s =>
             '`' + s.path + '` ' + surfaces.map(surface => s[surface]).join(' / '))].join(' | ') + ' |'), '',
         '## Draft Plus descriptions by league', '', 'Modeled launch only. Review exceptions and prerequisites below.', '',
         ...descriptions.map(d => '- ' + d.text), '',
@@ -330,6 +364,15 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         'Currently open examples that lose full guest access at modeled launch. Review each before promising plan coverage.', '',
         '| League | Feature | Guest at launch | Full access | Example | Review | Related free view |', '|---|---|---|---|---|---|---|',
         ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`', r.action, r.alternative ? '`' + r.alternative + '`' : 'Verify separately'].join(' | ') + ' |'), '',
+        '## Player pages and boards at modeled launch', '',
+        '| League | Player WAR | WAR board | Player BPM | Impact board | Form | Review |', '|---|---|---|---|---|---|---|',
+        ...valueReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.war), example(r.warBoard), example(r.bpm),
+            r.impact ? r.impact.name + ' ' + example(r.impact) : 'No example', example(r.form), r.action].join(' | ') + ' |'), '',
+        '## Basketball forecasts and markets at modeled launch', '',
+        'A model forecast does not require market quotes. Check simulation history separately. Confirm source rights and game coverage before offering lines, props or reports.', '',
+        '| League | Pregame model | Simulation history | Market lines | Player props |', '|---|---|---|---|---|',
+        ...marketReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.forecast), example(r.history), example(r.lines),
+            r.props ? example(r.props) : PROPS_LEAGUES.includes(r.scope) ? 'Verify coverage' : 'Unavailable'].join(' | ') + ' |'), '',
         '## Headline access for review', '',
         'Targets are proposals. Check whether a teaser gives a usable snapshot before changing it. Keep existing free views intact.',
         'Evaluate components, uncertainty, model history, custom windows and comparisons separately.', '',

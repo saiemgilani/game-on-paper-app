@@ -5,7 +5,7 @@ import { rendersForPlus, skipsCache } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
 import { isPlusGatedPage } from '../src/utils/plus';
 import {
-    parseTeamLeaders, TEAM_LEADERS_DEFAULT, teamLeaderColumns, teamLeaderMetrics,
+    parseTeamLeaders, seasonLeaderChart, TEAM_LEADERS_DEFAULT, teamLeaderColumns, teamLeaderMetrics,
 } from '../src/utils/teamLeaders';
 import { compareLeaderValues } from '../src/utils/sortableLeaders';
 
@@ -37,6 +37,12 @@ test.each(['nfl', 'cfb'] as const)('%s season menu, query, rankings and charts s
             const display = teamLeaderColumns(metric, advanced);
             expect(display[0]).toBe(primary);
             expect(new Set(display).size).toBe(display.length);
+            const chart = new URL(seasonLeaderChart(league, season.season, display)!, 'https://gameonpaper.com');
+            expect(chart.pathname).toBe(prefix + '/charts/builder');
+            expect(chart.searchParams.get('season')).toBe('2025');
+            expect(chart.searchParams.get('x')).toBe(primary);
+            expect(display.slice(1)).toContain(chart.searchParams.get('y'));
+            expect(gate('/charts/builder', chart.searchParams)).toBe(paid && advanced);
             const query = teamLeadersQuery(league, metric, season, advanced);
             expect(query.get('order')?.replace(/^-/, '')).toBe(primary);
             const select = query.get('select')!.split(',');
