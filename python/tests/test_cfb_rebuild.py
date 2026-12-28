@@ -699,6 +699,20 @@ def test_independent_raw_drive_and_season_story_controls():
         rows = plays.filter(pl.col("game_id") == int(game)).to_dicts()
         assert served_check(int(game), frames, rows)["passed"]
         assert not served_check(int(game), frames, rows[1:])["play_revision_matches"]
+        moment = frames["moment"][0]
+        play = next(p for p in rows if str(p["id"]) == str(moment["play_id"]))
+        side = "homeTeamId" if play["pos_team_id"] == play["homeTeamId"] else "awayTeamId"
+        other = "awayTeamId" if side == "homeTeamId" else "homeTeamId"
+        for changes in (
+            {"pos_team_id": None, side: None},
+            {other: play[side]},
+            {"homeTeamId": play["awayTeamId"], "awayTeamId": play["homeTeamId"]},
+            {"pos_team_id": play[other]},
+        ):
+            changed = [p | changes if p is play else p for p in rows]
+            report = served_check(int(game), frames, changed)
+            assert report["play_revision_matches"]
+            assert not report["moment_matches_play"] and not report["passed"]
     stale = json.loads(FIXTURE.with_name("cfb_served_moment.json").read_text())
     frames = dict(data["stories"]["401628333"], moment=stale)
     actual = plays.filter(pl.col("game_id") == 401628333).to_dicts()

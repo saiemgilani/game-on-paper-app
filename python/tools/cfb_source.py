@@ -118,12 +118,22 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     # Express the starting offense's WPA from the home perspective, as in the story.
     moments = frames.get("moment", [])
     moment = moments[0] if len(moments) == 1 else {}
+    summaries = frames.get("summary", [])
+    summary = summaries[0] if len(summaries) == 1 else {}
+    home, away = summary.get("home_team_id"), summary.get("away_team_id")
+    offense = moment.get("team_id")
+    # Two missing IDs must never count as a matching offense or side.
     values = [
-        p["wpa"] if p["pos_team_id"] == p["homeTeamId"] else -p["wpa"]
+        p["wpa"] if offense == home else -p["wpa"]
         for p in plays
         if str(p["id"]) == str(moment.get("play_id"))
         and type(p["wpa"]) in (int, float)
-        and p["pos_team_id"] in (p["homeTeamId"], p["awayTeamId"])
+        and home is not None
+        and away is not None
+        and home != away
+        and offense in (home, away)
+        and (p.get("homeTeamId"), p.get("awayTeamId")) == (home, away)
+        and p.get("pos_team_id") == offense
     ]
     report["moment_matches_play"] = (
         len(values) == 1
