@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import ChartBuilder from '../src/components/charts/ChartBuilder.svelte';
 
 const TEN = 'https://a.espncdn.com/i/teamlogos/nfl/500/ten.png';
-type Draw = { on: HTMLCanvasElement; args: any[] };
+type Draw = { on: HTMLCanvasElement; args: any[]; scale: number };
 let draws: Draw[] = [];
 let images: HTMLImageElement[] = [];
 /** the canvas's real bitmap width, whatever its `width` property is made to say */
@@ -28,8 +28,10 @@ beforeEach(() => {
     // jsdom has no canvas: one context per canvas that takes any call and keeps the images drawn on it
     const contexts = new WeakMap<HTMLCanvasElement, unknown>();
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+        let scale = 1;
         const ctx: Record<string | symbol, unknown> = {
-            canvas: this, font: '', getLineDash: () => [], drawImage: (...args: any[]) => draws.push({ on: this, args }),
+            canvas: this, font: '', getLineDash: () => [], scale: (x: number) => { scale *= x; },
+            drawImage: (...args: any[]) => draws.push({ on: this, args, scale }),
             measureText: () => ({ width: 10, actualBoundingBoxAscent: 1, actualBoundingBoxDescent: 1 }),
         };
         if (!contexts.has(this)) contexts.set(this, new Proxy(ctx, { get: (t, k) => (k in t ? t[k] : () => {}) }));
@@ -64,10 +66,11 @@ test.each([
     expect(logo.crossOrigin).toBe('anonymous');
     logo.onload!(new Event('load'));
     draws.splice(0, draws.length, ...draws.filter((d) => d.args[0] === logo));
-    const mark = draws[0].on; // the offscreen mark this logo was painted into
+    const { on: mark, args: [, , , width], scale } = draws[0]; // the offscreen mark this logo was painted into
     // the load asks for one redraw of the chart, which draws the mark
     const onChart = await vi.waitFor(() => { const d = draws.find((d) => d.on === chart.canvas && d.args[0] === mark); expect(d).toBeDefined(); return d!; });
 
     expect(onChart.args.slice(1)).toEqual([-drawn / 2, -drawn / 2, drawn, drawn]);
     expect(bitmapWidth(mark)).toBeGreaterThanOrEqual(drawn * ratio);
+    expect(width * scale).toBeCloseTo(bitmapWidth(mark)); // and it fills the bitmap, not a corner of it
 });
