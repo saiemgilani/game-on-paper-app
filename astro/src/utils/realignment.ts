@@ -37,6 +37,26 @@ export function trip(teams: readonly RealignTeam[], moves: Moves, id: string): {
     const to = (of: (t: RealignTeam) => string) => { const home = of(me); return home === INDEPENDENT ? null : mean(teams.filter((t) => t.id !== id && of(t) === home).map((t) => miles(me, t))); };
     return { was: to((t) => t.conference), now: to((t) => moves[t.id] ?? t.conference) };
 }
+/** The middle of the teams' stadiums on the globe; null with none. */
+export function middleOf(teams: readonly RealignTeam[]): { lat: number; lon: number } | null {
+    if (!teams.length) return null;
+    const rad = Math.PI / 180, sum = [0, 0, 0];
+    for (const t of teams) {
+        sum[0] += Math.cos(t.lat * rad) * Math.cos(t.lon * rad); sum[1] += Math.cos(t.lat * rad) * Math.sin(t.lon * rad); sum[2] += Math.sin(t.lat * rad);
+    }
+    return { lat: Math.atan2(sum[2], Math.hypot(sum[0], sum[1])) / rad, lon: Math.atan2(sum[1], sum[0]) / rad };
+}
+/** static/us-towns.json: [name, latitude, longitude] by state */
+export type Towns = Record<string, readonly (readonly [string, number, number])[]>;
+/** The town nearest a place, "Meridian, MS". */
+export function nearestTown(towns: Towns, at: { lat: number; lon: number }): string {
+    let best = '', least = Infinity;
+    for (const [state, list] of Object.entries(towns)) for (const [name, lat, lon] of list) {
+        const far = milesBetween([lat, lon], [at.lat, at.lon]);
+        if (far < least) { least = far; best = `${name}, ${state}`; }
+    }
+    return best;
+}
 /** Two teams with a named game or a trophy, from static/cfb-rivalries.json. */
 export interface RealignRivalry { title: string; a: string; b: string }
 export interface RivalryChange { /** rivalries inside each league, by name */ was: Record<string, number>; now: Record<string, number>; /** league games no longer */ lost: RealignRivalry[]; gained: RealignRivalry[] }

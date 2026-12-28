@@ -34,7 +34,7 @@ const { FORMATS, newestRanking, playoffFormats, ranksGroup } = await import('../
 const { scheduleSwap, teamSchedule } = await import('../src/utils/scheduleSwap');
 const { FCS_CHANCE, bowlBoard } = await import('../src/utils/bowlEligibility');
 const { EVEN, PARTS, bowlsRight, buildRanking, decodeWeights, encodeWeights, rankBoard, shared } = await import('../src/utils/rankBuilder');
-const { INDEPENDENT, decodeMoves, encodeMoves, keptRivalries, moveTeam, realign, trip } = await import('../src/utils/realignment');
+const { INDEPENDENT, decodeMoves, encodeMoves, keptRivalries, middleOf, moveTeam, nearestTown, realign, trip } = await import('../src/utils/realignment');
 const { prepareRealignment, prepareBowls, prepareBracketPicker, prepareFormats, prepareRankBuilder, prepareSwap } = await import('../src/routes/whatIf');
 const { default: PickPage } = await import('../src/components/teamtools/BracketPick.astro');
 const { default: FormatsPage } = await import('../src/components/teamtools/PlayoffFormats.astro');
@@ -490,6 +490,16 @@ describe('realignment', async () => {
             else expect(l[side].miles!, `${side} ${l.name}`).toBeCloseTo(want[1]!, 1);
         }
     });
+    test("a league's middle and its nearest town match a second calculation in Python; UCLA and USC leaving pull the Big Ten's east", async () => {
+        const towns = (await import('../src/static/us-towns.json')).default as any;
+        const at = (name: string, side: 'was' | 'now' = 'was') => middleOf(realign(teams, moves).find((l) => l.name === name)![side].teams)!;
+        for (const [name, lat, lon, town] of [['ACC', 37.057, -85.784, 'Glasgow, KY'], ['Big 12', 36.549, -98.195, 'Enid, OK'], ['Big Ten', 42.006, -93.295, 'Nevada, IA'], ['Mountain West', 38.487, -113.087, 'Enoch, UT'], ['SEC', 34.042, -88.925, 'Pontotoc, MS']] as const) {
+            expect([at(name).lat.toFixed(3), at(name).lon.toFixed(3)], name).toEqual([lat.toFixed(3), lon.toFixed(3)]);
+            expect(nearestTown(towns, at(name))).toBe(town);
+        }
+        expect(at('Big Ten', 'now').lon).toBeGreaterThan(at('Big Ten').lon + 1);
+        expect(middleOf([])).toBeNull();
+    });
     test("a team's own distance, and none for an independent", () => {
         const ucla = trip(teams, moves, '26');
         expect(ucla.now!).toBeLessThan(ucla.was!);
@@ -531,6 +541,7 @@ describe('realignment', async () => {
         expect(shown(h)).toContain('Start from the 2026 conferences');
         // the first league is on the map, every member once
         expect((h.match(/realign-dot/g) ?? []).length).toBe(teams.filter((t) => t.conference === [...new Set(teams.map((x) => x.conference))].sort()[0]).length);
+        expect(h).toContain('id="realign-middle"');
         // Each dot chooses one compact source. Per-team CSS for every conference
         // would also download the default light image on dark screens.
         const doc = new JSDOM(h).window.document;
