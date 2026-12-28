@@ -19,6 +19,7 @@ test('only a live schedule ID can add a same-site NBA game path', () => {
     const event = (id: string, state: string) => ({ id, status: { type: { state } } });
     expect(liveGame({ events: [event('401910159', 'post'), event('//other', 'in')] })).toBeNull();
     expect(liveGame({ events: [event('401910159', 'pre'), event('401910160', 'in')] })).toBe('/nba/game/401910160');
+    expect(liveGame({ events: [event('012345678', 'in'), event('000000000', 'in')] })).toBeNull();
     expect(liveGame(null)).toBeNull();
 });
 
