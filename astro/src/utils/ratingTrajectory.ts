@@ -35,7 +35,7 @@ export interface RatingWeek {
     def_rank: number | null;
 }
 
-/** The columns `retrieveTeamRatingsWeekly` asks for. */
+/** The columns of both leagues' weekly ratings; the college read adds the per-drive ranks (utils/ratingsShelf.ts). */
 export const RATING_WEEK_COLUMNS = ['through_week', 'games', 'adj_net', 'adj_off_epa', 'adj_def_epa', 'net_rank', 'off_rank', 'def_rank'];
 /** The NFL table's: its week column is as_of_week (see the header). */
 export const NFL_RATING_WEEK_COLUMNS = ['as_of_week', ...RATING_WEEK_COLUMNS.slice(1)];

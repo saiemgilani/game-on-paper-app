@@ -36,13 +36,22 @@ export interface BowlTeam {
 export interface BowlBoard { week: number; weeks: number[]; inAlready: BowlTeam[]; alive: BowlTeam[]; out: BowlTeam[]; over: boolean }
 
 const REGULAR = 2;
+export const POSTSEASON = 3;
 const DAY_MS = 86_400_000;
 
 /** A season's regular-season games, once each: finished, or still to come. Title games are left out from 2022, when the table starts to name them. */
 export function regularGames<T extends BowlScheduleRow>(rows: readonly T[], now: number): T[] {
+    return gamesOnce(rows.filter((r) => r.season_type_id === REGULAR && !titleGame(r)), now);
+}
+/** The games after them, once each: the conference title games the table names, bowls and playoff games. */
+export function laterGames<T extends BowlScheduleRow>(rows: readonly T[], now: number): T[] {
+    return gamesOnce(rows.filter((r) => r.season_type_id === POSTSEASON || (r.season_type_id === REGULAR && titleGame(r))), now);
+}
+const titleGame = (r: BowlScheduleRow) => /championship/i.test(r.notes ?? '');
+function gamesOnce<T extends BowlScheduleRow>(rows: readonly T[], now: number): T[] {
     const seen = new Set<string>();
     return [...rows].sort((a, b) => Number(a.game_id) - Number(b.game_id)).filter((r) => {
-        if (r.season_type_id !== REGULAR || !r.start_date || r.week === null || /championship/i.test(r.notes ?? '')) return false;
+        if (!r.start_date || r.week === null) return false;
         // never played: a canceled game stays unfinished, or finished at 0-0
         if (r.completed ? Number(r.home_points) === Number(r.away_points) : Date.parse(r.start_date) < now - DAY_MS) return false;
         if (!r.completed) return true;

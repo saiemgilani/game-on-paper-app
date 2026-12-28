@@ -170,6 +170,13 @@ describe('formats', () => {
         expect(text).toContain('it gave its favorites 61% on average, and they won 57%');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
     });
+    test("the real bracket's button: only with that page on, and only for a season whose bracket is set", async () => {
+        const path = '/playoff/formats?season=2024', props = await prepareFormats(request(path).astro);
+        expect(await html(FormatsPage, props, path)).not.toContain('formats-real');
+        const page = async (p: typeof props) => withoutRoot(await container.renderToString(FormatsPage as any, { props: p as any, request: new Request(`https://gameonpaper.com${path}`), locals: { league: 'cfb', flagOverrides: { 'cfb-playoff-history': true } } as any }));
+        expect(await page(props)).toMatch(/id="formats-real" href="\/playoff\/history\?season=2024"/);
+        expect(await page({ ...props, played: false })).not.toContain('formats-real');
+    });
     test('the page names the team that got the place, whose it was and why', async () => {
         const text = async (path: string) => shown(await html(FormatsPage, await prepareFormats(request(path).astro), path));
         const y26 = await text('/playoff/formats?format=12');

@@ -11,6 +11,7 @@ import WhatIfNote from './WhatIfNote.astro';
 import type { FormatsProps } from '../../routes/whatIf';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { tierLabel } from '../../utils/conferenceFilter';
+import { isFeatureEnabled } from '../../utils/features';
 import { footballTeamHref } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { pct } from '../../utils/playoff';
@@ -19,7 +20,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = FormatsProps;
-const { season, seasons, format, board } = Astro.props;
+const { season, seasons, format, board, played } = Astro.props;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 const url = (over: { season?: number; format?: number }) => {
@@ -54,6 +55,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
             <select id="formats-teams" class="form-select form-select-sm w-auto" aria-label="Bracket shown" onchange={SELECT_NAV}>
                 {FORMATS.map((f) => <option value={url({ format: f })} selected={f === format}>{f} teams</option>)}
             </select>
+            {played && isFeatureEnabled('cfb-playoff-history', Astro.locals) && <a class="btn btn-sm btn-outline-secondary" id="formats-real" href={keep(`/playoff/history?season=${season}`)}>Show what really happened</a>}
         </div>
         {board && shown ? (
             <Fragment>

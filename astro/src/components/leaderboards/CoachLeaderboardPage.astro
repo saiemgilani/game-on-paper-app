@@ -3,11 +3,12 @@ import { SELECT_NAV } from "../../utils/adminView";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { retrieveCoachCareers, retrieveCoachTendencies, retrieveTeamSummaries } from "../../resources/sdv";
 import { CURRENT_YEAR, METRIC_YEAR } from "../../utils/constants";
-import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachOpenDir, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, withSchoolNames, type CoachRow, type CoachSortDir } from "../../utils/coaches";
+import { COACH_ALL_TIME_PAGE, COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachOpenDir, coachPage, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, withSchoolNames, type CoachRow, type CoachSortDir } from "../../utils/coaches";
 import { isFeatureEnabled } from "../../utils/features";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { groupCount } from "../../utils/statDisplay";
 import { COACH_BOARD_COPY, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import CoachLeaderboardTable from "./CoachLeaderboardTable.astro";
@@ -23,9 +24,11 @@ interface Props {
     allSeasons?: CoachRow[] | null
     /** 'coach-sort-dir': `?dir=` as asked for; ignored with the flag off */
     dir?: CoachSortDir
+    /** the all-time view's `?page=` as asked for */
+    page?: string | null
 }
 
-const { season: requestedSeason, board, metric, seasonView, allSeasons, dir: askedDir } = Astro.props;
+const { season: requestedSeason, board, metric, seasonView, allSeasons, dir: askedDir, page: askedPage } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const allTime = allSeasons !== undefined;
@@ -48,7 +51,9 @@ let rows: CoachRow[] = allTime
 // so. The reader can still open the sparse board (`?season_view=current`).
 const sortKey = resolveCoachSort(board, metric, league, allTime);
 // 'plus-teasers': a reader without Plus gets the all-time view's first rows and the Plus card (utils/plus.ts isAllTimeLeadersView)
-const teaser = allTime && Astro.locals.plusTeaser === true && teaserCutsBoard(coachRankedCount(rows.filter((r) => numericValue(r, sortKey) !== null), def, sortKey, league));
+const qualifying = allTime ? coachRankedCount(rows.filter((r) => numericValue(r, sortKey) !== null), def, sortKey, league, true) : 0;
+const teaser = allTime && Astro.locals.plusTeaser === true && teaserCutsBoard(qualifying);
+const page = teaser ? 1 : coachPage(askedPage, Math.ceil(qualifying / COACH_ALL_TIME_PAGE));
 let early: { season: number; ranked: number } | undefined;
 if (requestedSeason === CURRENT_YEAR && def.previousSeasonEarly && seasonView !== COACH_SEASON_VIEW_CURRENT) {
     const ranked = coachRankedCount(rows, def, sortKey, league);
@@ -72,7 +77,7 @@ const pageUrl = `${boardBase}/${board}${viewQuery}`;
 const allTimeHeading = `${cfg.shortName} All-Time Coach Seasons: ${def.title}`;
 const pageTitle = allTime ? `${allTimeHeading} | Game on Paper` : copy.title(seasonOrNull, league);
 const heading = allTime ? allTimeHeading : copy.h1(seasonOrNull, league);
-const description = allTime ? `The top ${COACH_ALL_TIME_LIMIT} single seasons by a ${cfg.shortName} head coach: ${copy.variables.join(', ')}.` : copy.description(seasonOrNull, league);
+const description = allTime ? `Every ${cfg.shortName} head coach's single seasons, ranked: ${copy.variables.join(', ')}.` : copy.description(seasonOrNull, league);
 // the seasons the tables can hold; the current season redirects, so it is not offered
 const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
 
@@ -135,8 +140,9 @@ const sortColumn = coachBoardColumns(def, league, allTime).find((c) => c.key ===
 const floor = sortColumn && coachGamesFloor(def, sortColumn, careers);
 // 'coach-sort-dir': the way the rows run, the asked one or the column's own; undefined (best first, no second way) with the flag off
 const dir = sortColumn && isFeatureEnabled('coach-sort-dir', Astro.locals) ? askedDir ?? coachOpenDir(sortColumn) : undefined;
-// the all-time list is cut after sorting, so listed the other way it is not the top of anything
-const cutWords = !dir || !sortColumn || dir === coachBestDir(sortColumn) ? 'The top' : dir === 'asc' ? 'The lowest' : 'The highest';
+// the all-time list's order in words; a style column (pace, pass rate) has no best end
+const bestDir = sortColumn && coachBestDir(sortColumn);
+const orderWord = !sortColumn?.neutral && (dir ?? bestDir) === bestDir ? 'best' : (dir ?? bestDir) === 'asc' ? 'lowest' : 'highest';
 const minGamesText = (n: number, label: string) => (n === 1 ? `no ${label}` : `fewer than ${n} ${label}`);
 const hasRecords = def.columns.some((c) => c.record);
 // the fallback's note: why this is last season, and the way to the sparse current board
@@ -146,7 +152,7 @@ const earlyHref = early && `${leaguePath(league, `/year/${early.season}/coaches/
 const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
-<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? pageUrl : undefined}>
+<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? `${pageUrl}${page > 1 ? `&page=${page}` : ''}` : undefined}>
     <div class="container">
         {early && (
             <p class="alert alert-info coach-early-season" role="note">Early in {early.season}, only {early.ranked} {early.ranked === 1 ? 'coach has' : 'coaches have'} the {earlyFloors} a rank needs, so this shows {season}. <a href={earlyHref}>See {early.season} so far →</a></p>
@@ -157,7 +163,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                 <p class="m-0 mb-2 text-muted">{copy.intro}</p>
                 <p class="m-0 text-muted text-small">
                     {allTime
-                        ? <Fragment>{`${cutWords} ${COACH_ALL_TIME_LIMIT}`} seasons since {seasons.at(-1)}. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Ties are listed by most plays. Cells are shaded by rank among every season that qualifies.{league === 'cfb' && ' Team seasons without a credited head coach are left out.'}</Fragment>
+                        ? <Fragment>Every head coach's season since {seasons.at(-1)}, {orderWord} first. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Ties are listed by most plays. Cells are shaded by rank among every season that qualifies.{league === 'cfb' && ' Team seasons without a credited head coach are left out.'}</Fragment>
                         : careers
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
                         : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
@@ -198,6 +204,6 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
     </div>
     {allSeasons === null
         ? <div class="container"><p class="text-muted" id="coach-seasons-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
-        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser ? PLUS_TEASER_ROWS : undefined} dir={dir} />}
-    {teaser && <PlusTeaser rest={cutWords === 'The top' ? `the rest of the top ${COACH_ALL_TIME_LIMIT}` : `the rest of the ${COACH_ALL_TIME_LIMIT}`} />}
+        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser ? PLUS_TEASER_ROWS : undefined} page={page} dir={dir} />}
+    {teaser && <PlusTeaser rest={`the other ${groupCount(qualifying - PLUS_TEASER_ROWS, true)} seasons`} />}
 </GenericPage>

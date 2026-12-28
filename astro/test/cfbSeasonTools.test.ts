@@ -150,7 +150,9 @@ describe('win path', () => {
             [c.sum.won, c.sum.preseason, c.sum.pregame, c.sum.deserved].forEach((v, k) => expect(v).toBeCloseTo(sum[k], DIGITS));
         }
         expect(total.won).toBe(sum[0]);
-        expect([counted, wins]).toEqual([11, 10]);
+        expect([counted, wins]).toEqual([13, 11]);
+        // the conference title game and the bowl come last, by name
+        expect(games.slice(-3).map((g: Row) => [g.late, g.note])).toEqual([[false, null], [true, 'SEC Championship'], [true, 'College Football Playoff Quarterfinal at the Allstate Sugar Bowl']]);
         expect(props.path.turned.map((g: Row) => g.opponent.name)).toEqual(['Florida', 'Georgia Tech']);
     });
     test('the chart starts at nothing, ends at the totals and keeps its labels apart', async () => {
@@ -165,6 +167,8 @@ describe('win path', () => {
             expect(x).toBe(chart.right);
             expect(y).toBeCloseTo(246 - (234 * path.total[l.key]) / most, 0);
         }
+        // the divider stands between the 11th counted game and the 12th
+        expect(chart.late).toBeCloseTo(26 + ((chart.right - 26) * 11.5) / 13, 1);
         const labels = chart.lines.map((l) => l.labelY).sort((a, b) => a - b);
         labels.slice(1).forEach((y, i) => expect(y - labels[i]).toBeGreaterThanOrEqual(15.9));
     });
@@ -196,6 +200,11 @@ describe('win path', () => {
         const open = await html(PathPage, await prepareWinPath(at().astro), path);
         expect(shown(open)).toContain('Results that went clearly against how the game was played: beat Florida at 20%');
         expect(open).toContain('data-line="deserved"');
+        // one divider, above the title game
+        expect(open.match(/id="win-path-divider"/g)).toHaveLength(1);
+        expect(open.indexOf('id="win-path-divider"')).toBeLessThan(open.indexOf('data-game="401777351"'));
+        expect(open.indexOf('id="win-path-divider"')).toBeGreaterThan(open.indexOf('data-game="401752786"'));
+        expect(open).toContain('id="win-path-late"');
         whole(page); whole(open);
         expect(held(cache)).toBe(true);
     });

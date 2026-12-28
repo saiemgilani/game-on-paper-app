@@ -93,18 +93,22 @@ export interface FormatsProps {
     season: number; seasons: number[]; format: Format;
     /** null: the read failed. undefined: the committee has not ranked 24 teams yet */
     board: PlayoffFormats | null | undefined;
+    /** the season's real bracket is set, so /playoff/history has it */
+    played: boolean;
 }
 export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> {
-    const view = { ...seasonOf(Astro, FORMATS_FIRST_SEASON), format: FORMATS.find((f) => String(f) === Astro.url.searchParams.get('format')) ?? 16 };
+    const at = seasonOf(Astro, FORMATS_FIRST_SEASON);
+    const view = { ...at, format: FORMATS.find((f) => String(f) === Astro.url.searchParams.get('format')) ?? 16, played: at.season <= CFP_LAST_KEPT };
     try {
-        const [polls, rated] = await Promise.all([retrieveCommitteeRankings(view.season), retrieveSeasonRatings(view.season)]);
+        const [polls, rated, games] = await Promise.all([retrieveCommitteeRankings(view.season), retrieveSeasonRatings(view.season), playoffGames(view.season).catch(() => null)]);
+        view.played = games?.some((g) => g.season === view.season) ?? false;
         const ranking = newestRanking(polls);
         if (!ranking || !rated) { uncacheable(Astro); return { ...view, board: undefined }; }
-        const field = ranksGroup(ranking.ids, rated.teams, view.season) ? [] : historyBracket(await playoffGames(view.season), view.season)?.field.map((t) => t.id);
+        const field = ranksGroup(ranking.ids, rated.teams, view.season) ? [] : historyBracket(games ?? await playoffGames(view.season), view.season)?.field.map((t) => t.id);
         const board = playoffFormats(ranking.ids, rated.teams, view.season, field);
         if (!board) throw new Error('a ranked or playoff team has no rating');
-        // a team picked by its rating stands in only until the real field is out
-        setCache(Astro, board.groupBy === 'rating' ? { ...HOLD, maxAge: HOUR, swr: HOUR } : HOLD);
+        // a team picked by its rating stands in only until the real field is out, and a failed read of the later playoffs leaves out their link
+        setCache(Astro, board.groupBy === 'rating' || !games ? { ...HOLD, maxAge: HOUR, swr: HOUR } : HOLD);
         return { ...view, board };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${view.season} committee ranking`, e) };

@@ -43,7 +43,7 @@ export interface TeamStyle {
     /** seconds a play: every drive, the ones that started close, and those with the defenses faced taken out */
     pace: { all: number | null; neutral: number | null; adjusted: number | null; rank: number | null; allowed: number | null; plays: number | null };
     /** null while one of the five is missing */
-    style: { values: Record<Axis, number>; share: Record<Axis, number>; labels: string[]; close: { id: number; name: string }[]; x: number; y: number } | null;
+    style: { values: Record<Axis, number>; /** 1 = the fastest, else the highest; ties share it */ rank: Record<Axis, number>; /** of teams below */ share: Record<Axis, number>; labels: string[]; close: { id: number; name: string }[]; x: number; y: number } | null;
 }
 export interface TeamStyles {
     teams: TeamStyle[]; short: string[];
@@ -171,8 +171,9 @@ export function teamStyles(rows: readonly TendencyRow[], fbs: readonly StyleTeam
                 const under = cols[k].filter((o) => (a === 'pace' ? o > v[k] : o < v[k])).length, tied = cols[k].filter((o) => o === v[k]).length - 1;
                 return [a, (under + tied / 2) / (n - 1)];
             })) as Record<Axis, number>;
+            const rank = Object.fromEntries(AXES.map((a, k) => [a, 1 + cols[k].filter((o) => (a === 'pace' ? o < v[k] : o > v[k])).length])) as Record<Axis, number>;
             t.style = {
-                values: Object.fromEntries(AXES.map((a, k) => [a, v[k]])) as Record<Axis, number>, share, labels: styleLabels(share), x: x(v[1]), y: y(v[0]),
+                values: Object.fromEntries(AXES.map((a, k) => [a, v[k]])) as Record<Axis, number>, rank, share, labels: styleLabels(share), x: x(v[1]), y: y(v[0]),
                 close: styled.filter((o) => o.t.id !== t.id).sort((a, b) => away(t.id, a.t.id) - away(t.id, b.t.id) || a.t.name.localeCompare(b.t.name)).slice(0, 3).map((o) => ({ id: o.t.id, name: o.t.name })),
             };
         }

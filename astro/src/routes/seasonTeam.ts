@@ -26,7 +26,7 @@ import { PLAY_TENDENCIES_FIRST_SEASON, playTendencyTable, type PlayTendencyTable
 import { breakdownsFirstSeason, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { specialTeamsFirstSeason, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
-import type { TeamRatingRow } from '../utils/ratingsShelf';
+import type { TeamRatingRow, TeamRatingWeek } from '../utils/ratingsShelf';
 import { seasonTargetTree, type SeasonTargetTree } from '../utils/seasonTargetTree';
 import { SEASON_TARGET_EPA, targetEpaEnabled } from '../utils/targetEpaShade';
 import { PROJ_RETRY_TTL_S, projectedSchedule, projectionTtl, ratingsByTeam, scoringAverages, type ProjectedSchedule } from '../utils/projectedSchedule';
@@ -72,6 +72,8 @@ export interface SeasonTeamData {
     ratingWeeks?: RatingWeek[] | null;
     /** 'cfb-ratings-shelf' only: the team's row of the season's ratings; undefined with the flag off (no read) or when the season has none for it; null when the read failed */
     ratings?: TeamRatingRow | null;
+    /** 'cfb-ratings-shelf' only: the team's weekly ratings, for how each rank moved; null with the flag off or when the read failed */
+    shelfWeeks?: TeamRatingWeek[] | null;
     /** 'cfb-projected-schedule' (NFL: 'nfl-projected-schedule') only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
     projSchedule?: ProjectedSchedule | null;
     /** 'season-target-tree' only: the tree's box for `?games=`; null with the flag off (no read), when the usage read failed or the team has no usage rows */
@@ -165,9 +167,10 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // the same for the weekly ratings (a season the release does not cover answers [] and draws nothing); the NFL's own flag
     const ratingWeeksOn = (league === 'cfb' && isFeatureEnabled('cfb-rating-trajectory', Astro.locals))
         || (league === 'nfl' && isFeatureEnabled('nfl-rating-trajectory', Astro.locals));
-    const ratingWeeksRead = ratingWeeksOn ? retrieveTeamRatingsWeekly(Number(year), id, league) : undefined;
+    const shelfOn = league === 'cfb' && isFeatureEnabled('cfb-ratings-shelf', Astro.locals);
+    const ratingWeeksRead = ratingWeeksOn || shelfOn ? retrieveTeamRatingsWeekly(Number(year), id, league) : undefined;
     // the same for the Ratings panel's row
-    const ratingsRead = league === 'cfb' && isFeatureEnabled('cfb-ratings-shelf', Astro.locals) ? retrieveTeamRatingRow(Number(year), id) : undefined;
+    const ratingsRead = shelfOn ? retrieveTeamRatingRow(Number(year), id) : undefined;
     // the same for the past seasons like this one: one read a league, shared by every team page. Its failure is held here, so the
     // page keeps its other panels and an early rejection has a handler
     const similarOn = (league === 'cfb' || league === 'nfl') && Number(year) >= SIMILAR_TEAMS_FIRST_SEASON[league] && isFeatureEnabled('similar-team-seasons', Astro.locals);
@@ -220,9 +223,12 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     if (specialTeamsOn && specialTeams == null) {
         dontCache();
     }
-    const ratingWeeks = ratingWeeksRead ? await ratingWeeksRead : null;
-    // a failed read drops the chart: keep that render out of the cache, as the ledger read does
-    if (ratingWeeksOn && ratingWeeks == null) {
+    const weeks = ratingWeeksRead ? await ratingWeeksRead : null;
+    // the chart's rows and the Ratings panel's are one read; the chart is drawn whenever it gets rows, so only with its own flag
+    const ratingWeeks = ratingWeeksOn ? weeks : null;
+    const shelfWeeks = shelfOn ? weeks as TeamRatingWeek[] | null : null;
+    // a failed read drops the chart and the panel's weekly columns: keep that render out of the cache, as the ledger read does
+    if (ratingWeeksRead && weeks == null) {
         dontCache();
     }
     const ratings = await ratingsRead;
@@ -302,5 +308,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
             try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
         }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, playTendencies, breakdowns, specialTeams, ratingWeeks, ratings, projSchedule, targetTree, similar };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, summaryTies, gameSet, ledger, passPlays, playTendencies, breakdowns, specialTeams, ratingWeeks, shelfWeeks, ratings, projSchedule, targetTree, similar };
 }

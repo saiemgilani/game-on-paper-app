@@ -5,8 +5,8 @@ import { PASS_PLAY_COLUMNS, PASS_PLAY_ID_COLUMNS, withTargetAirYards, type PassP
 import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../../utils/fourthDownHistory';
 import { breakdownColumns, type BreakdownRow } from '../../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
-import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
-import { TEAM_RATING_COLUMNS, type TeamRatingRow } from '../../utils/ratingsShelf';
+import { NFL_RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
+import { TEAM_RATING_COLUMNS, TEAM_RATING_WEEK_COLUMNS, type TeamRatingRow } from '../../utils/ratingsShelf';
 import { CHARTED_PLAY_COLUMNS, FTN_FIRST_SEASON, TENDENCY_PLAY_COLUMNS, type ChartedPlay, type TeamPlayTendencies, type TendencyPlay } from '../../utils/playTendencies';
 import { nflverseTeamAbbr } from '../../utils/teams';
 import { seasonRow } from './footballChecks';
@@ -98,7 +98,7 @@ export async function retrieveTeamRatingsWeekly(season: number, teamId: string |
     const team = nfl ? nflverseTeamAbbr(teamId) : String(teamId);
     if (team == null) return [];
     try {
-        const query = new URLSearchParams({ season: String(season), team_id: team, select: (nfl ? NFL_RATING_WEEK_COLUMNS : RATING_WEEK_COLUMNS).join(',') });
+        const query = new URLSearchParams({ season: String(season), team_id: team, select: (nfl ? NFL_RATING_WEEK_COLUMNS : TEAM_RATING_WEEK_COLUMNS).join(',') });
         const options = { source: leagueSource(league), query, cacheTTL: 86_400, strict: true, timeoutMs: TEAM_RATINGS_WEEKLY_TIMEOUT_MS };
         if (nfl) {
             const content = await requestTable<Parameters<typeof nflRatingWeeks>[0][number]>('ratings_weekly', options);

@@ -1,9 +1,10 @@
 ---
-import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_MIN_PLAYS, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachGamesFloor, coachNextDir, formatCoachCell, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow, type CoachSortDir } from '../../utils/coaches';
+import { COACH_ALL_TIME_PAGE, COACH_BOARDS, COACH_MIN_PLAYS, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachGamesFloor, coachNextDir, formatCoachCell, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow, type CoachSortDir } from '../../utils/coaches';
 import ColumnPicker from './ColumnPicker.astro';
 import { MEME_STRING_LIST } from '../../utils/constants';
 import { smallTeamLogo, leaguePath } from '../../utils/league';
 import { cleanField, countRegexMatches, generateColorRampValue } from '../../utils/misc';
+import { groupCount } from '../../utils/statDisplay';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import "../../styles/bootstrap-icons-subset.css";
 
@@ -16,15 +17,17 @@ interface Props {
     rows: CoachRow[]
     /** the early-season opt-out, kept on the column-header sort links */
     seasonView?: string
-    /** every coach's every season: a Season column, the top COACH_ALL_TIME_LIMIT rows, none below the floors */
+    /** every coach's every season: a Season column, COACH_ALL_TIME_PAGE rows to a page, none below the floors */
     allTime?: boolean
     /** the all-time view cut shorter, for its Plus teaser */
     limit?: number
+    /** the all-time view's page, from 1 */
+    page?: number
     /** 'coach-sort-dir': the order the rows are listed in; absent with the flag off (best first, one way) */
     dir?: CoachSortDir
 }
 
-const { season, board, metric, rows, seasonView, allTime = false, limit = COACH_ALL_TIME_LIMIT, dir } = Astro.props;
+const { season, board, metric, rows, seasonView, allTime = false, limit, page = 1, dir } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const careers = season === undefined && !allTime;
 const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league, allTime) };
@@ -36,13 +39,17 @@ const minPlays = careers ? COACH_MIN_PLAYS.careers : COACH_MIN_PLAYS.season;
 const floor = coachGamesFloor(def, sortColumn, careers);
 const minGames = floor && { key: floor.key, min: floor.min };
 const gamesLabel = floor?.label;
-// the all-time list is cut, sometimes inside a tie (a rate of 100%), so ties go by plays; sortCoachRows keeps the order of equal rows
+// a page of the all-time list can end inside a tie (a rate of 100%), so ties go by plays; sortCoachRows keeps the order of equal rows
 const ordered = allTime ? rows.toSorted((a, b) => (numericValue(b, 'plays') ?? 0) - (numericValue(a, 'plays') ?? 0)) : rows;
 const split = splitByMinPlays(sortCoachRows(ordered, sortColumn, dir), minPlays, minGames);
 const { qualified } = split;
 const partial = allTime ? [] : split.partial;
-// ranked and shaded over every season that qualifies, then cut to the page's length
-const listed = allTime ? qualified.filter((r) => numericValue(r, sortKey) !== null).slice(0, limit) : qualified;
+// ranked and shaded over every season that qualifies, then cut to one page
+const valued = allTime ? qualified.filter((r) => numericValue(r, sortKey) !== null) : qualified;
+const from = allTime && limit === undefined ? (page - 1) * COACH_ALL_TIME_PAGE : 0;
+const listed = allTime ? valued.slice(from, from + (limit ?? COACH_ALL_TIME_PAGE)) : qualified;
+// a new sort starts at the first page: only these links carry one
+const pageHref = (p: number) => `?view=${COACH_VIEW_SEASONS}&sort=${sortKey}${dir ? `&dir=${dir}` : ''}${p > 1 ? `&page=${p}` : ''}`;
 // rank 1 is the best whichever way the rows are listed
 const best = sortCoachRows(qualified, sortColumn);
 const bestRanks = rankCoachRows(best, sortKey);
@@ -217,6 +224,13 @@ function formatTeamStrings(teams?: string | number | null): string {
                     </tbody>
                 </table>
             </div>
+            )}
+            {allTime && limit === undefined && valued.length > COACH_ALL_TIME_PAGE && (
+                <nav class="d-flex justify-content-between align-items-center mb-3" aria-label="Pages of seasons">
+                    <span>{page > 1 && <a id="coach-previous" href={pageHref(page - 1)}>Previous</a>}</span>
+                    <span class="text-muted text-small">{groupCount(from + 1, true)} to {groupCount(from + listed.length, true)} of {groupCount(valued.length, true)}</span>
+                    <span>{from + listed.length < valued.length && <a id="coach-next" href={pageHref(page + 1)}>Next</a>}</span>
+                </nav>
             )}
             {paged && (
                 <Fragment>
