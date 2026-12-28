@@ -284,7 +284,7 @@ describe('render', () => {
         save.click();
         const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
         expect(open.href).toBe(field.value);
-        expect(open.textContent).toContain('2025 · ' + root.querySelector('option[data-metric=""]')!.textContent);
+        expect(open.textContent).toContain('2025 / ' + root.querySelector('option[data-metric=""]')!.textContent);
         expect(open.textContent).toContain('NFC West');
         expect(open.hidden).toBe(false);
         expect(window.localStorage.getItem('gop:team-leaders:/nfl/leaders/teams')).toBe(new URL(field.value).search);

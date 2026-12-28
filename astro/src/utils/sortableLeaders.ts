@@ -276,7 +276,7 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 // The same CFB tier code changes names between seasons.
                 const group = groups && season === (base.searchParams.get('season') ?? '')
                     ? Array.from(groups).find(option => option.value === params.get('conference')) : undefined;
-                name.textContent = ' · ' + [view, metric, group?.textContent].filter(Boolean).join(' · ');
+                name.textContent = ' (' + [view, metric, group?.textContent].filter(Boolean).join(' / ') + ')';
             }
             const active = root.ownerDocument.activeElement;
             if (!saved && (active === open || active === remove)) save.focus();

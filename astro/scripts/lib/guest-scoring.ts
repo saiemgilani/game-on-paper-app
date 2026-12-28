@@ -45,15 +45,20 @@ export function guestScoring(scope: string, id: string) {
     } else {
         const final = capture.schedule[0];
         check(capture.league === scope && String(final.id) === id && final.status_type_completed === true, 'completed schedule');
-        // Pro team IDs use a different namespace from ESPN. Cross-check the
-        // pair within the flow feed and verify both sides against the plays.
-        const [first, second] = capture.flow;
-        check(capture.flow.length === 2 && first.game_id === second.game_id && first.team_id !== second.team_id &&
-            first.team_id === second.opp_team_id && second.team_id === first.opp_team_id, 'opponents');
+        // Pro game and team IDs use a different namespace from ESPN.
+        // Resolve from the captured mapping, preserving leading zeroes.
+        const [mapping] = capture.resolve;
+        const college = scope === 'mbb' || scope === 'wbb';
+        const gameId = college ? mapping.contest_id : mapping[scope + '_game_id'];
+        check(capture.resolve.length === 1 && mapping.espn_game_id === id && gameId &&
+            capture.season === final.season && capture.flow.length === 2, 'game mapping');
+        const team = (side: string) => college ? final[side + '_id'] : mapping[scope + '_' + side + '_team_id'];
         check(home === final.home_score && away === final.away_score, 'schedule');
         for (const isHome of [true, false]) {
             const row = capture.flow.find((r: { is_home: boolean }) => r.is_home === isHome);
-            if (scope === 'mbb' || scope === 'wbb') check(row?.team_id === (isHome ? final.home_id : final.away_id), 'school');
+            check(row?.game_id === gameId && row.season === final.season, 'flow game');
+            check(String(row.team_id) === String(team(isHome ? 'home' : 'away')) &&
+                String(row.opp_team_id) === String(team(isHome ? 'away' : 'home')), 'opponents');
             check(row?.largest_lead === (isHome ? homeLead : awayLead) &&
                 row.largest_deficit === (isHome ? awayLead : homeLead), 'lead margins');
             check(row?.pts === (isHome ? home : away) && row.opp_pts === (isHome ? away : home) && row.lead_changes === changes, 'game flow');

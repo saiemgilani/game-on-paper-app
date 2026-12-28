@@ -81,9 +81,10 @@ test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the direc
     expect(links()).toEqual(original);
 });
 
-test('an incomplete cached directory preserves the original links', async () => {
+test.each(['[data-task="Players"]', '#task-strip', '#task-strip [data-open="Directory"]', '[data-task="Saved"]'])(
+    'a cached directory without %s preserves the original links', async selector => {
     const { doc, original, enhance } = await render('nfl');
-    doc.querySelector('[data-task="Players"]')!.remove();
+    doc.querySelector(selector)!.remove();
     enhance();
     expect(doc.querySelector('#task-navigation')?.hasAttribute('hidden')).toBe(true);
     expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
@@ -98,6 +99,10 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     const press = (key: string, isComposing = false) => input.dispatchEvent(
         new win.KeyboardEvent('keydown', { key, isComposing, bubbles: true, cancelable: true }));
     input.focus();
+    input.value = 'NFL';
+    input.dispatchEvent(new win.Event('input'));
+    expect(press('Enter')).toBe(true);
+    expect(doc.activeElement).toBe(input);
     input.value = 'no-such-destination';
     input.dispatchEvent(new win.Event('input'));
     expect(press('ArrowDown')).toBe(true);

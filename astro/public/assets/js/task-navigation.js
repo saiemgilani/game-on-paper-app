@@ -12,6 +12,9 @@
     const filter = directory.querySelector('[data-directory-filter]');
     const input = filter?.querySelector('input');
     const result = filter?.querySelector('[role=status]');
+    const header = menu?.closest('header');
+    const strip = root.querySelector('#task-strip');
+    if (!header || !strip?.querySelector('[data-open="Directory"]')) return;
     const all = directory.querySelector('[data-open]');
     if (!list || !directory.showModal || !input || !result || !root.dataset.league || !all) return;
 
@@ -30,6 +33,9 @@
     const groups = [...directory.querySelectorAll('[data-task]')];
     const section = task => groups.find(group => group.dataset.task === task);
     // Validate every destination before moving the first link from the fallback.
+    for (const control of strip.querySelectorAll('[data-open]')) {
+        if (control.dataset.open !== 'Directory' && !section(control.dataset.open)) return;
+    }
     function leaguePath(link) {
         return link.pathname.replace(/^\/(?:nfl|nba|wnba|mbb|wbb)(?=\/|$)/, '') || '/';
     }
@@ -93,9 +99,10 @@
             first.scrollIntoView?.({ block: 'start' });
         });
     }
+    const filterWords = () => normalize(input.value).split(' ').filter(word => word && word !== root.dataset.league.toLowerCase());
     function select(task) {
         back.hidden = true;
-        const words = normalize(input.value).split(' ').filter(word => word && word !== root.dataset.league.toLowerCase());
+        const words = filterWords();
         if (jumps) jumps.hidden = task !== 'Directory' || words.length > 0;
         let count = 0;
         for (const { group, links } of entries) {
@@ -126,7 +133,7 @@
         }
         // The mobile Search key should reveal the match without guessing
         // which destination the reader intended or submitting a form.
-        const submit = typing && event.key === 'Enter' && input.value.trim();
+        const submit = typing && event.key === 'Enter' && filterWords().length > 0;
         if (!submit && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         const matches = [...directory.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])')];
         const index = typing ? -1 : matches.indexOf(event.target);
@@ -187,9 +194,8 @@
         else menu.querySelector('[aria-controls="site-search-form"]')?.click();
     });
 
-    const strip = root.querySelector('#task-strip');
     const reserve = () => document.documentElement.style.setProperty('--task-space', strip.offsetHeight + 'px');
-    menu.closest('header').classList.add('task-ready');
+    header.classList.add('task-ready');
     root.hidden = false;
     reserve();
     if (window.ResizeObserver) new ResizeObserver(reserve).observe(strip);
