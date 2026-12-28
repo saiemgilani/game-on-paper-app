@@ -44,7 +44,10 @@
 	// Site is the cached one. A purge reaches only its caller's entrypoint, so every purge runs inside Site.
 	"exports": {
 		"default": { "type": "worker", "cache": { "enabled": false } },
-		"Site": { "type": "worker", "cache": { "enabled": true } }
+		"Site": { "type": "worker", "cache": { "enabled": true } },
+		// One object per live football game ('live-score-push', resources/liveGame.ts). Never take this line out while the code exports
+		// the class: the deploy fails. Turning the feature off is the flag alone. No version from before it can be rolled back to.
+		"LiveGame": { "type": "durable-object", "storage": "sqlite" }
 	},
 	"kv_namespaces": [
 		{
@@ -130,7 +133,7 @@
 			"namespace_id": "6125",
 			"simple": { "limit": 5, "period": 60 }
 		},
-		// Pushed live scores ('live-score-push', off; resources/liveGame.ts), per IP: a page connects once and again after a drop.
+		// Pushed live scores ('live-score-push', resources/liveGame.ts), per IP: a page connects once and again after a drop.
 		// 120 a minute leaves room for a phone carrier's shared address.
 		{
 			"name": "LIVE_SCORE_RATE",

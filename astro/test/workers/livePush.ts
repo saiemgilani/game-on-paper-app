@@ -1,5 +1,5 @@
 // The Worker test/livePush.test.ts runs: src/worker.ts's two lines for 'live-score-push' and nothing else of the site, with the flag
-// from a variable, since it is off.
+// from a variable, so both of its states run.
 import { FLAGS } from '../../src/utils/features';
 import { LiveGame, liveGameRequest, type LiveEnv, type LiveExports } from '../../src/resources/liveGame';
 

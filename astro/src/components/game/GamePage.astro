@@ -688,7 +688,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
         <Footer />
         <Scripts />
         {
-            // 'live-score-push' (off, ACC-2026-0458): the score between two of those renders
+            // 'live-score-push' (ACC-2026-0458): the score between two of those renders
             refreshes && inPlace && isFeatureEnabled('live-score-push', Astro.locals) && <LivePush league={league} id={id} />
         }
         {
