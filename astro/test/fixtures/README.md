@@ -1901,7 +1901,7 @@ each), then write the object with `json.dumps(..., separators=(",", ":"))` and g
 ## `game-team-expected.json`
 
 BB-G33's expected points on a Data API final (`'bball-situational-box'`): `GET /v1/<league>/game_team_expected?season=<s>&game_id=<id>&limit=10`
-(sdv-db BB-D40, #215), read 2026-11-10, the `data` arrays keyed by league for three of the team-grid finals: wnba 2025 401736325, mbb 2026
+(sdv-db BB-D40, #215), read 2026-12-28 (after sdv-py #1588 and #1589 redrew the rim; from the table behind the route), the `data` arrays keyed by league for three of the team-grid finals: wnba 2025 401736325, mbb 2026
 401820775, wbb 2026 401805076 (two rows each, every column as served). The NBA capture's season (2023-24) is not built yet.
 
 **Used by:** `test/situationalBox.test.ts`. **To regenerate:** rerun the three reads (season filter, one capped read each) and write
