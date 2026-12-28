@@ -1,4 +1,5 @@
 /** Offline review. No account, network, rendering or published pricing changes. */
+import { guestScoring } from './guest-scoring';
 import { audiences, inspect, nflSample, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
 import { isNcaaDashboards } from '../../src/basketball/dashboards';
 import { MBB_FINAL, MBB_PREGAME, NBA_FINAL, NBA_PREGAME, NBA_PLAYER_2026, WNBA_PLAYER } from '../../src/features/flags/evidence/shared';
@@ -9,7 +10,7 @@ import { BASKETBALL_LEAGUES, PRO_LEAGUES, splitLeague, type League } from '../..
 import { impactShown } from '../../src/utils/playerImpact';
 import {
     BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, playerSectionLocked, plusCardItems,
-    plusExportHref, plusPieceLive, PLUS_EXPORT_LEAGUES, plusTeamBoard,
+    plusExportHref, plusPieceLive, PLUS_EXPORT_LEAGUES, PLUS_TEASER_ROWS, plusTeamBoard,
 } from '../../src/utils/plus';
 import { PROPS_LEAGUES } from '../../src/utils/playerProps';
 import { isProPath, PRO_ADDONS } from '../../src/utils/pro';
@@ -277,7 +278,16 @@ export function planCatalog() {
         const current = row.public.tiers.find(t => t.tier === 'guest')!.access;
         const proposed = row.launch.tiers.find(t => t.tier === 'guest')!.access;
         if (current !== 'Open' || proposed === 'Open') return [];
-        return [{ scope: row.scope, name: row.name, kind: row.kind, path: row.path,
+        // A nearby free view is a narrower option, never a promise of equivalent coverage.
+        const team = plusTeamBoard(row.path);
+        const path = (row.scope === 'nfl' ? '/nfl' : '') + '/year/2025/' + (team ? 'teams' : 'players/passing');
+        const sample = { name: 'Season example', path, flags: row.scope === 'nfl' ? ['nfl'] : [] };
+        const alternative = (row.scope === 'nfl' || row.scope === 'cfb') && surfaces.every(surface =>
+            inspect(sample, { tier: 'guest', surface, addons: [] }).access === 'Open') ? path : null;
+        const action = proposed === 'Teaser'
+            ? 'Review the first ' + PLUS_TEASER_ROWS + ' rows before restricting longer boards. Shorter boards stay open.'
+            : 'Decide whether to keep ' + row.name.toLowerCase() + ' open to guests.';
+        return [{ scope: row.scope, name: row.name, kind: row.kind, path: row.path, action, alternative,
             guest: proposed, full: row.launch.label, gates: row.gates }];
     });
     const guestBaseline = PLUS_EXPORT_LEAGUES.map(scope => {
@@ -298,7 +308,7 @@ export function planCatalog() {
         const text = timelineOpen && steps.every(step => step.launch === 'Open')
             ? 'Follow scores, review ' + timeline.toLowerCase() + ' and compare ' + (football ? 'season team rankings.' : 'team shooting lines.')
             : 'Review guest access before describing this plan.';
-        return { scope, steps, text, timeline, timelineOpen };
+        return { scope, steps, text, timeline, timelineOpen, scoring: guestScoring(scope, guestGames[scope]) };
     });
     return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline };
 }
@@ -311,15 +321,15 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         'Guest teaser means limited access. See --json for each audience and individual add-on exceptions.', '',
         '## Draft free descriptions by league', '',
         'Each step shows public, preview and modeled launch access. Scoring plays and game flow use captured finals. Check live coverage separately.', '',
-        '| League | At launch | Scores | Game | Compare teams |', '|---|---|---|---|---|',
-        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, ...r.steps.map(s =>
+        '| League | At launch | Captured final (home–away) | Scores | Game | Compare teams |', '|---|---|---|---|---|---|',
+        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, r.scoring.home + '–' + r.scoring.away + ' · ' + r.scoring.scores + ' scores · ' + r.scoring.changes + ' lead changes', ...r.steps.map(s =>
             '`' + s.path + '` ' + surfaces.map(surface => s[surface]).join(' / '))].join(' | ') + ' |'), '',
         '## Draft Plus descriptions by league', '', 'Modeled launch only. Review exceptions and prerequisites below.', '',
         ...descriptions.map(d => '- ' + d.text), '',
         '## Full guest access at risk', '',
         'Currently open examples that lose full guest access at modeled launch. Review each before promising plan coverage.', '',
-        '| League | Feature | Guest at launch | Full access | Example |', '|---|---|---|---|---|',
-        ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`'].join(' | ') + ' |'), '',
+        '| League | Feature | Guest at launch | Full access | Example | Review | Related free view |', '|---|---|---|---|---|---|---|',
+        ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`', r.action, r.alternative ? '`' + r.alternative + '`' : 'Verify separately'].join(' | ') + ' |'), '',
         '## Headline access for review', '',
         'Targets are proposals. Check whether a teaser gives a usable snapshot before changing it. Keep existing free views intact.',
         'Evaluate components, uncertainty, model history, custom windows and comparisons separately.', '',

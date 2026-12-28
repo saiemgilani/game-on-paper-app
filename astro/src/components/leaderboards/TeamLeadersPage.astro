@@ -16,7 +16,8 @@ import type { TeamLeadersLoad } from "../../routes/teamLeaders";
 import { carryAdminParams, SELECT_NAV } from "../../utils/adminView";
 import { METRIC_YEAR } from "../../utils/constants";
 import { keepPreviewSurface } from "../../utils/preview";
-import { tierLabel, tierOf, TIERS } from "../../utils/conferenceFilter";
+import { originalSeasonBoard } from "../../utils/seasonBoardLink";
+import { conferenceSlug, tierLabel, tierOf, TIERS } from "../../utils/conferenceFilter";
 import { metricTitle } from "../../utils/chartBuilder";
 import { LEAGUES, leaguePath, smallTeamLogo } from "../../utils/league";
 import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } from "../../utils/misc";
@@ -73,10 +74,13 @@ const teams = view.kind === "programs" ? null : rows;
 const ranks = allTimeRanks((programs ?? teams ?? []).map((r) => Number("value" in r ? r.value : r[metric])));
 const columns = teamLeaderColumns(metric, advanced);
 const seasonYear = view.kind === "season" ? view.season : null;
+const original = seasonYear ? originalSeasonBoard(league, seasonYear, metric) : null;
 const seasonGroups = !seasonYear ? [] : league === "cfb"
     ? TIERS.map(tier => ({ value: tier, label: tierLabel(tier, seasonYear) }))
     : [...new Set(teams?.map(t => t.division).filter((d): d is string => typeof d === "string" && !!d))].sort()
         .map(value => ({ value, label: value }));
+const originalGroups = original ? [...new Set([...(teams ?? []).map(t => t.conference), ...seasonGroups.map(g => g.value)])]
+    .flatMap(group => group ? [[group, conferenceSlug(group)]] : []) : [];
 // a season's ramp runs over its own teams; a pooled board's rows come from many seasons, so over the league's team count
 const rampSize = view.kind === "season" ? (teams?.length ?? 0) : teamCount;
 const shade = (m: string, rank: unknown, size = rampSize) =>
@@ -163,6 +167,11 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                                 aria-current={key === metric ? "page" : undefined}>{metricTitle(key, true)}</a>
                         ))}
                     </nav>
+                )}
+                {original && (
+                    <a class="btn btn-sm btn-outline-secondary" data-original-board data-columns={JSON.stringify(original.columns)}
+                        data-slugs={JSON.stringify(originalGroups)}
+                        href={keepPreviewSurface(carryAdminParams(original.path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Original season board</a>
                 )}
                 <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-copy-board hidden>Copy board link</button>
                 <span class="small text-muted" role="status" data-copy-status></span>

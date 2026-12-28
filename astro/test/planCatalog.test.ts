@@ -18,6 +18,10 @@ test('pricing review includes every actually open guest example at risk and no p
     expect(report.guestChanges.map(r => r.path)).toEqual(affected.map(r => r.path));
     expect(markdown(report)).toContain('Full guest access at risk');
     for (const [i, row] of affected.entries()) {
+        const { action, alternative } = report.guestChanges[i];
+        expect(action).toContain(guest(row.launch) === 'Teaser' ? 'first 5 rows' : 'open to guests');
+        expect(alternative).toBe((row.scope === 'nfl' ? '/nfl' : '') + '/year/2025/' + (row.path.includes('/teams/') ? 'teams' : 'players/passing'));
+        expect(markdown(report)).toContain(action);
         expect(report.guestChanges[i]).toMatchObject({ guest: guest(row.launch), full: row.launch.label, kind: row.kind });
     }
 });
@@ -171,7 +175,9 @@ test('the catalog matches rendered college WAR for a real season and never sells
 
 test('a guest can reach scores, a game and comparable teams in all six modeled plans', () => {
     expect(report.guestBaseline.map(r => r.scope)).toEqual(PLUS_EXPORT_LEAGUES);
-    for (const { scope, steps, text, timelineOpen } of report.guestBaseline) {
+    const events = { cfb: [14, 2], nfl: [9, 0], nba: [123, 16], wnba: [98, 17], mbb: [102, 23], wbb: [89, 15] };
+    for (const { scope, steps, text, timelineOpen, scoring } of report.guestBaseline) {
+        expect([scoring.scores, scoring.changes]).toEqual(events[scope]);
         expect(timelineOpen).toBe(true);
         const id = steps[1].path.split('/').at(-1);
         const football = scope === 'cfb' || scope === 'nfl';

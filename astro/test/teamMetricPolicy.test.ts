@@ -69,6 +69,13 @@ test('stuff rate stays free, with blocking metrics added only for subscribers', 
     expect(teamLeaderColumns('missing', false)[0]).toBe(TEAM_LEADERS_DEFAULT);
     expect(teamLeaderColumns('EPAplay_margin_pass', false)).toContain('EPAplay_def_pass');
     expect(teamLeaderColumns('EPAdrive_def', false)).toContain('yardsdrive_def');
+    for (const side of ['off', 'def']) {
+        for (const advanced of [false, true]) {
+            expect(teamLeaderColumns('EPAplay_' + side, advanced).slice(0, 4)).toEqual([
+                'EPAplay_' + side, 'adj_' + side + '_epa', 'success_' + side, 'havoc_' + side,
+            ]);
+        }
+    }
     expect(teamLeaderColumns('EPAplay_off', true)).toContain('early_down_EPA_off');
     expect(teamLeaderColumns('EPAplay_def', false)).toContain('havoc_def');
 });

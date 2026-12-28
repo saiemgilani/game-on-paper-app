@@ -61,6 +61,24 @@ export function setupLeaderTable(root: HTMLElement) {
         status.textContent = `${count} of ${rows.length} rows · ${current.dataset.label}, ${asc ? 'ascending' : 'descending'}`;
     };
 
+    const mobile = root.querySelector<HTMLElement>('[data-mobile-sort]');
+    const picker = selectElement(root, '[data-sort-column]');
+    const scroller = root.querySelector<HTMLElement>('.leader-scroll');
+    const updateChoices = () => {
+        if (!picker) return;
+        for (const option of Array.from(picker.options)) {
+            const header = headers.find(h => h.dataset.order === option.value);
+            option.hidden = option.disabled = !header || win.getComputedStyle(header).display === 'none';
+        }
+        picker.value = current.dataset.order ?? '';
+    };
+    const revealColumn = () => {
+        if (!mobile || !scroller || !mobile.getClientRects().length) return;
+        // Move only the horizontal table viewport. Keep the page and keyboard focus in place.
+        const sticky = headers.find(h => h.hasAttribute('data-sticky'));
+        if (!sticky || current.cellIndex <= sticky.cellIndex) scroller.scrollLeft = 0;
+        else scroller.scrollLeft += current.getBoundingClientRect().left - scroller.getBoundingClientRect().left - sticky.offsetWidth;
+    };
     const sort = () => {
         for (const header of headers) {
             if (header === current) header.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
@@ -90,6 +108,7 @@ export function setupLeaderTable(root: HTMLElement) {
             body.appendChild(fragment);
         }
         table.dispatchEvent(new win.Event('leader-sort'));
+        updateChoices();
         filter();
     };
     root.querySelector('[data-leader-filters]')?.removeAttribute('hidden');
@@ -104,6 +123,27 @@ export function setupLeaderTable(root: HTMLElement) {
             sync();
         });
     }
+    if (mobile && picker) {
+        mobile.hidden = false;
+        picker.addEventListener('change', () => {
+            const next = headers.find(h => h.dataset.order === picker.value);
+            if (!next) return;
+            current = next;
+            asc = current.dataset.first === 'asc';
+            sort();
+            sync();
+            revealColumn();
+        });
+        mobile.querySelector('button')?.addEventListener('click', () => {
+            asc = !asc;
+            sort();
+            sync();
+            revealColumn();
+        });
+        const columns = root.querySelector('[data-flag="hide-columns"]');
+        columns?.addEventListener('change', updateChoices);
+        columns?.addEventListener('click', updateChoices);
+    }
     clear?.addEventListener('click', () => {
         search.value = '';
         if (conference) conference.value = '';
@@ -114,6 +154,7 @@ export function setupLeaderTable(root: HTMLElement) {
     search.addEventListener('input', () => { filter(); sync(); });
     conference?.addEventListener('change', () => { filter(); sync(); });
     sort();
+    if (params.has('lsort')) revealColumn();
     // A shared link may name a companion the receiver has hidden or cannot
     // access. Keep the copied view consistent with the actual active column.
     if ((params.has('lsort') || params.has('ldir'))
@@ -215,6 +256,23 @@ export function setupLeaderNavigation(root: HTMLElement) {
     if (!win) return;
     setupMetricFilter(root);
     setupBoardCopy(root, win);
+    const original = root.querySelector<HTMLAnchorElement>('[data-original-board]');
+    if (original) {
+        const base = original.href;
+        const columns = new Map<string, string>(JSON.parse(original.dataset.columns!));
+        const slugs = new Map<string, string>(JSON.parse(original.dataset.slugs!));
+        const update = () => {
+            const url = new URL(base);
+            const group = selectElement(root, '[data-leader-conference]')?.value ?? '';
+            const slug = slugs.get(group);
+            if (slug) url.searchParams.set(group === 'p4' || group === 'g6' ? 'tier' : 'conference', slug);
+            // Only forward hidden headings recognized by the original board.
+            const hidden = new URLSearchParams(win.location.search).get('hide') ?? '';
+            url.searchParams.set('hide', hidden.split('.').map(key => columns.get(key)).filter(Boolean).join('.'));
+            original.href = url.href;
+        };
+        for (const event of ['focus', 'click', 'auxclick', 'contextmenu']) original.addEventListener(event, update);
+    }
     const carry = (target: string, changeMetric: boolean) => {
         const url = new URL(target, win.location.href);
         const q = new URLSearchParams(win.location.search);

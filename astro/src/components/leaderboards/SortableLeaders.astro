@@ -29,6 +29,16 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
             <button type="button" class="btn btn-outline-secondary btn-sm" data-clear-leaders hidden>Clear filters</button>
         </div>
     </div>
+    {id === "team-leaders" && (
+        <div class="leader-mobile-sort gap-2 d-md-none d-print-none" data-mobile-sort hidden>
+            <label class="flex-grow-1">Sort listed rows
+                <select class="form-select" data-sort-column aria-controls={id}>
+                    {headers.filter(h => h.key).map(h => <option value={h.key} selected={h.key === metric}>{h.label}</option>)}
+                </select>
+            </label>
+            <button type="button" class="btn btn-outline-secondary" data-sort-reverse aria-controls={id}>Reverse</button>
+        </div>
+    )}
     <slot name="columns" />
     <div class="table-responsive leader-scroll mb-3" role="region" aria-label={label} tabindex="0">
         <table class="table table-sm" id={id} aria-label={label}>
@@ -62,6 +72,9 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
     .leader-board { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)) minmax(0, 1fr) auto; }
     .leader-scroll, p { grid-column: 1 / -1; }
     .leader-filters { display: contents; }
+    .leader-mobile-sort:not([hidden]) { display: flex; grid-column: 1 / -1; align-items: end; }
+    .leader-mobile-sort label { min-width: 0; }
+    .leader-mobile-sort :is(select, button) { min-height: 2.75rem; }
     @media (max-width: 767px) {
         .leader-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
