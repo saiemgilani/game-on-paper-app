@@ -150,7 +150,9 @@ describe('win path', () => {
             [c.sum.won, c.sum.preseason, c.sum.pregame, c.sum.deserved].forEach((v, k) => expect(v).toBeCloseTo(sum[k], DIGITS));
         }
         expect(total.won).toBe(sum[0]);
-        expect([counted, wins]).toEqual([11, 10]);
+        expect([counted, wins]).toEqual([13, 11]);
+        // the conference title game and the bowl come last, by name
+        expect(games.slice(-3).map((g: Row) => [g.late, g.note])).toEqual([[false, null], [true, 'SEC Championship'], [true, 'College Football Playoff Quarterfinal at the Allstate Sugar Bowl']]);
         expect(props.path.turned.map((g: Row) => g.opponent.name)).toEqual(['Florida', 'Georgia Tech']);
     });
     test('the chart starts at nothing, ends at the totals and keeps its labels apart', async () => {
@@ -165,6 +167,8 @@ describe('win path', () => {
             expect(x).toBe(chart.right);
             expect(y).toBeCloseTo(246 - (234 * path.total[l.key]) / most, 0);
         }
+        // the divider stands between the 11th counted game and the 12th
+        expect(chart.late).toBeCloseTo(26 + ((chart.right - 26) * 11.5) / 13, 1);
         const labels = chart.lines.map((l) => l.labelY).sort((a, b) => a - b);
         labels.slice(1).forEach((y, i) => expect(y - labels[i]).toBeGreaterThanOrEqual(15.9));
     });
@@ -181,6 +185,14 @@ describe('win path', () => {
         expect(page).not.toContain('Deserved</abbr>');
         whole(page);
     });
+    test('a title game and its rematch in the same month with the same points are two games', async () => {
+        const read = (await retrieveForecast(2025))!, title = read.games.find((g) => g.game_id === 401777351)!;
+        const rematch = { ...title, game_id: 499999999, season_type_id: 3, week: 1, start_date: '2025-12-20T20:00:00.000Z', notes: 'College Football Playoff First Round' };
+        const ids = (rows: typeof read.games) => winPath('61', rows, blendedWeeks(read.weeks, read.before, read.names.map((t) => ({ id: String(t.team_id), name: t.pos_team!, conference: t.conference }))), [], NOW)!.games.map((g) => g.gameId);
+        expect(ids([...read.games, rematch])).toEqual([...ids(read.games).slice(0, -1), '499999999', '401769073']);
+        // the same game under a second id is still one
+        expect(ids([...read.games, { ...title, game_id: 499999998 }])).toEqual(ids(read.games));
+    });
     test('a team without a season from 2005 on has no page to link', () => {
         expect(winPathSeasons({ seasons: [2003, 2004] })).toEqual([]);
         expect(winPathSeasons({ seasons: [2004, 2005, 2026, 2027] })).toEqual([2026, 2005]);
@@ -196,6 +208,11 @@ describe('win path', () => {
         const open = await html(PathPage, await prepareWinPath(at().astro), path);
         expect(shown(open)).toContain('Results that went clearly against how the game was played: beat Florida at 20%');
         expect(open).toContain('data-line="deserved"');
+        // one divider, above the title game
+        expect(open.match(/id="win-path-divider"/g)).toHaveLength(1);
+        expect(open.indexOf('id="win-path-divider"')).toBeLessThan(open.indexOf('data-game="401777351"'));
+        expect(open.indexOf('id="win-path-divider"')).toBeGreaterThan(open.indexOf('data-game="401752786"'));
+        expect(open).toContain('id="win-path-late"');
         whole(page); whole(open);
         expect(held(cache)).toBe(true);
     });
@@ -241,6 +258,13 @@ describe('schedule strength', () => {
         expect(byRecord.board!.teams.map((t) => t.record!.rank)).toEqual(Object.values(oracle.strength).map((s) => s[10]).sort((a, b) => b - a));
         const byOffense = await prepareStrength(request('/schedule-strength?season=2025&sort=offense').astro), faced = byOffense.board!.teams.map((t) => t.offense!);
         expect(faced[0].rank).toBe(1);
+        // the first column is the sorted column's own rank, still among every team with a conference picked (ACC-2026-0684)
+        for (const query of ['', '&sort=defense', '&sort=record&dir=asc', '&sort=offense&conference=SEC']) {
+            const at = `/schedule-strength?season=2025${query}`, view = await prepareStrength(request(at).astro);
+            const first = [...(await html(StrengthPage, view, at)).matchAll(/<tr data-team="(\d+)"[^>]*>\s*<td[^>]*>(\d+)<\/td>/g)].map((m) => [m[1], Number(m[2])]);
+            expect(first).toEqual(view.board!.teams.map((t) => [t.id, t[view.sort]!.rank]));
+            expect(first.length).toBe(query.includes('SEC') ? 16 : 136);
+        }
         // the hardest schedule for an offense met the defenses that allow the least
         faced.slice(1).forEach((f, i) => expect(f.value).toBeGreaterThanOrEqual(faced[i].value - 1e-9));
     });
@@ -265,6 +289,10 @@ describe('roster continuity', () => {
         expect(page).toContain('id="continuity-history"');
         expect(page.match(/<tr data-team=/g)).toHaveLength(136);
         expect(shown(page)).toContain('better in 11 of 12 seasons, each scored on the other 11, but only by 4%.');
+        expect(shown(page)).toContain("A little. We took every FBS team from 2015 to 2026 that had a rating the season before");
+        const worth = shown(page.slice(page.indexOf('id="continuity-worth"'), page.indexOf('</table>', page.indexOf('id="continuity-worth"'))));
+        expect(worth).toContain('Group, by Continuity Points a Game vs. Predicted Did Better Than Predicted Most continuity +1.9 63%');
+        expect(worth).toContain('Least continuity -2.8 31%');
         whole(page);
         expect(held(cache)).toBe(true);
         expect(props.teams!.map((t) => t.offense)).toEqual(props.teams!.map((t) => t.offense).sort((a, b) => b - a));
@@ -309,6 +337,8 @@ describe('the movers strip', () => {
         const page = await html(MoversStrip, { season: 2025, week: 8 }, '/year/2025/type/2/week/8');
         expect([...page.matchAll(/data-mover="(\d+)"/g)].map((m) => Number(m[1]))).toEqual([...order.slice(0, 4), ...order.slice(-4).reverse()]);
         expect(shown(page)).toContain('Texas Tech -0.106 still #1');
+        expect(shown(page)).toContain("Biggest rating changes, week 8 Change in opponent-adjusted net EPA a play since the week before, not in rank.");
+        expect([...page.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Rating up', 'Rating down']);
         const change = (t: number) => { const v = is.get(t)! - was.get(t)!; return `${v > 0 ? '+' : ''}${v.toFixed(3)}`; };
         const cards = [...page.matchAll(/data-mover="(\d+)"[\s\S]*?<span class="numeral">([^<]+)</g)].map((m) => [Number(m[1]), m[2]]);
         expect(cards).toEqual([...order.slice(0, 4), ...order.slice(-4).reverse()].map((t) => [t, change(t)]));

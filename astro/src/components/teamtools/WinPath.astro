@@ -37,6 +37,7 @@ const url = (s: number) => (s === seasons[0] ? slug : `${slug}?season=${s}`);
 const index = new Map(retrieveAllTeams('cfb').map((t) => [String(t.team_id), t]));
 const day = (iso: string) => new Date(`${easternDay(iso)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const one = (v: number) => formatNumber(v, 1, 1);
+const firstLate = path?.games.findIndex((g) => g.late) ?? -1, anyNote = path?.games.some((g) => g.note) ?? false;
 const deserved = path?.total.deserved ?? null;
 const chart = path ? winChart(path, !locked) : null;
 const SITE = { home: '', away: 'at ', neutral: 'vs. ' } as const;
@@ -78,6 +79,12 @@ const breadcrumbs: PageBreadcrumb[] = [
                         ))}
                         {chart.xTicks.map((t) => <text x={t.x} y={C.height - 22} text-anchor="middle" font-size="13" fill="currentColor">{t.v}</text>)}
                         <text x={(C.left + chart.right) / 2} y={C.height - 4} text-anchor="middle" font-size="13" fill="currentColor">Game</text>
+                        {chart.late !== null && (
+                            <g id="win-path-late">
+                                <line x1={chart.late} x2={chart.late} y1={C.top} y2={C.bottom} stroke="currentColor" opacity="0.4" />
+                                <text x={chart.late + 5} y={C.bottom - 6} font-size="13" fill="currentColor">Postseason</text>
+                            </g>
+                        )}
                         {chart.lines.map((l) => (
                             <g data-line={l.key}>
                                 <polyline points={l.points} fill="none" stroke="currentColor" stroke-width={l.width} stroke-dasharray={l.dash} stroke-linejoin="round" opacity={l.key === 'won' ? '1' : '0.65'} />
@@ -97,16 +104,18 @@ const breadcrumbs: PageBreadcrumb[] = [
                                 : <Fragment>Results that went clearly against how the game was played:{' '}{path.turned.map((g, i) => <Fragment>{i > 0 && ', '}<a href={keep(`/game/${g.gameId}`)}>{`${g.won ? 'beat' : 'lost to'} ${cleanTextForTeam(opponent(g).name, g.opponent.id)} at ${pct(g.counted!.deserved!)}`}</a></Fragment>)}.</Fragment>}
                         </p>
                     )}
-                <div class="table-responsive sticky-table" tabindex="0" role="region" aria-label={`${name}'s ${season} games and chances`}>
-                    <table class="table table-sm mb-2" id="win-path-table">
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`${name}'s ${season} games and chances`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="win-path-table">
                         <thead><tr>
                             <th class="text-left">Opponent</th><th class="text-center">Date</th><th class="text-center">Result</th>
                             <th class="text-center"><abbr title="Chance of winning on the ratings from before the season">Preseason</abbr></th>
                             <th class="text-center"><abbr title="Chance of winning on the ratings of that week">Pregame</abbr></th>
                             {!locked && deserved !== null && <th class="text-center"><abbr title="Deserved Win %: the chance of winning a game played like that one">Deserved</abbr></th>}
+                            {anyNote && <th class="text-left">Game</th>}
                         </tr></thead>
                         <tbody>
-                            {path.games.map((g, i) => (
+                            {path.games.map((g, i) => (<Fragment>
+                                {i === firstLate && <tr id="win-path-divider" class="table-secondary"><td class="text-left text-small">Postseason</td><td colspan={4 + Number(!locked && deserved !== null) + Number(anyNote)}></td></tr>}
                                 <tr data-game={g.gameId}>
                                     <td class="text-left text-nowrap"><span class="text-muted">{SITE[g.site]}</span><TeamLink league="cfb" id={g.opponent.id} name={opponent(g).name} abbr={opponent(g).abbr} href={index.has(g.opponent.id) ? keep(`/team/${g.opponent.id}`) : null} lazy={i > 5} /></td>
                                     <td class="text-center text-nowrap numeral">{day(g.date)}</td>
@@ -114,13 +123,14 @@ const breadcrumbs: PageBreadcrumb[] = [
                                     <td class="text-center numeral">{g.counted ? pct(g.counted.preseason) : '—'}</td>
                                     <td class="text-center numeral">{g.counted ? pct(g.counted.pregame) : '—'}</td>
                                     {!locked && deserved !== null && <td class="text-center numeral">{g.counted ? pct(g.counted.deserved!) : '—'}</td>}
+                                    {anyNote && <td class="text-left text-nowrap">{g.note}</td>}
                                 </tr>
-                            ))}
+                            </Fragment>))}
                         </tbody>
                     </table>
                 </div>
                 <p class="text-muted text-small" id="win-path-note">
-                    {`Regular season only. A dash marks a game left out of the lines: an FCS opponent, or too few plays on record.${season < TOTALS_FIRST_SEASON ? ' A conference title game counts as one of the games.' : ''} Ratings lean on last season until a team has played a few games.`}
+                    {`A dash marks a game left out of the lines: an FCS opponent, or too few plays on record.${firstLate >= 0 ? ' A postseason game uses the last ratings before it.' : ''}${season < TOTALS_FIRST_SEASON ? ' Any conference title game is listed with the regular season.' : ''} Ratings lean on last season until a team has played a few games.`}
                 </p>
             </Fragment>
         )}

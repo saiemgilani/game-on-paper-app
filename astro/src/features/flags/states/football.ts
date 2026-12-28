@@ -794,8 +794,8 @@ export const football = {
     // prompt. Off: the notes are where they are today.
     'matchup-notes-below': 'on',
     // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
-    // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
-    // Six rows from one season-wide cfb/ratings read: opponent-adjusted EPA per play and per drive, net, offense and
+    // the stack publishes for the team-season, each with its value and rank, and how its weekly rank moved (utils/ratingsShelf.ts).
+    // Six rows from one season-wide cfb/ratings read and the team's cfb/ratings_weekly rows: opponent-adjusted EPA per play and per drive, net, offense and
     // defense. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: no read,
     // the page byte for byte.
     'cfb-ratings-shelf': 'preview',
@@ -815,7 +815,7 @@ export const football = {
     // special_teams_phase the season team pages' Special Teams table reads (resources/sdv/teamBoards.ts
     // retrieveSpecialTeamsBoard). Free: not in utils/plus.ts. Off: both pages 404 and the category menu does not offer them.
     'special-teams-board': 'preview',
-    // ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and
+    // ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year, 100 to a page) and
     // the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s.
     // The view is Plus, as above; careers and one season, the splits board's too, are free.
     'coach-all-time': 'preview',
@@ -1056,7 +1056,8 @@ export const football = {
     // Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.
     'cfb-transfer-players': 'preview',
     // ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts;
-    // college since 2008, the NFL since 1999). One read a league, cached a day. Off: no read and no panel.
+    // college since 2008, the NFL since 1999). One read a league, cached a day. A longer list, with all 18, is Plus once Plus launched
+    // (ACC-2026-0688): turn this on before 'gop-plus' and everyone gets it until then. Off: no read and no panel.
     'similar-team-seasons': 'preview',
     // ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé,
     // higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves

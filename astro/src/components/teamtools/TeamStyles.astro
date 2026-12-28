@@ -14,7 +14,7 @@ import { freshnessStamp } from '../../utils/freshness';
 import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { scatterLabels } from '../../utils/scatterLabels';
-import { AXES, STYLES_H, STYLES_W, STYLE_MIN_GAMES, STYLE_SORTS, STYLE_VIEWS, sortStyles, type StyleSort, type StyleView } from '../../utils/teamStyles';
+import { AXES, STYLES_H, STYLES_W, STYLE_MIN_GAMES, STYLE_SORTS, STYLE_VIEWS, sortStyles, type Axis, type StyleSort, type StyleView } from '../../utils/teamStyles';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = StylesProps;
@@ -53,8 +53,8 @@ const byPace = [...styled].sort((a, b) => a.values.pace - b.values.pace), byPass
 const edge = [...new Set([byPace.slice(0, EDGE), byPace.slice(-EDGE), byPass.slice(0, EDGE), byPass.slice(-EDGE)].flat())];
 const labels = board?.chart ? scatterLabels(edge.map((t) => ({ id: t.id, text: abbr(t.id, t.name), x: t.x, y: t.y })), board.chart.right) : [];
 const named = new Set(labels.map((l) => l.id));
-/** Five bars, one an axis, as high as the share of teams below: one path a row keeps the page small. */
-const bars = (share: Record<(typeof AXES)[number], number>) => AXES.map((a, k) => { const h = Math.max(1, Math.round(share[a] * 20)); return `M${k * 11} 20v-${h}h9v${h}z`; }).join('');
+/** The style table's five numbers, each printed beside its rank. */
+const AXIS_TEXT: Record<Axis, (v: number) => string> = { pace: num, pass: pct, explosive: (v) => `${num(v * 100)}%`, success: pct, go: pct };
 const title = `${season} College Football Offense Styles`;
 const description = 'How college football offenses play: opening drives against the rest, tempo in close games, and which teams play alike.';
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles', active: true }];
@@ -195,7 +195,6 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
                     <table class="table table-sm table-fix-first-col mb-2" id="styles-table">
                         <thead><tr>
                             <th class="text-left">Team</th>
-                            <th class="text-center"><abbr title="Share of teams below it in pace, pass rate, explosive plays, success rate and fourth-down tries, left to right">Shape</abbr></th>
                             <th class="text-center"><abbr title="Seconds a play with the game in doubt, adjusted for opponents">Pace</abbr></th>
                             <th class="text-center"><abbr title="Pass rate with the game in doubt">Pass</abbr></th>
                             <th class="text-center"><abbr title="Share of plays that were explosive">Explosive</abbr></th>
@@ -208,12 +207,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
                             {rows.map((t, i) => (
                                 <tr data-team={t.id}>
                                     <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
-                                    <td class="text-center">{t.style && <svg width="53" height="20" viewBox="0 0 53 20" aria-hidden="true"><path d={bars(t.style.share)} fill="currentColor" opacity="0.7" /></svg>}</td>
-                                    <td class="text-center numeral">{num(t.style?.values.pace ?? null)}</td>
-                                    <td class="text-center numeral">{pct(t.style?.values.pass ?? null)}</td>
-                                    <td class="text-center numeral">{t.style ? `${num(t.style.values.explosive * 100)}%` : '-'}</td>
-                                    <td class="text-center numeral">{pct(t.style?.values.success ?? null)}</td>
-                                    <td class="text-center numeral">{pct(t.style?.values.go ?? null)}</td>
+                                    {AXES.map((a) => <td class="text-center numeral text-nowrap">{t.style ? <Fragment>{AXIS_TEXT[a](t.style.values[a])}{' '}<small class="text-muted">#{t.style.rank[a]}</small></Fragment> : '-'}</td>)}
                                     <td class="text-left text-nowrap text-small">{t.style ? t.style.labels.join(', ') || 'Balanced' : '-'}</td>
                                     <td class="text-left text-nowrap text-small">{t.style ? t.style.close.map((c) => abbr(c.id, c.name)).join(', ') : '-'}</td>
                                 </tr>
@@ -222,7 +216,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
                     </table>
                 </div>
                 <p class="text-muted text-small" id="styles-note">
-                    "Plays most like" compares all five numbers, each on the same scale. It says how teams play, not how good they are.
+                    #1 is the fastest in Pace and the highest in the other columns. "Plays most like" compares all five numbers, each on the same scale. It says how teams play, not how good they are.
                 </p>
             </Fragment>
         )}

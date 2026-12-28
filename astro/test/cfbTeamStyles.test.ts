@@ -61,6 +61,8 @@ describe('the numbers', () => {
             expect([t.pace.rank, t.script.off.rank, t.script.def.rank]).toEqual([o.rank, o.off, o.def]);
             AXES.forEach((a, k) => expect(t.style!.share[a]).toBeCloseTo(o.share[k], 5));
             expect(t.style!.close.map((c) => c.id)).toEqual(o.close);
+            // a rank and the share of teams below it say the same thing where no value repeats
+            AXES.forEach((a) => expect(t.style!.rank[a], `${t.id} ${a}`).toBeLessThanOrEqual(1 + (1 - t.style!.share[a]) * 135 + 1e-9));
         }
     });
     test('a schedule row that repeats, or a game not played, is no second opponent', () => {
@@ -113,8 +115,10 @@ describe('the page', () => {
         const text = shown(page);
         expect(text).toContain(says);
         expect(text).not.toMatch(/\bNaN\b|undefined|Infinity|\bnull\b/);
-        expect(text).not.toMatch(/\d#\d/);
+        expect(text).not.toMatch(/[\d%]#\d/);
         expect(page.includes('id="styles-chart"')).toBe(view === 'style');
+        // the fastest team's row: five numbers, each with its rank
+        if (view === 'style') expect(page.match(/<tr data-team="2226">[\s\S]*?<\/tr>/)![0].match(/#\d+/g)).toHaveLength(5);
         expect(held(cache)).toBe(true);
     });
     test('the menus keep what they do not change', async () => {

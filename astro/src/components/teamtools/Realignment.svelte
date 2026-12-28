@@ -3,7 +3,7 @@
     // the moves live in the address (?moves=), read once the page is up. utils/realignment.ts holds the arithmetic.
     import { onMount, type Snippet } from 'svelte';
     import { teamLogoSrc } from '../../utils/league';
-    import { INDEPENDENT, MOST_MOVES, conferenceNames, decodeMoves, encodeMoves, keptRivalries, moveTeam, realign, trip, type Moves, type RealignRivalry, type RealignTeam } from '../../utils/realignment';
+    import { INDEPENDENT, MOST_MOVES, conferenceNames, decodeMoves, encodeMoves, keptRivalries, middleOf, moveTeam, nearestTown, onTheMap, realign, trip, type Moves, type RealignRivalry, type RealignTeam, type Towns } from '../../utils/realignment';
     import { onMap } from '../../utils/stadiums';
 
     interface Props { teams: RealignTeam[]; rivalries: RealignRivalry[]; /** the states' outline, drawn once on the server */ children?: Snippet }
@@ -26,7 +26,12 @@
         const l = leagues.find((x) => x.name === league)!, stay = new Set(l.now.teams.map((t) => t.id));
         return [...l.was.teams.filter((t) => !stay.has(t.id)).map((team) => ({ team, gone: true, ...onMap(team.lat, team.lon) })), ...l.now.teams.map((team) => ({ team, gone: false, ...onMap(team.lat, team.lon) }))];
     });
-    const middle = $derived.by(() => { const d = dots.filter((p) => !p.gone); return d.length ? { x: d.reduce((s, p) => s + p.x, 0) / d.length, y: d.reduce((s, p) => s + p.y, 0) / d.length } : null; });
+    // independents share no league, so they have no middle
+    const center = $derived(league === INDEPENDENT ? null : middleOf(leagues.find((x) => x.name === league)!.now.teams));
+    const middle = $derived(center && onTheMap(center) ? onMap(center.lat, center.lon) : null);
+    // about 50 kB that only this line needs, so it comes once the page is up
+    let towns = $state.raw<Towns | null>(null);
+    const near = $derived(center && middle && towns ? nearestTown(towns, center) : '');
     const label = (c: string) => (c === INDEPENDENT ? 'Independent' : c);
     const n = (v: number | null) => (v === null ? '-' : Math.round(v).toLocaleString('en-US'));
     const rate = (v: number | null) => (v === null ? '-' : `${v > 0 ? '+' : ''}${v.toFixed(2)}`);
@@ -37,6 +42,7 @@
         mapped = Object.values(moves)[0] ?? '';
         href = window.location.href;
         ready = true;
+        import('../../static/us-towns.json').then((m) => { towns = m.default as unknown as Towns; }, () => { /* the map stands without the town */ });
     });
     function set(next: Moves) {
         moves = next;
@@ -94,10 +100,10 @@
             {#each names as c}<option value={c}>{label(c)}</option>{/each}
         </select>
     </div>
-    <div class="realign-map position-relative mx-auto mb-3" id="realign-map" role="img" aria-label={`Map of where the ${dots.filter((d) => !d.gone).length} ${label(league)} teams play. The table below lists them.`}>
+    <div class="realign-map position-relative mx-auto mb-2" id="realign-map" role="img" aria-label={`Map of where the ${dots.filter((d) => !d.gone).length} ${label(league)} teams play. The table below lists them.`}>
         {@render children?.()}
         <svg viewBox="0 0 975 610" class="position-absolute top-0 start-0 w-100" aria-hidden="true">
-            {#if middle && league !== INDEPENDENT}{#each dots.filter((d) => !d.gone) as d (d.team.id)}<line x1={middle.x.toFixed(1)} y1={middle.y.toFixed(1)} x2={d.x.toFixed(1)} y2={d.y.toFixed(1)} stroke="#0d6efd" stroke-opacity="0.5" stroke-width="2" />{/each}{/if}
+            {#if middle}{#each dots.filter((d) => !d.gone) as d (d.team.id)}<line x1={middle.x.toFixed(1)} y1={middle.y.toFixed(1)} x2={d.x.toFixed(1)} y2={d.y.toFixed(1)} stroke="#0d6efd" stroke-opacity="0.5" stroke-width="2" />{/each}{/if}
         </svg>
         {#each dots as d (d.team.id)}
             <picture class={`team-logo-${d.team.id}`}>
@@ -108,7 +114,9 @@
                     alt="" title={d.gone ? `${d.team.name}, moved away` : d.team.name} />
             </picture>
         {/each}
+        {#if middle}<span id="realign-middle" class="realign-middle position-absolute rounded-circle bg-primary border border-2" style={`left: ${(middle.x / 9.75).toFixed(2)}%; top: ${(middle.y / 6.1).toFixed(2)}%`} title={near ? `The middle, near ${near}` : undefined}></span>{/if}
     </div>
+    <p class="text-muted text-small text-center" id="realign-near">{near ? `The dot is the middle of these stadiums, near ${near}.` : center && !middle ? 'The middle of these stadiums is in the Pacific, off this map.' : '\u00a0'}</p>
     <h2 class="fs-5">Conferences</h2>
     <div class="table-responsive">
         <table class="table table-sm align-middle" id="realign-table">
@@ -132,7 +140,8 @@
 <style>
     .realign-members { min-width: 16rem; }
     .realign-map { max-width: 800px; }
-    .realign-dot { transform: translate(-50%, -50%); }
+    .realign-dot, .realign-middle { transform: translate(-50%, -50%); }
     .realign-gone { opacity: 0.35; }
+    .realign-middle { width: 14px; height: 14px; }
     @media (max-width: 575.98px) { .realign-dot { width: 20px; height: 20px; } }
 </style>

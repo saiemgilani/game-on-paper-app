@@ -58,7 +58,7 @@ const breadcrumbs: PageBreadcrumb[] = [
         {review === undefined && <p class="text-muted" id="season-review-empty">{name} {season === METRIC_YEAR ? 'has played no game yet in' : 'has no games on record in'} {season}.</p>}
         {review && (
             <Fragment>
-                <p class="fs-5 mb-2" id="review-record"><strong class="numeral">{review.record}</strong></p>
+                <p class="fs-5 mb-2" id="review-record">Record: <strong class="numeral">{review.record}</strong></p>
                 <div class="mb-3"><Panel id="review-games" title="Every Game" show={true}>
                     <div slot="panel-body">
                         <div class="table-responsive sticky-table" tabindex="0" role="region" aria-label={`${name}'s ${season} games`}>
@@ -92,7 +92,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 </Panel></div>
                 <div class="row">
                     {review.units.length > 0 && (
-                        <div class="col-12 col-lg-6 mb-3"><Panel id="review-units" title="Where They Ranked" show={true}>
+                        <div class="col-12 col-lg-6 mb-3"><Panel id="review-units" title={`Where ${name} Ranked`} show={true}>
                             <div slot="panel-body">
                                 <div class="table-responsive"><table class="table table-sm mb-0" id="review-unit-table">
                                     <thead><tr><th class="text-left">Stat</th><th class="text-center">Offense</th><th class="text-center">Defense</th></tr></thead>
@@ -118,7 +118,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     </div>
                 </div>
                 <p class="text-muted text-small" id="review-note">
-                    Net EPA/Play is not adjusted for the opponent. The ranks under Where They Ranked count games between two FBS teams only; everything else counts FCS opponents too. A dash means we have no play-by-play for the game. Ranked opponents are by the poll at kickoff.
+                    Only Adj EPA/Play is adjusted for the opponent and garbage time. The numbers and ranks under "Where {name} Ranked" count games between two FBS teams only; everything else counts FCS opponents too. A dash means we have no play-by-play for the game. Ranked opponents are by the poll at kickoff.
                 </p>
             </Fragment>
         )}

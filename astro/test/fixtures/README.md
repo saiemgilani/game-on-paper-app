@@ -3182,7 +3182,12 @@ API tables: `cfb_schedules` (every 2025 game with an FBS team, and every Big Ten
 rooms for 2024 and 2025), `cfb_returning_production` and `cfb_team_portal` (2015 to 2026), `paper_index_games`, `cfb_rosters` and
 `cfb_game_rosters` (Georgia and Indiana, and their players' other teams), and the usage, passing, tackle, punting and kicking tables of those players
 and of the SEC and Big Ten in 2025, so ranks of position rooms are among those 34 teams. `oracle` is a second calculation in Python: the win totals
-by adding up all of the up to 4,096 ways the games left can go, the rest by table joins.
+by adding up all of the up to 4,096 ways the games left can go, the rest by table joins. Georgia's title game and bowl joined its path on 2026-12-28.
+
+### `ratings-weekly-cfb-2025-333.json`
+
+Alabama's 16 weeks of the `cfb_ratings_weekly` release's 2025 file (2026-12-28), the columns the team page reads, for the Ratings panel's change,
+high and low (`test/ratingsShelf.render.test.ts`).
 
 ### `cfp-schedule-2026.json`
 
@@ -3293,7 +3298,8 @@ script or the site.
 
 The rows behind the season review page (`test/cfbSeasonReview.test.ts`), from the public release files as published on 2026-12-23: every 2024 and 2025
 game with a 2025 FBS team, Georgia's 2026 games, the 2025 `adv_team_gamelog`, `game_excitement` and `team_summaries` (136 teams), and the 2026
-`returning_production`. The 2026 `team_summaries` rows only say which teams are FBS, except Georgia's. `oracle` holds each team's record, margins,
+`returning_production`. The 2026 `team_summaries` rows only say which teams are FBS, except Georgia's. The adjusted EPA pair and its ranks were added from
+the same files on 2026-12-28, when no other 2025 number had moved. `oracle` holds each team's record, margins,
 streaks, best and worst games, ranks and returning-production rank, worked out in Python from the same rows by code that shares nothing with the page.
 
 

@@ -25,14 +25,14 @@ const [rows, teams] = await withDeadline(Promise.all([retrieveTeamWeeks(season),
 const names = new Map(teams.map((t) => [Number(t.team_id), t.pos_team ?? '']));
 const week = isScoreboard ? openingWeek(rows, names) : moverWeeks(rows).find((w) => w === Astro.props.week) ?? null;
 const moves = week === null ? null : teamMoves(rows, names, week);
-const lists: { title: string; teams: TeamMove[] }[] = moves ? [{ title: 'Up', teams: moves.up.slice(0, SHOWN) }, { title: 'Down', teams: moves.down.slice(0, SHOWN) }].filter((l) => l.teams.length > 0) : [];
+const lists: { title: string; teams: TeamMove[] }[] = moves ? [{ title: 'Rating up', teams: moves.up.slice(0, SHOWN) }, { title: 'Rating down', teams: moves.down.slice(0, SHOWN) }].filter((l) => l.teams.length > 0) : [];
 const signed = (v: number) => `${v > 0 ? '+' : ''}${formatNumber(v, 3, 3)}`;
 const more = season === METRIC_YEAR && isFeatureEnabled('cfb-movers', Astro.locals);
 ---
 {lists.length > 0 && (
     <section aria-labelledby="week-movers-heading" id="week-movers" class="mb-3" data-flag="cfb-movers-cards">
-        <h2 id="week-movers-heading" class="h4">Biggest movers, week {week}</h2>
-        <p class="text-muted small mb-2">Change in opponent-adjusted net EPA a play since the week before.{more && <Fragment>{' '}<a href={keep(`/movers?week=${week}`)}>All movers</a></Fragment>}</p>
+        <h2 id="week-movers-heading" class="h4">Biggest rating changes, week {week}</h2>
+        <p class="text-muted small mb-2">Change in opponent-adjusted net EPA a play since the week before, not in rank. # is a team's rank by it.{more && <Fragment>{' '}<a href={keep(`/movers?week=${week}`)}>All movers</a></Fragment>}</p>
         <div class="row">
             {lists.map((l) => (
                 <div class="col-12 col-md-6">

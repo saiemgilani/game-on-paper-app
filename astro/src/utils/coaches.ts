@@ -272,9 +272,11 @@ export function isCoachBoardPath(pathname: string): boolean {
     return /^\/coaches(\/|$)/.test(p) || /^\/year\/[^/]+\/coaches(\/|$)/.test(p);
 }
 
-/** `/coaches/<board>?view=seasons` ('coach-all-time'): every coach's every season on one board, the top COACH_ALL_TIME_LIMIT listed. */
+/** `/coaches/<board>?view=seasons` ('coach-all-time'): every coach's every season on one board, COACH_ALL_TIME_PAGE to a page (`&page=`). */
 export const COACH_VIEW_SEASONS = 'seasons';
-export const COACH_ALL_TIME_LIMIT = 100;
+export const COACH_ALL_TIME_PAGE = 100;
+/** `?page=`: 1 for anything but a whole number from 1 up, and no further than the last page. */
+export const coachPage = (page: string | null | undefined, pages: number): number => (/^[1-9]\d{0,5}$/.test(page ?? '') ? Math.min(Number(page), Math.max(1, pages)) : 1);
 
 /** Rows with fewer plays sit below a divider, unranked: interim stints and partial seasons. */
 export const COACH_MIN_PLAYS = { season: 300, careers: 1500 } as const;
@@ -508,11 +510,11 @@ export const COACH_EARLY_SEASON_MIN_RANKED = 10;
 export const COACH_SEASON_VIEW_CURRENT = 'current';
 
 /**
- * How many of a season board's rows get a rank under `sortKey`: the plays
+ * How many of a season's (or the all-time view's) rows get a rank under `sortKey`: the plays
  * floor and the sorted column's games floor, exactly as the table splits them.
  */
-export function coachRankedCount(rows: CoachRow[], board: CoachBoard, sortKey: string, league: League): number {
-    const column = coachBoardColumns(board, league).find((c) => c.key === sortKey);
+export function coachRankedCount(rows: CoachRow[], board: CoachBoard, sortKey: string, league: League, allTime = false): number {
+    const column = coachBoardColumns(board, league, allTime).find((c) => c.key === sortKey);
     if (!column) return 0;
     const floor = coachGamesFloor(board, column, false);
     return splitByMinPlays(rows, COACH_MIN_PLAYS.season, floor && { key: floor.key, min: floor.min }).qualified.length;

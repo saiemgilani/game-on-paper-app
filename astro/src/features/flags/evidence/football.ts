@@ -323,7 +323,7 @@ export const football = {
         requires: ['game-phone-layout'], gates: ['owner-decision'], prs: [1060],
     },
     'cfb-ratings-shelf': {
-        leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: ['cfb/ratings', 'cfb/team_summaries'],
+        leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: ['cfb/ratings', 'cfb/ratings_weekly', 'cfb/team_summaries'],
         prs: [855, 1148],
         todo: 'SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)',
     },

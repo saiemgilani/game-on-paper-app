@@ -67,8 +67,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Schedule Strength', url: '/sche
         {board && (
             <Fragment>
                 <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by schedule strength">
-                    <table class="table table-sm table-fix-first-col mb-2" id="strength-table">
+                    <table class="table table-sm table-fix-second-col mb-2" id="strength-table">
                         <thead><tr>
+                            <th class="text-right"><abbr title="Rank in the column the table is sorted by, among every FBS team">Rk</abbr></th>
                             <th class="text-left">Team</th>
                             {COLUMNS.map((c) => (
                                 <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
@@ -80,6 +81,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Schedule Strength', url: '/sche
                         <tbody>
                             {board.teams.map((t, i) => (
                                 <tr data-team={t.id}>
+                                    <td class="text-right numeral">{t[sort]?.rank ?? '—'}</td>
                                     <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
                                     {COLUMNS.map((c) => {
                                         const v = t[c.key];

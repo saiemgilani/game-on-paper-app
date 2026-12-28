@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { ratingsShelfRows, TEAM_RATING_COLUMNS, type TeamRatingRow } from '../src/utils/ratingsShelf';
+import { rankMoves, ratingsShelfRows, TEAM_RATING_COLUMNS, type TeamRatingRow, type TeamRatingWeek } from '../src/utils/ratingsShelf';
+import ALABAMA_WEEKS from './fixtures/ratings-weekly-cfb-2025-333.json';
 import type { SDVTeamSummary } from '../src/resources/sdv';
 
 // ACC-2026-0301 'cfb-ratings-shelf'. Off, the team-season page is byte for byte main's: the snapshots under
@@ -56,7 +57,24 @@ describe('ratingsShelfRows', () => {
     });
 });
 
+describe('rankMoves', () => {
+    const weeks = ALABAMA_WEEKS.rows as TeamRatingWeek[];
+    test("Alabama's 2025 weeks: what its last game did, and its best and worst rank from its fourth game on", () => {
+        // week 5 was its fourth FBS game; #71 in week 1 came after one. The title game (week 15) cost a place; week 16 was Army-Navy
+        expect(rankMoves(weeks, 'net_rank')).toEqual({ change: -1, high: { rank: 2, week: 6 }, low: { rank: 11, week: 15 } });
+        // a week off is not a week without change: week 13's rank is set against week 11's, before its tenth FBS game
+        expect(rankMoves(weeks.slice(0, 13), 'net_rank')!.change).toBe(Number(weeks[10].net_rank) - Number(weeks[12].net_rank));
+    });
+    test('no ranked week is null; too few games have no high or low; one week has no change', () => {
+        expect(rankMoves([], 'net_rank')).toBeNull();
+        expect(rankMoves([{ through_week: 1, games: 1, net_rank: null }], 'net_rank')).toBeNull();
+        expect(rankMoves(weeks.slice(0, 1), 'net_rank')).toEqual({ change: null, high: null, low: null });
+        expect(rankMoves(weeks.slice(0, 3), 'net_rank')).toEqual({ change: 11, high: null, low: null });
+    });
+});
+
 let summaryRow: SDVTeamSummary | null = ALABAMA_2025;
+let weekRows: TeamRatingWeek[] | null = [];
 const feed: { reads: string[]; rows: TeamRatingRow[]; status: number } = { reads: [], rows: RATINGS_2025, status: 200 };
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -79,7 +97,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveTeamPassPlays: async () => ({ off: [], def: [] }),
     retrieveTeamAdjustedBreakdowns: async () => [],
     retrieveTeamSpecialTeamsPhase: async () => [],
-    retrieveTeamRatingsWeekly: async () => [],
+    retrieveTeamRatingsWeekly: async () => weekRows,
     retrieveTeamSeasonUsage: async () => [],
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
@@ -99,7 +117,7 @@ describe('the Ratings panel on the season team page', () => {
         const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
         page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     });
-    beforeEach(() => { feed.reads = []; feed.rows = RATINGS_2025; feed.status = 200; });
+    beforeEach(() => { feed.reads = []; feed.rows = RATINGS_2025; feed.status = 200; weekRows = []; });
     const render = async (path: string, id: string, locals: object) => {
         const { default: Page } = await import(/* @vite-ignore */ path);
         return page.renderToString(Page, { params: { year: '2025', id }, request: new Request(`https://gameonpaper.com/year/2025/team/${id}`), locals: locals as App.Locals });
@@ -124,6 +142,20 @@ describe('the Ratings panel on the season team page', () => {
         expect(feed.reads).toHaveLength(1);
         const query = new URL(feed.reads[0]).searchParams;
         expect([query.get('season'), query.get('team_id'), query.get('select')]).toEqual(['2025', null, TEAM_RATING_COLUMNS.join(',')]);
+    });
+    test('with its weeks: change, high and low beside each rank, and the chart stays behind its own flag', async () => {
+        summaryRow = ALABAMA_2025; weekRows = ALABAMA_WEEKS.rows as TeamRatingWeek[];
+        const flags = { 'cfb-ratings-shelf': true, 'cfb-rating-trajectory': false };
+        const html = await render(CFB, '333', { flagOverrides: flags });
+        const shelf = html.slice(html.indexOf('data-flag="cfb-ratings-shelf"')).split('</table>')[0].replace(/\s+/g, ' ');
+        for (const cell of ['>Change<', '>High<', '>Low<', '>▼ 1<', 'title="Week 6">#2<', 'title="Week 15">#11<']) expect(shelf).toContain(cell);
+        expect(shelf).toContain('High and low start at its 4th FBS game and stop before the postseason.');
+        expect(shelf).not.toMatch(/NaN|undefined|null/);
+        expect(html).not.toContain('id="rating-trajectory"');
+        weekRows = null;
+        const failed = await render(CFB, '333', { flagOverrides: flags });
+        expect(failed).toContain('data-flag="cfb-ratings-shelf"');
+        expect(failed).not.toContain('>High<');
     });
     test('a failed ratings read, or a season without the team: the summary row alone', async () => {
         summaryRow = ALABAMA_2025;

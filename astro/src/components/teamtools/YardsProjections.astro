@@ -53,6 +53,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
     <div class="container" data-flag="cfb-yards-projections">
         <h1 class="fs-3 m-0">{title}</h1>
         <p data-intro class="m-0 mb-2 text-muted text-small">Regular-season games between FBS teams, from the games and ratings before each one.</p>
+        {/* no data-intro: Compact view must not hide that the list is cut */}
+        {board && !locked && cut > 0 && <p class="m-0 mb-2 text-muted text-small" id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.label.toLowerCase()}.`}</p>}
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="yards-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
@@ -105,7 +107,6 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
                         </tbody>
                     </table>
                 </div>
-                {cut > 0 && <p class="text-small mb-2" id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.label.toLowerCase()}.`}</p>}
                 <p class="text-muted text-small" id="yards-note">
                     {view.players
                         ? 'A player is listed when he had a line in one of his last two games and enough of his team\'s work this season. Injury news is not used, and about 15% end up without a line. In tests on 2016 to 2019 the ranges held 78% to 80% of those who did play.'

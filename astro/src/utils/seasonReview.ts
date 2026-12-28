@@ -23,6 +23,8 @@ export type ReviewSummaryRow = { team_id: number } & Record<string, number | nul
 /** The free team boards' unit numbers (SDV_TEAM_METRIC_CATEGORIES offensive and defensive); each `_rank` has 1 as the best. */
 export const REVIEW_UNITS = [
     { key: 'EPAplay', label: 'EPA/Play', off: 'offense', def: 'defense', rate: false, tail: '' },
+    // the summary row's opponent-adjusted pair, whose columns are named the other way around
+    { key: 'adj', label: 'Adj EPA/Play', off: 'offense', def: 'defense', rate: false, tail: '_epa' },
     { key: 'EPAplay', label: 'EPA/Dropback', off: 'passing offense', def: 'pass defense', rate: false, tail: '_pass' },
     { key: 'EPAplay', label: 'EPA/Rush', off: 'rushing offense', def: 'run defense', rate: false, tail: '_rush' },
     { key: 'success', label: 'Success Rate', off: 'success rate on offense', def: 'success rate allowed', rate: true, tail: '' },
@@ -138,7 +140,7 @@ function unitsOf(row: ReviewSummaryRow | undefined, n: number): Pick<SeasonRevie
     };
     const units = REVIEW_UNITS.map((u) => ({ label: u.label, off: cell(`${u.key}_off${u.tail}`, u.rate), def: cell(`${u.key}_def${u.tail}`, u.rate) }));
     // the passing and rushing lines, so the text names a part of the team and not its sum
-    const parts = REVIEW_UNITS.flatMap((u, i) => u.tail === '' ? [] : [{ name: u.off as string, rank: units[i].off.rank }, { name: u.def as string, rank: units[i].def.rank }])
+    const parts = REVIEW_UNITS.flatMap((u, i) => u.tail !== '_pass' && u.tail !== '_rush' ? [] : [{ name: u.off as string, rank: units[i].off.rank }, { name: u.def as string, rank: units[i].def.rank }])
         .flatMap((p) => p.rank === null ? [] : [{ name: p.name, rank: p.rank }]).sort((a, b) => a.rank - b.rank);
     if (parts.length < 2 || parts[0].rank === parts.at(-1)!.rank) return { units, unitText: null };
     return { units, unitText: `Their strongest part was their ${parts[0].name}, ${ordinal(parts[0].rank)} of ${n} FBS teams, and their weakest their ${parts.at(-1)!.name}, ${ordinal(parts.at(-1)!.rank)}.` };

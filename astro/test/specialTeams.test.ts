@@ -295,13 +295,37 @@ describe('all-time coach seasons', () => {
         const rows = Array.from({ length: 150 }, (_, i) => ({ season: 2020, coach: `Coach ${i}.`, pos_team: 'X', pos_team_id: 5, games: 10, plays: 400, epa_per_pass: 1 - i / 100, passes: 300, rushes: 300 }));
         const page = (dir?: string) => container.renderToString(Page, { props: { board: 'splits', metric: 'epa_per_pass', allSeasons: rows, dir }, request: new Request('https://gameonpaper.com/coaches/splits?view=seasons'), locals: { league: 'cfb', preview: true } as App.Locals });
         const top = await page(), low = await page('asc');
-        expect(top).toMatch(/The top 100 seasons/);
+        expect(top).toMatch(/season since \d{4}, best first/);
         expect(top).toContain('Coach 0.'); expect(top).not.toContain('Coach 149.');
         expect(top).toContain('href="?view=seasons&amp;sort=epa_per_pass&amp;dir=asc"');
-        expect(low).toMatch(/The lowest 100 seasons/);
+        expect(low).toMatch(/season since \d{4}, lowest first/);
         expect(low).toContain('Coach 149.'); expect(low).not.toContain('Coach 0.');
         expect(body(low)[0]).toMatch(/>150</);
         expect(low).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons"/);
+    }, 60_000);
+
+    test('the list goes on past its first hundred: pages keep the order, a new sort starts over', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
+        vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [], count: 0, next: null })));
+        const rows = Array.from({ length: 250 }, (_, i) => ({ season: 2020, coach: `Coach ${i}.`, pos_team: 'X', pos_team_id: 5, games: 10, plays: 400, epa_per_pass: 1 - i / 100, passes: 300, rushes: 300 }));
+        const page = (props: Record<string, unknown>) => container.renderToString(Page, { props: { board: 'splits', metric: 'epa_per_pass', allSeasons: rows, ...props }, request: new Request('https://gameonpaper.com/coaches/splits?view=seasons'), locals: { league: 'cfb', preview: true } as App.Locals });
+        const first = await page({}), second = await page({ page: '2', dir: 'asc' }), last = await page({ page: '99' });
+        expect(first).toContain('1 to 100 of 250');
+        expect(first).not.toContain('id="coach-previous"');
+        expect(first).toMatch(/id="coach-next" href="\?view=seasons&amp;sort=epa_per_pass&amp;dir=desc&amp;page=2"/);
+        expect(body(second)).toHaveLength(100);
+        expect(body(second)[0]).toMatch(/>150</); // worst first, so the second page starts at the 150th best
+        expect(second).toMatch(/id="coach-previous" href="\?view=seasons&amp;sort=epa_per_pass&amp;dir=asc"/);
+        // the board's own order has pages of its own; another order points back at the board
+        expect(await page({ page: '2' })).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons&(amp;)?page=2"/);
+        expect(second).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons"/);
+        expect(second).not.toMatch(/sort=epa_per_rush[^"]*page=/);
+        // past the end is the last page
+        expect(last).toContain('201 to 250 of 250');
+        expect(body(last)).toHaveLength(50);
+        expect(last).not.toContain('id="coach-next"');
+        for (const bad of ['0', '-1', 'x', '1.5', '']) expect(await page({ page: bad }), bad).toContain('1 to 100 of 250');
+        expect(await page({ page: '2', allSeasons: rows.slice(0, 100) })).not.toContain('Pages of seasons');
     }, 60_000);
 
     test('a reader without Plus gets five seasons and the Plus card; careers stay whole', async () => {
@@ -313,6 +337,7 @@ describe('all-time coach seasons', () => {
         const html = await page({ allSeasons: rows });
         expect(body(html)).toHaveLength(5);
         expect(html).not.toContain('Coach 5');
+        expect(html).toContain('See the other 15 seasons');
         expect(html).toContain('id="plus-teaser"');
         expect(html).toContain('"isAccessibleForFree":false');
         expect(html).toMatch(/>All-Time \(Plus\)</);

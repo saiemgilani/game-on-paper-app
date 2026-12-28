@@ -204,6 +204,8 @@ export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cf
 export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = { '/rooms': 'cfb-position-rooms', '/movers': 'cfb-movers', '/transfers': 'cfb-transfer-players', '/yards': 'cfb-yards-projections', '/nfl/coordinators': 'nfl-coordinators' };
 /** The college team pages with a Deserved Wins section, by the last part of /team/<id>/<part>. */
 const CFB_TEAM_PLUS_FLAGS: Record<string, string> = { review: 'cfb-season-review', wins: 'cfb-win-path' };
+/** A football team's season page (/year/<y>/team/<id> and the NFL's), whose Similar Seasons past the first few are Plus. */
+const SEASON_TEAM_PAGE = /^(\/nfl)?\/year\/\d{4}\/team\/\d+\/?$/;
 
 /**
  * A football player page (/players/<id>, /nfl/players/<id>) with a Plus section live: the Passing Direction panel in both
@@ -211,13 +213,15 @@ const CFB_TEAM_PLUS_FLAGS: Record<string, string> = { review: 'cfb-season-review
  * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; the NFL's is not Plus). Once Plus launched, a reader
  * without Plus gets the section's header and the Plus card, a Plus reader its numbers (playerSectionLocked). The middleware
  * reads the entitlement here while a flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the
- * shared copy once one is 'on'. The college boards of CFB_BOARD_PLUS_FLAGS and team pages of CFB_TEAM_PLUS_FLAGS are read the same way.
+ * shared copy once one is 'on'. The college boards of CFB_BOARD_PLUS_FLAGS and team pages of CFB_TEAM_PLUS_FLAGS are read the same way, and
+ * so is a football team's season page (ACC-2026-0688).
  */
 export function isPlusPlayerPath(path: string, live: (flag: string) => boolean): boolean {
     const board = CFB_BOARD_PLUS_FLAGS[path.replace(/\/$/, '')];
     if (board) return live(board);
     const team = CFB_TEAM_PLUS_FLAGS[/^\/team\/\d+\/([a-z]+)\/?$/.exec(path)?.[1] ?? ''];
     if (team) return live(team);
+    if (SEASON_TEAM_PAGE.test(path)) return live('similar-team-seasons');
     const m = /^(\/nfl)?\/players\/\d+\/?$/.exec(path);
     return !!m && (live('player-pass-direction') || (!m[1] && CFB_PLAYER_PLUS_FLAGS.some(live)));
 }
@@ -401,6 +405,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('cfb-yards-projections') ? ["college football players' projected yards each week"] : []),
         ...(enabled('nfl-coordinators') && enabled('nfl') ? ['the talent each NFL coordinator had and how the unit did against it'] : []),
         ...(enabled('cfb-season-review') || enabled('cfb-win-path') ? ['how many games each college football team deserved to win, on its season pages'] : []),
+        ...(enabled('similar-team-seasons') ? ['the longer list of similar seasons on football team pages'] : []),
         ...(enabled('cfb-similar-seasons') ? ['the full list of similar seasons on college football player pages'] : []),
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
