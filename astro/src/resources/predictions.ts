@@ -194,7 +194,7 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
     const settleOnlyIds = new Set(settleOnly.map((e) => String(e.id)));
     for (const [id, e] of uniqueGames(all, e => String(e.id))) {
         const prior = existing.get(id);
-        const final = finalScore(e);
+        const final = finalScore(e, league);
         if (final) {
             // A game with no record stays unrecorded. A recorded one is settled against the FINAL event's start, not
             // the one stored with the projection: a stale scoreboard can have shown a later kickoff, and a projection

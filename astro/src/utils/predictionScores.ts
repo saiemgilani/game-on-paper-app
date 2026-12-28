@@ -53,7 +53,8 @@ export function collegeFinalQuery(season: number) {
 }
 
 type CollegeSchedule = { data: Record<string, unknown>[]; count?: number; next?: unknown };
-export interface CollegeReview { held: Set<string>; unavailable: boolean }
+type CollegeHold = 'unavailable' | 'missing' | 'reversed' | 'score' | 'unverified';
+export interface CollegeReview { held: Map<string, CollegeHold>; unavailable: boolean }
 
 function collegeFinalIndex(schedule: CollegeSchedule | null, season: number) {
     if (!schedule || !Array.isArray(schedule.data) || schedule.data.length >= COLLEGE_FINAL_LIMIT
@@ -66,22 +67,36 @@ function collegeFinalIndex(schedule: CollegeSchedule | null, season: number) {
     return rows;
 }
 
+function validPoints(score: unknown): score is number {
+    return typeof score === 'number' && Number.isSafeInteger(score) && score >= 0;
+}
+
 /** Read-only. Preserve every pregame projection. A missing, reversed or disputed final cannot determine a winner. */
 export function reviewCollegeFinals(records: PredictionRecord[], league: 'mbb' | 'wbb', season: number, schedule: CollegeSchedule | null) {
     const rows = collegeFinalIndex(schedule, season);
-    const held = new Set<string>();
+    const held = new Map<string, CollegeHold>();
     const checked = records.map(record => {
         if (!record.final) return record;
         const row = rows?.get(record.gameId);
         const { final, ...projection } = record;
-        if (row && record.league === league && record.season === season
+        // Describe only what this schedule shows. A reversal does not prove
+        // that the scores were swapped or that either result is correct.
+        let reason: CollegeHold = 'unverified';
+        if (!rows) reason = 'unavailable';
+        else if (!row) reason = 'missing';
+        else if (record.league === league && record.season === season
             && row.status_type_completed === true && row.status_type_name === 'STATUS_FINAL'
             && [1, 2, 3].includes(record.seasonType) && row.season_type === record.seasonType
-            && matchesPredictionTeams(record, row.home_id, row.away_id)
-            && Number.isSafeInteger(final.home) && final.home >= 0 && final.home === row.home_score
-            && Number.isSafeInteger(final.away) && final.away >= 0 && final.away === row.away_score
-            && Number.isSafeInteger(final.at) && final.at >= Date.parse(record.kickoff)) return record;
-        held.add(record.gameId);
+            && Number.isSafeInteger(final.at) && final.at >= Date.parse(record.kickoff)) {
+            if (matchesPredictionTeams(record, row.away_id, row.home_id)) reason = 'reversed';
+            else if (matchesPredictionTeams(record, row.home_id, row.away_id)
+                && validPoints(final.home) && validPoints(final.away)
+                && validPoints(row.home_score) && validPoints(row.away_score)) {
+                if (final.home !== row.home_score || final.away !== row.away_score) reason = 'score';
+                else if (final.home !== final.away) return record;
+            }
+        }
+        held.set(record.gameId, reason);
         return projection;
     });
     return { records: checked, review: { held, unavailable: rows === null } };

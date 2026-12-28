@@ -22,6 +22,15 @@ import { isFootballTracker, isLeakFree, periodOf, projectedWinner, scorePredicti
 interface Props { league: PredictionLeague; season: number; records: PredictionRecord[]; review?: CollegeReview; /** college: each team's conference that season (resources/predictions.ts); null when its read failed */ conferences?: ReadonlyMap<string, string> | null; spreads?: ReadonlyMap<string, number> | null }
 const { league, season, records, review, conferences, spreads } = Astro.props;
 const held = review?.held.size ?? 0;
+const holdLabels = {
+    unavailable: 'Schedule unavailable', missing: 'Final missing from schedule',
+    reversed: 'Home and away reversed', score: 'Scores disagree', unverified: 'Unverified',
+};
+const holdCounts = new Map<string, number>();
+for (const reason of review?.held.values() ?? []) {
+    const label = holdLabels[reason];
+    holdCounts.set(label, (holdCounts.get(label) ?? 0) + 1);
+}
 
 const seasons = trackedSeasons(league);
 const football = isFootballTracker(league);
@@ -102,7 +111,8 @@ const leagueName = LEAGUES[league].name;
 
         {held > 0 && <p class="text-muted text-small" id="prediction-unverified">
             {review?.unavailable ? 'The season schedule is unavailable. ' : ''}
-            {held} {held === 1 ? 'final is' : 'finals are'} unverified. The tracker leaves those games out of its results.
+            {held} {held === 1 ? 'final is' : 'finals are'} unverified. The tracker excludes {held === 1 ? 'this game' : 'these games'} from its results.
+            {!review?.unavailable && <span class="d-block">{Array.from(holdCounts, ([label, count]) => label + ' (' + count + ')').join(' · ')}</span>}
         </p>}
         {/* outside the scored branch: a season whose every record was excluded still says why nothing is scored */}
         {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
@@ -233,6 +243,7 @@ const leagueName = LEAGUES[league].name;
                     <tbody>
                         {games.map((r) => {
                             const f = favorite(r);
+                            const reason = review?.held.get(r.gameId);
                             return (
                                 <tr>
                                     <td class="text-left text-nowrap">
@@ -244,7 +255,7 @@ const leagueName = LEAGUES[league].name;
                                     </td>
                                     <td class="text-center">{when(r)}</td>
                                     <td class="text-center text-nowrap numeral">{f.abbr} by {roundNumber(f.by, 1, 1)} ({pct(f.p)})</td>
-                                    <td class="text-center text-nowrap numeral">{r.final ? `${r.away.abbr} ${r.final.away}, ${r.home.abbr} ${r.final.home}` : ''}</td>
+                                    <td class:list={["text-center numeral", { "text-nowrap": !reason }]}>{reason ? <span class="text-muted text-small">{holdLabels[reason]}</span> : r.final ? `${r.away.abbr} ${r.final.away}, ${r.home.abbr} ${r.final.home}` : ''}</td>
                                     <td class="text-center">{result(r)}</td>
                                 </tr>
                             );
