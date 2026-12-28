@@ -76,6 +76,10 @@ test('other tabs can add and remove pins without losing keyboard position', () =
     expect(document.activeElement).toBe(links()[0]);
     sync([]);
     expect(document.activeElement).toBe(document.querySelector('summary'));
+    sync(['401858528']);
+    document.querySelector('button')!.focus();
+    sync([]);
+    expect(document.activeElement).toBe(document.querySelector('summary'));
     expect(links()).toHaveLength(0);
 });
 

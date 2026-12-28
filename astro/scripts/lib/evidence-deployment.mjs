@@ -53,6 +53,14 @@ export function deploymentTracker(commit, base, onConflict, deployId = '') {
     };
 }
 
+// Only the latest strip can prepend one in-progress game to its fixtures.
+function matchesRoutes(name, routes, expected) {
+    if (!Array.isArray(routes) || !expected.every(route => routes.includes(route))) return false;
+    if (routes.length === expected.length) return true;
+    return name === 'bball-latest-strip' && routes.length === expected.length + 1
+        && routes.some(route => typeof route === 'string' && /^\/nba\/game\/\d{9}$/.test(route) && !expected.includes(route));
+}
+
 // The top level describes the last writer, which can be a partial refresh.
 // Compare each card to the checked-out manifest. A live game can add a route.
 export function publicationProblems(index, build, expected) {
@@ -78,8 +86,7 @@ export function publicationAudit(index, build, expected) {
         if (card.method !== 'production-preview') invalid.push('wrongSource');
         if (card.commit !== commit) invalid.push('otherCommit');
         if (card.manifestDigest !== manifest.manifestDigest) invalid.push('changedManifest');
-        if (!Array.isArray(card.routes) || !card.routes.every(route => typeof route === 'string' && route.startsWith('/'))
-            || !manifest.routes.every(route => card.routes.includes(route))) invalid.push('routes');
+        if (!matchesRoutes(name, card.routes, manifest.routes)) invalid.push('routes');
         if (!servesBuild(card, build)) invalid.push('servedBuild');
         for (const reason of invalid) groups[reason].push(name);
         if (invalid.length) problems.push(name);

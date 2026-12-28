@@ -250,6 +250,8 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             }
             open.href = url.href;
             const saved = url.searchParams.has('lsort');
+            const active = root.ownerDocument.activeElement;
+            if (!saved && (active === open || active === remove)) save.focus();
             open.hidden = remove.hidden = !saved;
             save.textContent = saved ? 'Replace saved board' : 'Save on this device';
         };

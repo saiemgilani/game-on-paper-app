@@ -118,6 +118,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             const replacement = list.children[Math.min(focused, count - 1)]?.querySelector('a');
             (replacement ?? details.querySelector('summary'))?.focus();
         }
+        if (!count && doc.activeElement === clear) details.querySelector('summary')?.focus();
         clear.disabled = !count;
         notice.textContent = (count ? count + ' pinned here. ' : '') +
             (memoryOnly ? 'Storage unavailable. Pins last until reload.' : '');

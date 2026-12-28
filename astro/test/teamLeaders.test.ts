@@ -259,6 +259,13 @@ describe('render', () => {
         root.querySelector<HTMLButtonElement>('[data-remove-board]')!.click();
         expect(open.hidden).toBe(true);
         expect(window.document.activeElement).toBe(save);
+        save.click();
+        open.focus();
+        expect(window.document.activeElement).toBe(open);
+        window.localStorage.clear();
+        window.dispatchEvent(new window.StorageEvent('storage'));
+        expect(open.hidden).toBe(true);
+        expect(window.document.activeElement).toBe(save);
         expect(field.hidden).toBe(true);
         window.close();
     });

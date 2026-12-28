@@ -64,7 +64,14 @@ describe('published production evidence', () => {
         expect(publicationProblems(index, build, expected)).toEqual([]);
         const live = '/nba/game/401910160';
         const extra = { ...card, routes: [...routes, live], servedVersions: { ...servedVersions, [live]: [build] } };
-        expect(publicationProblems({ ...index, flags: { [name]: extra } }, build, expected)).toEqual([]);
+        expect(publicationProblems({ ...index, flags: { [name]: extra } }, build, expected)).toEqual([name]);
+        const strip = 'bball-latest-strip';
+        const stripExpected = { [strip]: expected[name] };
+        expect(publicationProblems({ ...index, flags: { [strip]: extra } }, build, stripExpected)).toEqual([]);
+        for (const route of ['/unrelated', '//example.invalid/other', '/nba/game/short', routes[0]]) {
+            const wrong = { ...card, routes: [route, ...routes], servedVersions: { ...servedVersions, [route]: [build] } };
+            expect(publicationProblems({ ...index, flags: { [strip]: wrong } }, build, stripExpected)).toEqual([strip]);
+        }
     });
     test('rejects stale, partial, mixed and local measurements even on the same revision', () => {
         for (const flags of [
