@@ -13,7 +13,8 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { fetched.push(String
 afterAll(() => { expect(fetched).toEqual([]); });
 const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}.json.gz`, import.meta.url))).toString());
 const LEAGUE = gz('situations-league-2026');
-type Row = { team_id: number; family: string; split: string; poss: number; opp_poss: number; pts: number; opp_pts: number };
+type Row = BreakdownRow & { family: string };
+const possessionBreakdown = (rows: BreakdownRow[], id: number, pro = true) => breakdownOf(rows, id, pro);
 const rowsOf = (lg: 'nba' | 'mbb'): Row[] => LEAGUE[lg].map((r: unknown[]) => Object.fromEntries(LEAGUE.columns.map((c: string, i: number) => [c, r[i]])));
 const SHEETS = gz('bracketology-mbb-2026').resume as any[];
 
@@ -34,8 +35,9 @@ import TeamResume from '../src/components/nba/TeamResume.astro';
 import { NETS_TEAM_ID } from '../src/nba/data/teams';
 import { retrieveTeamResume } from '../src/resources/bracketology';
 import { retrieveLeagueBreakdown } from '../src/resources/situational';
+import { ordinal } from '../src/utils/misc';
 import { prepareNbaTeam } from '../src/routes/nba/team';
-import { possessionBreakdown } from '../src/utils/possessionBreakdown';
+import { COUNT_COLUMNS, possessionBreakdown as breakdownOf, type BreakdownRow } from '../src/utils/possessionBreakdown';
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create(); });
@@ -71,11 +73,52 @@ describe('possessionBreakdown', () => {
         const twin = NBA.concat(NBA.filter((r) => r.team_id === teams[0]).map((r) => ({ ...r, team_id: -1 })));
         expect(possessionBreakdown(twin, -1)!.lines.map((l) => l.offense.rank)).toEqual(possessionBreakdown(twin, teams[0])!.lines.map((l) => l.offense.rank));
     });
-    test('college: no second chances, ranked among 365 teams; a team with no row has no breakdown', () => {
-        const b = possessionBreakdown(rowsOf('mbb'), 127)!;
+    test('college: ranked among 365 teams, second chances in a season that has them; a team with no row has no breakdown', () => {
+        const mbb = rowsOf('mbb');
+        const b = possessionBreakdown(mbb, 127, false)!;
         expect(b.teams).toBe(365);
-        expect(b.lines.map((l) => l.key)).toEqual(['all', 'half_court', 'transition']);
-        expect(possessionBreakdown(rowsOf('mbb'), 999999)).toBeNull();
+        expect(b.lines.map((l) => l.key)).toEqual(['all', 'half_court', 'transition', 'second_chance']);
+        // a season built before December 2026 has no chance rows
+        expect(possessionBreakdown(mbb.filter((r) => r.family !== 'chance'), 127, false)!.lines.map((l) => l.key)).toEqual(['all', 'half_court', 'transition']);
+        expect(possessionBreakdown(mbb, 999999, false)).toBeNull();
+    });
+    test('the rates are the counts divided, on both ends, and rebuild the points', () => {
+        for (const id of teams) {
+            const own = NBA.find((r) => r.team_id === id && r.split === 'all')!;
+            const { offense, defense } = possessionBreakdown(NBA, id)!.lines[0].rates!;
+            expect(offense.efg.value).toBeCloseTo((own.fgm! + 0.5 * own.fg3m!) / own.fga!, 12);
+            expect(offense.fg3a.value).toBeCloseTo(own.fg3a! / own.fga!, 12);
+            expect(offense.ft.value).toBeCloseTo(own.fta! / own.fga!, 12);
+            expect(offense.tov.value).toBeCloseTo(own.tov! / own.poss, 12);
+            expect(defense.efg.value).toBeCloseTo((own.opp_fgm! + 0.5 * own.opp_fg3m!) / own.opp_fga!, 12);
+            expect(defense.tov.value).toBeCloseTo(own.opp_tov! / own.opp_poss, 12);
+            // points = twice eFG% times FGA, plus made free throws, which are never more than the attempts
+            const made = own.pts - 2 * offense.efg.value! * own.fga!;
+            expect(made).toBeGreaterThan(0.6 * own.fta!);
+            expect(made).toBeLessThan(own.fta!);
+        }
+    });
+    test("a rate's rank: 1 is the best for the team, so the defense's turnovers rank high to low and its shooting low to high", () => {
+        const first = (end: 'offense' | 'defense', key: 'efg' | 'ft' | 'tov') => teams.map((id) => possessionBreakdown(NBA, id)!.lines[1].rates![end][key]).find((r) => r.rank === 1)!.value;
+        const all = (f: (r: Row) => number) => NBA.filter((r) => r.split === 'half_court').map(f);
+        expect(first('offense', 'efg')).toBe(Math.max(...all((r) => (r.fgm! + 0.5 * r.fg3m!) / r.fga!)));
+        expect(first('offense', 'tov')).toBe(Math.min(...all((r) => r.tov! / r.poss)));
+        expect(first('defense', 'efg')).toBe(Math.min(...all((r) => (r.opp_fgm! + 0.5 * r.opp_fg3m!) / r.opp_fga!)));
+        expect(first('defense', 'ft')).toBe(Math.min(...all((r) => r.opp_fta! / r.opp_fga!)));
+        expect(first('defense', 'tov')).toBe(Math.max(...all((r) => r.opp_tov! / r.opp_poss)));
+    });
+    test("a rate the situation's definition sets is left out: a second chance's shots, transition's turnovers, the pros' transition free throws", () => {
+        const shown = (rows: Row[], id: number, pro: boolean) => Object.fromEntries(possessionBreakdown(rows, id, pro)!.lines.map((l) =>
+            [l.key, Object.entries(l.rates!.offense).filter(([, r]) => r.value !== null).map(([k]) => k)]));
+        const every = ['efg', 'fg3a', 'ft', 'tov'];
+        expect(shown(NBA, teams[0], true)).toEqual({ all: every, half_court: every, transition: ['efg', 'fg3a'], second_chance: ['tov'] });
+        expect(shown(rowsOf('mbb'), 127, false)).toEqual({ all: every, half_court: every, transition: ['efg', 'fg3a', 'ft'], second_chance: ['tov'] });
+        // three-point rate is a style: no rank
+        expect(possessionBreakdown(NBA, teams[0])!.lines.every((l) => l.rates!.offense.fg3a.rank === null)).toBe(true);
+    });
+    test('a season built before the counts has no rates', () => {
+        const before = NBA.map((r) => ({ ...r, ...Object.fromEntries(COUNT_COLUMNS.flatMap((c) => [[c, null], [`opp_${c}`, null]])) }));
+        expect(possessionBreakdown(before, teams[0])!.lines.some((l) => 'rates' in l)).toBe(false);
     });
     test('no possession in a situation is a dash, not a zero that ranks', () => {
         const id = teams[0];
@@ -85,11 +128,12 @@ describe('possessionBreakdown', () => {
 });
 
 describe('the reads', () => {
-    test('one strict read a family; college has no chance rows to ask for', async () => {
+    test('one strict read a family, with the counts of both ends', async () => {
         sdv.fn.mockResolvedValue([]);
         await retrieveLeagueBreakdown('nba', 2026);
         await retrieveLeagueBreakdown('mbb', 2026);
-        expect(sdv.fn.mock.calls.map((c) => [c[0], c[2].family])).toEqual([['nba', 'all'], ['nba', 'play_type'], ['nba', 'chance'], ['mbb', 'all'], ['mbb', 'play_type']]);
+        expect(sdv.fn.mock.calls.map((c) => [c[0], c[2].family])).toEqual([['nba', 'all'], ['nba', 'play_type'], ['nba', 'chance'], ['mbb', 'all'], ['mbb', 'play_type'], ['mbb', 'chance']]);
+        for (const c of sdv.fn.mock.calls) expect(c[2].select.split(',')).toEqual(expect.arrayContaining(COUNT_COLUMNS.flatMap((k) => [k, `opp_${k}`])));
         expect(sdv.fn.mock.calls.every((c) => c[1] === 'situational_team' && c[4] === true && Number(c[2].limit) >= 730)).toBe(true);
     });
     test("the team's latest sheet", async () => {
@@ -136,6 +180,12 @@ describe('the templates', () => {
         const html = await breakdown(data);
         const own = rowsOf('nba').find((r) => r.team_id === NETS_TEAM_ID && r.split === 'transition')!;
         const [offense, defense] = html.split('data-end="defense"');
+        const shots = offense.split('data-rates="offense"')[1];
+        expect(cells(shots).slice(8)).toEqual([expect.stringMatching(/^\d+\.\d%$/), expect.stringMatching(/^\d+\.\d%$/), '—', '—', '—', '—', '—', expect.stringMatching(/^\d+\.\d%$/)]);
+        expect(shots).toContain(`title="${ordinal(data.lines[0].rates!.offense.efg.rank!)} of 30"`);
+        expect(html.match(/id="possessions-rates-note"/g)).toHaveLength(1);
+        const before = { ...data, lines: data.lines.map(({ rates, ...l }) => l) };
+        expect(await breakdown(before)).not.toMatch(/data-rates|possessions-rates-note/);
         expect(cells(offense).slice(8, 12)).toEqual([own.poss.toLocaleString('en-US'), expect.stringMatching(/^\d+\.\d%$/), (own.pts / own.poss).toFixed(2), String(data.lines[2].offense.rank)]);
         expect(cells(defense)[8]).toBe(own.opp_poss.toLocaleString('en-US'));
         expect(html).not.toMatch(/NaN|undefined|Infinity/);

@@ -2998,10 +2998,10 @@ performers of 2002-2025. Named cases: Dante Moore (a teammate, Dakorien Moore, s
 **Used by:** `test/gameStoryBoxLine.render.test.ts`.
 
 ## `situations-league-2026.json.gz`
-Every team's 2025-26 rows in the `all`, `play_type` and (NBA) `chance` families: sportsdataverse-py main 791c982a's
-`nba_situational_team(2026)` (30 teams, 150 rows) and `mbb_situational_team(2026)` (365 Division I teams, 1,095 rows) over the
-published possessions, run 2026-12-24. They are the functions sdv-db's `situational_team` is built with. Rows are arrays in
-the order of `columns`; no edits.
+Every team's 2025-26 rows in the `all`, `play_type` and `chance` families: sportsdataverse-py main 27f96254's
+`nba_situational_team(2026)` (30 teams, 150 rows) and `mbb_situational_team(2026)` (365 Division I teams, 1,825 rows) over the
+published possessions and play-by-play, run 2026-12-28, with the shots, free throws and turnovers of each split. They are the
+functions sdv-db's `situational_team` is built with. Rows are arrays in the order of `columns`; no edits.
 
 **Used by:** `test/teamPanels.test.ts` (ACC-2026-0505).
 
