@@ -75,15 +75,15 @@ const shade = (m: string, rank: unknown, size = rampSize) =>
 // the producer ranks a stat with no better side lowest first on defense, which would contradict the page's highest first
 const seasonRank = allTime && hasRank(metric) && metricHasBetterSide(metric);
 const headers = [
-    { label: "Rk" },
+    { label: "Rk", key: "rank", lowFirst: true },
     ...(allTime ? [{ label: "Season", key: "season" }] : []),
-    { label: programs ? programNoun : "Team", team: true },
+    { label: programs ? programNoun : "Team", key: "team", team: true, lowFirst: true },
     ...(programs ? [
         { label: title, key: metric, lowFirst: lowLeads(metric) },
         { label: "Seasons", key: "seasons" }, { label: "First", key: "first", lowFirst: true }, { label: "Last", key: "last" },
     ] : columns.map(key => ({ label: metricTitle(key, true), key, lowFirst: lowLeads(key) }))),
     ...(seasonRank ? [{ label: "Season Rk", key: "seasonRank", lowFirst: true }] : []),
-    { label: "Conference" },
+    { label: "Conference", key: "conference", lowFirst: true },
 ];
 // 'plus-teasers': a reader without Plus gets an all-time view's first rows and the Plus card (utils/plus.ts isAllTimeLeadersView)
 const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(ranks.length);
@@ -120,8 +120,13 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                             {seasons.toReversed().map(s => <option value={teamLeadersPath(league, metric, { kind: "season", season: s })} selected={view.kind === "season" && s === view.season}>{s}</option>)}
                         </select>
                     </div>
+                    <div class="col d-print-none" hidden data-metric-filter>
+                        <input type="search" class="form-control" placeholder="Find a metric" aria-label="Find a metric"
+                            maxlength="60" aria-controls="leader-metric" autocomplete="off" />
+                        <span class="small text-muted" role="status"></span>
+                    </div>
                     <div class="col-auto">
-                        <select data-leader-view="metric" class="form-select" aria-label="Metric" onchange={SELECT_NAV}>
+                        <select id="leader-metric" data-leader-view="metric" class="form-select" aria-label="Metric" onchange={SELECT_NAV}>
                             {teamLeaderMetrics(view, advanced).map((f) => (
                                 <optgroup label={f.family}>
                                     {f.metrics.map((m) => <option value={destination(m.key, view)} selected={m.key === metric}>{m.label}</option>)}

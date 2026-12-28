@@ -20,7 +20,9 @@ export function setupLeaderTable(root: HTMLElement) {
     const focal = headers.find(h => h.hasAttribute('aria-sort'));
     if (!win || !table || !body || !search || !conference || !status || !focal) return;
 
+    const clear = root.querySelector<HTMLButtonElement>('[data-clear-leaders]');
     const rows = Array.from(body.rows);
+    const names = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
     const teams = rows.map(row => ({ row, name: row.querySelector('[data-team]')?.textContent?.toLowerCase() ?? '' }));
     const params = new URLSearchParams(win.location.search);
     search.value = (params.get('q') ?? '').slice(0, search.maxLength);
@@ -53,6 +55,7 @@ export function setupLeaderTable(root: HTMLElement) {
             row.hidden = !name.includes(term) || (!!conference.value && row.dataset.conference !== conference.value);
             if (!row.hidden) count++;
         }
+        if (clear) clear.hidden = !term && !conference.value;
         status.textContent = `${count} of ${rows.length} rows · ${current.dataset.label}, ${asc ? 'ascending' : 'descending'}`;
     };
 
@@ -61,9 +64,22 @@ export function setupLeaderTable(root: HTMLElement) {
             if (header === current) header.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
             else header.removeAttribute('aria-sort');
         }
-        const value = (r: HTMLTableRowElement) => r.cells[current.cellIndex]?.dataset.value;
+        const key = current.dataset.order;
+        const column = current.cellIndex;
+        const text = key === 'team' || key === 'conference';
+        const value = (r: HTMLTableRowElement) => {
+            const cell = r.cells[column];
+            if (key === 'conference') return r.dataset.conference;
+            return text || key === 'rank' ? cell?.textContent.trim() : cell?.dataset.value;
+        };
+        const values = new Map(rows.map(row => [row, value(row)]));
+        const compare = (a?: string, b?: string) => {
+            if (!text) return compareLeaderValues(a, b, asc);
+            if (!a || !b) return Number(!a) - Number(!b);
+            return asc ? names.compare(a, b) : names.compare(b, a);
+        };
         // Stable ties always use the original order, even after sorting other columns.
-        const sorted = rows.toSorted((a, b) => compareLeaderValues(value(a), value(b), asc));
+        const sorted = rows.toSorted((a, b) => compare(values.get(a), values.get(b)));
         if (sorted.some((r, i) => body.rows[i] !== r)) {
             const fragment = root.ownerDocument.createDocumentFragment();
             for (const row of sorted) fragment.appendChild(row);
@@ -84,15 +100,67 @@ export function setupLeaderTable(root: HTMLElement) {
             sync();
         });
     }
+    clear?.addEventListener('click', () => {
+        search.value = conference.value = '';
+        filter();
+        sync();
+        search.focus();
+    });
     search.addEventListener('input', () => { filter(); sync(); });
     conference.addEventListener('change', () => { filter(); sync(); });
     sort();
+    // A shared link may name a companion the receiver has hidden or cannot
+    // access. Keep the copied view consistent with the actual active column.
+    if ((params.has('lsort') || params.has('ldir'))
+        && (params.get('lsort') !== current.dataset.order || params.get('ldir') !== (asc ? 'asc' : 'desc'))) sync();
+}
+
+/** Filter only options rendered for this viewer. Keep their destinations
+ * intact and the native selector usable when JavaScript is unavailable. */
+function setupMetricFilter(root: HTMLElement) {
+    const field = root.querySelector<HTMLElement>('[data-metric-filter]');
+    const input = field?.querySelector('input');
+    const status = field?.querySelector('[role=status]');
+    const menu = selectElement(root, '[data-leader-view="metric"]');
+    if (!field || !input || !status || !menu) return;
+    const selected = menu.value;
+    const groups = Array.from(menu.querySelectorAll('optgroup'), group => ({
+        group, options: Array.from(group.children, option => ({
+            option, label: (group.label + ' ' + option.textContent).toLowerCase(),
+        })),
+    }));
+    if (!groups.length) return;
+    field.hidden = false;
+    input.addEventListener('input', () => {
+        const words = input.value.trim().toLowerCase().split(/\s+/);
+        const visible = [];
+        let count = 0;
+        for (const { group, options } of groups) {
+            const matches = options.filter(({ label }) => words.every(word => label.includes(word)));
+            if (!matches.length) continue;
+            group.replaceChildren(...matches.map(({ option }) => option));
+            visible.push(group);
+            count += matches.length;
+        }
+        menu.replaceChildren(...visible);
+        menu.value = selected;
+        if (menu.selectedIndex < 0) {
+            const prompt = root.ownerDocument.createElement('option');
+            prompt.textContent = count ? 'Choose a metric' : 'No metrics found';
+            prompt.disabled = true;
+            menu.prepend(prompt);
+            menu.selectedIndex = 0;
+        }
+        menu.disabled = count === 0;
+        status.textContent = input.value.trim() ? count + (count === 1 ? ' metric' : ' metrics') : '';
+    });
 }
 
 /** Only carry presentation state into the next view. A fresh focal metric resets the sort. */
 export function setupLeaderNavigation(root: HTMLElement) {
     const win = root.ownerDocument.defaultView;
     if (!win) return;
+    setupMetricFilter(root);
     const carry = (target: string, changeMetric: boolean) => {
         const url = new URL(target, win.location.href);
         const q = new URLSearchParams(win.location.search);
