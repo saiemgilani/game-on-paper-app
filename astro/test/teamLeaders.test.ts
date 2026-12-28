@@ -347,6 +347,29 @@ describe('render', () => {
         window.close();
     });
 
+    test('the controls a script shows keep their place from the start, so the table never moves under them', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { metric: 'net_adj_epa', view: { kind: 'season', season: 2025 }, rows });
+        // no script at all: they stay hidden and take no room
+        const still = new JSDOM(html).window.document;
+        expect([...still.querySelectorAll('[data-hold-space]')].map(e => (e as HTMLElement).hidden)).toEqual([true, true, true, true, true]);
+        // only the page's own inline script for this runs here
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025', runScripts: 'outside-only' });
+        const scripts = [...window.document.querySelectorAll('script')].filter(e => e.textContent.includes('data-hold-space'));
+        expect(scripts).toHaveLength(2);
+        for (const script of scripts) window.eval(script.textContent);
+        const held = [...window.document.querySelectorAll<HTMLElement>('[data-hold-space]')];
+        expect(held.map(e => [e.hidden, e.classList.contains('invisible')])).toEqual(held.map(() => [false, true]));
+        const before = window.document.querySelector('[data-leader-status]')!.textContent;
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        expect(held.map(e => [e.hidden, e.classList.contains('invisible')])).toEqual(held.map(() => [false, false]));
+        expect(before).toBe(`${rows.length} of ${rows.length} rows · Net Adj EPA/Play, descending`);
+        expect(window.document.querySelector('[data-leader-status]')!.textContent).toBe(before);
+        window.close();
+    });
+
     test('hiding every chart comparison labels the default until a companion returns', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
