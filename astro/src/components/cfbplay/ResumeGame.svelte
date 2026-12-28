@@ -23,7 +23,7 @@
 
 <p>Two teams, no names. Which one did the playoff committee rank higher? {game.pairs.length} pairs from one ranking.</p>
 <div aria-live="polite" id="resume-result">
-    {#if last >= 0}{@const [a, b] = game.pairs[last]}<p class="mb-2"><strong>{right(last) ? 'Right.' : 'Wrong.'}</strong> Team A was No. {a.rank} {a.name}, Team B No. {b.rank} {b.name}.</p>{/if}
+    {#if last >= 0}{@const [a, b] = game.pairs[last]}<p class="mb-2"><strong>{right(last) ? 'Right.' : 'Wrong.'}</strong> In {game.season}, Team A was No. {a.rank} {a.name}, Team B No. {b.rank} {b.name}.</p>{/if}
     {#if !pair}<p class="fw-bold">You got {score} of {game.pairs.length}. {rankingLabel(game)}.</p>{/if}
 </div>
 {#if pair}

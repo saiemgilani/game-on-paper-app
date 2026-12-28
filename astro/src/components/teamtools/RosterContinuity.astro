@@ -42,7 +42,7 @@ const COLUMNS: { key: ContinuitySort; head: string; title: string; cell: (t: Con
     { key: 'transfers', head: 'Transfers', title: 'Share of the roster that came as transfers', cell: (t) => share(t.transfers) },
     { key: 'change', head: 'Change', title: 'Opponent-adjusted net EPA a play, less the season before', cell: (t) => (t.change === null ? '—' : signed(t.change, 3)) },
 ];
-const FIFTHS = ['Most settled fifth', 'Second', 'Middle', 'Fourth', 'Least settled fifth'];
+const FIFTHS = ['Most continuity', 'Second', 'Middle', 'Fourth', 'Least continuity'];
 const byName = [...(teams ?? [])].sort((a, b) => a.name.localeCompare(b.name));
 const title = `${season} College Football Roster Continuity`;
 const description = 'How much of each college football team came back, and what that has been worth.';
@@ -93,14 +93,14 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/cont
                 <section class="mb-4" aria-labelledby="continuity-worth-heading">
                     <h2 class="fs-5" id="continuity-worth-heading">What It Has Been Worth</h2>
                     <p class="text-small mb-2" id="continuity-worth-text">
-                        {`A little. Every team from ${R.from} to ${R.through}, against what its last season alone said to expect:`}
+                        {`A little. We took every FBS team in each season from ${R.from} to ${R.through} that had a rating the season before, and split them into five equal groups by continuity: how much of last season's production came back, with transfers counting in a team's favor. The first number is how many points a game better or worse a group's teams were, on average, than the season before's rating alone predicted. The second is the share of them that did better than predicted.`}
                     </p>
                     <div class="table-responsive">
                         <table class="table table-sm mb-2" id="continuity-worth">
                             <thead><tr>
-                                <th class="text-left">Continuity</th>
-                                <th class="text-center"><abbr title="Points a game above or below what last season's rating alone said">Points a Game</abbr></th>
-                                <th class="text-center"><abbr title="Teams that finished above what last season's rating alone said">Beat It</abbr></th>
+                                <th class="text-left">Group, by Continuity</th>
+                                <th class="text-center">Points a Game vs. Predicted</th>
+                                <th class="text-center">Did Better Than Predicted</th>
                             </tr></thead>
                             <tbody>
                                 {R.fifths.map((f, i) => (

@@ -5,7 +5,9 @@ import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { getContainerRenderer } from '@astrojs/svelte/container-renderer';
 import { loadRenderers } from 'astro:container';
+import { render } from 'svelte/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import ResumeGame from '../src/components/cfbplay/ResumeGame.svelte';
 import DailyGamesPage from '../src/components/teamtools/DailyGames.astro';
 import * as resource from '../src/resources/cfbDailyGames';
 import * as sdv from '../src/resources/sdv';
@@ -128,6 +130,12 @@ describe('playing', () => {
         // a game the day couldn't deal takes no move, and keeps the ones it has
         const without = dailyRules({ ...g, four: null }), record = JSON.stringify(m);
         expect(withMove(without, record, keptMoves(without, record), 'four', 0).record).toBeNull();
+    });
+    test('the résumé answer names its season, from the first pick on', () => {
+        const game = g.resume!, [a, b] = game.pairs[0];
+        const said = (moves: number[]) => render(ResumeGame as any, { props: { game, moves, play: () => {} } }).body.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        expect(said([higherRanked(game.pairs[0])])).toContain(`Right. In ${game.season}, Team A was No. ${a.rank} ${a.name}, Team B No. ${b.rank} ${b.name}.`);
+        expect(said([])).not.toContain(String(game.season));
     });
     test('results are scores only, once a game is over', () => {
         const m = best(g), done = dailyResults(g, m);

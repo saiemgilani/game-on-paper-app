@@ -165,6 +165,22 @@ describe('/<league> behind bball-hub', () => {
         const card = (id: string) => html.split(`data-hub-line="${id}"`)[1].split('</p>')[0];
         for (const id of [a.id, b.id]) expect(card(id)).not.toMatch(/covered|Upset|Push/);
     });
+    const headings = (h: string) => [...h.matchAll(/id="hub-(?:live|upcoming|final)-heading"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    const as = (e: any, state: string) => ({ ...e, competitions: [{ ...e.competitions[0], status: { ...e.competitions[0].status, type: { ...e.competitions[0].status.type, state, completed: false } } }] });
+    for (const [lg, group] of [['nba', ''], ['wnba', ''], ['mbb', 'Top 25 '], ['wbb', 'Top 25 ']] as const) {
+        test(`${lg}: each section's heading names the board's group, if it has one`, async () => {
+            const [a, b, ...rest] = events(lg);
+            sb.mockResolvedValue({ day: DAYS[lg], events: [...rest, as(b, 'pre'), as(a, 'in')], degraded: false });
+            rows.mockImplementation(linesFrom(lg));
+            expect(headings(await render(lg))).toEqual(['Live', 'Upcoming', 'Final'].map((s) => group + s));
+        });
+    }
+    test('an empty Top 25 board falls back to all of Division I, whose sections are not called Top 25', async () => {
+        const [a, ...rest] = events('mbb');
+        sb.mockImplementation(async (_l: unknown, _d: unknown, o?: { group?: string }) => ({ day: DAYS.mbb, events: o?.group ? [as(a, 'pre'), ...rest] : [], degraded: false }));
+        rows.mockImplementation(linesFrom('mbb'));
+        expect(headings(await render('mbb'))).toEqual(['Upcoming', 'Final']);
+    });
     test('the hub is always today: ?date= and ?group= never reach the scoreboard read', async () => {
         sb.mockResolvedValue({ day: DAYS.mbb, events: events('mbb'), degraded: false });
         rows.mockImplementation(linesFrom('mbb'));
