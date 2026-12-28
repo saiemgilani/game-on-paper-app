@@ -328,9 +328,12 @@ export const football = {
         todo: 'SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)',
     },
     'team-leaders': {
-        leagues: ['cfb', 'nfl'], routes: ['/leaders/teams', '/leaders/teams?season=2025&sort=success_off_rush', '/leaders/teams?view=programs&sort=EPAplay_def', '/nfl/leaders/teams'],
-        reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
-        todo: 'the owner put all-time and programs in Plus and left one season free (2026-12-22); still to settle: a free season board ranks stats the chart builder gates once gop-plus is on (havoc, line yards)',
+        leagues: ['cfb', 'nfl'], routes: [
+            '/leaders/teams', '/leaders/teams?view=programs&sort=EPAplay_def',
+            '/leaders/teams?season=2025&sort=play_stuffed_off_rush', '/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush',
+        ],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960, 1186],
+        todo: 'Review the proposed 162 free and 25 Plus season metrics in both leagues. Verify overall Havoc and rush stuff rate stay free, with blocking columns, all-time and averages in Plus.',
     },
     'special-teams-board': {
         leagues: ['cfb', 'nfl'], routes: ['/year/2025/teams/special-teams', '/nfl/year/2025/teams/special-teams', '/year/2025/teams/special-teams?sort=punt_epa_edge'],

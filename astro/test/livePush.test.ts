@@ -35,6 +35,17 @@ describe('the line a page is sent', () => {
         ]);
         expect(JSON.stringify(line(POSTS[2])).length).toBeLessThan(120);
     });
+    test('a reconnect cannot use a higher sequence to roll the publish time back', async () => {
+        const { advancesLine } = await import('../src/utils/livePush');
+        const last = line(POSTS[2]);
+        const next = { ...last, seq: last.seq + 1 };
+        expect(advancesLine(last, { ...next, ts: last.ts - 1 })).toBe(false);
+        expect(advancesLine(last, { ...next, status: 'post', ts: last.ts - 1 })).toBe(false);
+        expect(advancesLine(last, next)).toBe(true);
+        const final = { ...last, status: 'post' as const };
+        expect(advancesLine(final, next)).toBe(false);
+        expect(advancesLine(final, { ...next, status: 'post', ts: last.ts + 1 })).toBe(true);
+    });
     test('a post without a score, a known status or an order is refused', () => {
         const [post] = POSTS;
         for (const bad of [null, {}, [], 'x', { ...post, seq: '1' }, { ...post, ts: null }, { ...post, state: { ...post.state, home_score: null } }, { ...post, state: { ...post.state, away_score: -1 } }, { ...post, state: { ...post.state, status: 'x' } }])

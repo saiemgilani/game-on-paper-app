@@ -5,6 +5,7 @@
  * which every leaderboard has above its table.
  */
 export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
+    'task-navigation': false, // Historical preview captures predate the task directory.
     'scoreboard-pins': false, // Historical preview scoreboards predate game pins.
     'nfl-leaderboard-division-filter': false,
     'football-count-grouping': false,

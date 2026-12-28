@@ -50,6 +50,11 @@ test('reports and dashboards distinguish old previews, controls and unverified h
     const summary = weeklySummary(report, new Set(['sample', 'another', 'former', 'other']));
     expect(summary).toContain('Preview for 90+ days (1)');
     expect(summary).toContain('1 added and 2 removed (net -1)');
+    const manual = { ...sample, eligible: false, consumers: ['src/routes/player.ts', 'src/file.md#untrusted', 'src/pages/[id].astro'] };
+    const guidance = weeklySummary({ ...audit, rows: [manual] }, new Set());
+    expect(guidance).toContain('src/routes/player.ts');
+    expect(guidance).toContain('src/pages/[id].astro');
+    expect(guidance).not.toContain('untrusted');
     const stale = snapshot(report, '2026-12-27');
     expect(lifecycle(stale).observed).toBeUndefined();
     const real = lifecycle().flags;

@@ -272,8 +272,9 @@ export function predictionReport(keys, league, season, schedule = null) {
  * @param {Array<{input: number, gameId: string, header: unknown}>} [requested]
  * @param {() => Promise<unknown>} [listAgain]
  * @param {Awaited<ReturnType<typeof import('./settlement-review.mjs').readCollegeWindow>>} [window]
+ * @param {ReturnType<typeof import('./gamebook-review.mjs').gamebookIndex>} [gamebooks]
  */
-export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain, window) {
+export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain, window, gamebooks) {
     const report = {
         ...predictionReport(keys, league, season, schedule),
         collegePage: /** @type {{held: number, scored: number, correct: number, decided: number} | undefined} */ (undefined),
@@ -330,7 +331,7 @@ export async function compareSettlements(keys, league, season, schedule, recheck
                 const { scored, correct, decided } = scorePredictions(checked.records);
                 report.collegePage = { held: checked.review.held.size, scored, correct, decided };
                 if (window?.league === league && stamp) {
-                    report.heldReview = reviewHeld(window, checked.review.held, records, again.body.data, stamp, priors);
+                    report.heldReview = reviewHeld(window, checked.review.held, records, again.body.data, stamp, priors, gamebooks);
                 }
             }
         }

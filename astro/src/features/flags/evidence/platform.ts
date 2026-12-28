@@ -2,6 +2,13 @@ import type { FlagName } from '../registry';
 import { CFB_FINAL, MBB_FINAL, stats, type FlagEvidence } from './shared';
 
 export const platform = {
+    'task-navigation': {
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
+        routes: ['/', '/nfl', '/nba/scoreboard', '/wbb/scoreboard'],
+        reads: [], sources: ['Header navigation and league configuration'], selector: '[data-flag="task-navigation"]',
+        gates: ['owner-decision'], prs: [1186],
+        todo: 'Compare finding scores, team stats, a player and a research tool in each league. Verify keyboard, touch, zoom and safe areas before promotion.',
+    },
     'admin-flag-lifecycle': {
         leagues: ['site'], routes: ['/admin/flag-lifecycle?admin_view=preview'], reads: [],
         sources: ['Feature registry, policy and deployment history'], selector: null, gates: ['owner-decision'], prs: [1184],

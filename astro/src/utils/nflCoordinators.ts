@@ -6,7 +6,7 @@
  */
 import MODEL from '../static/nfl-coordinators-model.json';
 
-export const COORDINATOR_COLUMNS = 'season,team_id,team,side,coach_name,coach_id,share,weeks,is_interim,head_coach,adj_epa,rating,change,talent,expected,above_expected,rank,last_rank,talent_rank';
+export { COORDINATOR_COLUMNS } from '../resources/sdv/footballChecks';
 export type Side = 'offense' | 'defense';
 export const SIDES: readonly { key: Side; label: string; short: string; model: SideModel }[] = [
     { key: 'offense', label: 'Offensive Coordinators', short: 'OC', model: MODEL.sides.offense },

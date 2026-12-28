@@ -11,13 +11,19 @@ export default async (page, base) => {
   };
   const nav = page.locator('#navOptions');
   const open = async (menu) => {
+    const directory = nav.locator('#task-strip [data-open="Directory"]');
+    if (await directory.isVisible()) {
+      await directory.click();
+      await nav.locator('#task-directory').waitFor();
+      return;
+    }
     const toggler = page.locator('button[data-bs-target="#navOptions"]');
     if (await toggler.isVisible() && !(await nav.isVisible())) { await toggler.click(); await page.waitForTimeout(500); }
     await nav.locator('a.dropdown-toggle', { hasText: menu }).click();
     await page.waitForTimeout(1200);
   };
   const follow = async (label, url) => {
-    await Promise.all([page.waitForURL(url), nav.locator('a.dropdown-item', { hasText: label }).first().click()]);
+    await Promise.all([page.waitForURL(url), nav.locator('a.dropdown-item, #task-directory a', { hasText: label }).first().click()]);
     await page.waitForTimeout(1500);
   };
   await go(`${pre}/nba/scoreboard`);

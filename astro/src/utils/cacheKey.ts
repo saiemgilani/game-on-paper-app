@@ -14,7 +14,7 @@ import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
 import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from '../features/gameFinder/filters';
 import { CONDITION_PARAMS } from '../features/seasonFinder/filters';
-import { isBasketballPath, isPlusGatedPage, isPlusPlayerPath } from './plus';
+import { isBasketballPath, isPlusGatedPage, isPlusPlayerPath, isTeamLeadersPath } from './plus';
 import { readCookie } from './preview';
 import { hasProPanels } from './pro';
 import { parseSpan } from './span';
@@ -178,8 +178,9 @@ export async function rendersForPlus(request: Request, isPlus: (cookieHeader: st
     if (FLAGS['gop-plus'] !== 'on' || (request.method !== 'GET' && request.method !== 'HEAD')) return false;
     const cookie = request.headers.get('cookie');
     const path = new URL(request.url).pathname;
-    // the football player page has a Plus section once a section's flag is public (utils/plus.ts isPlusPlayerPath)
-    if (!cookie || !(isBasketballPath(path) || isPlusPlayerPath(path, (flag) => FLAGS[flag] === 'on'))) return false;
+    // Football player panels and Team Leaders companion columns depend on the viewer once their flags are public.
+    const live = (flag: string) => FLAGS[flag] === 'on';
+    if (!cookie || !(isBasketballPath(path) || isPlusPlayerPath(path, live) || isTeamLeadersPath(path, live))) return false;
     return isPlus(cookie);
 }
 

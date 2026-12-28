@@ -1,0 +1,237 @@
+/** Offline review. No account, network, rendering or published pricing changes. */
+import { audiences, inspect, nflSample, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
+import { isNcaaDashboards } from '../../src/basketball/dashboards';
+import { MBB_FINAL, NBA_FINAL, NBA_PLAYER_2026, WNBA_PLAYER } from '../../src/features/flags/evidence/shared';
+import { isFeatureEnabled, isFlagLive, isFlagName } from '../../src/utils/features';
+import { FLAG_EVIDENCE } from '../../src/utils/flagEvidence';
+import { alertsLive, alertTypes, ALERT_LABELS } from '../../src/utils/followAlerts';
+import { BASKETBALL_LEAGUES, PRO_LEAGUES, splitLeague, type League } from '../../src/utils/league';
+import { impactShown } from '../../src/utils/playerImpact';
+import {
+    BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, playerSectionLocked, plusCardItems,
+    plusExportHref, plusPieceLive, PLUS_EXPORT_LEAGUES, plusTeamBoard,
+} from '../../src/utils/plus';
+import { PRO_ADDONS } from '../../src/utils/pro';
+
+type Sample = typeof samples[number];
+type Scope = League | 'site' | 'pro';
+type Feature = Sample & {
+    scope: Scope;
+    note?: string;
+    panel?: (locals: Partial<App.Locals>) => boolean;
+    available?: (locals: Partial<App.Locals>) => boolean;
+};
+
+function route(sample: Sample): Feature {
+    const { pathname, searchParams } = new URL(sample.path, 'https://gameonpaper.com');
+    const { league } = splitLeague(pathname);
+    const board = searchParams.get('board');
+    const team = plusTeamBoard(pathname);
+    if (team) return { ...sample, scope: team.league, name: 'Team board · ' + team.slug.replaceAll('-', ' ') };
+    if (sample.name === 'Leaderboard' && board && ['impact', 'value', 'poe', 'lineups'].includes(board)) {
+        const name = board === 'impact' ? (league === 'mbb' || league === 'wbb' ? 'College impact board (RAPM)' : 'Impact board (BPM headline)')
+            : board === 'value' ? 'WAR and value board' : board === 'poe' ? 'Shot making board' : 'Lineups board';
+        return { ...sample, name, scope: league };
+    }
+    if (sample.flags.includes('nba-team-cap-sheet')) {
+        return { ...sample, name: 'Team cap sheet', scope: league, note: 'Requires a private source. Missing sheets can return 404 even for subscribers.' };
+    }
+    if (pathname.startsWith('/pro/mbb') || pathname.startsWith('/pro/file/pro/mbb/')) return { ...sample, scope: 'mbb' };
+    if (pathname.startsWith('/pro/wbb')) return { ...sample, scope: 'wbb' };
+    if (pathname.startsWith('/pro')) return { ...sample, scope: 'pro' };
+    if (pathname.startsWith('/plus/export/')) {
+        const scope = splitLeague(pathname.slice('/plus/export'.length)).league;
+        if (pathname.endsWith('/plays.csv')) return { ...sample, scope, name: 'Personal play-by-play CSV', note: personal };
+        if (pathname.endsWith('/box.csv')) return { ...sample, scope, name: 'Personal box score CSV', note: personal };
+        const flags = pathname.endsWith('/player-seasons.csv') ? ['stat-search', ...sample.flags] : sample.flags;
+        return { ...sample, scope, flags, note: personal };
+    }
+    if (pathname === '/plus/fourth-downs') return { ...sample, scope: searchParams.get('league') === 'nfl' ? 'nfl' : 'cfb' };
+    if (pathname.startsWith('/plus') || pathname === '/pricing') return { ...sample, scope: 'site' };
+    return { ...sample, scope: league };
+}
+
+// The route matrix describes entire pages. Attach the narrower component predicates to their
+// parent pages instead of inferring panel access from HTTP 200 or a feature's rollout state.
+const player = {
+    cfb: '/players/5164313?season=2025', nfl: '/nfl/players/3139477?season=2025',
+    nba: NBA_PLAYER_2026, wnba: WNBA_PLAYER,
+    mbb: '/mbb/players/5041935?season=2026', wbb: '/wbb/players/5239592?season=2026',
+};
+const unlocked = (locals: Partial<App.Locals>) => !playerSectionLocked(locals);
+function panels(): Feature[] {
+    const features: Feature[] = [];
+    for (const scope of ['cfb', 'nfl'] as const) {
+        const path = player[scope], flags = scope === 'cfb' ? ['player-pages'] : ['nfl', 'player-pages'];
+        // PlayerValue.astro locks the college block only, and only populated rows sell.
+        features.push(
+            { scope, path, name: 'Player WAR', flags: [...flags, scope + '-player-war'], panel: locals => scope === 'nfl' || unlocked(locals),
+                note: 'Requires a rated player-season. An empty or failed read is not an upgrade prompt.' },
+            { scope, path, name: 'Passing direction', flags: [...flags, 'player-pass-direction'], panel: unlocked,
+                note: 'Requires charted pass attempts.' },
+        );
+    }
+    for (const scope of BASKETBALL_LEAGUES) {
+        const path = player[scope], pro = PRO_LEAGUES.includes(scope);
+        features.push({ scope, path: '/' + scope + '/leaders', name: 'Recent form', flags: [scope] });
+        // routes/basketball/player.ts reads BPM even with the rest of impact locked.
+        if (impactShown(isNcaaDashboards(scope))) features.push(
+            { scope, path, name: 'Player BPM', flags: [scope, 'bball-impact'], panel: () => true },
+            { scope, path, name: 'Player impact beyond BPM', flags: [scope, 'bball-impact'], panel: locals => isFeatureEnabled('bball-impact', locals) },
+        );
+        features.push({ scope, path, name: 'Player WAR', flags: [scope, 'bball-war'], panel: locals => isFeatureEnabled('bball-war', locals) });
+        if (pro) {
+            const flags = [scope, 'bball-similar-players'];
+            features.push(
+                { scope, path, flags, name: 'Three similar players', panel: () => true },
+                { scope, path: path + '&pool=all', flags, name: 'Similar players across seasons and ages', panel: unlocked },
+                { scope, path: '/' + scope + '/leaderboards?board=impact', name: 'Impact board beyond BPM',
+                    flags: [scope, 'bball-leaderboards-v2'], panel: unlocked },
+            );
+        }
+    }
+    return features;
+}
+
+// The same one-season URL can be free or paid depending on the selected metric.
+// Extend the reviewed football examples without adding renderable admin routes.
+function metricExamples(routes: Feature[]): Feature[] {
+    const examples: Feature[] = [];
+    for (const route of routes) {
+        if (!route.flags.includes('team-leaders') || (route.scope !== 'nfl' && route.scope !== 'cfb')) continue;
+        const url = new URL(route.path, 'https://gameonpaper.com');
+        if (!url.searchParams.has('season') || url.searchParams.has('sort') || url.searchParams.has('view')) continue;
+        for (const [sort, name] of [
+            ['havoc_off', 'Team Leaders · overall offensive Havoc'],
+            ['line_yards_off_rush', 'Team Leaders · offensive rushing line yards'],
+        ]) {
+            url.searchParams.set('sort', sort);
+            const path = url.pathname + url.search;
+            if (!routes.some(sample => sample.path === path)) examples.push({ ...route, name, path, matrixOnly: true });
+        }
+    }
+    return examples;
+}
+
+const personal = 'Personal use only. Review source terms independently.';
+const games = {
+    cfb: '401729745', nfl: nflSample.game, nba: NBA_FINAL.split('/').at(-1)!, wnba: '401856890',
+    mbb: MBB_FINAL.split('/').at(-1)!, wbb: '401919954',
+};
+
+function subscriberTools(routes: Feature[]): Feature[] {
+    const extra = PLUS_EXPORT_LEAGUES.flatMap((scope): Feature[] => {
+        const piece = (flag: string) => ({
+            scope, matrixOnly: true, flags: scope === 'cfb' || scope === 'nfl' ? [] : [flag],
+            available: (locals: Partial<App.Locals>) => plusPieceLive(scope, flag, f => isFlagLive(f, locals)),
+        });
+        const events = (['team', 'player'] as const).flatMap(kind =>
+            alertTypes(scope, kind).map(type => kind + ' / ' + ALERT_LABELS[kind][type]));
+        return [
+            { ...piece(BBALL_MY_TEAMS_FLAG), name: 'My teams sync', path: '/plus/api/teams' },
+            ...(['box.csv', 'plays.csv'] as const).map(file => ({
+                ...piece(BBALL_EXPORT_FLAG), name: file === 'box.csv' ? 'Personal box score CSV' : 'Personal play-by-play CSV',
+                path: plusExportHref(scope, games[scope], file), note: personal,
+            })),
+            {
+                scope, name: 'Follow alerts', path: '/plus/api/alerts', flags: ['follow-alerts'], matrixOnly: true,
+                available: locals => alertsLive(f => isFlagLive(f, locals)),
+                note: events.join(', ') + '. Delivery not tested.',
+            },
+        ];
+    });
+    // The fixed matrix probes one football league per file. Include its twin for plan copy.
+    for (const feature of routes) {
+        if ((feature.scope !== 'cfb' && feature.scope !== 'nfl') || !feature.path.includes('-seasons.csv?')) continue;
+        const scope = feature.scope === 'cfb' ? 'nfl' : 'cfb';
+        const flags = feature.flags.filter(flag => flag !== 'nfl');
+        if (scope === 'nfl') flags.unshift('nfl');
+        extra.push({ ...feature, scope, flags, path: feature.path.replace('/' + feature.scope + '/', '/' + scope + '/') });
+    }
+    return extra.filter(f => !routes.some(route => route.scope === f.scope && route.name === f.name));
+}
+
+function access(feature: Feature, selection: Selection): Access {
+    const { access, locals } = inspect(feature, selection);
+    if (feature.available && !feature.available(locals)) return 'Off';
+    if (access !== 'Open' || !feature.panel) return access;
+    return feature.panel(locals) ? 'Open' : 'Plus';
+}
+
+function describe(feature: Feature, surface: Selection['surface']) {
+    const tiers = audiences.map(tier => ({ tier, access: access(feature, { surface, tier, addons: [] }) }));
+    // Pro is not a single ordered ladder. Keep every eligible audience and single-add-on exception.
+    const exceptions = tiers.filter(t => t.access === 'Restricted').flatMap(({ tier }) =>
+        PRO_ADDONS.filter(addon => access(feature, { surface, tier, addons: [addon] }) === 'Open').map(addon => tier + ' + ' + addon));
+    const eligible = tiers.filter(t => t.access === 'Open').map(t => t.tier);
+    const label = eligible.length === audiences.length ? 'Free'
+        : eligible.length === audiences.length - 1 && !eligible.includes('guest') ? 'Plus'
+        : [...eligible, ...exceptions].join(', ') || (tiers.every(t => t.access === 'Off') ? 'Off' : 'Restricted');
+    return { label, tiers, exceptions };
+}
+
+export function planCatalog() {
+    const routes = samples.map(route);
+    const features = [...routes, ...metricExamples(routes), ...panels(), ...subscriberTools(routes)];
+    const rows = features.map(feature => {
+        const { scope, path, name, flags, note } = feature;
+        const gates = new Set<string>();
+        for (const flag of flags) {
+            if (!isFlagName(flag)) throw new Error('Unknown flag on ' + path + ': ' + flag);
+            for (const gate of FLAG_EVIDENCE[flag]?.gates ?? []) gates.add(gate);
+        }
+        return { scope, path, name, flags, note, gates: [...gates], kind: feature.panel ? 'panel' : feature.matrixOnly ? 'policy' : 'route',
+            public: describe(feature, 'public'), preview: describe(feature, 'preview'), launch: describe(feature, 'launch') };
+    });
+    // Ask the actual pricing copy which flags it reads. A flag missing here is a review
+    // lead, not proof that the related words are missing (some copy covers a whole family).
+    const consulted = new Set<string>();
+    const copy = plusCardItems(flag => { consulted.add(flag); return isFlagLive(flag, { preview: true }); });
+    // Exercise OR branches (for example each flag in the WAR group) that short-circuit
+    // when every preview is live. Keep league namespaces available for those probes.
+    plusCardItems(flag => { consulted.add(flag); return PLUS_EXPORT_LEAGUES.some(scope => scope === flag); });
+    // Samples list outer route flags before the specific feature, such as coaches then coach-all-time.
+    const review = [...new Set(rows.filter(row => row.launch.label === 'Plus')
+        .flatMap(row => row.flags.slice(-1).filter(flag => !consulted.has(flag) && flag !== row.scope)))].sort();
+    const descriptions = PLUS_EXPORT_LEAGUES.map(scope => {
+        const items = rows.filter(row => row.scope === scope && row.launch.label === 'Plus');
+        const names = [...new Set(items.map(item => item.name))];
+        return { scope, names, text: scope.toUpperCase() + ' · ' + (names.join(', ') || 'No Plus examples available') };
+    });
+    // Compare the headline sample separately from full access. A teaser may
+    // already cover part of a review target. Never use targets for enforcement.
+    const headlineReview = rows.filter(r => ['Player WAR', 'Player BPM', 'Form', 'Recent form'].includes(r.name))
+        .map(r => ({
+            scope: r.scope, name: r.name, full: r.launch.label,
+            guest: r.launch.tiers.find(t => t.tier === 'guest')!.access,
+            target: r.name.endsWith('orm') ? 'Free snapshot' : 'Free headline',
+        }));
+    return { rows, copy, review, descriptions, headlineReview };
+}
+
+export function markdown({ rows, copy, review, descriptions, headlineReview }: ReturnType<typeof planCatalog>) {
+    const lines = [
+        '# Access and plan review', '',
+        'Full access for each example. Off means the feature is unavailable on that surface. Launch simulates Plus with preview flags still enabled.',
+        'These are policy checks, not sales, data availability or rights clearance. Free applies only to the named view or panel.',
+        'Guest teaser means limited access. See --json for each audience and individual add-on exceptions.', '',
+        '## Draft Plus descriptions by league', '', 'Modeled launch only. Review exceptions and prerequisites below.', '',
+        ...descriptions.map(d => '- ' + d.text), '',
+        '## Headline access for review', '',
+        'Targets are proposals. Check whether a teaser gives a usable snapshot before changing it. Keep existing free views intact.',
+        'Evaluate components, uncertainty, model history, custom windows and comparisons separately.', '',
+        '| League | Feature | Full at launch | Guest at launch | Target |', '|---|---|---|---|---|',
+        ...headlineReview.map(r => '| ' + [r.scope.toUpperCase(), r.name, r.full, r.guest, r.target].join(' | ') + ' |'), '',
+        '## Current Plus description with preview flags', '', ...copy.map(line => '- ' + line), '',
+        '## Check these flags against the copy', '',
+        'The Plus description did not consult these trailing flags in either probe. Check for grouped wording before changing it.', '', review.join(', ') || 'None',
+    ];
+    for (const scope of new Set(rows.map(row => row.scope))) {
+        lines.push('', '## ' + scope.toUpperCase(), '', '| Feature | Public | Preview | Launch | Example | Notes |', '|---|---|---|---|---|---|');
+        for (const row of rows.filter(row => row.scope === scope)) {
+            const notes = [row.launch.tiers[0].access === 'Teaser' ? 'Guest teaser' : '', row.note, ...row.gates].filter(Boolean);
+            lines.push('| ' + [row.name + ' (' + row.kind + ')', ...surfaces.map(surface => row[surface].label), '`' + row.path + '`', notes.join(' · ')].join(' | ') + ' |');
+        }
+    }
+    return lines.join('\n');
+}

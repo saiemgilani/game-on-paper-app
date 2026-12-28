@@ -58,3 +58,13 @@ See [Recover reviewer access](reviewer-recovery.md) for expired invites, lost cr
 Before a paid rollout, record who approved pricing, renewal terms, plan entitlements, cancellation and refunds. Use an authorized test environment to verify checkout, cancellation, revocation and protected downloads. Check teaser indexing and rollback on the chosen cache tags. Require a separate NGS rights decision even when the data check passes.
 
 For offline and push checks, use consenting test devices on iOS and Android, confirm only public finals are cached and test expiration, duplicates and unsubscribe. Keep delivery disabled until a real final and the follow-list capacity limit have been verified.
+
+## Review plan descriptions locally
+
+From `astro/`, run `node scripts/plan-catalog.mjs` for a Markdown review or add `--json` for individual tier decisions. Keep the report outside public assets. The command performs no page requests, reads no customer accounts and changes no entitlements. It uses the fixed examples from `src/admin/accessPolicy.ts`, then checks narrower player and leaderboard sections and subscriber tools with their own gates.
+
+- **Public** uses the registry defaults. **Preview** permits preview flags. **Launch** simulates Plus enabled on top of preview. A launch example can still require a separate feature release.
+- **Free** means a guest can open that specific item. **Plus** also includes every Pro tier. Named Pro combinations show eligible audiences and individual add-ons. A teaser is partial access. An unavailable source does not imply any entitlement.
+- The current card and draft descriptions are separate. The copy check traces the last flag on each Plus example through two calls to `plusCardItems`, once with previews, once with only league namespaces. This catches missed flags despite grouped labels that stop at their first enabled flag. It cannot prove the wording is complete or correct. Review grouped wording and the full matrix before approving a change.
+
+For a new section, add its parent example and narrow gate to `scripts/lib/plan-catalog.ts`, then check a guest and a subscriber against a populated render and a failed read. Run `npx vitest run test/planCatalog.test.ts`. Keep source rights, operational readiness and pricing decisions separate from access checks. The report covers reviewed examples, not every possible query or every statistic on a page.

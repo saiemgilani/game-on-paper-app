@@ -39,7 +39,9 @@ export function sourceReview(row) {
     if ([row.http, row.controlHttp].some(status => status === 401 || status === 403)) nextCheck = 'access-policy';
     else if (row.state === 'mismatch') nextCheck = 'compare-values';
     else if (row.state === 'missing') {
-        if (row.source === 'nba/game_finder') nextCheck = 'round-parameter';
+        if (row.source === 'cfb/game_story_summary') nextCheck = row.row === 'missing' ? 'restore-story' :
+            row.marker === 'missing' ? 'schema-projection' : 'season-coverage';
+        else if (row.source === 'nba/game_finder') nextCheck = 'round-parameter';
         else if (row.http === 200) nextCheck = 'season-coverage';
         else if (row.http === 404) {
             if (row.source === 'cfb/game_locations' || row.source.endsWith('/ncaa_tournament_games'))

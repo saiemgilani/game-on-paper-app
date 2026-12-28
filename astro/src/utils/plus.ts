@@ -18,7 +18,7 @@ import type { StoredEntitlement } from './pro';
 import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
-import { isPlusBuilderMetric } from './chartBuilder';
+import { isPlusBuilderMetric, isPlusTeamMetric } from './chartBuilder';
 import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
 import { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S } from './plusNext';
@@ -93,6 +93,19 @@ function isPlusRankingsView(path: string, query: URLSearchParams, enabled: (flag
     return !!m && enabled(RANKINGS_FLAG) && (m[1] ? enabled('nfl') : parseRankingsView(query) !== 'poll');
 }
 
+// Free season pages also read a subscriber's entitlement for companion
+// columns. Use the same path test in middleware, admin simulation and Workers.
+export function isTeamLeadersPath(path: string, live: (flag: string) => boolean): boolean {
+    const match = /^(\/nfl)?\/leaders\/teams\/?$/.exec(path);
+    return !!match && (!match[1] || live('nfl')) && live('team-leaders');
+}
+
+function paidTeamSelection(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
+    if (!isTeamLeadersPath(path, live)) return false;
+    const league = path.startsWith('/nfl/') ? 'nfl' : 'cfb';
+    return isPlusTeamMetric(parseTeamLeaders(query, league).metric);
+}
+
 /**
  * The all-time views of the leaders boards (ACC-2026-0450, owner 2026-12-22, "All-time in Plus"; one season stays free): Team
  * Leaders over every season or by program, Special Teams over every season, and the coach boards' ?view=seasons (their
@@ -115,7 +128,7 @@ function isAllTimeLeadersView(path: string, query: URLSearchParams, enabled: (fl
  */
 export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }, query = new URLSearchParams()): boolean {
     const on = (flag: string) => isFeatureEnabled(flag, locals);
-    return on('plus-teasers')
+    return on('plus-teasers') && !paidTeamSelection(path, query, on)
         && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isFormPlusPage(path, on) || isPlusRankingsView(path, query, on)
             || isAllTimeLeadersView(path, query, on));
 }
@@ -176,7 +189,8 @@ export function teamBoardLive(slug: string, year: number, enabled: (flag: string
 function isPlusBuilderChart(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
     if (!/^(\/nfl)?\/charts\/builder\/?$/.test(path)) return false;
     if (query.get('entity') === 'player' && enabled('chart-builder-v2') && enabled('chart-builder-players')) return true;
-    return [query.get('x'), query.get('y')].some((m) => !!m && isPlusBuilderMetric(m));
+    const paid = enabled('team-leaders') ? isPlusTeamMetric : isPlusBuilderMetric;
+    return [query.get('x'), query.get('y')].some((m) => !!m && paid(m));
 }
 
 /** A basketball league's page (/nba, /wnba, /mbb, /wbb and below): where the depth layer's sections render (features.ts BBALL_PLUS_FLAGS). */
@@ -284,7 +298,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on) || isGameWatchPage(path, on)
-        || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on)
+        || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on) || paidTeamSelection(path, query, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 

@@ -1,6 +1,9 @@
 import { numericTeamFields, validPropFields } from './footballFields.mjs';
 import type { TableCheck } from './response';
 
+export const COORDINATOR_LIMIT = 5_000;
+export const COORDINATOR_COLUMNS = 'season,team_id,team,side,coach_name,coach_id,share,weeks,is_interim,head_coach,adj_epa,rating,change,talent,expected,above_expected,rank,last_rank,talent_rank';
+
 function positiveId(id: unknown): boolean {
     return (typeof id === 'number' || typeof id === 'string') && /^[1-9]\d*$/.test(String(id)) && Number.isSafeInteger(Number(id));
 }

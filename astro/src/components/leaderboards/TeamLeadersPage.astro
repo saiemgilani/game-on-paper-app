@@ -4,6 +4,7 @@
  * season, or programs. The all-time player boards' layout (AllTimePage), with the season team boards' cells and shading.
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import SortableLeaders from './SortableLeaders.astro';
 import ColumnPicker from './ColumnPicker.astro';
 import DarkModeLogos from "../DarkModeLogos.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
@@ -12,14 +13,16 @@ import PhoneFold from "./PhoneFold.astro";
 import { hasRank } from "../../resources/teamLeaders";
 import { allTimeRanks } from "../../routes/allTime";
 import type { TeamLeadersLoad } from "../../routes/teamLeaders";
-import { SELECT_NAV } from "../../utils/adminView";
+import { carryAdminParams, SELECT_NAV } from "../../utils/adminView";
+import { METRIC_YEAR } from "../../utils/constants";
+import { keepPreviewSurface } from "../../utils/preview";
 import { metricTitle } from "../../utils/chartBuilder";
 import { LEAGUES, leaguePath, smallTeamLogo } from "../../utils/league";
 import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } from "../../utils/misc";
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import {
-    formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, TEAM_LEADERS_COMPANIONS, TEAM_LEADERS_LIMIT,
+    formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, teamLeaderColumns, advancedTeamMetrics, TEAM_LEADERS_LIMIT,
     TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
 } from "../../utils/teamLeaders";
 import "../../styles/bootstrap-icons-subset.css";
@@ -44,24 +47,44 @@ const description = view.kind === "programs"
     : `${sport} teams ranked by ${title}, ${span}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: "Team Leaders", active: false }, { title: h1, url: pageUrl, active: true }];
 
+const advanced = advancedTeamMetrics(Astro.locals);
+// Keep a reader's chosen season on a round trip through the two pooled views.
+const from = Number(Astro.url.searchParams.get("from"));
+const year = view.kind === "season" ? view.season : seasons.includes(from) ? from : METRIC_YEAR;
+const destination = (key: string, v: TeamLeadersView) => {
+    const path = teamLeadersPath(league, key, v);
+    if (v.kind === "season" || year === METRIC_YEAR) return path;
+    return path + (path.includes("?") ? "&" : "?") + "from=" + year;
+};
 const views: [string, TeamLeadersView][] = [
+    ["Season", { kind: "season", season: year }],
     ["All-Time", { kind: "all-time" }],
-    [`${programNoun}s`, { kind: "programs" }],
-    ...seasons.toReversed().map((s): [string, TeamLeadersView] => [String(s), { kind: "season", season: s }]),
+    [`${programNoun} averages`, { kind: "programs" }],
 ];
-const same = (v: TeamLeadersView) => v.kind === view.kind && (v.kind !== "season" || (view.kind === "season" && v.season === view.season));
+const viewHref = (v: TeamLeadersView) => keepPreviewSurface(
+    carryAdminParams(destination(metric, v), Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
 
 const programs = view.kind === "programs" && rows ? rankPrograms(rows, metric) : null;
 const teams = view.kind === "programs" ? null : rows;
 const ranks = allTimeRanks((programs ?? teams ?? []).map((r) => Number("value" in r ? r.value : r[metric])));
-const columns = [metric, ...TEAM_LEADERS_COMPANIONS.filter((m) => m !== metric)];
+const columns = teamLeaderColumns(metric, advanced);
 // a season's ramp runs over its own teams; a pooled board's rows come from many seasons, so over the league's team count
 const rampSize = view.kind === "season" ? (teams?.length ?? 0) : teamCount;
 const shade = (m: string, rank: unknown, size = rampSize) =>
     metricHasBetterSide(m) && rank !== null && rank !== undefined ? generateColorRampValue(Number(rank), size, true) : null;
 // the producer ranks a stat with no better side lowest first on defense, which would contradict the page's highest first
 const seasonRank = allTime && hasRank(metric) && metricHasBetterSide(metric);
-const arrow = `bi bi-arrow-${lowLeads(metric) ? "up" : "down"}`;
+const headers = [
+    { label: "Rk" },
+    ...(allTime ? [{ label: "Season", key: "season" }] : []),
+    { label: programs ? programNoun : "Team", team: true },
+    ...(programs ? [
+        { label: title, key: metric, lowFirst: lowLeads(metric) },
+        { label: "Seasons", key: "seasons" }, { label: "First", key: "first", lowFirst: true }, { label: "Last", key: "last" },
+    ] : columns.map(key => ({ label: metricTitle(key, true), key, lowFirst: lowLeads(key) }))),
+    ...(seasonRank ? [{ label: "Season Rk", key: "seasonRank", lowFirst: true }] : []),
+    { label: "Conference" },
+];
 // 'plus-teasers': a reader without Plus gets an all-time view's first rows and the Plus card (utils/plus.ts isAllTimeLeadersView)
 const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(ranks.length);
 const shown = teaser ? PLUS_TEASER_ROWS : undefined;
@@ -85,17 +108,23 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-12">
-                <div class="row justify-content-lg-end">
-                    <div class="col-auto mb-3 mb-sm-0">
-                        <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
-                            {views.map(([label, v]) => <option value={teamLeadersPath(league, metric, v)} selected={same(v)}>{label}{v.kind !== "season" && plusMark(teamLeadersPath(league, metric, v), Astro.locals)}</option>)}
+                <nav aria-label="Team leaders views" class="d-flex flex-wrap gap-2 justify-content-lg-end mb-2">
+                    {views.map(([label, v]) => <a data-leader-view href={viewHref(v)}
+                        class:list={["btn btn-outline-secondary", { active: view.kind === v.kind }]}
+                        aria-current={view.kind === v.kind ? "page" : undefined}>{label}{v.kind !== "season" && plusMark(teamLeadersPath(league, metric, v), Astro.locals)}</a>)}
+                </nav>
+                <div class="row g-2 justify-content-lg-end">
+                    <div class="col-auto">
+                        <select data-leader-view="season" class="form-select" aria-label="Season" onchange={SELECT_NAV}>
+                            {view.kind !== "season" && <option selected disabled>Season</option>}
+                            {seasons.toReversed().map(s => <option value={teamLeadersPath(league, metric, { kind: "season", season: s })} selected={view.kind === "season" && s === view.season}>{s}</option>)}
                         </select>
                     </div>
-                    <div class="col-auto mb-3 mb-sm-0">
-                        <select class="form-select form-select-md" aria-label="Metric" onchange={SELECT_NAV}>
-                            {teamLeaderMetrics(view).map((f) => (
+                    <div class="col-auto">
+                        <select data-leader-view="metric" class="form-select" aria-label="Metric" onchange={SELECT_NAV}>
+                            {teamLeaderMetrics(view, advanced).map((f) => (
                                 <optgroup label={f.family}>
-                                    {f.metrics.map((m) => <option value={teamLeadersPath(league, m.key, view)} selected={m.key === metric}>{m.label}</option>)}
+                                    {f.metrics.map((m) => <option value={destination(m.key, view)} selected={m.key === metric}>{m.label}</option>)}
                                 </optgroup>
                             ))}
                         </select>
@@ -108,47 +137,37 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
         {ranks.length > 0 && (
             <Fragment>
             <DarkModeLogos teamIds={logoIds} league={league} />
-            <ColumnPicker board="team-leaders" /><div class="table-responsive position-relative mb-3" role="region" aria-label="Team leaders" tabindex="0">
-                <table class="table table-sm table-responsive" id="team-leaders">
-                    <thead>
-                        <tr>
-                            <th class="text-right">Rk</th>
-                            {allTime && <th class="text-center">Season</th>}
-                            <th class="text-left">{programs ? programNoun : "Team"}</th>
-                            {programs
-                                ? <Fragment><th class="text-center">{title} <i class={arrow}></i></th><th class="text-center">Seasons</th><th class="text-center">First</th><th class="text-center">Last</th></Fragment>
-                                : columns.map((m) => <th class="text-center">{metricTitle(m, true)}{m === metric && <Fragment> <i class={arrow}></i></Fragment>}</th>)}
-                            {seasonRank && <th class="text-center">Season Rk</th>}
-                            <th class="text-left">Conference</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {programs?.slice(0, shown).map((p, i) => (
-                            <tr>
-                                <td class="text-right numeral text-nowrap">{ranks[i]}</td>
-                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, p.team_id)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
-                                <td class:list={["text-center numeral", shade(metric, i + 1, programs.length)]}>{formatTeamStat(metric, p.value)}</td>
-                                <td class="text-center numeral">{p.seasons}</td>
-                                <td class="text-center numeral">{p.first}</td>
-                                <td class="text-center numeral">{p.last}</td>
-                                <td class="text-left text-nowrap">{p.conference ?? "-"}</td>
-                            </tr>
-                        ))}
-                        {teams?.slice(0, shown).map((t, i) => (
-                            <tr>
-                                <td class="text-right numeral text-nowrap">{ranks[i]}</td>
-                                {allTime && <td class="text-center numeral">{t.season}</td>}
-                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, t.team_id)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
-                                {columns.map((m) => <td class:list={["text-center numeral", shade(m, t[`${m}_rank`])]}>{formatTeamStat(m, t[m])}</td>)}
-                                {seasonRank && <td class="text-center numeral">{t[`${metric}_rank`] == null ? "-" : formatRank(Number(t[`${metric}_rank`]))}</td>}
-                                <td class="text-left text-nowrap">{t.conference ?? "-"}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <SortableLeaders id="team-leaders" label="Team leaders" headers={headers} metric={metric}
+                conferences={(programs ?? teams ?? []).slice(0, shown).map(r => r.conference)}>
+                <ColumnPicker slot="columns" board="team-leaders" lock={[allTime ? 4 : 3]} />
+                {programs?.slice(0, shown).map((p, i) => (
+                    <tr data-conference={p.conference}>
+                        <td class="text-right numeral text-nowrap">{ranks[i]}</td>
+                        <td data-team class="text-left"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, p.team_id)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
+                        <td data-value={p.value} class:list={["text-center numeral", shade(metric, i + 1, programs.length)]}>{formatTeamStat(metric, p.value)}</td>
+                        <td data-value={p.seasons} class="text-center numeral">{p.seasons}</td>
+                        <td data-value={p.first} class="text-center numeral">{p.first}</td>
+                        <td data-value={p.last} class="text-center numeral">{p.last}</td>
+                        <td class="text-left text-nowrap">{p.conference ?? "-"}</td>
+                    </tr>
+                ))}
+                {teams?.slice(0, shown).map((t, i) => (
+                    <tr data-conference={t.conference}>
+                        <td class="text-right numeral text-nowrap">{ranks[i]}</td>
+                        {allTime && <td data-value={t.season} class="text-center numeral">{t.season}</td>}
+                        <td data-team class="text-left"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, t.team_id)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
+                        {columns.map((m) => <td data-value={t[m]} class:list={["text-center numeral", shade(m, t[`${m}_rank`])]}>{formatTeamStat(m, t[m])}</td>)}
+                        {seasonRank && <td data-value={t[`${metric}_rank`]} class="text-center numeral">{t[`${metric}_rank`] == null ? "-" : formatRank(Number(t[`${metric}_rank`]))}</td>}
+                        <td class="text-left text-nowrap">{t.conference ?? "-"}</td>
+                    </tr>
+                ))}
+            </SortableLeaders>
             </Fragment>
         )}
     </div>
     {teaser && <PlusTeaser rest={programs ? `every ${programNoun.toLowerCase()}` : `the rest of the top ${TEAM_LEADERS_LIMIT}`} />}
 </GenericPage>
+<script>
+    import { setupLeaderNavigation } from "../../utils/sortableLeaders";
+    document.querySelectorAll<HTMLElement>('[data-flag="team-leaders"]').forEach(setupLeaderNavigation);
+</script>

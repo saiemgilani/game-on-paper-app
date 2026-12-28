@@ -1,4 +1,5 @@
 import { renderLocals } from '../helpers/renderLocals';
+import { periodButtons } from '../helpers/periodButtons';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -32,7 +33,6 @@ const ISLAND = /<astro-island(?:\s+[\w-]+(?:="[^"]*")?)*\s*>/g;
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(ISLAND, '');
 // every header cell, inner tags stripped: the first is the visually-hidden "Team"
 const summaries = (h: string) => [...h.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => plain(m[1]).trim());
-const buttons = (h: string) => [...h.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => plain(m[1]).trim()).filter((t) => t && t !== 'WNBA');
 const linescoreHeads = (h: string) => [...(h.match(/aria-label="Linescore">[\s\S]*?<\/thead>/)?.[0] ?? '').matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => plain(m[1]));
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
@@ -78,7 +78,7 @@ describe('/wnba/game/[id] render (real captures)', () => {
         // the play groups' own <summary> labels and the shot chart's own buttons, not any text that mentions a half
         expect(summaries(html)).toEqual(['1st Half', '2nd Half', 'Overtime']);
         expect(plain(html)).not.toMatch(/(1st|2nd|3rd|4th) Quarter/);
-        expect(buttons(html)).toEqual(['All', 'H1', 'H2', 'OT', 'All', 'H1', 'H2', 'OT']);
+        expect(periodButtons(html)).toEqual(['All', 'H1', 'H2', 'OT', 'All', 'H1', 'H2', 'OT']);
         expect(html).toContain('href="/wnba/scoreboard?date=2005-06-03"');
         expect(html).toContain('overtime included');
         expect(html.match(/home-court advantage/g)).toHaveLength(1);
