@@ -88,6 +88,13 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     input.dispatchEvent(new win.Event('input'));
     expect(press('ArrowDown')).toBe(false);
     expect(doc.activeElement?.textContent).toContain('Team Leaders');
+    const up = (altKey: boolean) => doc.activeElement!.dispatchEvent(
+        new win.KeyboardEvent('keydown', { key: 'ArrowUp', altKey, bubbles: true, cancelable: true }));
+    expect(up(true)).toBe(true);
+    expect(doc.activeElement).not.toBe(input);
+    expect(up(false)).toBe(false);
+    expect(doc.activeElement).toBe(input);
+    expect(input.value).toBe('Team Leaders');
 });
 
 test('public, disabled and unsupported clients keep the existing Header', async () => {

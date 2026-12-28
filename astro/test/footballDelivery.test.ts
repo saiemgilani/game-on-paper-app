@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { allowResource, cacheState, consumerState, deliveryState, mobileSummary } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
-const sample = { status: 200, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
+const sample = { status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
 
 describe('anonymous delivery evidence', () => {
     it('includes captured ESPN images without allowing external scripts or redirects', () => {
@@ -22,7 +22,7 @@ describe('anonymous delivery evidence', () => {
         // Both public football URLs returned the same challenge on this deployment.
         expect(mobileSummary([{ status: 403 }], build)).toEqual({ complete: false, states: ['unverified'] });
         for (const change of [{ canonical: false }, { version: build + '1' }, { version: null },
-            { overflow: 2 }, { ttfb: 1500 }, { lcp: null }]) {
+            { visualReady: false }, { visualReady: undefined }, { overflow: 2 }, { ttfb: 1500 }, { lcp: null }]) {
             expect(mobileSummary([sample, sample, { ...sample, ...change }], build)).toMatchObject({ complete: false });
         }
         expect(deliveryState(sample, build + '1')).toBe('different-build');

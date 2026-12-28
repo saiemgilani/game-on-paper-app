@@ -136,21 +136,21 @@
     function oninput() {
         clearTimeout(timer);
         ctrl?.abort();
-        // Cancel a pending Enter and clear stale tool shortcuts during the debounce.
+        // A result always belongs to exactly one query. A tap during
+        // debounce must never open a team from the previous answer.
         goWhenAnswered = false;
         active = -1;
         open = true;
         const term = q.trim();
-        if (term.length < 2 || hits[0]?.type === 'tool' || failed) {
-            failed = false;
-            hits = [];
-            answered = '';
-        }
+        failed = false;
+        hits = [];
+        answered = '';
         if (term.length < 2) return;
         timer = setTimeout(() => search(term), 150);
     }
 
     function onkeydown(e: KeyboardEvent) {
+        if (e.isComposing) return;
         // Esc dismisses an Enter still waiting for its answer, whether or not the list is showing
         if (e.key === 'Escape') goWhenAnswered = false;
         if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) {
@@ -198,7 +198,7 @@
             else void openPanel();
             return;
         }
-        if (e.key !== 'Escape' || (!panel && !returnTo) || !form.contains(e.target as Node)) return;
+        if (e.isComposing || e.key !== 'Escape' || (!panel && !returnTo) || !form.contains(e.target as Node)) return;
         e.preventDefault();
         e.stopPropagation();
         closePanel(true);
@@ -300,6 +300,7 @@
                             href={hit.href}
                             id="site-search-option-{i}"
                             role="option"
+                            onclick={() => closePanel(false)}
                             aria-selected={i === active}
                         >
                             <!-- teams only (the API sends no logo for a game or a player), 20px like the

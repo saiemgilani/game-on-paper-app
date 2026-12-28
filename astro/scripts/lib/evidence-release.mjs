@@ -25,8 +25,11 @@ export function routeCoverage(index, expected, build) {
             const listed = Array.isArray(card?.routes) && card.routes.includes(path);
             const reason = listed ? servedRoute(card, path, build) : 'missing';
             if (reason !== 'matched') {
-                if (!affectedPages.has(path)) affectedPages.set(path, []);
-                affectedPages.get(path).push(flag);
+                // Fragments share an HTTP response. Preserve the exact per-anchor
+                // gate above, and group only the follow-up work by document.
+                const documentPath = path.split('#')[0];
+                if (!affectedPages.has(documentPath)) affectedPages.set(documentPath, new Set());
+                affectedPages.get(documentPath).add(flag);
             }
             counts[reason]++;
             totals[reason]++;
@@ -35,7 +38,7 @@ export function routeCoverage(index, expected, build) {
     }
     // A single document can block multiple flags. Group by the local
     // route, but emit only the involved registry keys, never URLs.
-    const shared = [...affectedPages.values()].filter(flags => flags.length > 1)
+    const shared = [...affectedPages.values()].map(flags => [...flags]).filter(flags => flags.length > 1)
         .sort((a, b) => b.length - a.length);
     return { totals, affected, distinctAffectedRoutes: affectedPages.size, shared };
 }

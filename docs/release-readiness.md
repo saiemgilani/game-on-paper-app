@@ -25,6 +25,17 @@ Keep the Paper Index weights fixed until the final CFB play release. Check `tool
 
 For NFL usage, compare both the published season boards and official game credits after the scheduled warehouse load. A passing leaderboard diff does not close a credit discrepancy. Coordinate producer correction and republication with the rebuild owner.
 
+## Shared preview shell
+
+After changing install, search, navigation or footer behavior, run
+`npm run test:preview-shell -- --maxWorkers=1` in `astro/`. This includes the
+Matchup Builder and ratings shelf byte checks as well as basketball HTML
+budgets. Inspect any changed fragments before accepting snapshots.
+
+For anonymous football delivery checks, keep the three samples on one build
+and cache state. Incomplete first-screen fonts or visible images invalidate
+the median. Inspect the failed resources before repeating the measurement.
+
 ## Owner checks
 
 Use the verification list in the evidence summary to group private screenshots,

@@ -24,6 +24,18 @@ test('served route counts distinguish absent, mixed and superseded reads without
     expect(result.shared).toEqual([['first', 'absent']]);
     expect(JSON.stringify(result)).not.toContain(a);
 });
+test('preserves each anchor gate but counts each affected document and flag once', () => {
+    const path = '/game/401729745';
+    const result = routeCoverage({}, {
+        game: { routes: [path, path + '#decision-summary-panel', path + '?view=all'] },
+        decisions: { routes: [path + '#decision-summary-panel'] },
+    }, 'current');
+    expect(result.totals.missing).toBe(4);
+    expect(result.distinctAffectedRoutes).toBe(2);
+    expect(result.shared).toEqual([['game', 'decisions']]);
+    expect(JSON.stringify(result)).not.toContain(path);
+});
+
 const live = {
     completed: measured, index: { ...captured, lastFullProduction: { generated_at: captured.generated_at } },
 };
