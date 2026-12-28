@@ -288,7 +288,7 @@ def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFram
             "additional_games": checks[0]["additional_games"],
             "additional_losses_above_target": checks[0]["additional_losses_above_target"],
             "additional_plays": [check["additional_plays"] for check in checks],
-            "rankings": checks[-1]["release_rankings"], "passed": True}
+            "rankings": checks[0]["release_rankings"], "passed": True}
 
 
 def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None,

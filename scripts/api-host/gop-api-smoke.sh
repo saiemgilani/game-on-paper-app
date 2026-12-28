@@ -86,7 +86,9 @@ if kind == "final":
           and event["status"]["type"]["completed"] is True
           and event["status"]["type"].get("state", "post") == "post"
           and isinstance(body["plays"], list) and body["plays"]
-          and all(isinstance(play, dict) and str(play.get("game_id")) == game
+          # The SDK keeps ESPN plays intact. Only some feeds repeat the
+          # game identifier on the play. Reject any explicit mismatch.
+          and all(isinstance(play, dict) and play and str(play.get("game_id", game)) == game
                   for play in body["plays"])
           and isinstance(body["advBoxScore"], dict) and body["advBoxScore"])
 else:

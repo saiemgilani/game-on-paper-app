@@ -561,6 +561,7 @@ def test_scenario_requires_the_original_retained_plays():
     verified = verify(pl.concat([release, bowl], how="vertical_relaxed"))
     for field in ("EPA", "wpa"):
         assert verified["release_rankings"][field]["rank_without_additions"] == rankings[field]["rank"]
+    assert trial["rankings"] == verified["release_rankings"]
     assert verified["additional_games"] == trial["additional_games"] == 1
     assert verified["additional_losses_above_target"] == trial["additional_losses_above_target"]
     assert trial["additional_losses_above_target"] == {
