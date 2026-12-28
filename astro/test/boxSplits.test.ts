@@ -65,6 +65,17 @@ describe('retrieveBoxSplits', () => {
         expect(his.length).toBeGreaterThan(0);
         expect(his.every((r) => r.espn === null && !!r.name)).toBe(true);
     });
+    test('season roster overlap cannot transfer a team or erase a period', async () => {
+        const { nba } = FIX;
+        api.fix = { ...nba, roster: { home: [], away: [...nba.roster.away, ...nba.roster.home] } };
+        const got = await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId);
+        expect(got).toHaveLength(nba.splits.length);
+        const home = got.filter(r => r.team_id === nba.crosswalk[0].nba_home_team_id);
+        expect(home.length).toBeGreaterThan(0);
+        expect(home.every(r => r.side === 'home' && r.espn === null)).toBe(true);
+        api.splits = [{ ...nba.splits[0], team_id: nba.homeId }];
+        await expect(read('nba')).rejects.toThrow('Unexpected team');
+    });
     test('an unmapped game is no rows and no split read; a failed or capped read rejects', async () => {
         api.fix = { ...FIX.nba, crosswalk: [] };
         expect(await retrieveBoxSplits('nba', 2025, '1', 19, 1)).toEqual([]);

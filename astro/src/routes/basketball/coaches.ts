@@ -5,6 +5,7 @@
  * components/routes/BasketballCoachesRoute.astro.
  */
 import type { AstroGlobal } from 'astro';
+import { coachBoardCheck } from '../../resources/sdv/coachChecks';
 import { retrieveRows } from '../../resources/sdv';
 import { coachOpenDir, parseCoachDir, type CoachRow, type CoachSortDir } from '../../utils/coaches';
 import { isFeatureEnabled } from '../../utils/features';
@@ -49,11 +50,12 @@ export async function prepareBasketballCoaches(Astro: AstroGlobal, league: Bball
     const select = bballCoachSelect(season === null);
     let rows: CoachRow[];
     try {
-        rows = season === null
-            ? await retrieveRows<CoachRow>(league, 'coach_careers', { select, limit: CAREERS_LIMIT[league] }, TTL, true)
-            : await retrieveRows<CoachRow>(league, 'coach_seasons', { season: String(season), select, limit: SEASON_LIMIT[league] }, TTL, true);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} coach ${season ?? 'careers'} board: ${e}, ${e?.stack}`);
+        const limit = season === null ? CAREERS_LIMIT[league] : SEASON_LIMIT[league];
+        const table = season === null ? 'coach_careers' : 'coach_seasons';
+        const query: Record<string, string> = season === null ? { select, limit } : { season: String(season), select, limit };
+        rows = await retrieveRows<CoachRow>(league, table, query, TTL, true, coachBoardCheck(season, Number(limit), select));
+    } catch {
+        console.error(`ERROR while loading the ${league} coach ${season ?? 'careers'} board`);
         uncacheable(Astro);
         return { unavailable: true };
     }

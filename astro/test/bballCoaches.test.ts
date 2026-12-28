@@ -8,6 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { coachBoardCheck } from '../src/resources/sdv/coachChecks';
 import { checkEveryColumn } from './helpers/columnPicker';
 
 const rows = vi.hoisted(() => ({ fn: (_league: string, _table: string, _q: Record<string, string>): unknown[] => [], calls: [] as unknown[][] }));
@@ -325,3 +326,19 @@ test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns'
         await checkEveryColumn(html, 'https://gameonpaper.com/nba/coaches', { locked: [locked] });
     }
 }, 60_000);
+
+test('coach reads keep partial seasons and reject duplicate, truncated and misdated records', () => {
+    for (const sample of [college.mbb, college.wbb, fx.nba, fx.wnba]) {
+        for (const season of [sample.season, null]) {
+            const data = season === null ? sample.careers : sample.seasons;
+            const check = coachBoardCheck(season, 500, bballCoachSelect(season === null));
+            const page = { data, count: data.length, next: null };
+            expect(check(page)).toBe(true);
+            expect(check({ ...page, next: 'more' })).toBe(false);
+            expect(check({ ...page, count: data.length + 1 })).toBe(false);
+            expect(check({ ...page, data: [...data, data[0]], count: data.length + 1 })).toBe(false);
+            expect(coachBoardCheck(season, data.length, bballCoachSelect(season === null))(page)).toBe(false);
+            if (season) expect(check({ ...page, count: 1, data: [{ ...data[0], season: season - 1 }] })).toBe(false);
+        }
+    }
+});

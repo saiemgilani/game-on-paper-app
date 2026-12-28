@@ -1,0 +1,53 @@
+import type { TableCheck } from './response';
+import { COORDINATOR_COLUMNS, COORDINATOR_LIMIT } from './footballChecks';
+
+const positive = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+const countOf = (v: unknown): v is number => v === 0 || positive(v);
+const named = (v: unknown) => typeof v === 'string' && v.trim() !== '';
+
+// One row per career or per team and coach. Midseason changes and
+// partial-season coaches are legitimate. An empty season stays unpublished.
+export function coachBoardCheck(season: number | null, limit: number, select: string): TableCheck {
+    const fields = select.split(',');
+    return ({ data, count, next }) => {
+        if (next !== null || count !== data.length || data.length >= limit) return false;
+        const seen = new Set<string>();
+        for (const r of data) {
+            if (!fields.every(key => Object.hasOwn(r, key)) || !positive(r.coach_id) || !named(r.coach)
+                || !countOf(r.games) || !countOf(r.wins) || !countOf(r.losses) || r.wins + r.losses !== r.games) return false;
+            if (season !== null && (r.season !== season || !positive(r.team_id) || !countOf(r.team_games)
+                || r.games > r.team_games)) return false;
+            const key = season === null ? String(r.coach_id) : r.team_id + '/' + r.coach_id;
+            if (seen.has(key)) return false;
+            seen.add(key);
+        }
+        return true;
+    };
+}
+
+// A shared assignment has multiple people but only one set of unit
+// ratings. Fail before caching if row order would change a displayed value.
+const unitFields = ['team', 'adj_epa', 'rating', 'change', 'talent', 'expected', 'above_expected', 'rank', 'last_rank', 'talent_rank'];
+const coordinatorFields = COORDINATOR_COLUMNS.split(',');
+export const coordinatorCheck: TableCheck = ({ data, count, next }) => {
+    if (next !== null || count !== data.length || data.length >= COORDINATOR_LIMIT) return false;
+    const units = new Map<string, Record<string, unknown>>();
+    const assignments = new Set<string>();
+    for (const r of data) {
+        if (!r || !coordinatorFields.every(k => Object.hasOwn(r, k))
+            || !positive(r.season) || !positive(r.team_id) || !named(r.team)
+            || (r.side !== 'offense' && r.side !== 'defense') || !Number.isFinite(r.rating)
+            || !Number.isFinite(r.adj_epa) || !positive(r.rank)
+            || !['change', 'talent', 'expected', 'above_expected', 'last_rank', 'talent_rank'].every(k => r[k] === null || Number.isFinite(r[k]))
+            || (r.coach_name !== null && !named(r.coach_name)) || (r.coach_id !== null && !named(r.coach_id))
+            || (r.share !== null && !(typeof r.share === 'number' && r.share >= 0 && r.share <= 1))) return false;
+        const key = [r.season, r.team_id, r.side].join('/');
+        const unit = units.get(key);
+        if (unit && unitFields.some(k => unit[k] !== r[k])) return false;
+        units.set(key, r);
+        const assignment = key + '/' + (r.coach_id ?? r.coach_name ?? '');
+        if (assignments.has(assignment)) return false;
+        assignments.add(assignment);
+    }
+    return true;
+};

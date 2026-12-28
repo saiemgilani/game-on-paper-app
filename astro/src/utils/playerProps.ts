@@ -113,10 +113,23 @@ export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: Props
     const actualOf = opts.actual ?? (actualStat as unknown as (p: P, stat: AnyPropStat) => number | null);
     const absentIsDnp = opts.absentIsDnp ?? true;
     const final = game.status.completed;
+    // The same player/stat must not settle differently when the source
+    // changes row order. Keep unrelated lines, including the player's other stats.
+    const keyOf = (row: PropRow) => num(row.athlete_id) + '/' + row.stat;
+    const keys = new Set<string>(), duplicates = new Set<string>();
+    for (const row of rows) {
+        const key = keyOf(row);
+        if (keys.has(key)) duplicates.add(key);
+        keys.add(key);
+    }
     const sideOf = (r: PropRow): 'home' | 'away' | null => {
-        for (const s of ['home', 'away'] as const) {
-            if (num(r.team_id) === num(game[s].team.id) || game[s].players.some((p) => p.athlete_id === num(r.athlete_id))) return s;
-        }
+        const id = num(r.athlete_id), team = num(r.team_id);
+        const home = game.home.players.some(p => p.athlete_id === id);
+        const away = game.away.players.some(p => p.athlete_id === id);
+        if (home && away) return null;
+        if (team === null) return home ? 'home' : away ? 'away' : null;
+        if (team === num(game.home.team.id) && !away) return 'home';
+        if (team === num(game.away.team.id) && !home) return 'away';
         return null;
     };
     const players = { home: new Map<number, PropPlayer>(), away: new Map<number, PropPlayer>() };
@@ -125,7 +138,7 @@ export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: Props
     for (const r of rows) {
         const id = num(r.athlete_id), line = num(r.line), s = sideOf(r);
         const def = stats.find((d) => d.stat === r.stat);
-        if (id == null || line == null || !s || !def) continue;
+        if (id == null || line == null || !s || !def || duplicates.has(keyOf(r))) continue;
         const box = game[s].players.find((p) => p.athlete_id === id);
         // a player who never checked in (a DNP row; on a final, no box row either) keeps the row, greyed, with no count; a
         // final's lines for them are void at the books, named under the tables
