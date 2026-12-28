@@ -9,8 +9,10 @@ export default async (page, base) => {
     await toggle.click();
     await page.locator('#navOptions.show').waitFor({ state: 'visible', timeout: 5000 });
   }
-  await page.locator('#navOptions a.dropdown-toggle', { hasText: 'Tools' }).click();
-  const link = page.locator('#navOptions .dropdown-menu a', { hasText: 'Glossary' });
+  const directory = page.locator('#task-strip [data-open="Directory"]');
+  if (await directory.isVisible()) await directory.click();
+  else await page.locator('#navOptions a.dropdown-toggle', { hasText: 'Tools' }).click();
+  const link = page.locator('#navOptions .dropdown-menu a, #task-directory a', { hasText: 'Glossary' });
   const href = await link.getAttribute('href');
   if (href !== '/glossary/#sport=basketball') throw new Error(`the NBA Header's glossary link is ${href}`);
   await page.waitForTimeout(800);

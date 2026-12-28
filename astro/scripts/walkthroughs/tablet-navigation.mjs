@@ -7,7 +7,9 @@ export default async (page, base) => {
 
   const nav = page.locator('#navOptions');
   await nav.locator('#site-search astro-island:not([ssr])').waitFor({ state: 'attached' });
-  const tools = nav.getByRole('button', { name: 'Tools', exact: true });
+  const directory = nav.locator('#task-strip [data-open="Directory"]');
+  const enhanced = await directory.isVisible();
+  const tools = enhanced ? directory : nav.getByRole('button', { name: 'Tools', exact: true });
   const search = nav.getByRole('button', { name: 'Open search' });
   const check = async (element, label) => {
     await element.waitFor({ state: 'visible' });
@@ -32,7 +34,7 @@ export default async (page, base) => {
     }
     await check(tools, 'Tools button');
     await tools.click();
-    await check(nav.locator('ul.dropdown-menu.show'), 'Tools menu');
+    await check(nav.locator(enhanced ? '#task-directory' : 'ul.dropdown-menu.show'), 'Tools menu');
     await page.keyboard.press('Escape');
     await search.click();
     await check(nav.locator('#site-search-form'), 'Search panel');

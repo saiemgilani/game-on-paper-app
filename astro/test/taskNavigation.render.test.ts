@@ -1,0 +1,69 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { JSDOM } from 'jsdom';
+import { beforeAll, expect, test } from 'vitest';
+import Header from '../src/components/Header.astro';
+import { METRIC_YEAR } from '../src/utils/constants';
+import { LEAGUES, type League } from '../src/utils/league';
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+
+async function render(league: League, flags: Record<string, boolean> = {}, preview = true) {
+    const url = 'https://gameonpaper.com' + LEAGUES[league].urlPrefix + '/';
+    const html = await container.renderToString(Header, {
+        request: new Request(url), locals: { league, preview, flagOverrides: flags } as App.Locals,
+    });
+    const { window } = new JSDOM(html, { url, runScripts: 'outside-only' });
+    const doc = window.document;
+    const script = doc.querySelector('#task-navigation ~ script');
+    const original = [...doc.querySelectorAll<HTMLAnchorElement>('#navOptions > ul a:not([href="#"])')];
+    // jsdom does not implement native dialogs. The browser walkthrough exercises real focus and dismissal.
+    const dialog = doc.querySelector('dialog');
+    if (dialog && !dialog.showModal) dialog.showModal = () => { dialog.open = true; };
+    const enhance = () => window.eval(script?.textContent || '');
+    return { doc, original, enhance };
+}
+
+test('public, disabled and unsupported clients keep the existing Header', async () => {
+    expect((await render('cfb', {}, false)).doc.querySelector('#task-navigation')).toBeNull();
+    expect((await render('nba', { 'task-navigation': false })).doc.querySelector('#task-navigation')).toBeNull();
+    const { doc, enhance } = await render('nfl');
+    const dialog = doc.querySelector('dialog')!;
+    Object.defineProperty(dialog, 'showModal', { value: undefined });
+    enhance();
+    expect(doc.querySelector('.task-ready')).toBeNull();
+    expect(doc.querySelector('#navOptions > ul a')).toBeTruthy();
+});
+
+test.each(Object.keys(LEAGUES) as League[])('%s keeps its links, scores, league and paid labels', async league => {
+    const { doc, original, enhance } = await render(league);
+    const { urlPrefix, sport } = LEAGUES[league];
+    const scores = sport === 'football' ? urlPrefix || '/' : urlPrefix + '/scoreboard';
+    enhance();
+    const directory = doc.querySelector('#task-directory')!;
+    expect(doc.querySelector('.task-ready')).toBeTruthy();
+    expect(doc.querySelector('#task-strip a')?.getAttribute('href')).toBe(scores);
+    expect(doc.querySelector('[data-task="Saved"] a')?.getAttribute('href')).toBe(scores + '#my-teams');
+    expect(doc.querySelector('[data-task="Professional"] a')?.getAttribute('href')).toBe('/pro');
+    expect(doc.querySelector('.league-switch')?.textContent?.trim()).toBe(LEAGUES[league].shortName);
+    for (const task of ['Games', 'Leaders', 'Teams', 'Players', 'Explore']) {
+        expect(directory.querySelector(`[data-task="${task}"] a`)).toBeTruthy();
+    }
+    for (const link of original) expect(directory.contains(link), link.href).toBe(true);
+    if (sport === 'football') {
+        expect(directory.querySelector('[data-task="Leaders"] a')?.getAttribute('href')).toBe(urlPrefix + '/leaders/teams?season=' + METRIC_YEAR);
+    }
+});
+
+test('paid destinations and search respect their own flags', async () => {
+    const { doc, enhance } = await render('cfb', {
+        'pro': false, 'site-search': false, 'team-leaders': false, 'gop-plus': true, 'game-finder': true,
+    });
+    enhance();
+    expect(doc.querySelector('#task-directory a[href="/games/find"]')?.textContent).toBe('Game Finder (Plus)');
+    expect(doc.querySelector('[data-search], [data-task="Professional"], [href*="/leaders/teams"]')).toBeNull();
+});

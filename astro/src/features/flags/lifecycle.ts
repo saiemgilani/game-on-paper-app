@@ -95,7 +95,7 @@ const releases: ReadonlySet<string> = new Set<FlagName>([
     'print-export', 'pwa', 'quarter-epa', 'quarter-heat-matrix', 'rank-neighbors', 'scoreboard-card-link',
     'scoreboard-compact', 'scoreboard-full-names', 'scoreboard-pins', 'season-finder-answers', 'season-finder-ask',
     'season-target-tree', 'share-card', 'similar-team-seasons', 'site-search', 'slate-sorts', 'special-teams-board',
-    'spice-cues', 'target-tree', 'target-tree-epa', 'target-tree-epa-nfl', 'team-compare', 'team-epa-timeline',
+    'spice-cues', 'target-tree', 'target-tree-epa', 'target-tree-epa-nfl', 'task-navigation', 'team-compare', 'team-epa-timeline',
     'team-history', 'team-hub', 'team-pass-direction', 'team-season-bands', 'team-series',
     'team-splits', 'vs-opponent', 'weekly-leaders',
 ]);

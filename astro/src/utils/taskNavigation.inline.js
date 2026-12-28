@@ -1,0 +1,85 @@
+// Reuse Header's actual destinations, including their Plus marks, admin URLs and league/season gates.
+// Keep the original header as the fallback on clients that cannot open and focus a modal.
+(() => {
+    const root = document.getElementById('task-navigation');
+    const menu = root.closest('#navOptions');
+    const directory = root.querySelector('dialog');
+    const list = menu.querySelector(':scope > ul');
+    if (!list || !directory.showModal) return;
+
+    const groups = [...directory.querySelectorAll('[data-task]')];
+    const section = task => groups.find(group => group.dataset.task === task);
+    function taskFor(path) {
+        if (/^\/year\/\d+\/teams$/.test(path)) return 'Archive';
+        if (/^\/(?:scoreboard|games\/find|best-games|watch|daily|predictions|projections|teams\/tonight)?$/.test(path)) return 'Games';
+        if (/^\/(?:leaders|leaderboards|coaches|coordinators|head-coaches|rankings|year\/\d+\/(?:coaches|form))\b/.test(path)) return 'Leaders';
+        if (/^\/(?:teams|standings|conferences|series|cup|tournaments|playoff|rosters|year\/\d+\/teams)\b/.test(path)) return 'Teams';
+        if (/^\/(?:players|all-time\/players|year\/\d+\/players|draft|transfers|recruiting|portal)\b/.test(path)) return 'Players';
+        return 'Explore';
+    }
+
+    for (const link of list.querySelectorAll('a[href]:not([href="#"])')) {
+        const path = link.pathname.replace(/^\/(?:nfl|nba|wnba|mbb|wbb)(?=\/|$)/, '') || '/';
+        if (path === '/pro') continue; // one workspace entry in Professional
+        if (path === '/leaders/teams') link.textContent = link.textContent.replace('All-Time', 'All-Time Teams');
+        if (path.startsWith('/all-time/players/')) link.textContent = link.textContent.replace('All-Time', 'All-Time Players');
+        if (path.startsWith('/charts/')) link.textContent = 'Charts – ' + link.textContent;
+        if (/^\/year\/\d+\/teams$/.test(path)) link.textContent += ' teams';
+        link.classList.remove('dropdown-item', 'nav-link', 'px-2', 'link-secondary');
+        const group = section(taskFor(path));
+        if (path === '/teams' || path === '/players') group.querySelector('h3').after(link);
+        else group.append(link);
+    }
+
+    const title = directory.querySelector('#task-title');
+    const all = directory.querySelector('[data-open]');
+    function open(button) {
+        const task = button.dataset.open;
+        const full = task === 'Directory';
+        directory.removeAttribute('data-anchored');
+        directory.toggleAttribute('data-all', full);
+        all.hidden = full;
+        title.textContent = root.dataset.league + ' – ' + task;
+        for (const group of groups) {
+            group.hidden = !group.querySelector('a') || (!full && group.dataset.task !== task);
+            group.querySelector('h3').hidden = !full;
+        }
+        if (!directory.open) directory.showModal();
+        // Anchor a short desktop list to its trigger; the directory and phone sheets stay centered.
+        const { bottom, left } = button.getBoundingClientRect();
+        if (!full && window.innerWidth >= 768 && bottom + directory.offsetHeight < window.innerHeight) {
+            directory.style.setProperty('--task-y', bottom + 'px');
+            directory.style.setProperty('--task-x', Math.min(left, innerWidth - directory.offsetWidth - 8) + 'px');
+            directory.toggleAttribute('data-anchored', true);
+        }
+        directory.scrollTop = 0;
+        directory.querySelector('[autofocus]').focus();
+    }
+    for (const button of root.querySelectorAll('[data-open]')) {
+        button.addEventListener('click', () => open(button));
+    }
+    window.addEventListener('resize', () => directory.removeAttribute('data-anchored'));
+    directory.addEventListener('click', event => {
+        if (event.target.closest('a')) directory.close();
+        if (event.target === directory) {
+            const rect = directory.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) directory.close();
+        }
+    });
+
+    const search = root.querySelector('[data-search]');
+    if (search) search.addEventListener('click', event => {
+        event.stopPropagation(); // SiteSearch treats an outside click as dismissal.
+        const input = menu.querySelector('input[type="search"]');
+        if (!input) return;
+        if (input.getClientRects().length) input.focus();
+        else menu.querySelector('[aria-controls="site-search-form"]')?.click();
+    });
+
+    const strip = root.querySelector('#task-strip');
+    const reserve = () => document.documentElement.style.setProperty('--task-space', strip.offsetHeight + 'px');
+    menu.closest('header').classList.add('task-ready');
+    root.hidden = false;
+    reserve();
+    if (window.ResizeObserver) new ResizeObserver(reserve).observe(strip);
+})();

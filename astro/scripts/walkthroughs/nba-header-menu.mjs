@@ -9,8 +9,13 @@ export default async (page, base) => {
     await toggle.click();
     await page.locator('#navOptions.show').waitFor({ state: 'visible', timeout: 5000 });
   }
-  const labels = (await page.locator('#navOptions > ul > li > a').allTextContents()).map((s) => s.trim());
-  for (const want of ['Scoreboard', 'Leaderboards', 'Season', 'Teams', 'Players', 'Tools']) {
+  const directory = page.locator('#task-strip [data-open="Directory"]');
+  const enhanced = await directory.isVisible();
+  if (enhanced) await directory.click();
+  const labels = (await page.locator(enhanced ? '#task-directory h3, #task-directory a' : '#navOptions > ul > li > a').allTextContents()).map((s) => s.trim());
+  const expected = enhanced ? ['Scoreboard', 'Games', 'Leaders', 'Teams', 'Players', 'Explore']
+    : ['Scoreboard', 'Leaderboards', 'Season', 'Teams', 'Players', 'Tools'];
+  for (const want of expected) {
     if (!labels.includes(want)) throw new Error(`NBA menu is missing ${want}: ${labels.join(', ')}`);
   }
   if (labels.includes('Nets')) throw new Error(`NBA menu still lists Nets: ${labels.join(', ')}`);
