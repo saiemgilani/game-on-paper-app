@@ -8,7 +8,7 @@ import { retrievePortalRows } from '../resources/portalTotals';
 import { SDVRequestError } from '../resources/sdv/response';
 import { isFeatureEnabled } from '../utils/features';
 import {
-    nextDay, PORTAL_FIRST_SEASON, PORTAL_POSITIONS, portalRunning, portalSeasonOn, portalSort, portalTotals, portalWindowText,
+    nextDay, PORTAL_FIRST_SEASON, PORTAL_POSITIONS, portalPosition, portalRunning, portalSeasonOn, portalSort, portalTotals, portalWindowText,
     type PortalSort, type PortalTeamCount, type PortalTotals,
 } from '../utils/portalTotals';
 import { setCache, uncacheable } from './basketball/cache';
@@ -41,7 +41,8 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
     const latest = portalSeasonOn(today);
     const seasons = Array.from({ length: latest - PORTAL_FIRST_SEASON + 1 }, (_, i) => latest - i);
     const asked = seasons.find((s) => String(s) === params.get('season'));
-    const position = PORTAL_POSITIONS.find((p) => p === params.get('pos')) ?? null;
+    const selected = portalPosition(params.get('pos'));
+    const position = PORTAL_POSITIONS.includes(selected) ? selected : null;
     const view = { seasons, today, position, sort: portalSort(params.get('sort')), ascending: params.get('dir') === 'asc' };
     let season = asked ?? latest;
     // some midnights change the page without new rows: the window opens or closes, the season ends, November adds the next one.
@@ -60,7 +61,7 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
         return { ...view, season, totals, team: picked ? { id: picked.id, name: picked.name, totals: portalTotals(rows, season, easternDay, null, picked.id) } : null };
     } catch (e) {
         // the API's answer by its status alone: its text is never copied into the log, since the table is a paid one
-        console.error(`ERROR while reading the ${season} portal totals: ${e instanceof SDVRequestError ? `HTTP ${e.status}` : e}`);
+        console.error(`ERROR while reading the ${season} portal totals: ${e instanceof SDVRequestError ? `HTTP ${e.status}` : 'unavailable'}`);
         uncacheable(Astro);
         // an outage is a 503 monitoring can see; the page still renders its controls
         Astro.response.status = 503;

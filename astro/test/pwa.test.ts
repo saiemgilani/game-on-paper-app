@@ -292,6 +292,25 @@ describe('public/sw.js', () => {
         expect((await w.get(url))!.headers.get('content-type')).toBe('image/png');
     });
 
+    test('offline reads reject old private finals and edge challenges, then recover on a valid refresh', async () => {
+        const w = await worker();
+        const url = '/game/401729745';
+        w.net.mockImplementationOnce(async () => finalPage('final'));
+        await w.get(url, nav);
+        const cache = [...w.stores].find(([name]) => name.startsWith('gop-pages-'))![1];
+        for (const headers of [{ 'cache-control': 'private' }, { 'cf-mitigated': 'challenge' }]) {
+            const previous = finalPage('final');
+            for (const [name, value] of Object.entries(headers)) previous.headers.set(name, value);
+            cache.set(ORIGIN + url, previous);
+            w.net.mockImplementationOnce(down);
+            expect(await (await w.get(url, nav))!.text()).toBe(offline);
+        }
+        w.net.mockImplementationOnce(async () => finalPage('refreshed'));
+        await w.get(url, nav);
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get(url, nav))!.text()).toBe('refreshed');
+    });
+
     test('hashed static files: fetched once, then from the copy', async () => {
         const w = await worker();
         w.net.mockClear();

@@ -91,7 +91,7 @@ const easternDay = new Intl.DateTimeFormat('en-CA', {
 // agree. Keep partial windows visible and never expose per-event outcomes.
 /** @param {ReturnType<typeof import('./gamebook-review.mjs').gamebookIndex>} [books] */
 export function reviewHeld(window, held, records, schedule, stamp, priors, books) {
-    const counts = { agreed: 0, conflicting: 0, missing: 0, unresolved: 0 };
+    const counts = { agreed: 0, conflicting: 0, missing: 0, unresolved: 0, confirmed: 0 };
     const { dates, events, failedDays } = window;
     const actions = {};
     const reversed = [], byTeam = [];
@@ -136,6 +136,8 @@ export function reviewHeld(window, held, records, schedule, stamp, priors, books
                 ? gamebookReview(books, window.league, record.gameId, event.header.competitions[0].competitors)
                 : 'unresolved';
             counts[outcome]++;
+            // Agreement with ESPN is distinct from a second school source.
+            if (outcome === 'agreed' && books.get(window.league + '/' + record.gameId)?.confirmed) counts.confirmed++;
             if (outcome !== 'unresolved') {
                 const tally = booksByAction[result.action] ??= { agreed: 0, conflicting: 0, missing: 0 };
                 tally[outcome]++;

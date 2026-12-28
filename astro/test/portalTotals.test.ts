@@ -74,6 +74,7 @@ describe('names, positions and seasons', () => {
     test('older position splits fold into the current ones', () => {
         expect(['PRO', 'OG', 'SDE', 'OLB', 'QB'].map(portalPosition)).toEqual(['QB', 'IOL', 'Edge', 'LB', 'QB']);
         expect(portalPosition(null)).toBe('Unknown');
+        expect(['qb', 'DUAL', 'edge', 'Absent'].map(portalPosition)).toEqual(['QB', 'QB', 'Edge', 'Unknown']);
     });
     test('the page opens on the next fall from November, and a season is under way through January', () => {
         expect([portalSeasonOn('2026-10-31'), portalSeasonOn('2026-11-01'), portalSeasonOn('2027-01-04')]).toEqual([2026, 2027, 2027]);
@@ -187,6 +188,19 @@ describe('the read and the route', () => {
         }
         reads.mockResolvedValue([{ ...ROWS[0], entered_at: '2025-04-21T22:33:00Z' }]);
         expect(await retrievePortalRows(2024)).toHaveLength(1);
+    });
+    test('only approved position labels reach public markup and a lowercase QB filter keeps its scope', async () => {
+        const unexpected = { ...ROWS[0], position: 'Sentinel' };
+        const { html, props } = await render('/portal?season=2026', [unexpected]);
+        expect(html).not.toContain('Sentinel');
+        expect(html).toContain('data-position="Unknown"');
+        expect(props.totals?.total.losses).toBe(1);
+        const qb = await render('/portal?season=2026&pos=qb', ROWS);
+        expect(qb.props.position).toBe('QB');
+        expect(qb.props.totals).toEqual(totals('QB'));
+        const failure = await render('/portal?season=2026&pos=QB', new Error('Sentinel'));
+        expect(failure.html).not.toContain('Sentinel');
+        expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('Sentinel');
     });
     test('a read cut at the limit is an error, not a smaller total', async () => {
         reads.mockResolvedValue(Array(20_000).fill(ROWS[0]));

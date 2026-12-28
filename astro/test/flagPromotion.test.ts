@@ -189,6 +189,12 @@ describe('/admin/api/flag-promote', () => {
         const a = { flag, revision: '', card: card(flag, { manifest: { ...manifest, routes }, servedVersions }) } as Approval;
         const entry = { ...published(flag), routes, servedVersions };
         expect(matchesPublication(a, entry, manifest)).toBe(true);
+        for (const route of ['/nba/game/1', '/nba/game/012345678', '/nba/game/4019090990', manifest.routes[0]]) {
+            const invalid = [route, ...manifest.routes];
+            const versions = { ...servedVersions, [route]: servedVersions[routes[0]] };
+            const bad = { ...a, card: card(flag, { manifest: { ...manifest, routes: invalid }, servedVersions: versions }) };
+            expect(matchesPublication(bad, { ...entry, routes: invalid, servedVersions: versions }, manifest)).toBe(false);
+        }
         expect(matchesPublication(a, { ...entry, routes: routes.slice(0, 1) }, manifest)).toBe(false);
     });
 

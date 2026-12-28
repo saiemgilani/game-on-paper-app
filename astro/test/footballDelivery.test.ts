@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary } from '../scripts/lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary, receiptComparison } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
-const sample = { status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
+const sample = { cache: 'HIT', status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
 
 describe('anonymous delivery evidence', () => {
     it('rejects failed fonts after loading ends but permits unused faces', () => {
@@ -48,6 +48,12 @@ describe('anonymous delivery evidence', () => {
     it('separates purge acknowledgement from page delivery and failed retries', () => {
         const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0 };
         expect(consumerState(batch, build)).toBe('acknowledged');
+        expect(receiptComparison(batch, [sample], build)).toBe('same-consumer');
+        // Same old release on both sides still fails the target build check.
+        expect(receiptComparison(batch, [sample], build + '1')).toBe('same-consumer');
+        expect(receiptComparison(batch, [sample, { ...sample, version: build + '1' }], build)).toBe('different-consumer');
+        expect(receiptComparison(batch, [{ status: 403 }], build)).toBe('unverified');
+        expect(receiptComparison(batch, [], build)).toBe('unverified');
         const receipt = consumerSummary({ ...batch, oldestSeconds: 75, request: 'private' }, build);
         expect(receipt).toEqual({ state: 'acknowledged', acknowledged: 2, recovered: 1,
             retrying: 0, exhausted: 0, oldestSeconds: 75 });
@@ -64,6 +70,11 @@ describe('anonymous delivery evidence', () => {
 
     it('does not pool hits and misses or save unexpected header data', () => {
         expect(cacheState('hit')).toBe('HIT');
+        for (const cache of ['UNKNOWN', '', undefined, 'missing/private']) {
+            const summary = mobileSummary(Array(3).fill({ ...sample, cache }), build);
+            expect(summary).toMatchObject({ complete: false, unknownCache: true });
+            expect(summary).not.toHaveProperty('medianLcpMs');
+        }
         expect(cacheState('unknown/private')).toBe('UNKNOWN');
         expect(mobileSummary(['HIT', 'MISS', 'HIT'].map(cache => ({ ...sample, cache })), build))
             .toMatchObject({ complete: false, mixedCache: true });

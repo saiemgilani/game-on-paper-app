@@ -92,6 +92,30 @@ const render = async (lg: Lg, locals: Record<string, unknown>) => {
 };
 
 describe('the NFL props view', () => {
+    test('an ambiguous same-team name never awards the box to the last ID in the plays', () => {
+        const g = games.nfl;
+        const pass = g.plays.find((p: any) => Number(p.passer_player_id) === YOUNG);
+        const conflict = { ...pass, passer_player_id: HUBBARD };
+        for (const plays of [[conflict, ...g.plays], [...g.plays, conflict]]) {
+            const box = nflPropsBox({ ...g, plays }, TB, CAR, true);
+            expect(box.away.players.find(p => p.athlete_id === YOUNG)).toBeUndefined();
+            const lines = [...ROWS, row(HUBBARD, 29, 'Chuba Hubbard', 'pass_yds', 0.5),
+                row(HUBBARD, 29, 'Chuba Hubbard', 'pass_tds', 0.5)];
+            const cells = propsView(lines, box, NFL_PROPS_OPTIONS)!.away.find(p => p.athleteId === HUBBARD)!.cells;
+            expect(cells.rush_yds).toMatchObject({ actual: 198, result: 'over' });
+            expect(cells.pass_yds).toMatchObject({ actual: null, result: null });
+            expect(cells.pass_tds).toMatchObject({ actual: null, result: null });
+            expect(box.home.players.find(p => p.athlete_id === MAYFIELD)?.stats.pass_yds).toBe(322);
+        }
+    });
+    test('a missing count in a published passing row stays unresolved while other stats remain usable', () => {
+        const g = structuredClone(games.nfl);
+        g.advBoxScore.pass.find((p: any) => Number(p.pos_team) === Number(CAR)).Yds = null;
+        const box = nflPropsBox(g, TB, CAR, true);
+        const cells = propsView(ROWS, box, NFL_PROPS_OPTIONS)!.away.find(p => p.athleteId === YOUNG)!.cells;
+        expect(cells.pass_yds).toMatchObject({ actual: null, result: null });
+        expect(cells.pass_tds).toMatchObject({ actual: 2, result: 'over' });
+    });
     test('counts from the page box score, by ESPN athlete id; no row is no count, never a void', () => {
         const g = games.nfl;
         const view = propsView(ROWS, nflPropsBox(g, TB, CAR, true), NFL_PROPS_OPTIONS)!;

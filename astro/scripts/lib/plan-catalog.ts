@@ -1,4 +1,8 @@
 /** Offline review. No account, network, rendering or published pricing changes. */
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { pivotDefenseVsPosition } from '../../src/resources/sdv/rankings';
+import { rankedTeamRows } from '../../src/utils/boardRows';
 import { guestScoring } from './guest-scoring';
 import { audiences, inspect, nflSample, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
 import { isNcaaDashboards } from '../../src/basketball/dashboards';
@@ -234,6 +238,28 @@ function guestExamples(): Feature[] {
     });
 }
 
+// Only the three complete 2025 college captures can quantify the proposed cut.
+// The career samples stop at five rows and cannot establish a denominator.
+function capturedGuestBoards() {
+    const read = (name: string) => JSON.parse(gunzipSync(readFileSync(
+        new URL('../../test/fixtures/cfb-' + name + '.json.gz', import.meta.url))).toString())['2025'];
+    const drive = read('drive-efficiency');
+    const teams = new Set(drive.team_summaries.map((r: { team_id: number }) => r.team_id));
+    const sizes = new Map([
+        ['drive-efficiency', rankedTeamRows(drive.ratings.filter((r: { team_id: number }) => teams.has(r.team_id)), 'fei_net').length],
+        ['deserved-wins', rankedTeamRows(read('deserved-wins').team_summaries, 'luck_wins').length],
+        ['position-defense', rankedTeamRows(pivotDefenseVsPosition(read('defense-vs-position')), 'qb_epa_per_play_allowed').length],
+    ]);
+    return (path: string) => {
+        const team = plusTeamBoard(path);
+        if (team?.league !== 'cfb' || team.year !== 2025) return null;
+        const full = sizes.get(team.slug);
+        if (full === undefined) return null;
+        const shown = Math.min(full, PLUS_TEASER_ROWS);
+        return { season: 2025, full, shown, hidden: full - shown };
+    };
+}
+
 export function planCatalog() {
     const routes = samples.map(route);
     const features = [...routes, ...guestExamples(), ...metricExamples(routes), ...panels(), ...forecastsAndMarkets(), ...subscriberTools(routes)];
@@ -306,6 +332,7 @@ export function planCatalog() {
     }));
     // Compare actual guest access separately from a plan label. A teaser
     // still removes full access, and a preview-only example is not a loss.
+    const captured = capturedGuestBoards();
     const guestChanges = rows.flatMap(row => {
         const current = row.public.tiers.find(t => t.tier === 'guest')!.access;
         const proposed = row.launch.tiers.find(t => t.tier === 'guest')!.access;
@@ -320,7 +347,8 @@ export function planCatalog() {
             ? 'Review the first ' + PLUS_TEASER_ROWS + ' rows before restricting longer boards. Shorter boards stay open.'
             : 'Decide whether to keep ' + row.name.toLowerCase() + ' open to guests.';
         return [{ scope: row.scope, name: row.name, kind: row.kind, path: row.path, action, alternative,
-            guest: proposed, full: row.launch.label, gates: row.gates }];
+            guest: proposed, full: row.launch.label, gates: row.gates,
+            exampleRows: proposed === 'Teaser' ? captured(row.path) : null }];
     });
     const guestBaseline = PLUS_EXPORT_LEAGUES.map(scope => {
         const football = scope === 'cfb' || scope === 'nfl';
@@ -362,8 +390,11 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         ...descriptions.map(d => '- ' + d.text), '',
         '## Full guest access at risk', '',
         'Currently open examples that lose full guest access at modeled launch. Review each before promising plan coverage.', '',
-        '| League | Feature | Guest at launch | Full access | Example | Review | Related free view |', '|---|---|---|---|---|---|---|',
-        ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`', r.action, r.alternative ? '`' + r.alternative + '`' : 'Verify separately'].join(' | ') + ' |'), '',
+        'Shown and hidden rows use complete 2025 captures with the default ranking. Career passing samples stop at five rows, so the full size is unknown.', '',
+        '| League | Feature | Guest at launch | Full access | Example | Shown / hidden | Review | Related free view |', '|---|---|---|---|---|---|---|---|',
+        ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`',
+            r.exampleRows ? r.exampleRows.shown + ' / ' + r.exampleRows.hidden : r.guest === 'Teaser' ? 'Unknown' : 'Search gated',
+            r.action, r.alternative ? '`' + r.alternative + '`' : 'Verify separately'].join(' | ') + ' |'), '',
         '## Player pages and boards at modeled launch', '',
         '| League | Player WAR | WAR board | Player BPM | Impact board | Form | Review |', '|---|---|---|---|---|---|---|',
         ...valueReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.war), example(r.warBoard), example(r.bpm),

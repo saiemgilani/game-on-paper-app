@@ -197,3 +197,23 @@ def test_2007_archive_credits_match_both_teams_without_filling_unpriced_game():
         team_projection(plays.filter(~pl.col("scrimmage_play")), boxes)
     with pytest.raises(ContractError, match="duplicate"):
         team_projection(pl.concat([plays, plays.head(1)]), boxes)
+
+
+def test_independent_2013_passing_totals_and_2007_opener():
+    from tools.nfl_archive_replay import opener_crosswalk, passing_projection, verify_weekly
+    from tools.nfl_usage import ContractError
+
+    passing = passing_projection(capture()["passing"])
+    games = pl.read_parquet(FIXTURE.with_name("nfl_2013_game_ids.parquet"))
+    weekly = pl.read_parquet(FIXTURE.with_name("nfl_2013_passing.parquet"))
+    verify_weekly(passing, games, weekly.reverse())
+    with pytest.raises(ContractError, match="weekly"):
+        verify_weekly(passing, games, weekly.slice(1))
+
+    espn = pl.read_parquet(FIXTURE.with_name("nfl_2007_credit.parquet"))
+    independent = pl.read_parquet(FIXTURE.with_name("nfl_2007_opener.parquet"))
+    mapped = opener_crosswalk(espn, independent)
+    assert mapped["espn_id"].null_count() == 150
+    assert mapped.filter(pl.col("espn_id") == 2709060110638)["play_id"].item() == 3525
+    with pytest.raises(ContractError, match="incomplete"):
+        opener_crosswalk(espn, independent.slice(1))

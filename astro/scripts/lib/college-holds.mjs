@@ -84,7 +84,10 @@ function plan(row) {
         const unresolved = waiting + (h.actions['review-schedule'] ?? 0);
         if (agreed !== h.gamebooks.agreed || conflicting !== h.gamebooks.conflicting
             || missing !== h.gamebooks.missing || unresolved !== h.gamebooks.unresolved) return null;
-        detail.gamebooks = { agreed, conflicting, missing, unresolved };
+        const confirmed = h.gamebooks.confirmed;
+        if (confirmed !== undefined && (!validCount(confirmed) || confirmed > agreed)) return null;
+        detail.gamebooks = { agreed, conflicting, missing, unresolved,
+            ...(confirmed === undefined ? {} : { confirmed, awaitingConfirmation: agreed - confirmed }) };
     }
     steps.sort((a, b) => b.count - a.count || a.action.localeCompare(b.action));
     return { season: row.season, from: h.from, to: h.to, held: total, steps, ...detail };

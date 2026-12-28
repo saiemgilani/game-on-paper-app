@@ -11,6 +11,12 @@ import { serveStatic } from '../scripts/lib/serve-static.mjs';
 // @ts-ignore -- plain .mjs script module, no type declarations
 import { checkEvidenceRoutes, isBasketballFile, isBasketballRoute, landedOffBasketball } from '../scripts/lib/evidence-routes.mjs';
 
+test('public PR evidence excludes the local portal walkthrough, including on football-only PRs', () => {
+    const pr = { files: [], routes: ['/portal?season=2026'], defaultRoutes: [] };
+    expect(checkEvidenceRoutes({ ...pr, steps: ['scripts/walkthroughs/cfb-portal-totals.mjs'] })).toMatch(/locally/);
+    expect(checkEvidenceRoutes({ ...pr, steps: ['scripts/walkthroughs/nfl-coordinators.mjs'] })).toBeNull();
+});
+
 // the exact filter pr-evidence.yml applies to the PR body's `Evidence routes:` tokens
 const workflow = readFileSync(new URL('../../.github/workflows/pr-evidence.yml', import.meta.url), 'utf8');
 const pattern = workflow.match(/route_re='([^']*)'/)?.[1];

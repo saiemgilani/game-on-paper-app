@@ -21,7 +21,7 @@ import requests
 from tools.cfb_coverage import index, read_digest, rows
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
-from tools.fit_paper_index import SPLITS, fetch_release_assets
+from tools.fit_paper_index import SPLITS, fetch_release_assets, valid_refit_split
 from tools.football_extremes import validate
 
 
@@ -123,8 +123,7 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
     train, holdout = SPLITS["cfb"]
     # verify_refit_input checks the last holdout's bytes. An earlier
     # holdout must never be allowed to authorize a later season.
-    if (not train or not holdout or holdout[-1] != season
-            or tuple(sorted(set(holdout))) != tuple(holdout) or max(train) >= min(holdout)):
+    if not valid_refit_split(train, holdout, season):
         blockers.append("Review the trainer split before fitting this season")
     return {
         "season": season, "championship_game": final.get("game_id"),

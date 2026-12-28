@@ -177,12 +177,13 @@ jobs:
           echo "steps=${steps#,}" >> "$GITHUB_OUTPUT"
           echo "steps: ${steps:-(none)}"
 
-      - name: Basketball changes need basketball evidence routes
+      - name: Validate basketball evidence and public walkthroughs
         # fails fast, before the hour of screenshots: a basketball PR left on the template's
         # football route would otherwise publish evidence of a page it never changed.
         # Runs the PR's script, so it gets no token.
         env:
           ROUTES: ${{ steps.routes.outputs.routes }}
+          STEPS: ${{ steps.routes.outputs.steps }}
         run: |
           # --no-renames: a moved file lists both its old and new path, so moving basketball code out still counts
           reason="$(CHANGED="$(git diff --name-only --no-renames HEAD^1 HEAD)" node astro/scripts/lib/evidence-routes.mjs)" && exit 0

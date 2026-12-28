@@ -322,3 +322,26 @@ On December 27 the first two games had no served rows in any frame. For
 the edges and performers differed, and the served moment identified
 401628333104957801 while the pinned replay chose 401628333104999901.
 Compare the play revisions before publishing either interpretation.
+
+## Source attribution on December 27
+
+The December 14 season files for 2007, 2010 and 2024 reproduce all 18
+pinned story frames with the SDK revision above. The served command now
+also checks exact play IDs, WPA and EPA, and checks the moment against
+the corresponding play in the home perspective. Home and away IDs must
+match the summary, and the offense must match the team credited in the
+moment. All three play digests match. The served overtime moment has
+WPA -0.28762805461883545 versus -0.2833290100097656 from that play.
+See cfb_served_moment.json. The two partial games still lack stories.
+
+For cfb_raw_drives.parquet, process the three ESPN game summaries using
+CFBPlayProcess, join_participants disabled and both fourth-down and
+two-point probability options off. Alias start.pos_team.id to pos_team_id
+and apply the same drive projection to raw and season inputs. All 374
+drive points agree. The raw replay of 302450005 differs on two home and
+16 away score values. The drives check still fails on these differences.
+
+The two-cut rehearsal counts added games and identifies every new loss
+strictly worse than Indiana's. The 11 additions include only one such EPA
+loss, 401874412619, and no such WPA losses. cfb_2026_extension.parquet
+contains the December 27 projected columns for that entire game.

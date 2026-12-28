@@ -555,9 +555,15 @@ ok "smoke: green slot is checked on 3010/3011"
 # Recovery must not accept another game, a partial transfer or an unverified SDK.
 healthy='{"status":"ok","sportsdataverse":{"sha":"0123456789abcdef0123456789abcdef01234567"}}'
 final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}}}]},"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'
-recovery() { STUB_BODY=$healthy STUB_PROCESS_BODY=$1 smoke --recovery; }
+recovery() { STUB_BODY=$healthy STUB_PROCESS_BODY=$1 smoke --recovery "${@:2}"; }
 recovery "$final" || fail "recovery: full final failed"
 grep -q '^both pools report sportsdataverse-py ' "$T/out" || fail "recovery: no pool comparison"
+sdk=0123456789abcdef0123456789abcdef01234567
+recovery "$final" "$sdk" || fail "recovery: correct SDK did not match"
+recovery "$final" "${sdk/0123/1123}" && fail "recovery: both pools used the wrong SDK"
+grep -q 'pool SDK differs' "$T/out" || fail "recovery: wrong SDK not identified"
+recovery "$final" short && fail "recovery: accepted a short expected SDK"
+recovery "${final/true/true,\"state\":\"in\"}" && fail "recovery: live status passed"
 STUB_LIGHT_BODY="${healthy/0123/1123}" recovery "$final" && fail "recovery: mismatched pools passed"
 recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a wrong game"

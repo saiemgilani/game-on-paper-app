@@ -1,6 +1,7 @@
 """Create local comparison projections from the reviewed NFL archives. No writes to any source."""
 
 import argparse
+from collections import Counter
 import hashlib
 from pathlib import Path
 
@@ -28,7 +29,7 @@ PLAY_FIELDS = [
 def read(path: Path, digest: str, fields: list[str] | None = None) -> pl.DataFrame:
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
-        raise ContractError("expected the reviewed December 27 NFL archive")
+        raise ContractError("expected the reviewed NFL archive")
     return pl.read_parquet(raw, columns=fields)
 
 
@@ -93,6 +94,77 @@ def team_projection(plays: pl.DataFrame, archive: pl.DataFrame) -> pl.DataFrame:
     return actual
 
 
+WEEKLY = "17c7c7010cc45105df0c3d3635c43e0436acc4a413e1a6a5bb4ee02b1d50e248"
+OPENER = "44b1ae45868d6e86ee41abcebc60c4a2574817a60e2b6f1a84065c18d9f98cfb"
+WEEK_FIELDS = [
+    "game_id",
+    "completions",
+    "attempts",
+    "passing_yards",
+    "passing_tds",
+    "passing_interceptions",
+]
+OPEN_FIELDS = [
+    "game_id",
+    "play_id",
+    "qtr",
+    "posteam",
+    "total_home_score",
+    "total_away_score",
+    "touchdown",
+]
+
+
+def verify_weekly(
+    passing: pl.DataFrame, games: pl.DataFrame, weekly: pl.DataFrame
+) -> None:
+    """Independent game-level multisets. Player IDs and passer ratings are not interchangeable."""
+    mapped = passing.join(games, on="game_id", how="left", validate="m:1")
+    unmapped = mapped.filter(pl.col("nflverse_game_id").is_null())
+    if unmapped.height != 6 or set(unmapped["game_id"]) != {340126035}:
+        raise ContractError("unexpected unmapped passing lines")
+    actual = Counter(
+        (game, *map(int, attempts.split("/")), int(yards), int(td), int(picks))
+        for game, attempts, yards, td, picks in mapped.select(
+            "nflverse_game_id", *PASSING[:4]
+        ).iter_rows()
+        if game is not None
+    )
+    expected = Counter(
+        weekly.filter(pl.col("attempts") > 0).select(WEEK_FIELDS).iter_rows()
+    )
+    if actual != expected or actual.total() != 619:
+        raise ContractError("passing lines disagree with weekly NFL statistics")
+
+
+def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFrame:
+    """Keep nflverse sequence order, including the corrected first-quarter TD ID. No EPA transfer."""
+    game = independent.filter(pl.col("game_id") == "2007_01_NO_IND").select(OPEN_FIELDS)
+    if (
+        game.height != 178
+        or game["play_id"].n_unique() != 178
+        or game.select("qtr", "total_home_score", "total_away_score").tail(1).row(0)
+        != (4, 41, 10)
+    ):
+        raise ContractError("incomplete independent opener")
+    source = espn.filter(pl.col("game_id") == 270906011).select("id")
+    ids = [int(str(i).removeprefix("270906011")) for i in source["id"]]
+    # The touchdown sits between the Addai run and the extra point in both feeds.
+    if len(ids) != 28 or ids[-4:] != [616, 638, 658, 674]:
+        raise ContractError("unexpected ESPN opener sequence")
+    ids[-3] = 3525
+    mapped = game.filter(pl.col("play_id").is_in([float(i) for i in ids]))
+    td = mapped.filter(pl.col("play_id") == 3525)
+    if mapped["play_id"].to_list() != ids or td.select(
+        "touchdown", "qtr", "posteam", "total_home_score"
+    ).row(0) != (1, 1, "IND", 6):
+        raise ContractError("opener play order disagrees")
+    keys = mapped.select("play_id").with_columns(source["id"].alias("espn_id"))
+    return game.join(
+        keys, on="play_id", how="left", validate="1:1", maintain_order="left"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("player_box", type=Path)
@@ -101,13 +173,26 @@ def main() -> None:
     parser.add_argument(
         "directory", type=Path, help="New directory for comparison files only"
     )
+    parser.add_argument(
+        "--nflverse", type=Path, nargs=2, metavar=("WEEKLY_2013", "PBP_2007")
+    )
     args = parser.parse_args()
     lines = read(args.player_box, PLAYER_BOX).filter(pl.col("category") == "passing")
     passing = passing_projection(lines.to_dicts())
-    teams = team_projection(
-        read(args.plays, PBP, PLAY_FIELDS), read(args.team_box, TEAM_BOX, BOX)
-    )
+    plays = read(args.plays, PBP, PLAY_FIELDS)
+    teams = team_projection(plays, read(args.team_box, TEAM_BOX, BOX))
+    opener = None
+    if args.nflverse:
+        weekly, pbp = args.nflverse
+        verify_weekly(
+            passing,
+            lines.select("game_id", "nflverse_game_id").unique(),
+            read(weekly, WEEKLY, WEEK_FIELDS),
+        )
+        opener = opener_crosswalk(plays, read(pbp, OPENER, OPEN_FIELDS))
     args.directory.mkdir()
+    if opener is not None:
+        opener.write_parquet(args.directory / "opener-2007-crosswalk.parquet")
     passing.write_parquet(args.directory / "passing-2013-comparison.parquet")
     teams.write_parquet(args.directory / "epa-2007-comparison.parquet")
 

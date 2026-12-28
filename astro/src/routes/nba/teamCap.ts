@@ -67,8 +67,8 @@ async function readCapValue(sheet: CapSheet, evidence: boolean): Promise<CapValu
         return capValue(sheet, evidence
             ? (await import('../../../test/fixtures/nba-cap-value.json')).default as CapValueReads
             : await retrieveCapValue(sheet.season));
-    } catch (err) {
-        console.error('nba cap value: the read failed', err);
+    } catch {
+        console.error('nba cap value: the read failed');
         return null;
     }
 }

@@ -1,9 +1,15 @@
+import { liveNbaRoute } from './evidence-route-match.mjs';
+
 // Only IDs from today's public schedule can change the live sample. Never forward
 // credentials or accept an upstream URL. A final alone cannot prove the live panel.
 export function liveGame(schedule) {
     if (!Array.isArray(schedule?.events)) return null;
-    const game = schedule.events.find(e => e?.status?.type?.state === 'in' && /^\d{9}$/.test(e.id));
-    return game ? '/nba/game/' + game.id : null;
+    for (const event of schedule.events) {
+        if (event?.status?.type?.state !== 'in' || !['number', 'string'].includes(typeof event.id)) continue;
+        const path = '/nba/game/' + event.id;
+        if (liveNbaRoute(path)) return path;
+    }
+    return null;
 }
 
 export function routeOrder(entries, changed) {

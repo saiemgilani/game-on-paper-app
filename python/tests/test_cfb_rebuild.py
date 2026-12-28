@@ -551,8 +551,17 @@ def test_scenario_requires_the_original_retained_plays():
     }])
     expanded = pl.concat([release, extra], how="vertical_relaxed")
     assert verify(expanded)["additional_plays"] == 1
+    with pytest.raises(ContractError, match="invalid game play order"):
+        verify(expanded.with_columns(pl.when(pl.col("game_id") == 401874412)
+                                     .then(None).otherwise(pl.col("game_play_number")).alias("game_play_number")))
     trial = rehearse(baseline, pl.concat([baseline, extra], how="vertical_relaxed"), changes)
     assert trial["scenario_only"] and trial["additional_plays"] == [1, 0]
+    bowl = pl.read_parquet(FIXTURE.with_name("cfb_2026_extension.parquet"))
+    trial = rehearse(baseline, pl.concat([baseline, bowl], how="vertical_relaxed"), changes)
+    assert trial["additional_games"] == 1
+    assert trial["additional_losses_above_target"] == {
+        "wpa": [], "EPA": [{"game_id": 401874412, "id": 401874412619, "EPA": -12.230924606323242}]
+    }
     with pytest.raises(ContractError, match="lost 1 frozen"):
         rehearse(baseline, changes, changes)
     with pytest.raises(ContractError, match="duplicate game/play"):
@@ -672,3 +681,40 @@ def test_pinned_story_and_drive_outputs_require_each_credit_and_all_six_tables()
         del frames["summary"][0]["pbp_partial"]
         frames["moment"] = []
         assert set(story_check(int(game), frames)["different_frames"]) == {"moment", "summary"}
+
+
+def test_independent_raw_drive_and_season_story_controls():
+    from tools.cfb_source import drive_differences, served_check
+
+    data = json.loads(gzip.decompress(FIXTURE.with_name("cfb_source.json.gz").read_bytes()))
+    season = pl.DataFrame(data["drive"], infer_schema_length=None)
+    raw = pl.read_parquet(FIXTURE.with_name("cfb_raw_drives.parquet"))
+    assert drive_differences(raw.reverse(), season) == [
+        {"game_id": 302450005, "changes": {"homeScore": 2, "awayScore": 16}}
+    ]
+    assert drive_differences(raw.slice(1), season)[0]["different_play_ids"]
+
+    plays = pl.read_parquet(FIXTURE.parent / "game_story" / "cfb_story_controls.parquet")
+    for game, frames in data["stories"].items():
+        rows = plays.filter(pl.col("game_id") == int(game)).to_dicts()
+        assert served_check(int(game), frames, rows)["passed"]
+        assert not served_check(int(game), frames, rows[1:])["play_revision_matches"]
+        moment = frames["moment"][0]
+        play = next(p for p in rows if str(p["id"]) == str(moment["play_id"]))
+        side = "homeTeamId" if play["pos_team_id"] == play["homeTeamId"] else "awayTeamId"
+        other = "awayTeamId" if side == "homeTeamId" else "homeTeamId"
+        for changes in (
+            {"pos_team_id": None, side: None},
+            {other: play[side]},
+            {"homeTeamId": play["awayTeamId"], "awayTeamId": play["homeTeamId"]},
+            {"pos_team_id": play[other]},
+        ):
+            changed = [p | changes if p is play else p for p in rows]
+            report = served_check(int(game), frames, changed)
+            assert report["play_revision_matches"]
+            assert not report["moment_matches_play"] and not report["passed"]
+    stale = json.loads(FIXTURE.with_name("cfb_served_moment.json").read_text())
+    frames = dict(data["stories"]["401628333"], moment=stale)
+    actual = plays.filter(pl.col("game_id") == 401628333).to_dicts()
+    report = served_check(401628333, frames, actual)
+    assert report["play_revision_matches"] and not report["moment_matches_play"]

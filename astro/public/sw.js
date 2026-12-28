@@ -114,6 +114,12 @@ function privateResponse(res) {
     return /(?:^|,)\s*(private|no-store)\b/i.test(res.headers.get('cache-control') ?? '');
 }
 
+function reusableFinal(res) {
+    return res?.status === 200 && !res.redirected && !res.headers.has('cf-mitigated')
+        && res.headers.get(OFFLINE_HEADER) === 'final'
+        && /^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '') && !privateResponse(res);
+}
+
 /**
  * What a page's answer means for its copy, called before the body is read (the clone). A marked final is kept or
  * replaced. A page that is gone (404, 410) drops it. Anything else leaves it: an unmarked answer is not a verdict on
@@ -126,9 +132,7 @@ function record(event, req, res) {
         event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.delete(req, { ignoreVary: true })).catch(() => undefined));
         return;
     }
-    if (res.status !== 200 || res.headers.get(OFFLINE_HEADER) !== 'final'
-        || !/^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '')
-        || privateResponse(res)) return;
+    if (!reusableFinal(res)) return;
     keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);
 }
 
@@ -138,7 +142,9 @@ async function page(req, event) {
     const network = Promise.resolve(event.preloadResponse).then((r) => r ?? fetch(req));
     // the copy follows the network's answer, even one that comes after a kept copy was shown
     event.waitUntil(network.then((res) => record(event, req, res), () => undefined));
-    const kept = await lookup(PAGE_CACHE, req, { ignoreVary: true });
+    // An older worker's entry may no longer meet the conditions for an offline final.
+    const cached = await lookup(PAGE_CACHE, req, { ignoreVary: true });
+    const kept = reusableFinal(cached) ? cached : undefined;
     let res;
     try {
         res = kept ? await Promise.race([network, stall()]) : await network;
@@ -154,7 +160,7 @@ async function page(req, event) {
 // Check existing entries too so older workers' mistakes heal on the next
 // valid response without clearing the user's offline finals.
 function reusableAsset(res) {
-    return res?.status === 200 && !res.redirected
+    return res?.status === 200 && !res.redirected && !res.headers.has('cf-mitigated')
         && !/^(?:text\/html|application\/xhtml\+xml)\s*(?:;|$)/i.test(res.headers.get('content-type') ?? '')
         && !privateResponse(res);
 }

@@ -173,6 +173,16 @@ describe('the cells', () => {
             }
         }
     });
+    test('a conflicting club identifier cannot substitute another franchise even in a partial release', () => {
+        expect(sheetFor(file(), 17, 'ATL')).toBeNull();
+        const partial = file();
+        const nets = partial.teams.find(t => t.espn_team_id === 17)!;
+        partial.teams = [{ ...nets, espn_team_id: 1 }];
+        expect(sheetFor(partial, 17, 'BKN')).toBeNull();
+        expect(sheetFor(partial, 1, 'ATL')).toBeNull();
+        partial.teams = [{ ...nets, abbr: 'NJN' }];
+        expect(sheetFor(partial, 17, 'BKN')?.team.espn_team_id).toBe(17);
+    });
     test('a team is found by ESPN id, then abbreviation', () => {
         expect(sheetFor(file(), 1, 'XXX')!.team.abbr).toBe('ATL');
         expect(sheetFor(file(), 999, 'ATL')!.team.espn_team_id).toBe(1);

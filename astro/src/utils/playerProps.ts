@@ -162,7 +162,7 @@ export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: Props
 }
 
 /** A player of the NFL page's box score: the ESPN athlete id (from the plays) and their counts. */
-export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; stats: Partial<Record<NflPropStat, number>> }
+export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; stats: Partial<Record<NflPropStat, number | null>> }
 
 /**
  * The NFL game page's box score as a props box (ACC-2026-0367): the page's passing, rushing and receiving rows (the
@@ -172,22 +172,41 @@ export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; sta
  * this page's, which can differ by a yard from the official stat line the books settle on.
  */
 export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, homeId: string | number, awayId: string | number, completed: boolean): PropsBox<NflPropsPlayer> {
-    const ids = new Map<string, number>();
+    // The box is grouped by name. If two IDs share that name on the
+    // same team, neither can safely inherit the combined total.
+    const ids = new Map<string, Set<number>>();
     for (const p of game.plays ?? []) {
         for (const [id, name] of [[p.passer_player_id, p.passer_player_name], [p.rusher_player_id, p.rusher_player_name], [p.receiver_player_id, p.receiver_player_name]] as const) {
             const n = num(id);
-            if (n != null && name) ids.set(`${num(p.pos_team)}|${name}`, n);
+            if (n == null || !Number.isSafeInteger(n) || n <= 0 || !name) continue;
+            const key = `${num(p.pos_team)}|${name}`;
+            if (!ids.has(key)) ids.set(key, new Set());
+            ids.get(key)!.add(n);
         }
     }
     const players = new Map<string, NflPropsPlayer & { team: number }>();
+    const ambiguous = new Map<string, Set<NflPropStat>>();
     const add = (team: number | null, name: string | undefined, counts: Partial<Record<NflPropStat, number | null | undefined>>) => {
-        const id = team != null && name ? ids.get(`${team}|${name}`) : undefined;
-        if (id == null || team == null || !name) return;
+        if (team == null || !name) return;
+        const candidates = ids.get(`${team}|${name}`);
+        if (!candidates) return;
+        if (candidates.size > 1) {
+            for (const id of candidates) {
+                const key = `${team}|${id}`;
+                if (!ambiguous.has(key)) ambiguous.set(key, new Set());
+                for (const stat of Object.keys(counts) as NflPropStat[]) ambiguous.get(key)!.add(stat);
+            }
+            return;
+        }
+        const [id] = candidates;
         const key = `${team}|${id}`;
         const p = players.get(key) ?? { athlete_id: id, name, did_not_play: false, stats: {}, team };
         for (const [k, v] of Object.entries(counts) as [NflPropStat, number | null | undefined][]) {
             const n = num(v);
-            if (n != null) p.stats[k] = (p.stats[k] ?? 0) + n;
+            // A row with an unknown count must not turn into a losing
+            // zero or a partial sum, even if another row has a count.
+            const prior = p.stats[k];
+            p.stats[k] = n === null || prior === null ? null : (prior ?? 0) + n;
         }
         players.set(key, p);
     };
@@ -195,13 +214,20 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     for (const r of box?.pass ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
     for (const r of box?.rush ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
     for (const r of box?.receiver ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
+    // A candidate with an unambiguous row elsewhere would otherwise
+    // settle the disputed counts as zero or as an incomplete sum.
+    for (const [key, stats] of ambiguous) {
+        const player = players.get(key);
+        if (player) for (const stat of stats) player.stats[stat] = null;
+    }
     const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
     return { status: { completed }, home: side(homeId), away: side(awayId) };
 }
 
 /** An NFL box player's count: their row's number, 0 for a stat they have no row for. */
 function nflActualStat(p: NflPropsPlayer, stat: AnyPropStat): number | null {
-    return p.stats[stat as NflPropStat] ?? 0;
+    const count = p.stats[stat as NflPropStat];
+    return count === undefined ? 0 : count;
 }
 
 /** The NFL view's options: its columns and counts, and no DNP from a missing box row. */
