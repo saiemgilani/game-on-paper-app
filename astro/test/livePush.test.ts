@@ -11,7 +11,7 @@ import { createTestHarness } from 'wrangler';
 import { DELAY_KEY, initDelayPicker } from '../src/basketball/broadcastDelay';
 import { MAX_PER_ADDRESS } from '../src/resources/liveGame';
 import { FLAGS } from '../src/utils/features';
-import { headerLine, lineOf, listen, startLivePush, type LiveLine } from '../src/utils/livePush';
+import { headerLine, lineOf, listen, playedTo, startLivePush, type LiveLine } from '../src/utils/livePush';
 import { applyRender, SNAPSHOT_SCRIPT, type LivePair } from '../src/utils/liveRefresh';
 import { livePageAt, scoringPlays } from './helpers/liveGame';
 import { loadGzJson } from './helpers/tables';
@@ -20,6 +20,7 @@ vi.mock('@astrojs/cloudflare/handler', () => ({ handle: vi.fn() })); // src/work
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const POSTS = JSON.parse(readFileSync(new URL('./fixtures/live-push-cfb-401856757.json', import.meta.url), 'utf8'));
+const CONFIG = parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
 /** what a page should be sent for one of them */
 const line = (post: any): LiveLine => lineOf(post, 'cfb', '401856757')!;
 const FIXTURES = { cfb: 'usage-cfb-400869270.json.gz', nfl: 'game-401873094-nfl.json.gz' } as const;
@@ -119,6 +120,44 @@ describe('an open page', () => {
         expect(header(doc)).toEqual(server);
         applyRender(doc, pair, open(await page('cfb', 120, {}, BUILT + 180_000)).doc);
         expect(header(doc)).toEqual(header(open(await page('cfb', 120)).doc));
+    });
+
+    test('a line sent after the page was drawn, from before it, is not shown: the writer can be a minute behind on a full slate', async () => {
+        for (const [league, at, before] of [['cfb', 90, 60], ['nfl', 118, 60]] as [League, number, number][]) {
+            const { doc, pair } = open(await page(league, at));
+            const server = header(doc), show = headerLine(doc), same = lineAt(league, at, BUILT + 60_000);
+            show(lineAt(league, before, BUILT + 60_000));
+            expect(header(doc)).toEqual(server);
+            show({ ...same, home: same.home - 6 }); // the touchdown's own clock, read before the touchdown
+            expect(header(doc)).toEqual(server);
+            show({ ...same, home: same.home - 6, away: same.away + 7 }); // more points in all, but not the home side's
+            expect(header(doc)).toEqual(server);
+            show({ ...same, home: same.home + 1 }); // the kick after it
+            expect(header(doc)[0]).toMatch(new RegExp(` ${same.home + 1}$`));
+            // against the page as drawn, not as pushed: a line can take back what a line gave
+            show({ ...same, ts: BUILT + 70_000 });
+            expect(header(doc)).toEqual(server);
+            applyRender(doc, pair, open(await page(league, at, {}, BUILT + 60_000)).doc);
+            expect(header(doc)).toEqual(server);
+        }
+    });
+    test('ESPN\'s words in the order they come in a game', () => {
+        const words = ['15:00 - 1st Quarter', '0:01 - Q1', '15:00 - Q2', '0:00 - 2nd Quarter', 'Halftime', '15:00 - 3rd Quarter', '0:00 - Q3', 'End of 3rd Quarter', '7:11 - Q4', '0:00 - Q4', 'End of 4th Quarter', '10:00 - OT', '0:00 - OT', 'End of OT', '0:00 - 2OT'].map((w) => playedTo(`LIVE - ${w}`));
+        expect(words.every(Number.isFinite)).toBe(true);
+        expect(words).toEqual([...words].sort((a, b) => a - b));
+        expect(new Set(words).size).toBe(words.length);
+        expect(playedTo('LIVE - 7:11 - Q2')).toBe(playedTo('7:11 - 2nd Quarter'));
+        for (const w of ['Final/OT', 'Delayed', '']) expect(playedTo(w)).toBeNaN();
+    });
+
+    test('nor one over a break the page has got to, or over a page that is no longer live', async () => {
+        const { doc } = open(await page('cfb', 40)), late = { ...lineAt('cfb', 40, BUILT + 60_000), home: 99, detail: '0:00 - Q3' };
+        for (const words of ['LIVE - End of 3rd Quarter', 'LIVE - 12:00 - Q4', 'Final']) {
+            for (const p of doc.querySelectorAll('.blog-header p')) if (/^(LIVE|Final)/.test(p.textContent!)) p.textContent = words;
+            const server = header(doc);
+            headerLine(doc)(late);
+            expect(header(doc), words).toEqual(server);
+        }
     });
 
     test('a page that doesn\'t say when its data is from is left alone', async () => {
@@ -294,17 +333,19 @@ test('src/worker.ts hands a live address to it before the cache, and only with t
     const asked: string[] = [];
     const exports = { LiveGame: { getByName: (name: string) => { asked.push(name); return { fetch: async () => new Response('the game') }; } }, Site: { fetch: async () => new Response('the site') } };
     const ask = async () => { const r = await (worker as any).fetch(new Request('https://site.test/api/live/nfl/7', { headers: { upgrade: 'websocket', origin: 'https://site.test' } }), {}, { exports, waitUntil: () => {}, passThroughOnException: () => {} }); return [await r.text(), r.headers.has('strict-transport-security')]; };
-    expect(await ask()).toEqual(['the site', true]);
-    const flags = FLAGS as Record<string, string>;
-    flags['live-score-push'] = 'on';
-    try { expect(await ask()).toEqual(['the game', false]); } finally { flags['live-score-push'] = 'off'; }
+    const flags = FLAGS as Record<string, string>, public_ = flags['live-score-push'];
+    try {
+        flags['live-score-push'] = 'on';
+        expect(await ask()).toEqual(['the game', false]);
+        flags['live-score-push'] = 'off';
+        expect(await ask()).toEqual(['the site', true]);
+    } finally { flags['live-score-push'] = public_; }
     expect(asked).toEqual(['nfl:7']);
 });
 
 describe('the Durable Object, in workerd', () => {
     const SITE = 'http://site.test';
-    // as wrangler.jsonc will declare the class once the flag goes on
-    const declared = { LiveGame: { type: 'durable-object', storage: 'sqlite' } } as const;
+    const declared = { LiveGame: CONFIG.exports.LiveGame };
     const worker = (name: string, vars: Record<string, string>, exports = {}, more = {}) => ({ config: { name, main: 'test/workers/livePush.ts', compatibility_date: '2026-05-24', compatibility_flags: ['nodejs_compat'], vars, exports, ...more } });
     const server = createTestHarness({ workers: [
         worker('on', { PUSH: 'on', LIVE_PUBLISH_TOKEN: 'secret' }, declared), worker('off', { PUSH: 'off', LIVE_PUBLISH_TOKEN: 'secret' }, declared),
@@ -404,8 +445,8 @@ describe('the Durable Object, in workerd', () => {
     });
 });
 
-test('the flag can\'t go on before the class is declared', () => {
-    const { exports } = parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-    if ((FLAGS['live-score-push'] as string) !== 'off') expect(exports.LiveGame).toEqual({ type: 'durable-object', storage: 'sqlite' });
-    else expect(exports.LiveGame).toBeUndefined();
+test('it is public, and the class stays declared whatever the flag says', () => {
+    expect(FLAGS['live-score-push']).toBe('on'); // rolling back is this line and the flag's, never the one below
+    // Cloudflare refuses a deploy that has the class in the code and not here
+    expect(CONFIG.exports.LiveGame).toEqual({ type: 'durable-object', storage: 'sqlite' });
 });
