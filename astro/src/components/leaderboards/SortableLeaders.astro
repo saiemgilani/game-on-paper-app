@@ -36,7 +36,7 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
                     {headers.filter(h => h.key).map(h => <option value={h.key} selected={h.key === metric}>{h.label}</option>)}
                 </select>
             </label>
-            <button type="button" class="btn btn-outline-secondary" data-sort-reverse aria-controls={id}>Reverse</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-sort-reverse aria-controls={id}>Reverse</button>
         </div>
     )}
     <slot name="columns" />
