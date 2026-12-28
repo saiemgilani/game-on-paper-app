@@ -251,6 +251,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                     const keys = (hide ?? "").split(".").filter(key => columns.has(key));
                                     const hidden = keys.map(key => columns.get(key));
                                     if (location.hash.startsWith("#leaders?")) {
+                                        url.hash = "leader-controls";
                                         const state = new URLSearchParams(location.hash.slice("#leaders?".length));
                                         // Restore only columns absent from this board. Its own updated layout wins.
                                         const mapped = new Set(columns.values());

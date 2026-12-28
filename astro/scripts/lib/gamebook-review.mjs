@@ -40,7 +40,8 @@ function reference(source) {
 function publisher(source) {
     try {
         const url = new URL(source);
-        if (url.protocol === 'https:' || url.protocol === 'http:') {
+        if (!url.username && !url.password && !/^[\d.]+$/.test(url.hostname)
+            && (url.protocol === 'https:' || url.protocol === 'http:')) {
             // Treat sibling sites (stats and athletics, for example)
             // conservatively. The operator still checks syndication.
             const labels = url.hostname.replace(/\.$/, '').split('.');
@@ -48,6 +49,20 @@ function publisher(source) {
         }
     } catch { /* offline citation */ }
     return null;
+}
+
+// Two domains can carry the same wire story or syndicated statistics.
+// A reviewer must identify the original school publishers and an opposing
+// school's own reporting. The URLs remain offline and never leave the index.
+function independent(row) {
+    const other = row.confirmation;
+    if (!other || row.publisherTeamId === other.publisherTeamId
+        || ![row, other].every(book => row.teams.some(team => team.id === book.publisherTeamId))
+        || row.kind !== 'school-box' || other.kind !== 'school-recap') return false;
+    const sources = [row, other].map(book => publisher(book.source));
+    return sources.every(Boolean) && sources[0] !== sources[1]
+        && [row, other].every((book, i) => typeof book.originalSource === 'string'
+            && publisher(book.originalSource) === sources[i]);
 }
 
 function confirmationAgrees(row) {
@@ -81,10 +96,7 @@ export function gamebookIndex(rows, leagues) {
         // use it to replace an incomplete book or identify a private game.
         if (Object.hasOwn(row, 'confirmation') && !confirmationAgrees(row))
             throw new Error('Conflicting gamebook confirmation');
-        const first = publisher(source);
-        const second = row.confirmation && publisher(row.confirmation.source);
-        const confirmed = !!first && !!second && first !== second;
-        books.set(key, { teams, confirmed });
+        books.set(key, { teams, confirmed: independent(row) });
     }
     return books;
 }

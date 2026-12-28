@@ -67,7 +67,7 @@ describe('the write routes answer 413 past their cap', () => {
     const ctx = (request: Request, locals: Record<string, unknown> = {}) =>
         ({ request, locals, url: new URL(request.url), params: {} }) as any;
     test.each([
-        ['/pro/board', boardPost, 4 * 1024, { pro: { email: 'coach@example.edu' } }, form],
+        ['/pro/board', boardPost, 4 * 1024, { pro: { email: 'coach@example.edu', addons: ['portal'] } }, form],
         ['/admin/api/pro-entitlement', entitlementPost, 4 * 1024, {}, form],
         ['/admin/api/preview-link', previewLinkPost, 4 * 1024, {}, form],
         ['/admin/api/purge-game', purgePost, 64 * 1024, {}, form],
@@ -80,7 +80,7 @@ describe('the write routes answer 413 past their cap', () => {
         expect((await handler(ctx(post(path, 'a=1', { ...type, 'content-length': String(cap + 1) }), locals))).status, 'declared').toBe(413);
     });
     test('a body under the cap still reaches the handler', async () => {
-        const res = await boardPost(ctx(post('/pro/board', 'action=clear-filters', form), { pro: { email: 'coach@example.edu' } }));
+        const res = await boardPost(ctx(post('/pro/board', 'action=clear-filters', form), { pro: { email: 'coach@example.edu', addons: ['portal'] } }));
         expect(res.status).toBe(303);
         const link = await previewLinkPost(ctx(post('/admin/api/preview-link', JSON.stringify({ path: '/nba' }), jsonType)));
         expect(link.status).toBe(200);

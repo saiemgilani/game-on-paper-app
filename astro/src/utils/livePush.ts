@@ -191,11 +191,15 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
     // Phone network switches and history restores can leave an old socket
     // half-open. Keep sequence and broadcast delay across the new connection.
     const view = doc.defaultView;
-    let offline = false, hidden = false;
-    let disconnect: (() => void) | undefined = listen(url, receive, Socket);
+    let offline = view?.navigator.onLine === false, hidden = false;
+    let disconnect = offline ? undefined : listen(url, receive, Socket);
     const update = (event: Event) => {
         if (event.type === 'offline' || event.type === 'online') offline = event.type === 'offline';
-        else hidden = event.type === 'pagehide';
+        else {
+            hidden = event.type === 'pagehide';
+            // A suspended page can miss the online event while in history.
+            if (!hidden) offline = view?.navigator.onLine === false;
+        }
         if (offline || hidden) {
             disconnect?.();
             disconnect = undefined;

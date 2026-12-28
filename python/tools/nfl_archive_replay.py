@@ -3,10 +3,12 @@
 import argparse
 from collections import Counter
 import hashlib
+import json
 from pathlib import Path
 
 import polars as pl
 
+from tools import nfl_exhibition
 from tools.cfb_coverage import read_digest
 from tools.football_release import BOX, EPA, IDENTITY, PASSING, passing_report
 from tools.nfl_usage import ContractError, Row, same
@@ -242,6 +244,13 @@ def main() -> None:
         type=Path,
         help="Independent model_pbp_2007.parquet, requires --nflverse",
     )
+    parser.add_argument(
+        "--exhibition",
+        type=Path,
+        nargs=2,
+        metavar=("ESPN_PBP_2013", "ESPN_SUMMARY"),
+        help="Isolate the 2013 Pro Bowl credit comparison",
+    )
     args = parser.parse_args()
     if args.opener_model and not args.nflverse:
         parser.error("--opener-model requires --nflverse")
@@ -261,7 +270,19 @@ def main() -> None:
     ledger = None
     if args.opener_model and opener is not None:
         ledger = model_ledger(opener, read(args.opener_model, MODEL_2007, MODEL_FIELDS))
+    exhibition = None
+    if args.exhibition:
+        source, summary = args.exhibition
+        exhibition = nfl_exhibition.replay(
+            pl.read_parquet(source, columns=nfl_exhibition.FIELDS),
+            json.loads(summary.read_bytes()),
+            passing,
+        )
     args.directory.mkdir()
+    if exhibition is not None:
+        exhibition.write_parquet(
+            args.directory / "exhibition-2013-drive-comparison.parquet"
+        )
     if ledger is not None:
         ledger.write_parquet(args.directory / "opener-2007-model-only.parquet")
     if opener is not None:

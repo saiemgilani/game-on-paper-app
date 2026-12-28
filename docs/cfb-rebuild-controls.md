@@ -359,3 +359,11 @@ every control play, with a separate moment check for order and score.
 The repair check reports the new games and exact plays moving each
 competition rank relative to each frozen schedule. It independently
 recounts the rank without additions before accepting the proposed file.
+
+The served command separates missing frames from changed ones. Check
+coverage_matches for the two partial markers, period counts and overtime
+status. A passing result must repeat across both sweeps of all 21 pages
+with stable publication metadata. A changing refresh requires a new check.
+A failed first sweep returns its diagnostics without repeating it.
+The cfb_served_stories fixture preserves the earlier response with two
+absent bundles and the older overtime story. It makes no current claim.

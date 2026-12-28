@@ -26,6 +26,7 @@
 // bucket or on any real PFF figure.
 
 import { env } from 'cloudflare:workers';
+import { versionedObject } from '../utils/r2Quota';
 import { sha256Hex, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
 export { sha256Hex };
 import { captureException } from '@sentry/cloudflare';
@@ -480,6 +481,7 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
         const cur = await b.get(objKey);
         let usage = { today: 0, pdfs: 0 };
         if (cur) {
+            if (!versionedObject(cur, objKey)) throw new Error('Unverified download counter');
             // an unreadable counter must not read as zero (that would reset the day and the month);
             // refuse, and replace it with a full one, so it clears itself at the next rollover
             try { usage = downloadUsage(await cur.json(), day); } catch {
@@ -493,7 +495,12 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
         if (nDay >= PRO_FILES_PER_DAY || (metered && nMonth >= PRO_ANALYST_PDFS_PER_MONTH)) return false;
         const next = JSON.stringify({ day, n: nDay + 1, month, pdf: nMonth + (metered ? 1 : 0) });
         const put = await b.put(objKey, next, { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } });
-        if (put) return true;
+        // Null alone means a competing update. An ambiguous acknowledgment
+        // might already have consumed a slot, so never repeat the debit.
+        if (put !== null) {
+            if (!versionedObject(put, objKey)) throw new Error('Unverified download claim');
+            return true;
+        }
     }
     return false;
 }
@@ -501,7 +508,9 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
 /** Today's file downloads and this month's metered PDFs, as claimDownload counts them (for /account). */
 export async function readDownloadUsage(email: string, now = new Date()): Promise<{ today: number; pdfs: number }> {
     const day = now.toISOString().slice(0, 10);
-    const cur = await bucket()?.get(`quota/dl/${await sha256Hex(email)}.json`);
+    const key = `quota/dl/${await sha256Hex(email)}.json`;
+    const cur = await bucket()?.get(key);
+    if (cur && !versionedObject(cur, key)) throw new Error('Unverified download counter');
     // unreadable throws, as claimDownload refuses it: callers show it as unknown, never as zero
     return cur ? downloadUsage(await cur.json(), day) : { today: 0, pdfs: 0 };
 }
@@ -683,7 +692,8 @@ export async function proFile(key: string): Promise<{ body: BodyInit; contentTyp
     if (obj) {
         // Refuse an empty or mismatched report before claiming a download.
         // Never fall through to the local fixture on a bad object.
-        if (obj.key !== key || !Number.isSafeInteger(obj.size) || obj.size <= 0 || !obj.body) {
+        if (obj.key !== key || !Number.isSafeInteger(obj.size) || obj.size <= 0
+            || !(obj.body instanceof ReadableStream) || obj.bodyUsed || obj.body.locked) {
             if (obj.body instanceof ReadableStream) await obj.body.cancel().catch(() => {});
             throw new Error('Invalid report object');
         }
@@ -714,7 +724,10 @@ export async function runProDigest(since: string, until: string, origin = 'https
         const page: KVNamespaceListResult<unknown, string> = await kv().list({ prefix: 'pro:filters:', cursor });
         for (const { name } of page.keys) {
             const email = name.slice('pro:filters:'.length);
-            if (!(await readEntitlement(email))) continue;
+            // Filters outlive the add-on. The scheduled job has no page
+            // middleware, so recheck the board before reading any filters.
+            const viewer = await readEntitlement(email);
+            if (!viewer || !proAllows(viewer, '/pro/portal')) continue;
             const f = await readFilters(email);
             if (!f) continue;
             const text = digestText(digestEntrants(rows, since, until, f), f, origin);

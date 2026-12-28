@@ -171,11 +171,18 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             update();
         }
     }
-    doc.defaultView?.addEventListener('storage', event => {
-        if (memoryOnly || (event.key !== null && event.key !== key)) return;
+    function sync() {
+        if (memoryOnly) return;
         const fresh = load();
         if (!memoryOnly) ids = fresh;
         render();
+    }
+    doc.defaultView?.addEventListener('storage', event => {
+        if (event.key === null || event.key === key) sync();
+    });
+    // A history restore can skip events fired by another tab during suspension.
+    doc.defaultView?.addEventListener('pageshow', event => {
+        if (event.persisted) sync();
     });
     clear.addEventListener('click', () => save());
     root.dataset.ready = 'true';

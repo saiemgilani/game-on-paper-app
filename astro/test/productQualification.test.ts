@@ -468,6 +468,19 @@ describe('independent final inventory', () => {
             const matching = await check(entry);
             expect(matching.heldReview).toMatchObject({ gamebooks: { ...matchedBooks, confirmed: 0 } });
         }
+        for (const provenance of [
+            { publisherTeamId: book.publisherTeamId },
+            { publisherTeamId: undefined },
+            { originalSource: book.source },
+            { originalSource: undefined },
+            { kind: 'school-box' },
+            { kind: 'syndicated' },
+        ]) {
+            const entry = { ...book, confirmation: { ...confirmation, ...provenance } };
+            const review = await check(entry);
+            expect(review.heldReview).toMatchObject({ gamebooks: { ...matchedBooks, confirmed: 0 } });
+            expect(JSON.stringify(review)).not.toContain(confirmation.originalSource);
+        }
         const unconfirmed = await check(singleBook);
         const sibling = index([{ ...book, source: 'https://stats.' + site.host + '/box',
             confirmation: { ...confirmation, source: 'https://athletics.' + site.host + '/final' } }]);

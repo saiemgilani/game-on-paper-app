@@ -9,17 +9,22 @@ export const prerender = false;
 // entitled viewer. The middleware already answered 403 to anyone else; the check
 // is repeated here so the route is safe on its own. Never a redirect to the raw
 // object -- the bucket has no public URL, and the Worker is the only reader.
-export const GET: APIRoute = async ({ params, locals }) => {
+export const GET: APIRoute = async ({ params, locals, request }) => {
     const headers = { 'Cache-Control': 'no-store' };
     const key = params.key ?? '';
     // the tier too (a .pff.pdf report is program/agency only), not just a signed-in viewer
     if (!locals.pro || !proAllows(locals.pro, `/pro/file/${key}`)) return new Response('Forbidden', { status: 403, headers });
     if (isProMbbPath(`/pro/file/${key}`) && !isFeatureEnabled('pro-mbb', locals)) return new Response('Not found', { status: 404, headers });
     let file: Awaited<ReturnType<typeof proFile>> = null;
+    // Astro uses GET for HEAD and discards the body afterwards. A metadata
+    // probe must pass the same gates without consuming a download.
+    const head = request?.method === 'HEAD';
     try {
         file = isProKey(key) ? await proFile(key) : null;
         if (!file) return new Response('Not found', { status: 404, headers });
-        if (!(await claimDownload(locals.pro, key))) {
+        if (head) {
+            if (file.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
+        } else if (!(await claimDownload(locals.pro, key))) {
             if (file.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
             return new Response('Download limit reached for today (or this month on Analyst). See /pricing.', { status: 429, headers });
         }
@@ -29,7 +34,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
         if (file?.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
         return new Response('Report unavailable', { status: 503, headers });
     }
-    return new Response(file.body, {
+    return new Response(head ? null : file.body, {
         headers: {
             ...headers,
             'Content-Type': file.contentType,

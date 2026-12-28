@@ -3,8 +3,8 @@ import { readCapped } from '../../utils/feedback';
 
 export const prerender = false;
 
-// Browsers POST a violation of the policy, enforced or Report-Only (utils/securityHeaders.ts, `report-uri`) here. One line per
-// report goes to the Workers logs (observability is on in wrangler.jsonc), where the enforcing decision reads them.
+// Browsers POST a violation of the policy, enforced or Report-Only (utils/securityHeaders.ts, `report-uri`) here. At most one line per
+// request goes to the Workers logs (observability is on in wrangler.jsonc), where the enforcing decision reads them.
 // Nothing is stored, and the middleware writes no request_log row for it.
 // The logs are UNTRUSTED: anyone can post a report naming any origin. The enforcing PR checks every origin a report
 // names against the code before it allows it; a report alone is never a reason to allow a host.
@@ -45,35 +45,62 @@ function strip(v: unknown): string {
 
 const done = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 
+function record(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Both browser formats use the same allowlist and redaction. Never include
+// samples, policy strings, user agents or arbitrary fields from the envelope.
+function logViolation(r: Record<string, unknown>) {
+    if (['blocked-uri', 'source-file', 'document-uri'].some(f => typeof r[f] === 'string' && EXTENSION.test(r[f].trim()))) return false;
+    const line: Record<string, string> = {};
+    for (const f of FIELDS) {
+        const value = r[f];
+        if (value === undefined) continue;
+        // Only URI fields can contain paths. Never copy a URL supplied
+        // as a directive, disposition or line number into the logs.
+        if (f === 'disposition') {
+            if (value === 'report' || value === 'enforce') line[f] = value;
+        } else if (f === 'status-code') {
+            if ((typeof value === 'string' || typeof value === 'number') && /^(0|[1-5][0-9]{2})$/.test(String(value))) line[f] = String(value);
+        } else if (f === 'line-number' || f === 'column-number') {
+            if ((typeof value === 'string' || typeof value === 'number') && /^[0-9]{1,10}$/.test(String(value))) line[f] = String(value);
+        } else if (f.endsWith('-directive')) {
+            const directive = typeof value === 'string' ? value.trim().split(/[?#\s]/, 1)[0] : '';
+            if (/^[a-z][a-z0-9-]{0,63}$/i.test(directive)) line[f] = directive;
+        } else line[f] = strip(value);
+    }
+    // Lines, HTTP status and URI fields alone cannot identify a policy violation.
+    if (!line['effective-directive'] && !line['violated-directive']) return false;
+    if (r['document-uri'] !== undefined) line.page = strip(r['document-uri']);
+    console.warn(`csp-report ${JSON.stringify(line)}`);
+    return true;
+}
+
 export const POST: APIRoute = async ({ request }) => {
     if (overBudget(request.headers.get('cf-connecting-ip') ?? 'unknown')) return done();
     const raw = request.body ? await readCapped(request.body, MAX_BODY).catch(() => new Uint8Array(0)) : new Uint8Array(0);
     if (raw === null) return new Response(null, { status: 413, headers: { 'Cache-Control': 'no-store' } });
     try {
-        const r = JSON.parse(new TextDecoder().decode(raw))?.['csp-report'];
-        if (!r || typeof r !== 'object' || Array.isArray(r)) return done();
-        if (['blocked-uri', 'source-file', 'document-uri'].some(f => typeof r[f] === 'string' && EXTENSION.test(r[f].trim()))) return done();
-        const line: Record<string, string> = {};
-        for (const f of FIELDS) {
-            const value = r[f];
-            if (value === undefined) continue;
-            // Only URI fields can contain paths. Never copy a URL supplied
-            // as a directive, disposition or line number into the logs.
-            if (f === 'disposition') {
-                if (value === 'report' || value === 'enforce') line[f] = value;
-            } else if (f === 'status-code') {
-                if ((typeof value === 'string' || typeof value === 'number') && /^(0|[1-5][0-9]{2})$/.test(String(value))) line[f] = String(value);
-            } else if (f === 'line-number' || f === 'column-number') {
-                if ((typeof value === 'string' || typeof value === 'number') && /^[0-9]{1,10}$/.test(String(value))) line[f] = String(value);
-            } else if (f.endsWith('-directive')) {
-                const directive = typeof value === 'string' ? value.trim().split(/[?#\s]/, 1)[0] : '';
-                if (/^[a-z][a-z0-9-]{0,63}$/i.test(directive)) line[f] = directive;
-            } else line[f] = strip(value);
+        const payload: unknown = JSON.parse(new TextDecoder().decode(raw));
+        if (record(payload) && record(payload['csp-report'])) logViolation(payload['csp-report']);
+        if (Array.isArray(payload)) {
+            // A Reporting API batch still gets at most one log line per request.
+            for (const report of payload) {
+                if (!record(report) || report.type !== 'csp-violation' || !record(report.body)) continue;
+                const body = report.body;
+                if (logViolation({
+                    'effective-directive': body.effectiveDirective,
+                    'blocked-uri': body.blockedURL,
+                    'source-file': body.sourceFile,
+                    'document-uri': body.documentURL ?? report.url,
+                    'line-number': body.lineNumber,
+                    'column-number': body.columnNumber,
+                    'status-code': body.statusCode,
+                    disposition: body.disposition,
+                })) break;
+            }
         }
-        // Lines, HTTP status and URI fields alone cannot identify a policy violation.
-        if (!line['effective-directive'] && !line['violated-directive']) return done();
-        if (r['document-uri'] !== undefined) line.page = strip(r['document-uri']);
-        console.warn(`csp-report ${JSON.stringify(line)}`);
     } catch { /* not a report: nothing to log */ }
     return done();
 };

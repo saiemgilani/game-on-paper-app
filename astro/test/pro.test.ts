@@ -310,6 +310,47 @@ describe('licensed downloads', () => {
         }
         expect(PRO_BUCKET.m.size).toBe(0);
     });
+    test('HEAD checks access and closes the report without consuming quota', async () => {
+        const { GET } = await import('../src/pages/pro/file/[...key]');
+        const request = new Request('https://gameonpaper.com/pro/file/' + key, { method: 'HEAD' });
+        const cancel = vi.fn();
+        const body = new ReadableStream({ cancel });
+        const get = vi.spyOn(PRO_BUCKET, 'get').mockResolvedValueOnce({ key, size: 75, body } as any);
+        const probe = (pro: unknown) => (GET as any)({ params: { key }, request, locals: { pro } });
+        try {
+            expect((await probe(analyst)).status).toBe(403);
+            expect(get).not.toHaveBeenCalled();
+            const response = await probe({ email: 'coach@example.edu', ...live });
+            expect(response.status).toBe(200);
+            expect(response.headers.get('Content-Disposition')).toContain('2026-portal-board.csv');
+            expect(response.body).toBeNull();
+            expect(cancel).toHaveBeenCalledOnce();
+            expect(get).toHaveBeenCalledExactlyOnceWith(key);
+            expect(PRO_BUCKET.m.size).toBe(0);
+        } finally { get.mockRestore(); }
+    });
+    test('ambiguous quota acknowledgments do not retry the debit or return the report', async () => {
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key: 'another counter', etag: 'v' });
+        try {
+            const response = await download(key);
+            expect(response.status).toBe(503);
+            expect(await response.text()).toBe('Report unavailable');
+            expect(put).toHaveBeenCalledTimes(1);
+        } finally { put.mockRestore(); }
+    });
+    test('a previously opened report cannot consume a second download', async () => {
+        const body = new ReadableStream();
+        const reader = body.getReader();
+        const get = vi.spyOn(PRO_BUCKET, 'get').mockResolvedValueOnce({ key, size: 75, body } as any);
+        try {
+            expect((await download(key)).status).toBe(503);
+            expect(PRO_BUCKET.m.size).toBe(0);
+        } finally {
+            reader.releaseLock();
+            await body.cancel();
+            get.mockRestore();
+        }
+    });
     test('a matching nonempty report is streamed with its attachment and one quota claim', async () => {
         const bytes = readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url));
         const body = new ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close(); } });
@@ -387,6 +428,18 @@ describe('the portal board', () => {
         expect(await latestBoard(2030)).toBeNull();
     });
 
+    test('saved filters cannot be changed with a different live add-on', async () => {
+        const { POST } = await import('../src/pages/pro/board');
+        const key = 'pro:filters:coach@example.edu';
+        await SESSION.put(key, JSON.stringify({ pos: 'WR' }));
+        const res = await (POST as any)({
+            request: new Request('https://gameonpaper.com/pro/board', { method: 'POST', body: new URLSearchParams({ action: 'filters', pos: 'QB' }) }),
+            locals: { pro: { email: 'coach@example.edu', ...live, addons: ['dossier'] } },
+        });
+        expect(res.status).toBe(403);
+        expect(await SESSION.get(key, 'json')).toEqual({ pos: 'WR' });
+    });
+
     test('Save and the digest filters land in KV and come back to the board view', async () => {
         const { POST } = await import('../src/pages/pro/board');
         const pro = { email: 'coach@example.edu', ...live };
@@ -424,6 +477,9 @@ describe('the portal digest', () => {
     test('runs over saved filters for live entitlements only, and the dry run sends nothing real', async () => {
         await SESSION.put('pro:filters:coach@example.edu', JSON.stringify({ pos: 'WR' }));
         await SESSION.put('pro:filters:old@example.edu', JSON.stringify({ pos: 'WR' }));
+        await SESSION.put('pro:filters:fan@example.com', JSON.stringify({ pos: 'WR' }));
+        await SESSION.put('pro:filters:dossier@example.edu', JSON.stringify({ pos: 'WR' }));
+        await SESSION.put('pro:ent:dossier@example.edu', JSON.stringify({ ...live, addons: ['dossier'] }));
         const sent: { to: string; text: string }[] = [];
         const n = await runProDigest('2026-12-01', '2026-12-10', 'https://gameonpaper.com', async (m) => (sent.push(m), true));
         expect(n).toBe(1);

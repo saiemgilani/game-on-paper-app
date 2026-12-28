@@ -8,6 +8,7 @@ import type { NgsBoard } from '../utils/ngs';
 
 const TTL = 60 * 60 * 6;
 const BOARD_LIMIT = 500;
+const WEEK_LIMIT = 5000;
 
 // A nonempty preseason feed still has nothing to show on the board or in the week selector.
 const eligible = (row: Record<string, unknown>) => row.season_type === 'REG' || row.season_type === 'POST';
@@ -33,10 +34,20 @@ export function retrieveNgsRows(board: NgsBoard, season: number, week: number | 
     return retrieveRows<Record<string, any>>('nfl', board.table, query, ngsTTL, true, ngsBoardCheck(season, week));
 }
 
+/** Many players can share a week. A truncated or mixed-season index cannot establish which weeks are available. */
+export function ngsWeeksCheck(season: number): TableCheck {
+    const regular = nflRegularSeasonWeeks(season);
+    return ({ data, count, next }) => next === null && count === data.length && data.length < WEEK_LIMIT
+        && data.every(r => r.season === season && typeof r.week === 'number' && Number.isSafeInteger(r.week)
+            && r.week >= 1 && r.week <= regular + 4
+            && (r.week > regular ? r.season_type === 'POST' : r.season_type === 'REG' || r.season_type === 'PRE'));
+}
+
 /** The weeks a board has rows for in a season, regular season and postseason, in order. */
 export async function retrieveNgsWeeks(board: NgsBoard, season: number): Promise<number[]> {
     const rows = await retrieveRows<{ week: number; season_type: string }>('nfl', board.table,
-        { season: String(season), week__gte: '1', select: 'week,season_type', limit: '5000' }, ngsTTL, true);
+        { season: String(season), week__gte: '1', select: 'season,week,season_type', limit: String(WEEK_LIMIT) },
+        ngsTTL, true, ngsWeeksCheck(season));
     return [...new Set(rows.filter(eligible).map((r) => r.week))].sort((a, b) => a - b);
 }
 

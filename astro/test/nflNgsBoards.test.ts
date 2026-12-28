@@ -4,7 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { checkEveryColumn } from './helpers/columnPicker';
-import { ngsBoardCheck, ngsTTL } from '../src/resources/ngs';
+import { ngsBoardCheck, ngsTTL, ngsWeeksCheck } from '../src/resources/ngs';
 import { NGS_BOARDS, formatNgs, ngsBoard, ngsBoardPath, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel } from '../src/utils/ngs';
 
 // The NFL Next Gen Stats boards ('nfl-ngs', ACC-2026-0181), from real 2025 rows: test/fixtures/nfl-ngs-2025.json
@@ -14,6 +14,7 @@ const teams = new Map<number, { abbr: string; espnId: string }>(fx.team_info.map
 
 const reads: string[] = [];
 let down = false;
+let indexDown = false;
 vi.mock('../src/resources/ngs', async (orig) => ({
     ...(await orig<typeof import('../src/resources/ngs')>()),
     retrieveNgsRows: async (board: { slug: string }, season: number, week: number | null) => {
@@ -22,7 +23,10 @@ vi.mock('../src/resources/ngs', async (orig) => ({
         return week === 3 ? fx.receiving_week3 : fx[board.slug];
     },
     retrieveNgsTeams: async () => teams,
-    retrieveNgsWeeks: async () => [1, 2, 3, 19],
+    retrieveNgsWeeks: async () => {
+        if (indexDown) throw new Error('private index response');
+        return [1, 2, 3, 19];
+    },
 }));
 
 describe('the NGS boards (pure)', () => {
@@ -83,6 +87,19 @@ describe('the NGS boards (pure)', () => {
         expect(ngsTTL({ data: pre })).toBe(60);
         expect(ngsTTL({ data: fx.receiving_week3 })).toBe(21600);
         expect(ngsTTL({ data: fx.receiving })).toBe(21600);
+    });
+
+    test('a week index must be complete, in season and linked to a valid round', () => {
+        const data = fx.receiving_week3.map(({ season_type }: { season_type: string }) => ({ season: 2025, week: 3, season_type }));
+        const page = { data, count: data.length, next: null };
+        const check = ngsWeeksCheck(2025);
+        expect(check(page)).toBe(true);
+        expect(check({ ...page, next: 'more' })).toBe(false);
+        expect(check({ ...page, count: page.count + 1 })).toBe(false);
+        expect(check({ ...page, count: 5000, data: Array(5000).fill(data[0]) })).toBe(false);
+        for (const patch of [{ season: 2024 }, { week: 0 }, { week: 23 }, { week: '3' }, { season_type: 'POST' }]) {
+            expect(check({ ...page, data: [{ ...data[0], ...patch }, ...data.slice(1)] })).toBe(false);
+        }
     });
 
     test('every board column is a column of its Data API rows', () => {
@@ -196,6 +213,20 @@ describe('the NGS board pages', () => {
         }
         await checkEveryColumn(await (await render('rushing', '?sort=efficiency')).text(), 'https://gameonpaper.com/nfl/year/2025/ngs/rushing?sort=efficiency', { locked: ['Efficiency'] });
         expect(await (await render('passing', '', { 'nfl-ngs': true, 'hide-columns': false })).text()).not.toContain('data-flag="hide-columns"');
+    }, 60_000);
+
+    test('a failed week index keeps the published board and season link available uncached', async () => {
+        indexDown = true;
+        try {
+            const res = await render('receiving', '?week=3');
+            const html = await res.text();
+            expect(order(html)).toHaveLength(fx.receiving_week3.filter((r: any) => r.season_type === 'REG').length);
+            expect(html).toContain('Weekly links are unavailable.');
+            expect(html).toContain('href="/nfl/year/2025/ngs/receiving">Season</a>');
+            expect(html).not.toContain('private index response');
+            expect(html).not.toContain('data-ngs-weeks');
+            expect(res.headers.get('Cache-Control')).toBe('no-store');
+        } finally { indexDown = false; }
     }, 60_000);
 
     test('a failed read: the outage note, never an empty board, and the response is not cached', async () => {

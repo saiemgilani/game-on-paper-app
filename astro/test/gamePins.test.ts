@@ -17,6 +17,16 @@ beforeEach(() => {
         game('/nfl/game/401873094') + game('//example.org/game/123') + game('/game/401866418') + '</div>';
 });
 
+test('restores pins changed by another tab without overwriting newer stored games', () => {
+    initGamePins(document, local);
+    first().click();
+    local().setItem(key, JSON.stringify(['401866418', '401677093']));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(Array.from(links(), a => a.getAttribute('href'))).toEqual(['/game/401866418']);
+    expect(first().checked).toBe(false);
+    expect(JSON.parse(local().getItem(key)!)).toEqual(['401866418', '401677093']);
+});
+
 test('keeps one local link per game in slate order without moving cards', () => {
     const slate = document.querySelector('.game-compact-list')!;
     const before = slate.innerHTML;

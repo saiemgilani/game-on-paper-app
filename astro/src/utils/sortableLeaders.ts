@@ -265,6 +265,7 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 const value = params.get(field);
                 if (value !== null) url.searchParams.set(field, value);
             }
+            url.hash = 'leader-controls';
             open.href = url.href;
             const saved = url.searchParams.has('lsort');
             if (name && saved) {
@@ -276,7 +277,8 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 // The same CFB tier code changes names between seasons.
                 const group = groups && season === (base.searchParams.get('season') ?? '')
                     ? Array.from(groups).find(option => option.value === params.get('conference')) : undefined;
-                name.textContent = ' (' + [view, metric, group?.textContent].filter(Boolean).join(' / ') + ')';
+                const query = params.get('q')?.trim().slice(0, 80);
+                name.textContent = ' (' + [view, metric, group?.textContent, query && '“' + query + '”'].filter(Boolean).join(' / ') + ')';
             }
             const active = root.ownerDocument.activeElement;
             if (!saved && (active === open || active === remove)) save.focus();
@@ -299,6 +301,8 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         save.addEventListener('click', () => update('save'));
         remove.addEventListener('click', () => update('remove'));
         win.addEventListener('storage', event => { if (!event.key || event.key === key) update(); });
+        // Back may restore a document that missed a replacement or removal in another view.
+        win.addEventListener('pageshow', event => { if (event.persisted) { reset(); update(); } });
     }
     button.addEventListener('click', async () => {
         reset();
@@ -326,12 +330,14 @@ function setupSeasonChart(root: HTMLElement, win: Window) {
     const chart = root.querySelector<HTMLAnchorElement>('[data-chart-board]');
     const label = chart?.querySelector('[data-chart-axis]');
     if (!chart || !label) return;
+    const fallback = chart.querySelector<HTMLElement>('[data-chart-default]');
     const axes = new Set<string>(JSON.parse(chart.dataset.axes!));
     const headers = Array.from(root.querySelectorAll<HTMLElement>('th[data-order]'))
         .filter(h => axes.has(h.dataset.order!));
     const update = () => {
-        const chosen = headers.find(h => h.hasAttribute('aria-sort'))
-            ?? headers.find(h => win.getComputedStyle(h).display !== 'none') ?? headers[0];
+        const visible = headers.filter(h => win.getComputedStyle(h).display !== 'none');
+        if (fallback) fallback.hidden = visible.length > 0;
+        const chosen = visible.find(h => h.hasAttribute('aria-sort')) ?? visible[0] ?? headers[0];
         if (!chosen) return;
         const url = new URL(chart.href);
         url.searchParams.set('y', chosen.dataset.order!);

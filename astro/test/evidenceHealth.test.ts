@@ -9,10 +9,25 @@ const generated_at = '2026-12-22T17:22:05.000Z';
 const time = Date.parse(generated_at);
 const route = '/nba/game/401909281';
 const method = 'production-preview';
-const card = { generated_at, method, commit, routes: [route], servedVersions: { [route]: [build] } };
+// Preserve the published verdict shape alongside the historic deployment replay.
+const statuses = { E1: 'pass', E2: 'pass', E3: 'pass', E4: 'pass', E5: 'n/a', E6: 'n/a', E10: 'pass' };
+const card = { generated_at, method, commit, statuses, automated_state: 'passing',
+    verdict_digest: '6266af4a1de94449bc8be5d3e52d88dfb13b48d07668769b8bdfaa0516fe7715', routes: [route], servedVersions: { [route]: [build] } };
 const run = { generated_at, method, commit, flags: { nba: card }, previewFlags: ['nba'] };
 
 describe('published evidence age', () => {
+    test('rejects invalid verdicts before stamping and after a partial replacement', () => {
+        const full = publicationIndex({}, run, false);
+        for (const patch of [{ verdict_digest: '' }, { statuses: {} }, { statuses: { ...statuses, E2: 'fail' } }]) {
+            const invalid = { ...run, flags: { nba: { ...card, ...patch } } };
+            expect(() => publicationIndex({}, invalid, false)).toThrow('unverified');
+            expect(publicationHealth(publicationIndex(full, invalid, true), build, time).status).toBe('awaiting full production evidence');
+        }
+        // A genuine failing measurement is still evidence of this deployment.
+        const failing = { ...card, automated_state: 'failing', statuses: { ...statuses, E2: 'fail' } };
+        expect(publicationHealth(publicationIndex(full, { ...run, flags: { nba: failing } }, true), build, time).status)
+            .toBe('matches latest deploy');
+    });
     test('empty or absent cards cannot certify a matching full stamp', () => {
         const full = publicationIndex({}, run, false);
         for (const flags of [undefined, null, {}]) {

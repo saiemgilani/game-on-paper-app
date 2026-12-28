@@ -1,3 +1,4 @@
+import { validIndexedVerdict } from './evidence-verdict.mjs';
 import { currentDeployment, mergePreviewIndex } from './evidence-coverage.mjs';
 
 // Tested against CARD_MAX_AGE_MS in the admin vote gate (E10).
@@ -10,7 +11,7 @@ function completeProduction(index, build) {
     const names = index.previewFlags;
     const flags = index.flags ?? {};
     return Array.isArray(names) && names.length > 0 && new Set(names).size === names.length && Object.keys(flags).length === names.length
-        && names.every(name => flags[name]?.method === production && flags[name].commit === index.commit)
+        && names.every(name => flags[name]?.method === production && flags[name].commit === index.commit && validIndexedVerdict(flags[name]))
         && currentDeployment(index, build);
 }
 
