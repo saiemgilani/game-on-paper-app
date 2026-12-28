@@ -108,6 +108,12 @@ has 163,515 rows and SHA-256
 Use a fresh independent digest when the serving data changes.
 If `remaining_missing` is nonzero, other unpriced plays are outside the
 replay and the conditional rank still covers only the scored population.
+The conditional `worst_rank_if_missing_lower` places every remaining unscored
+play below the target. This sensitivity bound assumes no other score changes.
+
+The served ranking includes `lowest_game` and `lowest_value` for tracing the
+most negative play. Compare `lower_sha256` between cuts to detect changed
+play identities or values below the target even if its rank stays the same.
 
 Read `rankings.served_scenario.rankings` separately from the archived
 season ranks. The conditional rank subtracts the control plays below
@@ -213,3 +219,17 @@ and includes the two 2025 feed controls. A missing, duplicate or re-keyed
 game appears in `season_conflicts` with the expected and observed seasons.
 The additional reads change the coverage digest. Capture and independently
 verify a fresh cut before supplying `CFB_COVERAGE_SHA256`.
+
+## Read the per-game repair list
+
+The coverage report groups pinned controls under `control_repairs` by
+the first unmet check. Check final schedule status and story presence
+before comparing teams, scores, projected fields and period values.
+A missing row cannot establish whether its marker would have been valid.
+Use the separate source sample and period field checks for the next step.
+
+The ranking report fingerprints missing rows as well as each scored tail.
+If one query returns a play that qualifies for the other metric, the
+second result must account for it too. This detects a stable omission
+across the two queries. It cannot discover a play omitted by both.
+Keep the full play-inventory controls and the missing-value rank bounds.

@@ -298,6 +298,8 @@
     }
     // a board an island redraws (NBA leaders) can change its columns: follow it
     function watch() {
+        // A static board can change its sort without replacing the table.
+        if (table()) table().addEventListener('leader-sort', apply);
         var island = selector && table() && table().closest('astro-island');
         if (island) new win.MutationObserver(apply).observe(island, { childList: true, subtree: true, characterData: true });
     }

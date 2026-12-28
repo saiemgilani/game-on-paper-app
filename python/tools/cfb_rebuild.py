@@ -84,9 +84,10 @@ def _conditional(survey: Row, baseline: list[Row], corrected: pl.DataFrame) -> R
             raise ContractError(f"inconsistent {field} control ranking")
         added = corrected.filter(pl.col(field) < value).height
         remaining = metric["missing"] - len(missing)
+        conditional = metric["rank_among_scored"] - len(removed) + added
         result[field] = {"remaining_missing": remaining, "observed": metric["rank_among_scored"], "removed_below": len(removed),
-                         "added_below": added, "restored": len(missing),
-                         "conditional": metric["rank_among_scored"] - len(removed) + added}
+                         "added_below": added, "restored": len(missing), "conditional": conditional,
+                         "worst_rank_if_missing_lower": conditional + remaining}
     return result
 
 

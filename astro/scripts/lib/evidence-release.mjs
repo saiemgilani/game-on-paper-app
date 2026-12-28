@@ -10,6 +10,29 @@ const checks = {
     E10: 'refresh the card',
 };
 
+// Count expected routes even if the previous publication omits a flag.
+// Only project counts and known flag names. Never copy unexpected paths,
+// response headers or version strings out of an untrusted index.
+export function routeCoverage(index, expected, build) {
+    const totals = { matched: 0, missing: 0, mixed: 0, different: 0 };
+    const affected = [];
+    for (const [flag, manifest] of Object.entries(expected)) {
+        const card = index.flags?.[flag];
+        const counts = { matched: 0, missing: 0, mixed: 0, different: 0 };
+        for (const path of new Set(manifest.routes)) {
+            const seen = Array.isArray(card?.routes) && card.routes.includes(path) && card.servedVersions?.[path];
+            let reason = 'missing';
+            if (Array.isArray(seen) && seen.length) {
+                reason = seen.length !== 1 ? 'mixed' : seen[0] === build ? 'matched' : 'different';
+            }
+            counts[reason]++;
+            totals[reason]++;
+        }
+        if (counts.missing || counts.mixed || counts.different) affected.push({ flag, ...counts });
+    }
+    return { totals, affected };
+}
+
 // These are proposals for a reviewer, never votes. In particular, a dependency
 // scheduled for an earlier batch must actually be on before a dependent ships.
 function proposal(row, manifest, card) {
@@ -61,6 +84,7 @@ export function releaseReview(live, registry, now, issues) {
     }));
     totals.retain += unresolvedPrerequisites.length;
     return {
+        routeCoverage: routeCoverage(index, Object.fromEntries(rows.map(r => [r.flag, FLAG_EVIDENCE[r.flag]])), build),
         certified, issues, build, attempt, deployedAt: new Date(completed).toISOString(), indexBlob: sha,
         checkedAt: new Date(now).toISOString(), fullMeasurement: certified ? index.lastFullProduction.generated_at : null,
         expiresAt: certified ? new Date(Date.parse(index.lastFullProduction.generated_at) + maxAge).toISOString() : null,

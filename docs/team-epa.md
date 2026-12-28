@@ -24,6 +24,13 @@ adv_team rows for each matching game. The files contain only those selected colu
 Run `npm test -- teamEpa` in astro. A missing box excludes the entire game and is
 reported beside the chart. Duplicate scheduled games fail the request.
 
+With SDV_AUTH_TOKEN available, run `node scripts/check-team-epa.mjs --history` from
+astro. This checks the 2007 seasons for Alabama and Indianapolis, including every
+available cumulative value. Games 273210333 and 270906011 lack both team boxes
+in the archived data. A gap produces exit 1 even if all available values agree.
+When a game returns, its pair and all subsequent totals must also reconcile.
+The preview lists excluded finals and their reasons without counting them as zero.
+
 ## Paper Index release check
 
 The chart uses observed game boxes. It does not depend on a new model fit.
@@ -79,3 +86,21 @@ the holdout by the field position curve. Exit 0 only establishes readiness for r
 Follow the [model registry](../CLAUDE.md#model-registry) for the gated fit, refreshed
 oracle, shipped-weight scoring, both repositories' fixture pins and downstream parity.
 Do not change weights or pins on the strength of a release timestamp.
+
+The release check requires unique, chronological holdouts ending in the requested
+season. Before applying performance gates, the trainer verifies that paired scores
+use matching sample sizes and rules, have finite values and ordered intervals,
+and reconcile to the Brier difference within the reported rounding precision.
+
+## Locate a historical gap
+
+Run `python -m tools.football_release` from `python/` with
+`SDV_AUTH_TOKEN`. For the 2007 controls the script downloads the public
+`adv_team_2007.parquet` releases under `espn_cfb_adv_team` and
+`espn_nfl_adv_team`, verifies their digests and compares both teams with
+the Data API. It checks games 273210333 and 270906011 plus the healthy
+controls 272440333 and 270916010. A missing pair in both places calls
+for producer review. A complete pair only in the release calls for
+checking ingestion and the serving projection. After both pairs match,
+repeat `node scripts/check-team-epa.mjs --history` from `astro/` to
+verify schedule inclusion and the cumulative totals independently.

@@ -121,7 +121,10 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
                     blockers.append("Missing or mismatched independent play inventory")
                 blockers.extend(play_blockers(season, games, final.get("game_id"), plays))
     train, holdout = SPLITS["cfb"]
-    if not train or season not in holdout or max(train) >= min(holdout):
+    # verify_refit_input checks the last holdout's bytes. An earlier
+    # holdout must never be allowed to authorize a later season.
+    if (not train or not holdout or holdout[-1] != season
+            or tuple(sorted(set(holdout))) != tuple(holdout) or max(train) >= min(holdout)):
         blockers.append("Review the trainer split before fitting this season")
     return {
         "season": season, "championship_game": final.get("game_id"),

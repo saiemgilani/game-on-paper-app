@@ -29,11 +29,18 @@ function overBudget(ip: string, now = Date.now()): boolean {
 /** An http(s) URL without its query or fragment (either can carry a preview or sign-in token); any other URL by
  * its scheme only (blob:, data:); a keyword (inline, eval) as is. */
 function strip(v: unknown): string {
-    const s = String(v);
+    if (typeof v !== 'string' && typeof v !== 'number') return '[invalid]';
+    const s = String(v).trim();
     try {
         const u = new URL(s);
         return (u.protocol === 'http:' || u.protocol === 'https:' ? u.origin + u.pathname : u.protocol).slice(0, 200);
-    } catch { return s.slice(0, 200); }
+    } catch {
+        // Relative and malformed reports can contain the same private query
+        // parameters as absolute URLs. Keep directive names, never raw input.
+        const bare = s.split(/[?#]/, 1)[0];
+        if (bare.startsWith('/') && !bare.startsWith('//')) return bare.slice(0, 200);
+        return /^[\w-]+$/.test(bare) ? bare.slice(0, 80) : '[invalid]';
+    }
 }
 
 const done = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });

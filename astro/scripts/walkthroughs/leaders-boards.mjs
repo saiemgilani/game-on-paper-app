@@ -13,10 +13,31 @@ export default async (page, base) => {
     await page.waitForTimeout(2000);
   };
   await page.waitForTimeout(2000);
+  const find = page.getByRole('searchbox', { name: 'Find a metric' });
+  await find.fill('zzzz');
+  if (await page.locator('#leader-metric').isEnabled()) throw new Error('Empty metric results must disable selection');
+  await find.fill('rush');
   await pick('Metric', '/leaders/teams?sort=success_off_rush', /sort=success_off_rush/);
-  await pick('Season', '/leaders/teams?view=programs&sort=success_off_rush', /view=programs/);
+  await Promise.all([
+    page.waitForURL(/view=programs&sort=success_off_rush/, { timeout: 60_000 }),
+    page.getByRole('link', { name: /Program averages/ }).click(),
+  ]);
+  if ((await rows()) === 0) throw new Error('no rows in the program averages');
   await pick('Season', '/leaders/teams?season=2025&sort=success_off_rush', /season=2025/);
   if ((await full()) === 5) throw new Error('one season is free, yet it shows the Plus card');
+  await page.locator('[data-leader-search]').fill('zzz-no-team');
+  await page.locator('[data-clear-leaders]').click();
+  if (!await page.locator('#team-leaders tbody tr:visible').count()) throw new Error('Missing teams after reset');
+  await page.locator('#team-leaders [data-order="team"] button').press('Enter');
+  await page.getByRole('button', { name: 'Sort by original rank' }).press('Enter');
+  if (await page.locator('#team-leaders tbody td').first().textContent() !== '1') throw new Error('Rank order not restored');
+  const heading = page.locator('#team-leaders [data-order="EPAplay_off_rush"]');
+  await heading.getByRole('button').click();
+  if (await heading.getAttribute('aria-sort') !== 'descending' || new URL(page.url()).searchParams.get('sort') !== 'success_off_rush') {
+    throw new Error('sorting the rushing EPA column must keep the original success metric');
+  }
+  await heading.getByRole('button').press('Enter');
+  if (await heading.getAttribute('aria-sort') !== 'ascending') throw new Error('keyboard sort did not reverse rushing EPA');
   await page.mouse.wheel(0, 900);
   await page.waitForTimeout(1500);
   // Special Teams Leaders ('special-teams-leaders'): kicking, then punting
@@ -24,6 +45,16 @@ export default async (page, base) => {
   await Promise.all([page.waitForURL(/view=punting/, { timeout: 60_000 }), page.getByLabel('Category', { exact: true }).selectOption('/leaders/special-teams?view=punting')]);
   if ((await page.locator('#special-teams-leaders tbody tr').count()) !== (await full())) throw new Error('the punting board does not list 100 player-seasons');
   await page.waitForTimeout(2000);
+  const punts = page.locator('#special-teams-leaders');
+  const attempts = punts.locator('[data-order="punts"]');
+  await attempts.getByRole('button').press('Enter');
+  if (await attempts.getAttribute('aria-sort') !== 'descending') throw new Error('Punts should sort highest first');
+  await attempts.getByRole('button').press('Space');
+  if (await attempts.getAttribute('aria-sort') !== 'ascending' || new URL(page.url()).searchParams.has('sort')) {
+    throw new Error('Reordering players must preserve the punting qualification metric');
+  }
+  await punts.getByRole('button', { name: 'Sort by original rank' }).click();
+  if (!/^(T-)?1$/.test(await punts.locator('tbody td').first().textContent())) throw new Error('Original punting rank lost');
   // the coach boards ('coach-all-time'): from careers to every single season
   await page.goto(base + '/coaches/splits', { waitUntil: 'networkidle', timeout: 90_000 });
   await Promise.all([page.waitForURL(/view=seasons/, { timeout: 60_000 }), page.locator('#coach-season').selectOption('/coaches/splits?view=seasons')]);

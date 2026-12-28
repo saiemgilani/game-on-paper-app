@@ -272,8 +272,9 @@ export function predictionReport(keys, league, season, schedule = null) {
  * @param {Array<{input: number, gameId: string, header: unknown}>} [requested]
  * @param {() => Promise<unknown>} [listAgain]
  * @param {Awaited<ReturnType<typeof import('./settlement-review.mjs').readCollegeWindow>>} [window]
+ * @param {ReturnType<typeof import('./gamebook-review.mjs').gamebookIndex>} [gamebooks]
  */
-export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain, window) {
+export async function compareSettlements(keys, league, season, schedule, recheck, requested = [], listAgain, window, gamebooks) {
     const report = {
         ...predictionReport(keys, league, season, schedule),
         collegePage: /** @type {{held: number, scored: number, correct: number, decided: number} | undefined} */ (undefined),
@@ -330,7 +331,7 @@ export async function compareSettlements(keys, league, season, schedule, recheck
                 const { scored, correct, decided } = scorePredictions(checked.records);
                 report.collegePage = { held: checked.review.held.size, scored, correct, decided };
                 if (window?.league === league && stamp) {
-                    report.heldReview = reviewHeld(window, checked.review.held, records, again.body.data, stamp, priors);
+                    report.heldReview = reviewHeld(window, checked.review.held, records, again.body.data, stamp, priors, gamebooks);
                 }
             }
         }
@@ -384,6 +385,20 @@ export function coachAction(current, prior, repeat = null, controlRepeat = null)
     if (current.regular.coach_seasons === 'present') return 'verify-producer-coverage';
     return current.regular.coach_seasons === 'missing' && current.regular.ncaa_rapm === 'present'
         && isDeepStrictEqual(current, repeat) && isDeepStrictEqual(prior, controlRepeat) ? 'verify-coach-build' : 'verify-sources';
+}
+
+// The college producer requires an explicit season. A table-wide ingest
+// timestamp may belong entirely to older seasons, even after opening day.
+export function coachPublication(current, prior, action) {
+    const series = { requestedSeason: current.season, controlSeason: prior.season };
+    if (action !== 'verify-coach-build') return { ...series, nextCheck: action };
+    const stamp = current.coaches?.ingestedAt;
+    if (!stamp || !Number.isFinite(Date.parse(stamp)) || stamp !== prior.coaches?.ingestedAt
+        || !(prior.coaches?.teamsWithGames > 0) || current.coaches?.rows !== 0) {
+        return { ...series, nextCheck: 'verify-sources' };
+    }
+    return { ...series, nextCheck: 'confirm-explicit-season', calendar: 'unconfirmed',
+        controlTeams: prior.coaches.teamsWithGames };
 }
 
 export function assetState(http, expected, actual) {

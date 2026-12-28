@@ -107,6 +107,30 @@ describe('answering a batch', () => {
     test('a handler that throws fails the whole batch, and none of it is lost', async () => {
         expect((await answers('webhook', new Error('boom'), [1, 2])).told).toEqual([60, 120]);
     });
+    const deployment = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
+    test.each([undefined, 'sensitive', deployment])('purge summaries redact tags and invalid consumer builds (%#)', async version => {
+        const previous = memEnv.APP_VERSION;
+        memEnv.APP_VERSION = version;
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+        try {
+            const messages = [1, 2, 3, QUEUES.purge.consumer.max_retries + 1].map(attempts => ({
+                body: { tags: ['sensitive'] }, timestamp: new Date(0), attempts, retry: vi.fn(), ack: vi.fn(),
+            }));
+            const start = Math.floor(Date.now() / 1000);
+            const purge = async (): Promise<Outcome[]> => ['done', 'done', { error: 'limited' }, { error: 'failed' }];
+            await runJobs({ queue: QUEUES.purge.queue, messages } as unknown as MessageBatch, { purge, webhook: vi.fn(), repack: vi.fn() }, async () => {});
+            expect(info).toHaveBeenCalledWith('purge-batch', {
+                consumerBuild: version === deployment ? deployment : null, acknowledged: 2, recovered: 1, exhausted: 1, retrying: 1, oldestSeconds: expect.any(Number),
+            });
+            expect(info.mock.calls[0][1].oldestSeconds).toBeGreaterThanOrEqual(start);
+            expect(JSON.stringify(info.mock.calls)).not.toContain('sensitive');
+        } finally {
+            info.mockRestore();
+            if (previous === undefined) delete memEnv.APP_VERSION;
+            else memEnv.APP_VERSION = previous;
+        }
+    });
+
     test('the fifth failure and the last are reported, once for a batch that failed the same way', async () => {
         const last = QUEUES.webhook.consumer.max_retries + 1;
         for (const n of [1, REPORT_AT - 1, REPORT_AT + 1, last - 1]) expect((await answers('webhook', [{ error: 'x' }], [n])).reports).toEqual([]);

@@ -1,5 +1,6 @@
 // Read-only preview checks. Use the same public query and columns as the pages.
 // A server that ignores round can return a convincing 200 with all 87 rows.
+import { nflListing } from './nfl-listing.mjs';
 import { LOCATION_COLUMNS, validLocation } from '../../src/utils/travel.ts';
 import { NFL_PROP_COLUMNS } from '../../src/resources/sdv/footballChecks.ts';
 import { checkSample } from './evidence-samples.mjs';
@@ -39,7 +40,14 @@ export function sourceReview(row) {
     if ([row.http, row.controlHttp].some(status => status === 401 || status === 403)) nextCheck = 'access-policy';
     else if (row.state === 'mismatch') nextCheck = 'compare-values';
     else if (row.state === 'missing') {
-        if (row.source === 'nba/game_finder') nextCheck = 'round-parameter';
+        if (row.source === 'cfb/game_story_summary') nextCheck = row.row === 'missing' ? 'restore-story' :
+            row.marker === 'missing' ? 'schema-projection' : 'season-coverage';
+        else if (row.source === 'nfl/player_props' && row.listing === 'unlisted') nextCheck = 'confirm-publisher';
+        else if (row.source === 'nfl/player_props' && row.listing === 'listed') nextCheck = 'route-visibility';
+        else if (row.source === 'nfl/coordinator_seasons' && row.listing === 'unlisted') nextCheck = 'confirm-registration';
+        else if (row.source === 'nfl/coordinator_seasons' && row.listing === 'listed' && row.http === 404) nextCheck = 'route-visibility';
+        else if (row.source === 'nba_stats/game_player_box_splits' && row.coverage) nextCheck = row.coverage;
+        else if (row.source === 'nba/game_finder') nextCheck = 'round-parameter';
         else if (row.http === 200) nextCheck = 'season-coverage';
         else if (row.http === 404) {
             if (row.source === 'cfb/game_locations' || row.source.endsWith('/ncaa_tournament_games'))
@@ -79,6 +87,11 @@ export async function nflPropsSource(get) {
     const complete = http === 200 && Array.isArray(data) && data.length === count && next === null && count < 300;
     const state = missing ? 'missing' : !complete ? 'unavailable' : result.status === 'pass' ? 'present' : 'mismatch';
     return { source, season, state, http };
+}
+
+export async function reviewNflProps(get) {
+    const review = await nflListing(get, 'nfl.player_props', () => nflPropsSource(get));
+    return { ...review, publisher: 'unverified' };
 }
 
 export async function previewSources(get) {

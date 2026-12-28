@@ -158,6 +158,21 @@ describe('POST /api/csp-report', () => {
         expect(line).toContain('https://evil.example/x.js');
         warn.mockRestore();
     });
+    test('relative, malformed and nonstring reports never log their queries or object contents', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            await post(JSON.stringify({ 'csp-report': {
+                'document-uri': '/pro/auth?token=secret', 'blocked-uri': '//user:private@example.org/foo?token=secret',
+                'source-file': { detail: 'secret' }, 'violated-directive': 'script-src#secret', 'line-number': 99,
+            } }));
+            const line = warn.mock.calls[0][0] as string;
+            expect(line).not.toMatch(/secret|private/);
+            expect(JSON.parse(line.slice('csp-report '.length))).toMatchObject({
+                page: '/pro/auth', 'violated-directive': 'script-src', 'line-number': '99',
+            });
+        } finally { warn.mockRestore(); }
+    });
+
     test('an empty body is a 204, not an error', async () => {
         expect((await post('')).status).toBe(204);
     });

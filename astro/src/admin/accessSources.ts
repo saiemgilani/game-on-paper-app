@@ -1,13 +1,14 @@
 import { env } from 'cloudflare:workers';
 import { teamById } from '../nba/data/teams';
-import { readCapFile } from '../resources/nbaCap';
+import { inspectCapFile } from '../resources/nbaCap';
 import { retrieveNflPlayerProps } from '../resources/playerProps';
 import { InvalidPayload, SDVRequestError } from '../resources/sdv/response';
 import { NFL_PROP_STATS } from '../utils/playerProps';
 import { nflSample } from './accessPolicy';
 import { PRO_MBB_SEASON } from '../resources/pro';
 import { readDeadline } from '../utils/readDeadline';
-import { sheetFor, unknownAdminFields } from '../utils/nbaCap';
+import { sheetFor, stripAdminOnly, unknownAdminFields } from '../utils/nbaCap';
+import { capValueAllowed } from '../utils/nbaCapValue';
 
 // The same fixed examples as /admin/access. No caller-selected keys or account reads.
 // Presence alone cannot prove that a paid page renders or that a user has access.
@@ -30,16 +31,27 @@ async function mbb(rest: string) {
     return { current, previous };
 }
 
-async function capStatus(): Promise<StoreState | 'unsupported' | 'stale'> {
+type Failure = NonNullable<Awaited<ReturnType<typeof inspectCapFile>>['failure']>;
+type CapStatus = { capFailure?: Failure; netsCap: StoreState | 'unsupported' | 'stale'; netsValue?: 'eligible' | 'ineligible' };
+
+async function capStatus(): Promise<CapStatus> {
     try {
-        const read = await readCapFile();
-        if (!read.ok) return read.reason;
-        if (unknownAdminFields(read.file).length) return 'unsupported';
+        const read = await inspectCapFile();
+        const detail = read.failure ? { capFailure: read.failure } : {};
+        if (!read.ok) return { ...detail, netsCap: read.reason };
+        if (unknownAdminFields(read.file).length) return { ...detail, netsCap: 'unsupported' };
         const team = teamById(1610612751);
-        if (!team || !sheetFor(read.file, team.espn_id, team.tricode)) return 'absent';
-        return read.stale ? 'stale' : 'present';
+        const sheet = team && sheetFor(read.file, team.espn_id, team.tricode);
+        if (!sheet) return { ...detail, netsCap: 'absent' };
+        // This is the subscriber's input after redaction, never the owner's
+        // unfiltered copy. Do not fetch WAR or claim the column rendered.
+        const shown = stripAdminOnly(sheet, read.file.admin_only_fields);
+        return {
+            ...detail, netsCap: read.stale ? 'stale' : 'present',
+            netsValue: capValueAllowed(shown) ? 'eligible' : 'ineligible',
+        };
     } catch {
-        return 'unavailable';
+        return { netsCap: 'unavailable' };
     }
 }
 
@@ -72,15 +84,18 @@ async function nflPropsStatus(): Promise<PropsState> {
 
 // No raw object, customer identifier or exception crosses this boundary.
 export async function accessSources() {
-    const [netsCap, odds, player, roster, nflProps] = await Promise.all([
+    const [cap, odds, player, roster, nflProps] = await Promise.all([
         capStatus(), objectStatus('pro/odds/odds.json'), mbb('players/5044426.json'), mbb('rosters/97.json'),
         nflPropsStatus(),
     ]);
-    return { netsCap, odds, nflProps, mbb: { season: PRO_MBB_SEASON, player, roster } };
+    return { ...cap, odds, nflProps, mbb: { season: PRO_MBB_SEASON, player, roster } };
 }
 
-type State = Awaited<ReturnType<typeof capStatus>> | PropsState;
+type State = Failure | CapStatus['netsCap'] | NonNullable<CapStatus['netsValue']> | PropsState;
 const labels: Record<State, string> = {
+    'release-read': 'Check release access and availability', 'asset-lookup': 'Check the release asset listing',
+    'asset-read': 'Check the asset download', 'invalid-file': 'Check file format and required fields',
+    eligible: 'Inputs available after redaction', ineligible: 'Required inputs missing after redaction',
     present: 'Present', absent: 'Missing', unconfigured: 'Not configured',
     stale: 'Fallback copy', 'not-found': 'Not found (404)', denied: 'Access denied', invalid: 'Invalid lines',
     unmapped: 'Check player IDs', multiple: 'Multiple books reported', unconfirmed: 'Multiple books unconfirmed',
@@ -91,6 +106,8 @@ export function sourceRows(result: Awaited<ReturnType<typeof accessSources>>) {
     const { netsCap, odds, nflProps, mbb } = result;
     return [
         { name: 'Brooklyn cap sheet', status: labels[netsCap] },
+        ...(result.capFailure ? [{ name: 'Cap sheet refresh', status: labels[result.capFailure] }] : []),
+        ...(result.netsValue ? [{ name: 'Brooklyn cap value · subscriber inputs', status: labels[result.netsValue] }] : []),
         { name: 'Odds report', status: labels[odds] },
         { name: `NFL props · ${nflSample.game}`, status: labels[nflProps] },
         ...([['MBB player', mbb.player], ['MBB roster', mbb.roster]] as const).flatMap(([name, report]) => [

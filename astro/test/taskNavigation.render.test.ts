@@ -1,0 +1,205 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { beforeAll, expect, test } from 'vitest';
+import Header from '../src/components/Header.astro';
+import { toolSearch } from '../src/components/search/toolSearch';
+import { METRIC_YEAR } from '../src/utils/constants';
+import { LEAGUES, type League } from '../src/utils/league';
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+
+async function render(league: League, flags: Record<string, boolean> = {}, preview = true, path = '/glossary') {
+    const url = 'https://gameonpaper.com' + LEAGUES[league].urlPrefix + path;
+    const html = await container.renderToString(Header, {
+        request: new Request(url), locals: { league, preview, flagOverrides: flags } as App.Locals,
+    });
+    const { window } = new JSDOM(html, { url, runScripts: 'outside-only' });
+    const doc = window.document;
+    const script = doc.querySelector('#task-navigation ~ script[src="/assets/js/task-navigation.js"]');
+    const original = [...doc.querySelectorAll<HTMLAnchorElement>('#navOptions > ul a:not([href="#"])')];
+    // jsdom does not implement native dialogs. The browser walkthrough exercises real focus and dismissal.
+    const dialog = doc.querySelector('dialog');
+    if (dialog && !dialog.showModal) dialog.showModal = () => { dialog.open = true; };
+    const enhance = () => script && window.eval(readFileSync(new URL('../public/assets/js/task-navigation.js', import.meta.url), 'utf8'));
+    return { doc, original, enhance };
+}
+
+test('cached markup without filter controls keeps every fallback link', async () => {
+    const { doc, original, enhance } = await render('nfl');
+    doc.querySelector('[data-directory-filter]')!.remove();
+    enhance();
+    expect(original.length).toBeGreaterThan(0);
+    expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
+    expect(doc.querySelector('.task-ready')).toBeNull();
+});
+
+test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the directory without changing links', async league => {
+    const { doc, enhance } = await render(league);
+    enhance();
+    const open = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!;
+    open.click();
+    const search = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
+    const status = doc.querySelector('[data-directory-filter] [role=status]')!;
+    const links = () => Array.from(doc.querySelectorAll('#task-sections a:not([hidden])'), a => a.getAttribute('href'));
+    const original = links();
+    const filter = (value: string) => {
+        search.value = value;
+        search.dispatchEvent(new doc.defaultView!.Event('input'));
+    };
+    filter('zzz-no-such-page');
+    expect(links()).toEqual([]);
+    expect(status.textContent).toContain('No matches');
+    filter('LEADERS');
+    expect(links().length).toBeGreaterThan(0);
+    expect(links().length).toBeLessThan(original.length);
+    filter('');
+    expect(links()).toEqual(original);
+    filter('zzz');
+    open.click();
+    expect(search.value).toBe('');
+    expect(links()).toEqual(original);
+});
+
+test('public, disabled and unsupported clients keep the existing Header', async () => {
+    expect((await render('cfb', {}, false)).doc.querySelector('#task-navigation')).toBeNull();
+    expect((await render('nba', { 'task-navigation': false })).doc.querySelector('#task-navigation')).toBeNull();
+    const { doc, enhance } = await render('nfl');
+    const dialog = doc.querySelector('dialog')!;
+    Object.defineProperty(dialog, 'showModal', { value: undefined });
+    enhance();
+    expect(doc.querySelector('.task-ready')).toBeNull();
+    expect(doc.querySelector('#navOptions > ul a')).toBeTruthy();
+});
+
+test.each(Object.keys(LEAGUES) as League[])('%s keeps its links, scores, league and paid labels', async league => {
+    const { doc, original, enhance } = await render(league);
+    const { urlPrefix, sport } = LEAGUES[league];
+    const scores = sport === 'football' ? urlPrefix || '/' : urlPrefix + '/scoreboard';
+    enhance();
+    const directory = doc.querySelector('#task-directory')!;
+    expect(doc.querySelector('.task-ready')).toBeTruthy();
+    expect(doc.querySelector('link[href="/assets/css/task-navigation.css"]')).toBeTruthy();
+    for (const button of doc.querySelectorAll('#task-strip [data-open]')) {
+        expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+        expect(button.getAttribute('aria-controls')).toBe(directory.id);
+    }
+    expect(doc.querySelector('#task-strip a')?.getAttribute('href')).toBe(scores);
+    expect(doc.querySelector('[data-task="Saved"] a')?.getAttribute('href')).toBe(scores + '#my-teams');
+    expect(doc.querySelector('[data-task="Professional"] a')?.getAttribute('href')).toBe('/pro');
+    expect(doc.querySelector('.league-switch')?.textContent?.trim()).toBe(LEAGUES[league].shortName);
+    for (const task of ['Games', 'Leaders', 'Teams', 'Players', 'Explore']) {
+        expect(directory.querySelector(`[data-task="${task}"] a`)).toBeTruthy();
+    }
+    for (const link of original) expect(directory.contains(link), link.href).toBe(true);
+    if (sport === 'football') {
+        expect(directory.querySelector('[data-task="Leaders"] a')?.getAttribute('href')).toBe(urlPrefix + '/leaders/teams?season=' + METRIC_YEAR);
+    }
+});
+
+test('the current scoreboard never links to a potentially absent My teams bar', async () => {
+    for (const league of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const) {
+        const { doc, enhance } = await render(league, {}, true, LEAGUES[league].sport === 'football' ? '/' : '/scoreboard');
+        enhance();
+        expect(doc.querySelector('#task-directory')).toBeTruthy();
+        expect(doc.querySelector('[data-task="Saved"] a[href$="#my-teams"]')).toBeNull();
+    }
+});
+
+test('paid destinations and search respect their own flags', async () => {
+    const { doc, enhance } = await render('cfb', {
+        'pro': false, 'site-search': false, 'team-leaders': false, 'gop-plus': true, 'game-finder': true,
+    });
+    enhance();
+    expect(doc.querySelector('#task-directory a[href="/games/find"]')?.textContent).toBe('Game Finder (Plus)');
+    expect(doc.querySelector('[data-search], [data-task="Professional"], [href*="/leaders/teams"]')).toBeNull();
+});
+
+test.each(Object.keys(LEAGUES) as League[])('%s tools search only the current directory and retain plan hints', async league => {
+    const { doc, enhance } = await render(league, { 'game-finder': true, 'gop-plus': true });
+    expect(toolSearch(doc, 'game finder')).toEqual([]);
+    enhance();
+    const { urlPrefix, sport } = LEAGUES[league];
+    const hits = toolSearch(doc, 'GAME-search');
+    expect(hits[0]).toMatchObject({ href: urlPrefix + '/games/find', label: 'Game Finder (Plus)' });
+    expect(toolSearch(doc, 'game').length).toBeLessThanOrEqual(3);
+    expect(toolSearch(doc, 'a')).toEqual([]);
+    expect(toolSearch(doc, 'a c c')).toEqual([]);
+    expect(toolSearch(doc, 'account')).toEqual([]);
+    if (sport === 'football') {
+        expect(toolSearch(doc, 'team stats')[0]).toMatchObject({ href: urlPrefix + '/leaders/teams?season=' + METRIC_YEAR });
+        expect(toolSearch(doc, 'quarterbacks')[0]?.href).toBe(urlPrefix + '/year/' + METRIC_YEAR + '/players/passing');
+        expect(toolSearch(doc, 'compare teams')[0]).toMatchObject({ href: urlPrefix + '/game/matchup' });
+        expect(toolSearch(doc, 'saved games')[0]?.href).toBe((urlPrefix || '/') + '#game-pins');
+    } else {
+        expect(toolSearch(doc, 'saved games')).toEqual([]);
+        expect(toolSearch(doc, 'compare teams').some(hit => hit.href.endsWith('/game/matchup'))).toBe(false);
+    }
+});
+
+test.each(Object.keys(LEAGUES) as League[])('%s prefix is scoped to this directory', async league => {
+    const { doc, enhance } = await render(league, { 'game-finder': true });
+    enhance();
+    const plain = toolSearch(doc, 'game finder');
+    expect(plain.length).toBe(1);
+    for (const key of Object.keys(LEAGUES)) {
+        expect(toolSearch(doc, key.toUpperCase() + ': Game finder')).toEqual(key === league ? plain : []);
+    }
+    expect(toolSearch(doc, league)).toEqual([]);
+    expect(toolSearch(doc, league + 'x game finder')).toEqual([]);
+});
+
+test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked season', async league => {
+    const { doc, enhance } = await render(league, { coaches: true });
+    enhance();
+    const season = LEAGUES[league].urlPrefix + '/year/' + METRIC_YEAR;
+    for (const phrase of ['4th down', 'fourth downs']) {
+        expect(toolSearch(doc, league + ' ' + phrase)[0]?.href).toBe(season + '/coaches/fourth-downs');
+    }
+    expect(toolSearch(doc, league + ' rushing EPA')[0]?.href).toBe(season + '/teams/offensive');
+    expect(toolSearch(doc, 'defensive epa')[0]?.href).toBe(season + '/teams/defensive');
+    expect(toolSearch(doc, 'lineup rankings')).toEqual([]);
+});
+
+test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s basketball search respects per-board availability', async league => {
+    const { doc, enhance } = await render(league, { 'bball-war-boards': true, 'bball-lineup-finder': true });
+    enhance();
+    for (const [phrase, board] of [['lineup rankings', 'lineups'], ['war', 'value'], ['poe', 'poe'], ['adjusted plus minus', 'impact']]) {
+        expect(toolSearch(doc, league + ' ' + phrase).map(hit => hit.href)).toEqual(['/' + league + '/leaderboards?board=' + board]);
+    }
+    expect(toolSearch(doc, league + ' lineup finder')[0]?.href).toBe('/' + league + '/lineups/find');
+    expect(toolSearch(doc, 'build lineup').length).toBe(league === 'nba' ? 1 : 0);
+    expect(toolSearch(doc, '4th downs')).toEqual([]);
+});
+
+test('disabled boards cannot be surfaced by an alias or cross-league link', async () => {
+    const { doc, enhance } = await render('nba', { 'bball-war-boards': false, 'bball-lineup-finder': false });
+    enhance();
+    for (const phrase of ['nba player value', 'poe', 'lineup search']) expect(toolSearch(doc, phrase)).toEqual([]);
+    const crossLeague = doc.createElement('a');
+    crossLeague.href = '/wnba/leaderboards?board=value';
+    crossLeague.textContent = 'Player value';
+    doc.querySelector('[data-task="Leaders"]')!.appendChild(crossLeague);
+    expect(toolSearch(doc, 'nba player value')).toEqual([]);
+});
+
+test('tools never revive hidden views or follow links outside the directory', async () => {
+    const { doc, enhance } = await render('nfl', { 'scoreboard-pins': false, 'game-finder': false, 'team-leaders': false });
+    enhance();
+    for (const phrase of ['saved games', 'game finder', 'havoc']) expect(toolSearch(doc, phrase)).toEqual([]);
+    // Keep the baseline board discoverable when the new one is disabled.
+    expect(toolSearch(doc, 'team stats')[0]?.href).toBe('/nfl/year/' + METRIC_YEAR + '/teams/differential');
+    const group = doc.querySelector('[data-task="Leaders"]')!;
+    for (const href of ['//example.org', '/admin', 'https://example.org/tools', 'javascript:void(0)', '/pro/board']) {
+        const a = doc.createElement('a');
+        a.href = href;
+        a.textContent = 'Unsafe';
+        group.appendChild(a);
+    }
+    expect(toolSearch(doc, 'unsafe')).toEqual([]);
+});

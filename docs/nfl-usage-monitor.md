@@ -216,3 +216,36 @@ The 273-game 2026 cut produced three hypotheses for gamebook review.
 
 These checks use a single provider. Confirm the official scoring and review
 each affected play's EPA, touches and board impact before rebuilding.
+
+## Confirm the archive corrections independently
+
+From `python/` with the usual read-only Data API environment, run
+`python -m tools.football_release`. This checks the published bytes after
+a producer run, independently of the current-season usage checks above.
+The command exits 0 on matching controls, 1 on a known mismatch or 2 if
+a comparison was unavailable. A matched archive does not certify the
+current season, a model, or every game in a league.
+
+The passing check covers all 625 lines in 268 games of the 2013 NFL
+player box. It compares the exact identity and stat projection after
+the seven-field layout fix and the rating corrections in
+[nfl-data #159](https://github.com/sportsdataverse/nfl-data/pull/159) and
+[#161](https://github.com/sportsdataverse/nfl-data/pull/161).
+The projection includes season, phase, game, team, athlete, completions
+and attempts, passing yards, touchdowns, interceptions and passer rating.
+It excludes unrelated categories and adjusted QBR. A correct release has
+all lines named and 586 empty ratings. The digest also detects swapped
+values or dropped identities that preserve those counts.
+
+The December 27 capture in `tests/fixtures/football_release.json.gz`
+contains the projected original rows from the public
+`sportsdataverse/sportsdataverse-data` release `espn_nfl_player_box`,
+asset `player_box_2013.parquet`, SHA-256
+`973bf474a0232bccc620809bf7b62aed3135b640e3183c09e899b9733fa0e717`.
+It retains positional fields for the 23 previously unnamed passing lines.
+The test rebuilds the expected projection from those rows and the NFL
+passer-rating formula with the producer's display rule. Check individual
+changes against original gamebooks before updating the expected digest.
+
+The same fixture includes a matched 2007 EPA pair from each league.
+See [the team EPA checks](team-epa.md) for the release and API comparison.

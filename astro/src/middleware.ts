@@ -15,7 +15,7 @@ import { isProBudgetPath } from './utils/proBudget';
 import { staffOn } from './utils/proStaff';
 import { isProMatchPath } from './utils/proPortalMatch';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
@@ -407,11 +407,11 @@ const handleRequest = (async (context, next) => {
         }
       }
     }
-  } else if (isPlusLaunched(context.locals) && (isBasketballPath(effectivePath)
-    || isPlusPlayerPath(effectivePath, (flag) => isFlagLive(flag, context.locals)))) {
-    // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS), and so are the football
-    // player page's Passing Direction panel and college Value block (utils/plus.ts playerSectionLocked): a signed-in visitor's entitlement is read so
-    // the sections render for Plus; anyone else gets the free page, never a redirect.
+  } else if ((plusOn && isTeamLeadersPath(effectivePath, (flag) => isFlagLive(flag, context.locals))) ||
+    (isPlusLaunched(context.locals) && (isBasketballPath(effectivePath)
+    || isPlusPlayerPath(effectivePath, (flag) => isFlagLive(flag, context.locals))))) {
+    // Team Leaders companions, basketball depth and player panels read a signed-in visitor's
+    // entitlement on an otherwise free page. Only subscribers get the extra columns or sections.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
     context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
   } else if (capSheet && previewRewrite !== '/404') {

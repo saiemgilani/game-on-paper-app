@@ -187,6 +187,44 @@ window as covering every hold. Do not sum held counts across windows. Recheck
 each gamebook and preserve the original forecast. A fully corroborated dispute
 remains a mismatch and does not qualify for calibration or launch.
 
+To compare these holds with independently reviewed official finals, add
+`--gamebooks /path/to/private.json` to the same college window command.
+Keep the file outside the checkout. Supply a JSON array of 1–500 entries
+with `league` (mbb or wbb), `gameId`, `teams` (two objects with `id` and integer
+`score`), `winnerId` and a nonempty `source` reference. Use decimal strings for
+ESPN IDs. Each league needs its own requested window. Duplicate games,
+ambiguous teams, ties and contradictory winners fail before any reads.
+The operator verifies provenance. The command never fetches the reference.
+Read `heldReview.gamebooks` for in-window agreement, conflict, missing books
+and unresolved sources. Only independently corroborated public and schedule
+finals can be compared. An agreement never clears a hold or rewrites a result.
+
+### Assign the next college checks offline
+
+Keep the dual-window JSON outside the checkout. From `astro`, run
+`node scripts/check-college-holds.mjs /path/to/college-review.json`.
+It reads the saved file only. For each league, compare the season and dates
+to the requested sample. The checklist orders review steps by affected games.
+A missing league, incomplete window or inconsistent inventory returns exit 2.
+You can still use a complete result for the other league. Exit 1 indicates
+remaining holds. Exit 0 means both windows reconcile with zero holds. This
+narrow check never clears unrelated issues in the original qualification run.
+
+The checklist reconciles the difference between stored and published scored
+counts with the held games and checks the action totals against both phases.
+Use these fields in the original `heldReview` for further investigation.
+
+- `scheduleReview.beforeTip` counts missing games where the schedule predates
+  tipoff. Recheck after ingestion. `absent` counts other missing games and
+  `conflicting` counts listed scores contradicted by ESPN and the tracker.
+- `settlements` separates corrections that would change the winner from
+  same-winner score differences and stored ties. It excludes changed team
+  designations. A tied public college final or contradictory winner is unverified.
+- With independent gamebooks, `booksByAction` separates reversed scores,
+  changed designations and ordinary settlement disputes. Unresolved sources
+  remain in `gamebooks.unresolved`. Investigate conflicting books first.
+  Recheck a specific public game with `--verify-final` in a separate run.
+
 For each phase, `calibrationReview.schedule.verifiedShare` divides settled,
 leak-free score matches by all listed finals. This describes the observed
 schedule, including pre-tracker games and teams outside the model. It cannot
@@ -276,6 +314,20 @@ and UTC month rollover against an isolated store. Review counts of
 `season read: claim unavailable`, `spend in progress`, `season reservation`
 storage failures and `season spend: correction failed` without recording
 prompts or digests. Run model evaluation only with approved data and spend.
+
+## Football availability controls
+
+The qualification report checks the full coordinator page projection, then
+tests Kansas City offense in the active season, 2024 defense and the 2023–25
+offensive coordinator career. A missing table requires a producer or catalog
+check. These samples alone cannot qualify a historical release.
+
+For the 2007 and 2010 partial games and the 2024 overtime control, compare
+`game_id`, `n_periods` and `pbp_partial` with the coverage replay. Only an
+explicit unknown-marker error permits a second projection without the marker.
+A present row still fails that control until the marker is available and
+correct. The fallback is diagnostic only. Keep rebuilds, ingestion and
+publication with the source owners.
 
 ## Interpreting a qualification run during a rollout
 
@@ -368,3 +420,54 @@ for (const file of ['public/offline.html','public/assets/img/web-app-manifest-19
 
 Run `npx vitest run test/pwa.test.ts` against the checked-in assets. Verify
 installation, activation and offline navigation separately in a browser.
+
+## Distinguishing missing feeds from delayed routes
+
+For NFL props, compare the direct read with the catalog on both sides of the
+probe and the NFL usage control. A stable catalog omission calls for publisher
+confirmation. A listed table returning 404 calls for a route visibility check.
+If the catalog changes or the control fails, repeat the probe before assigning
+a cause. A readable feed alone does not establish redistribution rights.
+
+For college coaches, confirm that the producer explicitly requested the new
+season when both reads find prior teams but no current teams. Shared table
+freshness cannot establish a publication date for an individual season.
+
+The Worker logs one `purge-batch` summary per delivered purge batch. Recovered
+messages count toward acknowledgements. The oldest age covers only observed
+deliveries with valid timestamps. Compare retries and exhausted deliveries
+with queue metrics and read back a public page separately to verify freshness.
+
+## Verify disputed sources before a repair
+
+Run these offline from `astro` using a private qualification report.
+
+```sh
+node scripts/check-college-holds.mjs /private/qualification.json
+node scripts/check-coach-coverage.mjs /private/qualification.json /private/coach-run.log
+```
+
+- For held finals, the checklist also reconciles the schedule, winner impact and
+  gamebook breakdowns when supplied. A conflicting book needs review even if
+  the score change would preserve the winner. The checklist never changes a
+  stored result.
+- For college coaches, export the plain producer summary for each league
+  from one explicit-season run. Include one line per league in the form
+  `mbb coach_seasons YYYY: K of N carded teams kept a coach`. The producer
+  needs source cards for that season and the preceding one. The 95% floor
+  uses that run's carded denominator. The producer emits the counts before
+  enforcing its gate, so compare the kept count with served rows and confirm
+  the release identity and publication date separately. Exit 0 means matching
+  counts, 1 means a discrepancy or missed floor, and 2 means insufficient
+  evidence. Prior-year API team counts cannot establish this year's floor.
+- For NFL props and coordinators, a stable unlisted route calls for publisher
+  or catalog registration review. A listed 404 calls for a route visibility
+  check. A changing usage control or target stamp invalidates the comparison.
+- When the captured NBA split is empty, the probe checks for other players
+  in the same period, other periods or families in that game, then any game
+  from the same season. A newer served season does not clear the missing
+  play-in control. Check the Finals filter independently.
+- The owner-only source panel identifies release access, asset lookup,
+  download or file validation failures even when a cached cap sheet still
+  renders. It does not fetch extra private reports. Check the redacted
+  inputs and the authorized page separately to verify WAR rendering.

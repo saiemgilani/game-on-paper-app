@@ -1,8 +1,9 @@
 ---
+import { isFeatureEnabled } from '../../utils/features';
 interface Props { league: 'cfb' | 'nfl'; season: number }
 const { league, season } = Astro.props;
 ---
-<section class="position-relative invisible mb-3" data-flag="scoreboard-pins" data-league={league} data-season={season} aria-label="Game pins">
+<section id={isFeatureEnabled('task-navigation', Astro.locals) ? 'game-pins' : undefined} class="position-relative invisible mb-3" data-flag="scoreboard-pins" data-league={league} data-season={season} aria-label="Game pins">
     <details>
         <summary class="fw-bold py-2" style="min-height:3rem;width:7rem">Pin games</summary>
         <p class="text-small text-muted mb-2">Keep games at the top of this scoreboard on this browser. Pins stay separate from My teams.</p>

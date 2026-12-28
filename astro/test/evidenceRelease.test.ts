@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from 'vitest';
-import { releaseReview, saveReleaseReview } from '../scripts/lib/evidence-release.mjs';
+import { releaseReview, routeCoverage, saveReleaseReview } from '../scripts/lib/evidence-release.mjs';
 import { maxAge } from '../scripts/lib/evidence-health.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { flagGroups } from '../src/features/flags/registry';
@@ -11,6 +11,17 @@ import { flagGroups } from '../src/features/flags/registry';
 const archive = new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url);
 const captured = JSON.parse(gunzipSync(readFileSync(archive)).toString());
 const measured = Date.parse(captured.generated_at);
+
+test('served route counts distinguish absent, mixed and superseded reads without logging URLs', () => {
+    const paths = [...new Set(Object.values(FLAG_EVIDENCE).flatMap(m => m.routes))].slice(0, 4);
+    const [a, b, c] = paths;
+    expect(new Set(paths).size).toBe(4);
+    const card = { routes: paths, servedVersions: { [a]: ['old'], [b]: ['old', 'current'], [c]: ['current'] } };
+    const result = routeCoverage({ flags: { first: card } }, { first: { routes: paths }, absent: { routes: [a] } }, 'current');
+    expect(result.totals).toEqual({ matched: 1, different: 1, mixed: 1, missing: 2 });
+    expect(result.affected.map((r: { flag: string }) => r.flag)).toEqual(['first', 'absent']);
+    expect(JSON.stringify(result)).not.toContain(a);
+});
 const live = {
     completed: measured, index: { ...captured, lastFullProduction: { generated_at: captured.generated_at } },
 };

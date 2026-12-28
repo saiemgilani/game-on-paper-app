@@ -66,3 +66,12 @@ test('a tap focuses a window already on the game, else opens it; never another s
     await w.dispatch('notificationclick', { notification: { close, data: {} } });
     expect(w.opened).toEqual([`${ORIGIN}/nfl/game/401772900`, `${ORIGIN}/`, `${ORIGIN}/`]);
 });
+
+test('a closed tab falls back to a new window and follow links stay on public pages', async () => {
+    const url = ORIGIN + '/nfl/game/401772900';
+    const w = worker([{ url, focus: async () => { throw new Error('tab closed'); } }]);
+    for (const target of [url, '/nba/players/1629008', '/preview/admin', '/account', 'blob:' + ORIGIN + '/uuid']) {
+        await w.dispatch('notificationclick', { notification: { close: vi.fn(), data: { url: target } } });
+    }
+    expect(w.opened).toEqual([url, ORIGIN + '/nba/players/1629008', ...Array(3).fill(ORIGIN + '/')]);
+});

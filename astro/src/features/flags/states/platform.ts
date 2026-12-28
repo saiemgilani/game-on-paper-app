@@ -1,6 +1,8 @@
 import type { FeatureState } from '../types';
 
 export const platform = {
+    // Preview the league directory, five desktop tasks and narrow-screen shortcuts over the gated Header links.
+    'task-navigation': 'preview',
     // Owner-only lifecycle review for release flags and ongoing controls.
     'admin-flag-lifecycle': 'preview',
     // Owner-only plan comparison and sandboxed page previews from Admin → Route access.

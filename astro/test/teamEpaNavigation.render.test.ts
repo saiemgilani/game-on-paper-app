@@ -4,19 +4,19 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { JSDOM } from 'jsdom';
 import { expect, test } from 'vitest';
 import { teamTimeline } from '../src/utils/teamEpa';
+import Route from '../src/components/routes/TeamEpaRoute.astro';
 import nfl from './fixtures/team-epa-nfl.json';
 
 const from = '2025-08-01', to = '2026-02-28';
 const overrides = 'admin_view=preview&flags=team-epa-timeline%3Aon';
 const path = '/nfl/charts/team-epa';
 
-async function render(adminAuthed: boolean, prefix: string, failed = false) {
+async function render(adminAuthed: boolean, prefix: string, failed = false, boxes = nfl.boxes) {
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
-    const { default: Route } = await import('../src/components/routes/TeamEpaRoute.astro');
     const html = await container.renderToString(Route, {
         request: new Request(`https://gameonpaper.com${prefix}${path}?team=12&from=${from}&to=${to}&${overrides}&source=espn&unrelated=1`),
         props: { league: 'nfl', team: 12, from, to, error: failed ? 'Game data is unavailable.' : '',
-            result: failed ? null : teamTimeline(nfl.schedule, nfl.boxes, 12, from, to) },
+            result: failed ? null : teamTimeline(nfl.schedule, boxes, 12, from, to) },
         locals: { league: 'nfl', adminAuthed, preview: true } as App.Locals,
     });
     return new JSDOM(html).window;
@@ -43,4 +43,15 @@ test.each([
     }
     const error = await render(admin, prefix, true);
     expect(error.document.querySelector('main [role="alert"] a')?.getAttribute('href')).toBe(prefix + path + suffix);
+});
+
+test('the preview keeps excluded finals separate from counted games and explains missing data', async () => {
+    const { document } = await render(true, '/preview', false, nfl.boxes.slice(1));
+    const gap = document.querySelector('main details')!;
+    expect(gap.querySelector('summary')?.textContent).toContain('16 of 17 finals included');
+    expect(gap.textContent).toContain('Only one team box');
+    const link = '/preview/nfl/game/401772714?' + overrides;
+    expect(gap.querySelector('a')?.getAttribute('href')).toBe(link);
+    expect(document.querySelectorAll('main tbody tr')).toHaveLength(16);
+    expect([...document.querySelectorAll('main tbody a')].some(a => a.getAttribute('href') === link)).toBe(false);
 });

@@ -96,6 +96,12 @@ export function isPlusBuilderMetric(key: string): boolean {
     return PLUS_BUILDER_BASES.includes(key.replace(/_rank$/, '').replace(/_(pass|rush)$/, '').replace(/_(off|def|margin)$/, ''));
 }
 
+// The Team Leaders preview shares the standard boards' two overall Havoc
+// rates. Splits and margins still follow their base column, including ranks.
+export function isPlusTeamMetric(key: string): boolean {
+    return !/^havoc_(off|def)(_rank)?$/.test(key) && isPlusBuilderMetric(key);
+}
+
 export function chartFilterCaption(league: League, group: string, conference: string, playerFilters = ''): string {
     const college = league === 'cfb' ? `FBS groups - ${group}, Conferences - ${conference}` : '';
     const filters = [college, playerFilters].filter(Boolean).join(', ');

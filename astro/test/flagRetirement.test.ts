@@ -31,6 +31,19 @@ test('separate release review from migration, operational, experiment and paid c
     expect(assessRetirement(row, sources, true).eligible).toBe(false);
 });
 
+test('put direct checks first without dropping incidental matches or trusting stale claims', () => {
+    const extra = 'src/pages/about.astro';
+    const list = new Map([[extra, '<p>game-links</p>'], [path, header]]);
+    expect(assessRetirement(row, list, false)).toMatchObject({
+        consumers: [path, extra], blockers: ['expected a single Astro consumer'], eligible: false,
+    });
+    for (const change of [{ state: 'preview' }, { kind: 'operational' }, { resolverGate: 'plus' },
+        { consumers: [extra] }, { consumers: [path, extra] }]) {
+        const rows = [{ ...report.rows[0], ...change }];
+        expect(() => retirementPlan({ ...report, rows }, [row.name], () => header)).toThrow('inconsistent retirement audit');
+    }
+});
+
 test('retain the second guard and the complete default-on markup', () => {
     const guard = page(`const recordRows = ${gate} && bothSides ? resumeRows(events) : [];`);
     expect(retireAstro(path, guard, row.name)).toContain('const recordRows = bothSides ? resumeRows(events) : [];');
@@ -50,6 +63,9 @@ test('plan prop and declaration edits in memory and stop on any invalid request'
     expect(plan.get(path)?.after).toContain('<GameTitle links={true} /><GameTitle links={true} />');
     expect(plan.get(path)?.after).not.toContain('isFeatureEnabled');
     expect(plan.get(policy)?.after).toBe(release.replace("'game-links', ", ''));
+    const formatted = release.replace("'game-links', ", "'game-links',\r\n    ") + '  \r\n// keep trailing spaces   \r\n';
+    const edited = retirementPlan(report, [row.name], (file: string) => file === policy ? formatted : read(file));
+    expect(edited.get(policy)?.after).toBe(formatted.replace("'game-links',", ''));
     expect(plan.get(state)?.after).toBe(heading + "    'coaches': 'on',\r\n");
     expect(() => retirementPlan(report, [row.name, 'missing'], read)).toThrow('unknown flag');
     expect(() => retirementPlan({ ...report, shallow: true }, [row.name], read)).toThrow('full history');
@@ -70,7 +86,10 @@ test('reject shadowed imports, unrelated consumers and ambiguous expressions', (
     ]) expect(() => retireAstro(path, source, row.name)).toThrow();
     const mixed = new Map(sources);
     mixed.set('src/utils/cacheKey.ts', "const key = 'game-links';");
-    expect(assessRetirement(row, mixed, false).eligible).toBe(false);
+    const blocked = assessRetirement(row, mixed, false);
+    expect(blocked.eligible).toBe(false);
+    expect(blocked.consumers).toContain('src/utils/cacheKey.ts');
+    expect(blocked.consumers).toContain(path);
 });
 
 test('a same-commit move preserves age but a reintroduced name starts a new observation period', () => {

@@ -1,3 +1,4 @@
+import { periodButtons } from '../helpers/periodButtons';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -29,9 +30,8 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/mbb/
 const plain = (h: string) => h.replace(/<[^>]+>/g, '');
 const ISLAND = /<astro-island(?:\s+[\w-]+(?:="[^"]*")?)*\s*>/g;
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(ISLAND, '');
-// the play groups' own <summary> labels and the shot chart's own buttons (the Header's league switch buttons left out)
+// the play groups' own <summary> labels and the shot chart's own buttons
 const summaries = (h: string) => [...h.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => plain(m[1]).trim());
-const buttons = (h: string) => [...h.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => plain(m[1]).trim()).filter((t) => t && t !== 'MBB');
 const linescoreHeads = (h: string) => [...(h.match(/aria-label="Linescore">[\s\S]*?<\/thead>/)?.[0] ?? '').matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => plain(m[1]));
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
@@ -60,7 +60,7 @@ describe('/mbb/game/[id] render (real captures)', () => {
         expect(plain(html)).toContain('NC State 90 @ Notre Dame 96');
         expect(linescoreHeads(html).slice(1)).toEqual(['1', '2', 'OT', 'T']);
         expect(summaries(html)).toEqual(['1st Half', '2nd Half', 'Overtime']);
-        expect(buttons(html)).toEqual(['All', 'H1', 'H2', 'OT', 'All', 'H1', 'H2', 'OT']);
+        expect(periodButtons(html)).toEqual(['All', 'H1', 'H2', 'OT', 'All', 'H1', 'H2', 'OT']);
         expect(html).toContain('overtime included');
         expect(html).toContain('href="/mbb/scoreboard?date=2026-02-28&amp;group=all"'); // Decision 10
         // ESPN's line on the processor path (Decision 8), in the header's home-side form: home = ND, so the -6.5 home spread reads ND +6.5
@@ -73,7 +73,7 @@ describe('/mbb/game/[id] render (real captures)', () => {
         expect(plain(html)).toContain('Alabama 71 @ Tennessee 69');
         expect(linescoreHeads(html).slice(1)).toEqual(['1', '2', 'T']);
         expect(summaries(html)).toEqual(['1st Half', '2nd Half']);
-        expect(buttons(html)).toEqual(['All', 'H1', 'H2', 'All', 'H1', 'H2']);
+        expect(periodButtons(html)).toEqual(['All', 'H1', 'H2', 'All', 'H1', 'H2']);
         expect(plain(html)).toContain('No line in the warehouse, pregame prior TENN'); // D33: 2026 >= linesFromSeason 2013 (D39)
         expect(plain(html)).toContain('(home-court advantage only)');
         expect(html).not.toContain('overtime included');

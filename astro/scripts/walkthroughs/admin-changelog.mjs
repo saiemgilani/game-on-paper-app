@@ -10,7 +10,9 @@ export default async (page, base) => {
   // no link (no admin session) is a failed recording, not a skip
   if ((await admin.count()) < 1) throw new Error('no Admin link: set WALKTHROUGH_COOKIE to an admin session');
   // the phone layout keeps the nav collapsed
-  if (!(await admin.isVisible())) await page.locator('button[aria-controls="navOptions"]').click();
+  const directory = page.locator('#task-strip [data-open="Directory"]');
+  if (await directory.isVisible()) await directory.click();
+  else if (!(await admin.isVisible())) await page.locator('button[aria-controls="navOptions"]').click();
   await page.waitForTimeout(800);
   await admin.click();
   // the admin dashboards keep loading data: wait for the document, not every request

@@ -79,7 +79,9 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
     const now = new Date();
     // A delayed spend-store response must never start a provider call
     // outside the reservation window. The offline evaluator has no lease.
-    const expired = () => startBy !== undefined && Date.now() >= startBy;
+    // A KV reservation, like an R2 debit, belongs only to the UTC month
+    // it was read in. Never start a call after rollover on the old budget.
+    const expired = () => startBy !== undefined && (Date.now() >= startBy || spendKey(new Date()) !== spendKey(now));
     const stale = { ok: false, reason: 'unavailable', detail: 'reservation deadline', usd: 0 } as const;
     const counter = startBy === undefined ? undefined : getSecret('SEASON_READER_COUNTER');
     const budget = counter === 'r2-v1'
@@ -101,7 +103,7 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
     } catch { return { ok: false, reason: 'ceiling', detail: 'the spend could not be written', usd: 0 }; }
     // If the provisional spend write took too long, keep the conservative
     // debit. A stale refund could overwrite a newer spend total.
-    if (expired() || (budget && spendKey(new Date()) !== spendKey(now))) return stale;
+    if (expired()) return stale;
     const record = async (usd: number) => {
         if (!budget) {
             try { await write(usd); } catch { console.error('season spend: correction failed'); }

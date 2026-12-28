@@ -28,7 +28,10 @@ const whole = (v: unknown): v is number => Number.isSafeInteger(v) && (v as numb
 
 /** A reconnect can repeat a snapshot. Allow a later correction to a final, but never reopen a game. */
 export function advancesLine(previous: LiveLine, next: LiveLine): boolean {
-    return next.seq > previous.seq && (previous.status === 'pre' || next.status === previous.status || next.status === 'post');
+    // Publication times can tie. A higher sequence must not replay an
+    // earlier snapshot, even if it claims the game has finished.
+    return next.seq > previous.seq && next.ts >= previous.ts
+        && (previous.status === 'pre' || next.status === previous.status || next.status === 'post');
 }
 
 /** What a page is sent, from the body sdv-db's live writer posts (docs/api-tiers.md there, "Publish hook"); null: not one, or another game's. */

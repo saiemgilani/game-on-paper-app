@@ -81,6 +81,36 @@ function state(page, control, selected) {
     return 'present';
 }
 
+// An empty period in one captured play-in game does not establish a season
+// outage. Widen by one dimension at a time. Never substitute a nearby row
+// for the exact control, even when the wider read succeeds.
+async function splitCoverage(get, { source, season, filter }) {
+    const game = { season, game_id: filter.game_id };
+    const period = { ...game, family: filter.family, period: filter.period };
+    for (const [fields, check] of [[period, 'player-coverage'], [game, 'period-coverage'], [{ season }, 'game-coverage']]) {
+        const select = Object.keys(fields);
+        const query = new URLSearchParams({ ...fields, select: select.join(','), limit: '1' });
+        let page;
+        try { page = await get(source + '?' + query); } catch { return { coverage: 'verify-response' }; }
+        const { count, data, next } = page?.body ?? {};
+        if (page?.status !== 200 || !Array.isArray(data) || count !== data.length || next !== null || count > 1)
+            return { coverage: 'verify-response' };
+        if (count) return { coverage: data[0] && matches(data[0], fields) ? check : 'verify-response' };
+    }
+    // A newer season in the same table distinguishes an archive gap
+    // from a route with no usable rows. It cannot satisfy the control.
+    const gap = { coverage: 'season-coverage' };
+    try {
+        const latest = await get(source + '?select=season&order=-season&limit=1');
+        const { data, count, next } = latest?.body ?? {};
+        const year = data?.[0]?.season;
+        if (latest?.status === 200 && count === 1 && Array.isArray(data) && data.length === 1 && next === null
+            && Number.isSafeInteger(year) && year > season && year <= 2100)
+            return { ...gap, newerSeason: year };
+    } catch { /* Retain the verified season gap. */ }
+    return gap;
+}
+
 export async function basketballSources(get) {
     const results = [];
     // One request at a time alongside the other qualification checks. A failed
@@ -91,8 +121,11 @@ export async function basketballSources(get) {
         const query = new URLSearchParams({ season, ...filter, select: selected.join(','), limit: expected ? '2' : '1' });
         let page;
         try { page = await get(source + '?' + query); } catch { page = null; }
+        const result = state(page, control, selected);
+        const coverage = source === 'nba_stats/game_player_box_splits' && result === 'missing' && page?.status === 200
+            ? await splitCoverage(get, control) : null;
         results.push({ source, season, control: expected ? 'capture' : 'sample',
-            state: state(page, control, selected), http: page?.status ?? null });
+            state: result, http: page?.status ?? null, ...coverage });
     }
     return results;
 }

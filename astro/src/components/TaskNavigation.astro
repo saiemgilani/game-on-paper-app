@@ -1,0 +1,72 @@
+---
+import { LEAGUES, leaguePath, type League } from '../utils/league';
+import { isFeatureEnabled } from '../utils/features';
+import { METRIC_YEAR } from '../utils/constants';
+import { carryAdminParams } from '../utils/adminView';
+import { assetUrl } from '../utils/assetUrl';
+
+interface Props { league: League; onScoreboard?: boolean }
+const { league, onScoreboard = false } = Astro.props;
+const cfg = LEAGUES[league];
+const football = cfg.sport === 'football';
+const enabled = (name: string) => isFeatureEnabled(name, Astro.locals);
+const href = (path: string) => carryAdminParams(leaguePath(league, path), Astro.url.search);
+const scores = href(football ? '/' : '/scoreboard');
+const account = enabled('gop-plus') || enabled('pro');
+const myTeams = !onScoreboard && enabled('gop-plus') && (football || enabled('bball-my-teams'));
+const tasks = ['Games', 'Leaders', 'Teams', 'Players', 'Explore'];
+const pins = football && enabled('scoreboard-pins') && enabled('scoreboard-compact');
+const saved = myTeams || pins || account;
+---
+{/* Enhancement only. Without dialog support, scripts or this flag, Header's original menu works as usual. */}
+<div id="task-navigation" data-flag="task-navigation" data-league={cfg.shortName} hidden>
+    <div id="task-strip" class="align-items-center">
+        <a href={scores} class="fw-bold">Scores</a>
+        {tasks.map((task) => (
+            <button type="button" class:list={[task !== 'Leaders' && 'task-wide']} data-open={task}>{task}</button>
+        ))}
+        {enabled('site-search') && <button type="button" class="task-phone" data-search>Search</button>}
+        {saved && <button type="button" data-open="Saved">Saved</button>}
+        {account && <a class="task-wide" href="/account">Account</a>}
+        {enabled('pro') && <a class="task-wide fw-bold" href="/pro">Pro</a>}
+        <button type="button" data-open="Directory">
+            <span class="task-wide">Directory</span><span class="task-phone">More</span>
+        </button>
+    </div>
+    <dialog id="task-directory" class="border rounded-3 shadow bg-body text-body p-0" aria-labelledby="task-title">
+        <div class="d-flex align-items-center justify-content-between bg-body border-bottom px-3 position-sticky top-0">
+            <h2 id="task-title" class="fs-5 mb-0"></h2>
+            <form method="dialog"><button class="btn btn-link" autofocus>Close</button></form>
+        </div>
+        <div data-directory-filter hidden class="px-3 mt-2">
+            <label class="w-100">Filter {cfg.shortName} destinations
+                <input type="search" class="form-control" maxlength="80" autocomplete="off"
+                    aria-controls="task-sections" />
+            </label>
+            <small role="status"></small>
+        </div>
+        <div id="task-sections" class="p-3 gap-3">
+            {tasks.map((task) => (
+                <section data-task={task}>
+                    <h3>{task}</h3>
+                    {task === 'Leaders' && football && enabled('team-leaders') &&
+                        <a href={href(`/leaders/teams?season=${METRIC_YEAR}`)}>Team Leaders</a>}
+                </section>
+            ))}
+            {football && <section data-task="Archive"><h3>Archive</h3></section>}
+            {saved && <section data-task="Saved">
+                <h3>Saved</h3>
+                {myTeams && <a href={scores + '#my-teams'}>My teams on the scoreboard</a>}
+                {pins && <a href={scores + '#game-pins'}>Pinned games on this browser</a>}
+                {account && <a href="/account">Account</a>}
+            </section>}
+            {enabled('pro') && <section data-task="Professional">
+                <h3>Professional</h3>
+                <a href="/pro">Workspace (Pro)</a>
+            </section>}
+        </div>
+        <button type="button" class="btn btn-link m-2" data-open="Directory">All {cfg.shortName} destinations</button>
+    </dialog>
+</div>
+<link rel="stylesheet" href={assetUrl('/assets/css/task-navigation.css')} />
+<script is:inline defer src={assetUrl('/assets/js/task-navigation.js')}></script>

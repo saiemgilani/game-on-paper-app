@@ -1,4 +1,5 @@
 import { isFootballTracker, isLeakFree, matchesPredictionTeams, scorePredictions } from '../../src/utils/predictionScores.ts';
+import { gamebookReview } from './gamebook-review.mjs';
 
 const sports = {
     cfb: 'football/college-football', nfl: 'football/nfl', nba: 'basketball/nba', wnba: 'basketball/wnba',
@@ -88,10 +89,16 @@ const easternDay = new Intl.DateTimeFormat('en-CA', {
 
 // Reuse the explicit final's checks after both schedule and tracker cuts
 // agree. Keep partial windows visible and never expose per-event outcomes.
-export function reviewHeld(window, held, records, schedule, stamp, priors) {
+/** @param {ReturnType<typeof import('./gamebook-review.mjs').gamebookIndex>} [books] */
+export function reviewHeld(window, held, records, schedule, stamp, priors, books) {
+    const counts = { agreed: 0, conflicting: 0, missing: 0, unresolved: 0 };
     const { dates, events, failedDays } = window;
     const actions = {};
     const reversed = [], byTeam = [];
+    const scheduled = new Set(schedule.map(row => String(row.id)));
+    const scheduleReview = { beforeTip: 0, absent: 0, conflicting: 0 };
+    const settlements = { changedWinner: 0, sameWinner: 0, storedTie: 0 };
+    const booksByAction = {};
     let preseason = 0, outside = 0, unverified = 0;
     for (const record of records) {
         if (!held.has(record.gameId)) continue;
@@ -105,6 +112,35 @@ export function reviewHeld(window, held, records, schedule, stamp, priors) {
         }, record, schedule, stamp, priors?.get(Number(record.gameId)));
         if (result.state !== 'mismatch' || result.action === 'verify-sources') unverified++;
         else actions[result.action] = (actions[result.action] ?? 0) + 1;
+        if (result.action === 'await-schedule') scheduleReview.beforeTip++;
+        if (result.action === 'review-schedule') {
+            // A page that was ingested after tip can still predate the final.
+            // Keep that omission separate from a conflicting listed score.
+            if (scheduled.has(record.gameId)) scheduleReview.conflicting++;
+            else scheduleReview.absent++;
+        }
+        if (result.action === 'review-settlement') {
+            // Same teams in the same positions. Reversed designations have
+            // a separate replay and must never enter this comparison.
+            const [a, b] = event.header.competitions[0].competitors;
+            const winner = Number(a.score) > Number(b.score) ? a : b;
+            const stored = record.final;
+            if (stored.home === stored.away) settlements.storedTie++;
+            else if ((stored.home > stored.away) === (winner.homeAway === 'home')) settlements.sameWinner++;
+            else settlements.changedWinner++;
+        }
+        if (books) {
+            // A schedule disagreement cannot be resolved by comparing the
+            // book to just one of the conflicting sources.
+            const outcome = ['review-reversed-score', 'review-designation', 'review-settlement'].includes(result.action)
+                ? gamebookReview(books, window.league, record.gameId, event.header.competitions[0].competitors)
+                : 'unresolved';
+            counts[outcome]++;
+            if (outcome !== 'unresolved') {
+                const tally = booksByAction[result.action] ??= { agreed: 0, conflicting: 0, missing: 0 };
+                tally[outcome]++;
+            }
+        }
         // Only reviewFinal establishes a neutral reversal with a stable prior,
         // a matching schedule and two distinct team IDs on the public final.
         // Replay a copy in forecast order. Never change the held record or line.
@@ -119,7 +155,10 @@ export function reviewHeld(window, held, records, schedule, stamp, priors) {
     const corroborated = Object.keys(actions).length > 0;
     const state = failedDays || unverified || (held.size && !corroborated) ? 'unavailable'
         : corroborated ? 'mismatch' : 'checked';
-    const report = { state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, preseason, outside, unverified, actions };
+    const report = {
+        state, from: dates[0], to: dates.at(-1), failedDays, held: held.size, preseason, outside, unverified,
+        actions, scheduleReview, settlements, ...(books ? { gamebooks: counts, booksByAction } : {}),
+    };
     if (state === 'unavailable' || outside || preseason || !reversed.length) return report;
     const original = scorePredictions(reversed);
     const replay = scorePredictions(byTeam);
@@ -170,6 +209,14 @@ export function reviewFinal({ input, gameId, header, terminal }, record, schedul
         }
     }
     if (record.home.id === record.away.id) return unknown;
+    if (record.league === 'mbb' || record.league === 'wbb') {
+        // A tied final or a winner contradicting the points cannot corroborate
+        // a reassignment. Some public headers omit the winner field altogether.
+        const [a, b] = game.competitors;
+        const margin = Number(a.score) - Number(b.score);
+        if (!margin || (a.winner !== undefined && a.winner !== (margin > 0))
+            || (b.winner !== undefined && b.winner !== (margin < 0))) return unknown;
+    }
     const beforeStart = Date.parse(stamp) < Date.parse(record.kickoff);
     if (row && beforeStart) return unknown;
     if (reversed) {

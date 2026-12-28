@@ -21,11 +21,13 @@ export default async (page, base) => {
     await toggle.click();
     await page.locator('#navOptions.show').waitFor({ state: 'visible', timeout: 5000 });
   }
-  await page.locator('#navOptions .dropdown-toggle', { hasText: 'Tools' }).click();
+  const directory = page.locator('#task-strip [data-open="Directory"]');
+  if (await directory.isVisible()) await directory.click();
+  else await page.locator('#navOptions .dropdown-toggle', { hasText: 'Tools' }).click();
   await page.waitForTimeout(1200);
   await Promise.all([
     page.waitForURL(/\/mbb\/bracketology/, { timeout: 90_000 }),
-    page.locator('#navOptions .dropdown-menu a', { hasText: 'Bracketology' }).click(),
+    page.locator('#navOptions .dropdown-menu a, #task-directory a', { hasText: 'Bracketology' }).click(),
   ]);
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(1200);

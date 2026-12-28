@@ -4,7 +4,7 @@ import {
     hasProPanels, isOpenProPath, isProPath, proAllows,
 } from '../utils/pro';
 import {
-    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, playerSectionLocked, plusTeamBoard, plusTeaserDefault, plusTeaserPage, teamBoardLive,
+    isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, playerSectionLocked, plusTeamBoard, plusTeaserDefault, plusTeaserPage, teamBoardLive,
     PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
@@ -165,7 +165,7 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
         locals.plus = plus;
     }
     if (isNbaTeamCapPath(path) && !plus) return result('Teaser', 'Subscription required for cap data');
-    if (isNbaTeamCapPath(path) || (isPlusLaunched(flags) && (isBasketballPath(path) || isPlusPlayerPath(path, live)))) locals.plus = plus;
+    if (isNbaTeamCapPath(path) || (plusOn && isTeamLeadersPath(path, live)) || (isPlusLaunched(flags) && (isBasketballPath(path) || isPlusPlayerPath(path, live)))) locals.plus = plus;
     // Value gates one section. Readers still get the free player page.
     if (/^\/players\/\d+$/.test(path)) {
         if (!live('cfb-player-war')) return result('Open', 'College WAR disabled');

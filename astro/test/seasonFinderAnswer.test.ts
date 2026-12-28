@@ -386,6 +386,26 @@ describe('POST /api/season-read', () => {
         } finally { vi.useRealTimers(); }
     });
 
+    test.each(['get', 'put'] as const)('a KV %s that crosses UTC midnight at month end cannot authorize next month', async op => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        try {
+            vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+            const real = kv();
+            h.env.GOP_ADMIN = {
+                ...real,
+                [op]: async (key: string, value: string) => {
+                    if (key === 'claude:spend:2026-12') vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+                    return op === 'put' ? real.put(key, value) : real.get(key, value);
+                },
+            };
+            expect((await post(QUESTION)).status).toBe(503);
+            expect(h.sent).toHaveLength(0);
+            expect(h.kv.has('claude:spend:2027-01')).toBe(false);
+            // A debit already acknowledged for December stays charged, with no provider call.
+            expect(h.kv.has('claude:spend:2026-12')).toBe(op === 'put');
+        } finally { vi.useRealTimers(); }
+    });
+
     test.each(['get', 'put'] as const)('a delayed spend %s cannot start a late provider call', async (op) => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
         const real = kv();

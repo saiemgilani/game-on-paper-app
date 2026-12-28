@@ -4,22 +4,21 @@
  * NFL) averaged over their seasons. The pure parts; resources/teamLeaders.ts reads and routes/teamLeaders.ts prepares.
  */
 import { resolveMetric } from '../resources/metricRegistry';
-import { lowerIsBetter, metricRail, type RailFamily } from './chartBuilder';
+import { isPlusTeamMetric, lowerIsBetter, metricRail, type RailFamily } from './chartBuilder';
+import { hasPlusView, isFeatureEnabled } from './features';
 import { LEAGUES, leaguePath } from './league';
 import { formatNumberForMetric, roundNumber } from './misc';
 
 export type FootballLeague = 'cfb' | 'nfl';
 export type TeamLeadersView = { kind: 'all-time' } | { kind: 'programs' } | { kind: 'season'; season: number };
 
-const TEAM_LEADERS_DEFAULT = 'net_adj_epa';
+export const TEAM_LEADERS_DEFAULT = 'net_adj_epa';
 /** The all-time board's length, as the all-time player boards'. */
 export const TEAM_LEADERS_LIMIT = 100;
 /** A team-season under this many plays (early play-by-play gaps, short 2020 seasons) is left out of the pooled views: its rates are too noisy to compare. */
 export const TEAM_LEADERS_MIN_PLAYS = 400;
 /** A program is ranked once this many of its seasons count. */
 export const PROGRAM_MIN_SEASONS = 3;
-/** Shown beside whichever stat is sorted. */
-export const TEAM_LEADERS_COMPANIONS = ['net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def'];
 
 /** Beside the run-blocking stats on pass plays, which metricRail leaves out: the pass rate on pass plays (and rush on rush) is 100% for everyone,
  *  and the opportunity rate is the rush one under the same label. */
@@ -27,15 +26,69 @@ const NO_VALUE = /^(pass|rush)rate_(off|def)_\1$|^opportunity_rate_(off|def)$/;
 export const TEAM_LEADER_METRICS: RailFamily[] = metricRail(undefined, true)
     .map((f) => ({ ...f, metrics: f.metrics.filter((m) => !NO_VALUE.test(m.key)) }));
 
+const metrics = new Set(TEAM_LEADER_METRICS.flatMap(f => f.metrics.map(m => m.key)));
+
+// A rank selects its underlying measure. The unsplit opportunity rate is the rushing column.
+const canonicalMetric = (key: string) => key.replace(/_rank$/, '').replace(/^opportunity_rate_(off|def)$/, '$&_rush');
+
+export function advancedTeamMetrics(locals: App.Locals): boolean {
+    return !isFeatureEnabled('gop-plus', locals) || hasPlusView(locals);
+}
+
+// Select only registered measures. A second column never changes which teams qualify,
+// the season rank, or the top 100. Filter paid columns before the API read as well as rendering.
+export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
+    metric = canonicalMetric(metric);
+    if (!metrics.has(metric) || (!advanced && isPlusTeamMetric(metric))) metric = TEAM_LEADERS_DEFAULT;
+    const [, base, side, split = ''] = metric.match(/^(.*)_(off|def|margin)(_rush|_pass)?$/) ?? [];
+    const group = (keys: string) => keys.split(' ').map(key => key + '_' + side + split);
+    let others: string[];
+    if (metric === 'net_adj_epa') {
+        others = ['adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def', 'plays_off', 'plays_def'];
+    } else if (metric.startsWith('adj_') || metric.endsWith('_strength_faced')) {
+        // The opponent context for a team's offense is the defenses it faced (and vice versa).
+        const unit = metric === 'adj_off_epa' || metric === 'def_strength_faced' ? 'off' : 'def';
+        others = ['adj_' + unit + '_epa', 'EPAplay_' + unit, unit === 'off' ? 'def_strength_faced' : 'off_strength_faced',
+            'net_adj_epa', 'success_' + unit, 'explosive_' + unit, 'plays_' + unit];
+    } else if (!side) {
+        others = ['net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'off_strength_faced', 'def_strength_faced', 'EPAplay_off', 'EPAplay_def'];
+    } else if (side === 'margin') {
+        const root = base === 'turnover' ? 'turnovers' : base;
+        others = [root + '_off' + split, root + '_def' + split, 'EPAplay_margin' + split,
+            'success_margin' + split, 'net_adj_epa', 'plays_off' + split, 'plays_def' + split];
+    } else {
+        let keys = 'EPAplay success explosive yardsplay plays early_down_EPA nonExplosiveEpaPerPlay';
+        if (metric === 'EPAplay_off') keys = 'success plays early_down_EPA nonExplosiveEpaPerPlay available_yards_pct havoc';
+        else if (metric === 'EPAplay_def') keys = 'success havoc explosive plays';
+        else if (/stuffed|opportunity|line_yards/.test(base)) keys = 'play_stuffed success EPAplay explosive plays line_yards opportunity_rate';
+        else if (/^(third_down|late_down|red_zone)/.test(base)) keys = 'third_down_success third_down_distance late_down_success red_zone_success success EPAplay plays';
+        else if (/drive|start_position|pts_per|available|gained/.test(base)) keys = 'EPAdrive yardsdrive playsdrive drives pts_per_opp start_position available_yards_pct';
+        else if (/turnover|havoc/.test(base)) keys = 'havoc turnovers play_stuffed EPAplay success explosive plays';
+        else if (/^(TEPA|EPAgame)$/.test(base)) keys = 'TEPA EPAgame EPAplay plays playsgame success explosive';
+        else if (/^(yards|yardsgame)$/.test(base)) keys = 'yards yardsgame yardsplay plays playsgame EPAplay success';
+        else if (/rate|game|^plays$/.test(base)) keys = 'plays playsgame passrate EPAplay yardsplay success yards';
+        others = group(keys);
+        if (others.filter(k => metrics.has(k)).length < 4) others.push(...group('EPAplay success yardsplay explosive plays'), 'net_adj_epa');
+        if (metric === 'EPAplay_def') others.splice(1, 0, 'adj_def_epa');
+    }
+    return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, 7);
+}
+
 /** A season's running total rather than a rate: it grows with the games played. Turnovers are per game. */
 export const isTotal = (metric: string): boolean => /^(TEPA|yards|plays|drives|total_(available|gained)_yards)_/.test(metric);
 
 /** Stats a program's average counts season by season: totals, and per-game figures (`turnovers` too). The rest are per play, so weighted by plays. */
 export const isPerSeason = (metric: string): boolean => isTotal(metric) || /game_|^turnover/.test(metric);
 
-/** The menu of a view. Over many seasons the lowest total belongs to the shortest season (2020's, and the one being played), so those stats are ranked within one season only. */
-export const teamLeaderMetrics = (view: TeamLeadersView): RailFamily[] => (view.kind === 'season' ? TEAM_LEADER_METRICS
-    : TEAM_LEADER_METRICS.map((f) => ({ ...f, metrics: f.metrics.filter((m) => !(isTotal(m.key) && lowLeads(m.key))) })));
+// Over many seasons the lowest total belongs to the shortest season. Keep those stats within a single year.
+function available(key: string, view: TeamLeadersView, advanced: boolean): boolean {
+    return metrics.has(key) && (advanced || !isPlusTeamMetric(key)) && (view.kind === 'season' || !isTotal(key) || !lowLeads(key));
+}
+
+export function teamLeaderMetrics(view: TeamLeadersView, advanced = true): RailFamily[] {
+    return TEAM_LEADER_METRICS.map(f => ({ ...f, metrics: f.metrics.filter(m => available(m.key, view, advanced)) }))
+        .filter(f => f.metrics.length > 0);
+}
 
 export interface TeamLeaderRow {
     season: number
@@ -48,13 +101,13 @@ export interface TeamLeaderRow {
 export interface ProgramRow { team_id: number | string; pos_team: string; conference: string | null; seasons: number; first: number; last: number; value: number }
 
 /** The stat and view a URL asks for. The stat reaches the Data API's select, so one the menu does not list falls back; so does a season the site has no pages for. */
-export function parseTeamLeaders(params: URLSearchParams, league: FootballLeague): { metric: string; view: TeamLeadersView } {
+export function parseTeamLeaders(params: URLSearchParams, league: FootballLeague, advanced = true): { metric: string; view: TeamLeadersView } {
     const raw = params.get('season') ?? '';
     const season = /^\d{4}$/.test(raw) ? Number(raw) : null;
     const view: TeamLeadersView = params.get('view') === 'programs' ? { kind: 'programs' }
         : season !== null && LEAGUES[league].seasons.includes(season) ? { kind: 'season', season } : { kind: 'all-time' };
-    const sort = params.get('sort');
-    return { metric: sort && teamLeaderMetrics(view).some((f) => f.metrics.some((m) => m.key === sort)) ? sort : TEAM_LEADERS_DEFAULT, view };
+    const sort = canonicalMetric(params.get('sort') ?? '');
+    return { metric: available(sort, view, advanced) ? sort : TEAM_LEADERS_DEFAULT, view };
 }
 
 export function teamLeadersPath(league: FootballLeague, metric: string, view: TeamLeadersView): string {

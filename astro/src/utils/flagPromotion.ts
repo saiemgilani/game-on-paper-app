@@ -181,12 +181,27 @@ export async function startPromotion(token: string, flags: string[], by: string,
 /** Open promotion pull requests, flag -> number. Public metadata, kept a minute; null when it can't be read. */
 export async function openPromotions(): Promise<Record<string, number> | null> {
     try {
-        const r = await fetch(`${API}/pulls?state=open&per_page=100`, { headers: HEADERS, signal: AbortSignal.timeout(1500), cf: { cacheEverything: true, cacheTtl: 60 } } as RequestInit);
-        const prs = r.ok ? await r.json() as { number: number; body: string | null; head?: { ref?: string; repo?: { full_name?: string } | null } }[] : null;
-        if (!Array.isArray(prs)) return null;
-        // a fork can write any text in its pull request: only a branch of this repository counts
-        return Object.fromEntries(prs.filter((p) => p.head?.repo?.full_name === REPO && p.head.ref?.startsWith(promoteBranch))
-            .flatMap((p) => (MARKER.exec(p.body ?? '')?.[1] ?? '').split(' ').filter(Boolean).map((f) => [f, p.number])));
+        const open: Record<string, number> = {};
+        const signal = AbortSignal.timeout(1500);
+        // A full first page is not evidence of absence. Keep the API origin
+        // fixed, even if GitHub supplies an unexpected pagination URL.
+        for (let page = 1; page <= 5; page++) {
+            const r = await fetch(API + '/pulls?state=open&per_page=100&page=' + page, {
+                headers: HEADERS, signal, redirect: 'error', cf: { cacheEverything: true, cacheTtl: 60 },
+            } as RequestInit);
+            const prs = r.ok ? await r.json() : null;
+            if (!Array.isArray(prs)) return null;
+            for (const pr of prs) {
+                // A fork can write any marker in its pull request.
+                if (pr?.head?.repo?.full_name !== REPO || !pr.head.ref?.startsWith(promoteBranch)
+                    || !Number.isSafeInteger(pr.number) || pr.number < 1) continue;
+                for (const flag of MARKER.exec(pr.body ?? '')?.[1].split(' ') ?? []) {
+                    if (flag) open[flag] = pr.number;
+                }
+            }
+            if (!/\brel="next"/i.test(r.headers.get('link') ?? '')) return open;
+        }
+        return null; // incomplete list, the workflow still checks again
     } catch { return null; }
 }
 

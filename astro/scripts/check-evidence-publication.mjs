@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicationProblems } from './lib/evidence-deployment.mjs';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
-import { releaseReview, saveReleaseReview } from './lib/evidence-release.mjs';
+import { releaseReview, routeCoverage, saveReleaseReview } from './lib/evidence-release.mjs';
 import { publicationHealth } from './lib/evidence-health.mjs';
 import { livePublication, requireServedBuild } from './lib/live-publication.mjs';
 
@@ -34,6 +34,7 @@ const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name
 }));
 const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const issues = publicationProblems(index, build, expected);
+console.log('Expected preview routes by served build', routeCoverage(index, expected, build).totals);
 if (live && !report) live.verify();
 const checkedAt = Date.now();
 const health = publicationHealth(index, build, checkedAt, completed);

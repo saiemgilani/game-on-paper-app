@@ -58,8 +58,9 @@ const breadcrumbs = [{ title: 'Teams', url: path('/teams'), active: false },
         {error && <p role="alert">{error} <a href={carryAdminParams(action, overrides)}>Reset</a></p>}
         {result && <>
             {result.missing.length > 0 && <details class="mb-3">
-                <summary>{result.missing.length} finals excluded from all totals because of incomplete or conflicting game rows</summary>
-                <ul>{result.missing.map(g => <li><a href={path('/game/' + g.id)}>{g.date} · {g.opponent}</a></li>)}</ul>
+                <summary>{games.length ? 'Partial history' : 'No coverage'} · {games.length} of {games.length + result.missing.length} finals included in totals</summary>
+                <p>Every series skips the games below. Missing EPA never counts as zero.</p>
+                <ul>{result.missing.map(g => <li><a href={path('/game/' + g.id)}>{g.date} · {g.opponent}</a> · {g.reason}</li>)}</ul>
             </details>}
             {!games.length ? <p>No complete games for this team in the selected range.</p> : <section class="epa-plot">
                 <h2 class="h5">Running totals · {games.length} {games.length === 1 ? 'game' : 'games'}</h2>
