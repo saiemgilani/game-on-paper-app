@@ -152,6 +152,24 @@ export const storyMatchesHeader = (s: StorySummary, h: StoryHeader): boolean =>
 export const basketballStoryHeader = (g: { home: { team: { id: number | string }; score: number | null }; away: { team: { id: number | string }; score: number | null } }): StoryHeader =>
     ({ homeId: g.home.team.id, awayId: g.away.team.id, homeScore: g.home.score ?? '', awayScore: g.away.score ?? '' });
 
+// The summary and periods are separate warehouse reads. During a rebuild
+// they can describe different cuts. Let the caller try the processor if
+// the advertised stopping point cannot be reconciled to the actual plays.
+function coherentPartial(s: StorySummary, periods: StoryPeriod[]): boolean {
+    if (!periods.length || periods.length !== s.n_periods || periods.length >= FOOTBALL_REGULATION
+        || s.overtime || s.periods_agree) return false;
+    let home = 0, away = 0;
+    for (const [i, row] of periods.entries()) {
+        if (row.period !== i + 1 || row.is_overtime || row.period_label !== 'Q' + row.period
+            || !Number.isSafeInteger(row.home_pts) || !Number.isSafeInteger(row.away_pts)) return false;
+        // A quarter can carry a correction (-3 in game 282852229).
+        home += row.home_pts;
+        away += row.away_pts;
+        if (home < 0 || away < 0 || row.home_cum !== home || row.away_cum !== away) return false;
+    }
+    return home <= s.home_score && away <= s.away_score && (home < s.home_score || away < s.away_score);
+}
+
 /**
  * What the panel shows, or null when there is nothing to show: no story, a story with no priced edge, or (given the
  * page's `header`) a story whose teams or final score differ from it. `epa` labels the unit for football. `repeats` are
@@ -165,6 +183,9 @@ export function storyView(story: GameStory | null | undefined, epa: boolean, hea
         console.warn(`game story ${s.game_id ?? '?'} disagrees with the page's header (${s.away_team_id} ${s.away_score} at ${s.home_team_id} ${s.home_score}; header ${header.awayId} ${header.awayScore} at ${header.homeId} ${header.homeScore}): not shown`);
         return null;
     }
+    const partial = s.pbp_partial === true
+        || (s.pbp_partial == null && epa && s.periods_agree === false && finite(s.n_periods) && s.n_periods < FOOTBALL_REGULATION);
+    if (epa && partial && !coherentPartial(s, story.periods ?? [])) return null;
     const priced = [...(story.edges ?? [])].filter((e) => finite(e.points_worth)).sort((a, b) => a.rank - b.rank);
     if (!priced.length) return null;
     const fresh = priced.filter((e) => !repeats.includes(e.edge));
@@ -186,8 +207,7 @@ export function storyView(story: GameStory | null | undefined, epa: boolean, hea
         runs: order(story.runs ?? []),
         performers: order(story.performers ?? []),
         unitLabel: epa ? 'EPA' : 'Pts',
-        partial: s.pbp_partial === true
-            || (s.pbp_partial == null && epa && s.periods_agree === false && finite(s.n_periods) && s.n_periods < FOOTBALL_REGULATION),
+        partial,
         lastPeriodLabel: [...(story.periods ?? [])].sort((a, b) => b.period - a.period)[0]?.period_label ?? null,
     };
 }
@@ -215,7 +235,8 @@ const byNum = (k: string) => (a: Record<string, any>, b: Record<string, any>) =>
  */
 export function storyFromRows(rows: GameStoryRows): GameStory | null {
     const s = rows.summary[0];
-    if (!s) return null;
+    if (!s || rows.summary.length !== 1) return null;
+    if (s.pbp_partial != null && ![true, false, 'true', 'false', 'True', 'False'].includes(s.pbp_partial)) return null;
     const summary = {
         ...s, decided: bool(s.decided), periods_agree: bool(s.periods_agree), overtime: bool(s.overtime),
         // a row built before sportsdataverse-py had the column (or one the API does not serve yet) has no key

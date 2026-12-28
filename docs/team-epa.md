@@ -104,3 +104,14 @@ for producer review. A complete pair only in the release calls for
 checking ingestion and the serving projection. After both pairs match,
 repeat `node scripts/check-team-epa.mjs --history` from `astro/` to
 verify schedule inclusion and the cumulative totals independently.
+
+The release check now compares both sides of **every** scheduled 2007
+regular-season or postseason final in the NFL and every such CFB final
+with an FBS participant. The original four controls stay in `games`.
+Use `failures` for the full list of game IDs grouped by cause.
+
+On December 27, 701 of 792 CFB pairs matched. The other 91 were absent
+in both feeds. In the NFL, 230 of 267 pairs matched, 270906011 was
+absent, and 36 pairs had different values in the archive and API.
+Reconcile these separately before using the historical totals. The
+check does not assess games outside these schedule cohorts.

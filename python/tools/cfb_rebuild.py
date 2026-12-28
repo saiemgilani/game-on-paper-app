@@ -27,6 +27,9 @@ PERIODS_SHA256 = "f6ecca949ae57f9642390426b280a735a3e974462c28a06f33c1d40f796fe0
 # Frozen Dec 23 espn_cfb_pbp asset. Verify the full roster and bytes before
 # changing this pin, independently of any candidate replay.
 SEASON_SHA256 = "507102a78273e7a9cdd7c4d77f680538882b1eefec2046890468a1dcc029b6de"
+# December 27 adds 1,824 plays in eleven games. Keep the original
+# December 23 repair baseline independently pinned.
+EXTENDED_SHA256 = "7bb8b1d31ae417c9cbff7ab7a06916c10cc9b00596b457392bd401a02715f71b"
 
 
 def story_controls(schedule: list[Row], summary: list[Row], periods: list[Row]) -> Row:
@@ -236,7 +239,7 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
 
 
 def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None,
-              verify_repair: tuple[str, str] | None = None) -> list[Row]:
+              verify_repair: tuple[str, str] | None = None, extended_season: Path | None = None) -> list[Row]:
     if served and season_file is None:
         raise ContractError("--served requires --season-file")
     if verify_repair and season_file is None:
@@ -248,8 +251,19 @@ def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str,
         pl.read_parquet(path / "story-summary.parquet", columns=SUMMARY).to_dicts(),
         pl.read_parquet(path / "story-periods.parquet", columns=PERIODS).to_dicts(),
     ))
-    if season_file is not None and all(row["passed"] for row in reports):
-        replay = pl.concat(list(plays.values()), how="vertical_relaxed")
+    if not (season_file or extended_season) or not all(row["passed"] for row in reports):
+        return reports
+    replay = pl.concat(list(plays.values()), how="vertical_relaxed")
+    expanded = None
+    if extended_season is not None:
+        current = extended_season.read_bytes()
+        if hashlib.sha256(current).hexdigest() != EXTENDED_SHA256:
+            raise ContractError("expected the December 27 season release")
+        expanded = pl.read_parquet(current, columns=COLUMNS)
+        del current
+        reports.append({"scenario_only": True, "season_sha256": EXTENDED_SHA256,
+                        "rankings": _rankings(expanded, replay), "passed": True})
+    if season_file is not None:
         raw = season_file.read_bytes()
         result = scenario(raw, replay, served=served)
         reports.append({"scenario_only": True, "season_sha256": SEASON_SHA256,
@@ -257,13 +271,18 @@ def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str,
         if verify_repair:
             source, digest = verify_repair
             baseline = pl.read_parquet(raw, columns=COLUMNS)
-            reports.append(_verify_repair(Path(source).read_bytes(), digest, baseline, replay))
+            proposed = Path(source).read_bytes()
+            for reference, sha in ((baseline, SEASON_SHA256), (expanded, EXTENDED_SHA256)):
+                if reference is not None:
+                    reports.append({"baseline_sha256": sha, **_verify_repair(proposed, digest, reference, replay)})
     return reports
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Directory of captured replay controls")
+    parser.add_argument("--extended-season", type=Path, metavar="PARQUET",
+                        help="Replay the December 27 cut and also protect its extra games during --verify-repair")
     parser.add_argument("--season-file", type=Path, help="2026 baseline Parquet for an in-memory ranking scenario")
     parser.add_argument("--served", nargs=2, metavar=("CURRENT_PARQUET", "SHA256"),
                         help="Also compare the pinned replay to today's read-only SDV rankings (requires --season-file)")
@@ -273,7 +292,7 @@ def main() -> int:
     try:
         pin = (args.served[0], args.served[1]) if args.served else None
         repair = (args.verify_repair[0], args.verify_repair[1]) if args.verify_repair else None
-        reports = candidate(args.directory, args.season_file, served=pin, verify_repair=repair)
+        reports = candidate(args.directory, args.season_file, served=pin, verify_repair=repair, extended_season=args.extended_season)
     except ContractError as exc:
         parser.error(str(exc))
     except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as exc:

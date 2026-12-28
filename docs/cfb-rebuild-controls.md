@@ -254,3 +254,21 @@ Ohio (four). Substituting the three checked replays in memory across
 164,683 plays in 948 games placed Indiana's interception 45th by WPA
 loss and ninth by EPA loss. The published cut still gives 46–52 and
 ninth. Keep the frozen December 23 baseline for the repair gate.
+
+To reproduce the extended scenario, use the same six files described at
+the top of this guide and the unmodified December 27 Parquet.
+
+```sh
+python -m tools.cfb_rebuild DIRECTORY --extended-season DEC27.parquet
+```
+
+To check a proposed repair against **both** inventories, add
+`--season-file DEC23.parquet --verify-repair PROPOSAL.parquet SHA256`.
+The extended check covers 1,824 more plays across eleven games. The
+December 23 file is still required for repair verification. The two
+scenario outputs identify their inputs by digest.
+
+On a partial football story the game page checks that the quarters
+cover the stated interval and add up to their running totals. A quarter
+can carry a scoring correction. If the marker or the period rows are
+inconsistent, the page tries the processor story.
