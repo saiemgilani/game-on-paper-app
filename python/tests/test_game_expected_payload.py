@@ -15,9 +15,13 @@ import shot_cells
 from tests.test_game_splits_payload import GAMES, _body
 
 FIX = pathlib.Path(__file__).parent / "fixtures"
-# the Data API's game_team_expected rows of the same finals (2026-11-10), each scored as of its own game date
+# the Data API's game_team_expected rows of the same finals (2026-12-28), each scored as of its own game date
 API = json.loads((FIX / "game_team_expected_api.json").read_text(encoding="utf-8"))
 ZONES = ("rim", "short_mid", "midrange", "corner3", "above_break3")
+# The Data API's rows are built in the corrected play order (sdv-db #444); the processor reads ESPN's own. In the
+# WNBA game six ticks are ordered differently, and the one at 0:21.0 of the fourth quarter makes one of Atlanta's
+# possessions a fast break here and not there.
+ORDER_SHIFT = {("wnba", 20, "fast_break_poss"): 1}
 
 
 def _cells(league):
@@ -53,20 +57,14 @@ def test_each_side_carries_its_expected_points(monkeypatch, league, gid, band):
                 "points",
                 "fast_break_poss",
                 "second_chance_poss",
+                "rim_fga",
+                "short_mid_fga",
                 "corner3_fga",
                 "midrange_fga",
                 "above_break3_fga",
                 "unlocated_fga",
             ):
-                assert e[k] == a[k], k
-            # sdv-py redrew the rim after these rows were read: #1588 (NBA/WNBA: under 4 ft, coordinates where the
-            # whole-foot distance reads 4) and #1589 (college: under 4 ft, not at or under). A shot or two per side
-            # crosses the rim / short-mid line, and no other zone moves
-            # shortcut: restore an exact rim_fga once the Data API's game_team_expected is rebuilt and this fixture re-read
-            assert (
-                e["rim_fga"] + e["short_mid_fga"] == a["rim_fga"] + a["short_mid_fga"]
-            )
-            assert abs(e["rim_fga"] - a["rim_fga"]) <= 2
+                assert e[k] == a[k] + ORDER_SHIFT.get((league, a["team_id"], k), 0), k
             assert e["xfg_pts"] == pytest.approx(a["xfg_pts"], rel=0.05)
     # each side's expected DRtg is the other's expected ORtg
     assert body["expected"]["home"]["xdrtg"] == pytest.approx(

@@ -145,8 +145,9 @@ sha256 for its copy.
   wbb 1,371), `json.dumps(..., separators=(",", ":"))`, gzip `mtime=0`. The league's as-of shot counts the processor prices every
   field-goal attempt against (`shot_cells.py`); seeded into its cache by `test_game_expected_payload.py`, never read live.
 - `game_team_expected_api.json`: the Data API's `GET /v1/<league>/game_team_expected?season=<s>&game_id=<id>&limit=10`, read
-  2026-11-10, the `data` arrays keyed by league: wnba 2025 401736325, mbb 2026 401820775, wbb 2026 401805076 (two rows each, scored
-  as of each game's own date). `test_game_expected_payload.py` checks the processor's counts equal them and its expected points sit
+  2026-12-28 (after sdv-py #1588 and #1589 redrew the rim; from the table behind the route, `row_to_json`), the `data` arrays keyed by league: wnba 2025 401736325, mbb 2026 401820775, wbb 2026 401805076 (two rows each, scored
+  as of each game's own date). `test_game_expected_payload.py` checks the processor's counts equal them (but for one
+  fast break of Atlanta's, `ORDER_SHIFT`) and its expected points sit
   within 5% (the cells above are a later as-of window). NBA 2023-24 is not built yet, so it has no rows here.
 
 ## cfb_extreme_plays.json
