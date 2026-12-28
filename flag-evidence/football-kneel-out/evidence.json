@@ -5,7 +5,7 @@
   ]
  },
  "flag": "football-kneel-out",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -36,55 +36,35 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/kneel @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]; /kneel @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
+   "status": "pass",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/kneel",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/kneel",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/kneel: CLS 0.202, LCP 2155 ms",
+   "reason": "/kneel: CLS 0.202, LCP 2007 ms",
    "routes": [
     {
      "route": "/kneel",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2154.7809,
+     "lcp_ms": 2007.2803,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -115,7 +95,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -149,5 +129,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "ae198b01d1175d447c36edf8ca5df03509d675cc4f414cfb92b1753b1771b118"
+ "verdict_digest": "5d8e028ca1f6526abff49e8f8f2d612bed8f0b887f7be1c04f21f25fdbc719be"
 }

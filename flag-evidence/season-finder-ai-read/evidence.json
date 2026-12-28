@@ -5,7 +5,7 @@
   ]
  },
  "flag": "season-finder-ai-read",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -81,17 +81,17 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards: CLS 0.196, LCP 2247 ms",
+   "reason": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards: CLS 0.196, LCP 2240 ms",
    "routes": [
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
-     "cls": 0.19612172250194784,
-     "lcp_ms": 2247.4948999999997,
+     "cls": 0.19572881940954048,
+     "lcp_ms": 2239.5541000000003,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.16817486795611145,
+     "cls_observed": 0.1681722978638646,
      "status": "fail"
     }
    ]
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

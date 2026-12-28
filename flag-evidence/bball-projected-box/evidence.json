@@ -5,7 +5,7 @@
   ]
  },
  "flag": "bball-projected-box",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -72,19 +72,15 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/projections: CLS 0.200, LCP 2230 ms",
+   "reason": "/nba/projections: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/projections",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2230.01025,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -123,7 +119,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -156,6 +152,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "041c51f990addeb980276615fe4d6d42c0beb1c3297fc09bea6ce0560bb291ec"
+ "automated_state": "incomplete",
+ "verdict_digest": "76fbd1b0272f917c9d5a07010f46b3a54dc1362b52f3e0ae65ba854dcae04c8e"
 }

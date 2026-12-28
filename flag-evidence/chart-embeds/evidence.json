@@ -11,7 +11,7 @@
   ]
  },
  "flag": "chart-embeds",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -45,44 +45,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/game/401856682 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]; /game/401856682 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/game/401856682",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:471]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/game/401856682",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:506]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/embed/game/401856682/win-probability",
@@ -120,12 +100,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2997 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2883 ms",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2997.0591000000004,
+     "lcp_ms": 2883.26,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -136,7 +116,7 @@
     {
      "route": "/embed/game/401856682/win-probability",
      "cls": 0,
-     "lcp_ms": 1670.4979999999998,
+     "lcp_ms": 1694.5639999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -147,7 +127,7 @@
     {
      "route": "/nfl/embed/game/401873094/expected-points",
      "cls": 0,
-     "lcp_ms": 1708.21285,
+     "lcp_ms": 1690.39615,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -180,7 +160,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -261,6 +241,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "daa939cacae65476b836949720e64c54ecac53ee6a41c37f369e1506bd7c57fd"
+ "automated_state": "passing",
+ "verdict_digest": "2c3e4f5b9a2147791e720f3edb3030e34a6945095a71cdd820e0076ce86757c4"
 }

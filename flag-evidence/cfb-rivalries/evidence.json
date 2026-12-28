@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-rivalries",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -48,44 +48,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/rivalries @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]; /rivalries @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/rivalries",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:100]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/rivalries",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/rivalries?sort=close",
@@ -107,12 +87,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/rivalries: CLS 0.202, LCP 2399 ms; /rivalries?sort=close: CLS 0.202, LCP 2513 ms",
+   "reason": "/rivalries: CLS 0.202, LCP 2511 ms; /rivalries?sort=close: CLS 0.202, LCP 2069 ms",
    "routes": [
     {
      "route": "/rivalries",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2399.331,
+     "lcp_ms": 2510.96475,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -123,10 +103,10 @@
     {
      "route": "/rivalries?sort=close",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2512.7816500000004,
+     "lcp_ms": 2068.7696,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -152,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -210,5 +190,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "16f1ee0de882a133836aea85301f1abc4fbfbefb3d8cd090f49aeea95b3e4181"
+ "verdict_digest": "3ca40e3036465dbbe48083bd101ab12107f8c6a64bba87b460a4cbfd1ee0396f"
 }

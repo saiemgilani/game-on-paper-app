@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -62,8 +62,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/standings @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]; /nba/standings @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nba/cup",
@@ -101,73 +101,47 @@
      "route": "/nba/standings",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/standings",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:10]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/cup: CLS 0.200, LCP 2299 ms; /nba/cup?view=odds: CLS 0.200, LCP 1854 ms; /nba/standings: CLS 0.200, LCP 2337 ms",
+   "reason": "/nba/cup: not measured: the run reached its deadline; /nba/cup?view=odds: not measured: the run reached its deadline; /nba/standings: CLS 0.200, LCP 2161 ms",
    "routes": [
     {
      "route": "/nba/cup",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2298.5146999999997,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17266415589081702,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/cup?view=odds",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 1853.6987,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/standings",
      "cls": 0.1999816125490535,
-     "lcp_ms": 2336.7344999999996,
+     "lcp_ms": 2161.197,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.1723298407480495,
      "status": "fail"
@@ -216,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -298,5 +272,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "a10fa187931334f267cd4e82457668b1438bc94883d473bb3fb74288f71e2d86"
+ "verdict_digest": "83467791832102e9ae1bff894dc0578440f49844661bf5c2cee839bc7d267ba8"
 }

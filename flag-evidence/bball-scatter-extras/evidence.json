@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-scatter-extras",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -40,132 +40,85 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/scatter?x=tsPct&y=usgPct @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]; /nba/scatter?x=tsPct&y=usgPct @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wbb/scatter @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]; /wbb/scatter @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scatter",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:130]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scatter",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/scatter?x=tsPct&y=usgPct: CLS 0.202, LCP 2116 ms; /wbb/scatter: CLS 0.202, LCP 2169 ms",
+   "reason": "/nba/scatter?x=tsPct&y=usgPct: not measured: the run reached its deadline; /wbb/scatter: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2115.5217000000002,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/scatter",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2169.0585,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412049042849415,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -198,7 +151,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -255,6 +208,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "748e548f6a2dcb1ac9dc1e6f9e75033ac946662db900d797e50a717c5f81dbe4"
+ "automated_state": "incomplete",
+ "verdict_digest": "979bfa7a9b6b0986b88622b99cdc223e796333da9d3e7c0335841bcd2bb393ab"
 }

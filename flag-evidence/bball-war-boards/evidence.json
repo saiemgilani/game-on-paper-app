@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-war-boards",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -150,8 +150,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/leaderboards?season=2027&board=poe @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:405]; /mbb/leaderboards?season=2027&board=poe @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:284]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/leaderboards?season=2027&board=value",
@@ -173,59 +173,36 @@
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:405]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:405]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:284]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:284]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/leaderboards?season=2027&board=value: CLS 0.200, LCP 2310 ms; /mbb/leaderboards?season=2027&board=poe: CLS 0.200, LCP 2449 ms",
+   "reason": "/nba/leaderboards?season=2027&board=value: not measured: the run reached its deadline; /mbb/leaderboards?season=2027&board=poe: CLS 0.200, LCP 2460 ms",
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027&board=value",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2310.0472500000005,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "cls": 0.1999816125490535,
-     "lcp_ms": 2449.1120499999993,
+     "lcp_ms": 2460.17975,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -282,7 +259,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -340,5 +317,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "fc5a67de8be385f3d1b0f5a5e0c25263653fea2c8f696c1ee66766ed02286181"
+ "verdict_digest": "44ecd6eed4fb4f86814840b4605ac7032ae5f14d70959025cb78858942def9fa"
 }

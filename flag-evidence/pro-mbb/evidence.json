@@ -14,7 +14,7 @@
   ]
  },
  "flag": "pro-mbb",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -63,6 +63,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "shot_error": "not taken: this page requires private visual review",
      "ok": null,
      "problems": [
@@ -77,7 +83,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 8
       }
      ],
      "shot_error": "not taken: this page requires private visual review",
@@ -94,7 +100,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 8
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -108,12 +114,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -125,12 +125,6 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 4
-      }
-     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -145,7 +139,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 12
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -173,8 +167,7 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/pro/mbb: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/mbb/portal: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/mbb/rosters: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/methodology: CLS 0.202, LCP 2129 ms",
+   "reason": "/pro/mbb: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/mbb/portal: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/mbb/rosters: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/methodology: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/pro/mbb",
@@ -202,14 +195,11 @@
     },
     {
      "route": "/pro/methodology",
-     "cls": 0.201850843968435,
-     "lcp_ms": 2129.4017,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -244,7 +234,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -358,5 +348,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "da86752f515a52928c898ec7aa9a1be9a286bf8236fc5d760b748de14c6d741c"
+ "verdict_digest": "e80069451c505acddc0ebbcc05d3e34f4e14b952b8edcfeeb0ebd04a16ca7b93"
 }

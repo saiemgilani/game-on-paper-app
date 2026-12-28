@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-rank-builder",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -114,23 +114,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/rankings/build: CLS 0.202, LCP 2308 ms; /rankings/build?season=2024: CLS 0.202, LCP 2123 ms",
+   "reason": "/rankings/build: CLS 0.202, LCP 1995 ms; /rankings/build?season=2024: CLS 0.202, LCP 2168 ms",
    "routes": [
     {
      "route": "/rankings/build",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2307.831,
+     "lcp_ms": 1994.5910000000001,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.17412049042849415,
      "status": "fail"
     },
     {
      "route": "/rankings/build?season=2024",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2123.002,
+     "lcp_ms": 2168.4954000000002,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-early-events",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -129,30 +129,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/tournaments/early?season=2026: CLS 0.200, LCP 2180 ms",
+   "reason": "/mbb/tournaments/early?season=2026: not measured: the run reached its deadline; /mbb/tournaments/early/2026-southwest-maui-invitational: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/tournaments/early?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2179.9986,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/tournaments/early/2026-southwest-maui-invitational",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2185.8345000000004,
-     "runs": 3,
-     "failed_runs": 1,
-     "failed_cls": 1,
-     "failed_lcp": 0,
-     "cls_observed": 0.1750196704070868,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -181,7 +174,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -238,6 +231,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ed2218b9a3c956f60a16f99e93fac3491bed5bd5a5de63f05c31c2ab43187f75"
+ "automated_state": "incomplete",
+ "verdict_digest": "a151763d3d5164b9518a5bf7c6716db3014a36f73a1eeb62815ea913b3326d9a"
 }

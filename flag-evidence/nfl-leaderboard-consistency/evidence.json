@@ -11,7 +11,7 @@
   ]
  },
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -125,26 +125,26 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.202, LCP 2284 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.202, LCP 2296 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.202, LCP 2042 ms",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.202, LCP 2289 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.202, LCP 2164 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.202, LCP 2295 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
      "cls": 0.2018626550676202,
-     "lcp_ms": 2283.89505,
+     "lcp_ms": 2288.6818000000003,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17423322319192208,
+     "cls_observed": 0.17390476094830498,
      "status": "fail"
     },
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
      "cls": 0.2018626550676202,
-     "lcp_ms": 2295.7786000000006,
+     "lcp_ms": 2164.4773999999998,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17390476094830498,
      "status": "fail"
@@ -152,12 +152,12 @@
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
      "cls": 0.2018626550676202,
-     "lcp_ms": 2041.7826999999997,
+     "lcp_ms": 2294.7676999999994,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
+     "cls_observed": 0.17390476094830498,
      "status": "fail"
     }
    ]
@@ -188,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

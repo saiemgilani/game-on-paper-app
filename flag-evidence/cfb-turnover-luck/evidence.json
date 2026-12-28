@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-turnover-luck",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -49,44 +49,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/year/2025/teams/turnover-luck @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]; /year/2025/teams/turnover-luck @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:591]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/year/2025/teams/turnover-luck",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/year/2025/teams/turnover-luck",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:591]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:591]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/year/2012/teams/turnover-luck",
@@ -108,23 +88,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/year/2025/teams/turnover-luck: CLS 0.202, LCP 2149 ms; /year/2012/teams/turnover-luck: CLS 0.202, LCP 2149 ms",
+   "reason": "/year/2025/teams/turnover-luck: CLS 0.202, LCP 2147 ms; /year/2012/teams/turnover-luck: CLS 0.202, LCP 2156 ms",
    "routes": [
     {
      "route": "/year/2025/teams/turnover-luck",
      "cls": 0.20185806823298516,
-     "lcp_ms": 2148.8896500000005,
+     "lcp_ms": 2147.3115000000003,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17389633795690768,
+     "cls_observed": 0.17390147814140142,
      "status": "fail"
     },
     {
      "route": "/year/2012/teams/turnover-luck",
      "cls": 0.20185806823298516,
-     "lcp_ms": 2149.23945,
+     "lcp_ms": 2155.81815,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -163,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -221,5 +201,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "bf8898ab92051ddc06b73dbd876d109367240f8a0e7f8fc44c399e39263ead46"
+ "verdict_digest": "6a98bcaadb956ae22cde870e9e8f7b2115f60702e66b987cacd75169b3cda13b"
 }

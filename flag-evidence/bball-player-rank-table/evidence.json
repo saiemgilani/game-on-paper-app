@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-player-rank-table",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -203,30 +203,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/players/ranks?season=2026: CLS 0.200, LCP 2579 ms; /mbb/players/ranks?season=2026: CLS 0.200, LCP 2158 ms",
+   "reason": "/nba/players/ranks?season=2026: not measured: the run reached its deadline; /mbb/players/ranks?season=2026: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/players/ranks?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2579.292450000001,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/players/ranks?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2158.3851000000004,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -264,7 +257,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -321,6 +314,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "888c634b7de2d73938153c2697818b41dc434b053aa59869e3e70de8e206c5f4"
+ "automated_state": "incomplete",
+ "verdict_digest": "ff3bd1c3ad68c086626f1d5f2e55a760ba414ea0c7ab1ed4bd23778f662f4e8d"
 }

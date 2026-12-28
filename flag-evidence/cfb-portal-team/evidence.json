@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-portal-team",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -67,12 +67,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/portal?season=2026&team=61: CLS 0.202, LCP 2228 ms",
+   "reason": "/portal?season=2026&team=61: CLS 0.202, LCP 2245 ms",
    "routes": [
     {
      "route": "/portal?season=2026&team=61",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2228.10975,
+     "lcp_ms": 2245.1799249999995,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -107,7 +107,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-two-for-one",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -96,7 +96,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x10, not counted)",
+   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x8, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
@@ -190,7 +190,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 3
+       "count": 1
       }
      ],
      "ok": true,
@@ -213,52 +213,39 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 2893 ms; /nba/game/401810492#plays: CLS 0.000, LCP 3085 ms; /wnba/team/1611661328?season=2026#two-for-one: CLS 0.000, LCP 2904 ms; /wnba/game/401856929#plays: CLS 0.000, LCP 3099 ms",
+   "reason": "/nba/team/1610612751?season=2026#two-for-one: not measured: the run reached its deadline; /nba/game/401810492#plays: not measured: the run reached its deadline; /wnba/team/1611661328?season=2026#two-for-one: not measured: the run reached its deadline; /wnba/game/401856929#plays: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
-     "cls": 0,
-     "lcp_ms": 2893.0794,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/game/401810492#plays",
-     "cls": 0,
-     "lcp_ms": 3084.7054500000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.30735931764086843,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wnba/team/1611661328?season=2026#two-for-one",
-     "cls": 0,
-     "lcp_ms": 2903.6691,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wnba/game/401856929#plays",
-     "cls": 0,
-     "lcp_ms": 3098.9565000000002,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -290,7 +277,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -395,6 +382,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "95697d5ebed1d8b2793fd888d199cd12bcd92880e9a6594bb9ef8010feb31e17"
+ "automated_state": "incomplete",
+ "verdict_digest": "cc1e9514be291e042022dc969d87be1e44431f8bff2fe4b58cf8a4568ee3a898"
 }

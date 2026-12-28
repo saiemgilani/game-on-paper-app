@@ -8,7 +8,7 @@
   ]
  },
  "flag": "chart-builder-players",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -136,23 +136,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/charts/builder?entity=player&category=passing&season=2026: CLS 0.198, LCP 2151 ms; /nfl/charts/builder?entity=player&category=passing: CLS 0.198, LCP 2031 ms",
+   "reason": "/charts/builder?entity=player&category=passing&season=2026: CLS 0.198, LCP 2165 ms; /nfl/charts/builder?entity=player&category=passing: CLS 0.198, LCP 1858 ms",
    "routes": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
      "cls": 0.197565879827914,
-     "lcp_ms": 2151.4157999999998,
+     "lcp_ms": 2165.1910500000004,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.16970040904421943,
+     "cls_observed": 0.16970626194336988,
      "status": "fail"
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "cls": 0.197565879827914,
-     "lcp_ms": 2030.74725,
+     "lcp_ms": 1857.6669,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -195,7 +195,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

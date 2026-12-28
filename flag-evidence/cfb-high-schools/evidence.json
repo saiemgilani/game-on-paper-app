@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-high-schools",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -104,29 +104,29 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/high-schools: CLS 0.202, LCP 2141 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/high-schools",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2141.1059999999993,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
-    },
-    {
-     "route": "/high-schools?state=TX",
      "cls": 0,
-     "lcp_ms": 2150.6824500000002,
+     "lcp_ms": 2177.1288,
      "runs": 3,
      "failed_runs": 1,
      "failed_cls": 1,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
+     "status": "pass"
+    },
+    {
+     "route": "/high-schools?state=TX",
+     "cls": 0.01885088619598137,
+     "lcp_ms": 2175.11505,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.015871415580712703,
      "status": "pass"
     }
    ]
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -209,6 +209,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "79a622cac99a82a0d300477ccbee3fc06c75c34e9c07ceeb9763e0f867d32b45"
+ "automated_state": "passing",
+ "verdict_digest": "6777e1fc6deec5bcea14ab0363bbe5900c3ac1fc4796afc0bdf82bcf999eed9c"
 }

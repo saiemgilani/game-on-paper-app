@@ -5,7 +5,7 @@
   ]
  },
  "flag": "bball-skill-impact",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -67,19 +67,15 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/players/skills?season=2026&view=impact: CLS 0.200, LCP 2339 ms",
+   "reason": "/nba/players/skills?season=2026&view=impact: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/players/skills?season=2026&view=impact",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2338.9794,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -108,7 +104,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -141,6 +137,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "85195a7d8a49f3bd8ee4c7a9cb3d42fcd0f30ed926b38dfceb86b0bf29d2c88c"
+ "automated_state": "incomplete",
+ "verdict_digest": "bb81770eb667fd0b59dba1bf6b3eec26bd680d837cc4277ed40f8a02f75d270a"
 }

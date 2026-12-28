@@ -8,7 +8,7 @@
   ]
  },
  "flag": "game-drive-filters",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -38,8 +38,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/game/401873108 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:476]; /nfl/game/401873108 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:321]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/game/401869533",
@@ -61,48 +61,28 @@
      "route": "/nfl/game/401873108",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:476]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:476]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/game/401873108",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:321]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:321]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401869533: CLS 0.000, LCP 3048 ms; /nfl/game/401873108: CLS 0.000, LCP 2954 ms",
+   "reason": "/game/401869533: CLS 0.000, LCP 2779 ms; /nfl/game/401873108: CLS 0.000, LCP 3073 ms",
    "routes": [
     {
      "route": "/game/401869533",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3047.9127000000008,
+     "lcp_ms": 2779.22665,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,7 +93,7 @@
     {
      "route": "/nfl/game/401873108",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2954.486999999999,
+     "lcp_ms": 3073.2726999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -151,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -208,6 +188,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "5c34af4a94752a0de36308c031682ab5f6285301a692473862adf4ace15bd67a"
+ "automated_state": "passing",
+ "verdict_digest": "a45392967e6ab4714bbfc242e7a3d79ff6ddceedc8e48bb52e6315101d38c879"
 }

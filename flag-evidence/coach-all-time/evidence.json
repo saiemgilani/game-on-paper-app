@@ -14,7 +14,7 @@
   ]
  },
  "flag": "coach-all-time",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -156,15 +156,15 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/coaches/efficiency?view=seasons: CLS 0.202, LCP 2148 ms; /coaches/splits: CLS 0.202, LCP 2155 ms; /year/2025/coaches/splits: CLS 0.202, LCP 2172 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.202, LCP 1999 ms",
+   "reason": "/coaches/efficiency?view=seasons: CLS 0.202, LCP 1986 ms; /coaches/splits: CLS 0.202, LCP 2011 ms; /year/2025/coaches/splits: CLS 0.205, LCP 2318 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.202, LCP 2020 ms",
    "routes": [
     {
      "route": "/coaches/efficiency?view=seasons",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2147.8280999999997,
+     "lcp_ms": 1985.8476,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -172,7 +172,7 @@
     {
      "route": "/coaches/splits",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2154.8277,
+     "lcp_ms": 2010.6109499999998,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -182,24 +182,24 @@
     },
     {
      "route": "/year/2025/coaches/splits",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2172.3727999999996,
+     "cls": 0.20512383676574653,
+     "lcp_ms": 2317.610175,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.18117393570824256,
      "status": "fail"
     },
     {
      "route": "/nfl/coaches/fourth-downs?view=seasons",
      "cls": 0.2021220051795182,
-     "lcp_ms": 1998.5964999999999,
+     "lcp_ms": 2019.6117,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.17412049042849415,
      "status": "fail"
     }
    ]
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

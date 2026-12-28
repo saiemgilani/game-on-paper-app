@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-win-path",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -113,30 +113,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/team/61/wins: CLS 0.202, LCP 2375 ms; /team/84/wins?season=2025: CLS 0.202, LCP 2362 ms",
+   "reason": "/team/61/wins: not measured: the run reached its deadline; /team/84/wins?season=2025: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/team/61/wins",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2375.3169000000007,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/team/84/wins?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2361.602,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -166,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -223,6 +216,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "567c0457e556e65b7db77c5bbc80ceb071bf1c3e3f8da09053e73a0fbd9c97e8"
+ "automated_state": "incomplete",
+ "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
 }

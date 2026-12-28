@@ -8,7 +8,7 @@
   ]
  },
  "flag": "data-checks",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -82,30 +82,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/data-sources: CLS 0.200, LCP 2155 ms; /nfl/data-sources: CLS 0.200, LCP 2007 ms",
+   "reason": "/data-sources: not measured: the run reached its deadline; /nfl/data-sources: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/data-sources",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2154.6299999999997,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/data-sources",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2007.3316500000003,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -132,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -189,6 +182,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "65d5169acb0318116e80e8dc64a39205d13b5b37d9c10d125f8ee2f1bbc9d5bc"
+ "automated_state": "incomplete",
+ "verdict_digest": "1a82f406ab26f92e89c75461f9ec7f9fd89e9ddf388934b28c668523d1388e9f"
 }

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "compact-view",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -45,44 +45,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/kneel @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]; /kneel @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/kneel",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/kneel",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:134]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/charts/trends",
@@ -120,12 +100,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/kneel: CLS 0.202, LCP 2155 ms; /charts/trends: CLS 0.202, LCP 1994 ms; /nfl/charts/trends: CLS 0.203, LCP 2151 ms",
+   "reason": "/kneel: CLS 0.202, LCP 2007 ms; /charts/trends: CLS 0.202, LCP 2087 ms; /nfl/charts/trends: CLS 0.203, LCP 2148 ms",
    "routes": [
     {
      "route": "/kneel",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2154.7809,
+     "lcp_ms": 2007.2803,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -136,23 +116,23 @@
     {
      "route": "/charts/trends",
      "cls": 0.2018544561007101,
-     "lcp_ms": 1993.7359999999999,
+     "lcp_ms": 2087.1409999999996,
+     "runs": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
+     "failed_lcp": 0,
+     "cls_observed": 0.17389633795690768,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/charts/trends",
+     "cls": 0.2028259190086913,
+     "lcp_ms": 2148.2008000000005,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.17389890804915456,
-     "status": "fail"
-    },
-    {
-     "route": "/nfl/charts/trends",
-     "cls": 0.2028223068764162,
-     "lcp_ms": 2151.2166,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17867193650763483,
      "status": "fail"
     }
    ]
@@ -186,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -268,5 +248,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "804c88d335c12939bfdfceadfca0e20bd1a1fc4a8481e84a1f57260f8edf2d80"
+ "verdict_digest": "0249aac1a9a1f116b29860999f42d3d663f5e75992fb89e8875e5fb731534a19"
 }

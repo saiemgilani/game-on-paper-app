@@ -11,7 +11,7 @@
   ]
  },
  "flag": "slate-sorts",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -110,15 +110,15 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/: CLS 0.206, LCP 2231 ms; /?sort=quality: CLS 0.206, LCP 2235 ms; /?sort=wp: CLS 0.206, LCP 2149 ms",
+   "reason": "/: CLS 0.206, LCP 2239 ms; /?sort=quality: CLS 0.206, LCP 2252 ms; /?sort=wp: CLS 0.206, LCP 2097 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.20613524136163938,
-     "lcp_ms": 2231.4389,
+     "lcp_ms": 2239.427125,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.17748534759453766,
      "status": "fail"
@@ -126,7 +126,7 @@
     {
      "route": "/?sort=quality",
      "cls": 0.20613524136163938,
-     "lcp_ms": 2234.9382,
+     "lcp_ms": 2252.207375,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -137,7 +137,7 @@
     {
      "route": "/?sort=wp",
      "cls": 0.20613524136163938,
-     "lcp_ms": 2148.77685,
+     "lcp_ms": 2096.6874999999995,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -185,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

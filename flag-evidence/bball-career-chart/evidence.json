@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-career-chart",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -281,41 +281,31 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game: CLS 0.202, LCP 2616 ms; /nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age: CLS 0.202, LCP 2037 ms; /mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season: CLS 0.202, LCP 2943 ms",
+   "reason": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game: not measured: the run reached its deadline; /nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age: not measured: the run reached its deadline; /mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2616.14095,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2036.8315499999997,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389633795690768,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2942.9472499999993,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -341,7 +331,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -422,6 +412,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "68ef610bc8685f640bb4c3f7be73b2ac5cd9835702fda524a217d2b321754880"
+ "automated_state": "incomplete",
+ "verdict_digest": "215c5d756ce7a0b30e156a93c5e0cd473b0c37c19c036822f3ea713afa6de7d3"
 }

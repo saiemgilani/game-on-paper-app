@@ -8,7 +8,7 @@
   ]
  },
  "flag": "season-finder-answers",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -106,26 +106,26 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/search/seasons?ask=running+backs+with+2000+yards+since+2014: CLS 0.196, LCP 2144 ms; /nfl/search/team-seasons?ask=best+offenses+since+2015: CLS 0.196, LCP 2149 ms",
+   "reason": "/search/seasons?ask=running+backs+with+2000+yards+since+2014: CLS 0.196, LCP 2238 ms; /nfl/search/team-seasons?ask=best+offenses+since+2015: CLS 0.196, LCP 2166 ms",
    "routes": [
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "cls": 0.19572881940954048,
-     "lcp_ms": 2144.2600500000003,
+     "lcp_ms": 2238.1836000000003,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.1681722978638646,
+     "cls_observed": 0.16817486795611145,
      "status": "fail"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "cls": 0.19572881940954048,
-     "lcp_ms": 2148.6567,
+     "lcp_ms": 2165.9797500000004,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.1681722978638646,
      "status": "fail"
@@ -157,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

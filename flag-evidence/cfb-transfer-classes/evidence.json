@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-transfer-classes",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -123,29 +123,29 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/transfers?season=2025: CLS 0.202, LCP 2239 ms",
+   "reason": "/transfers: CLS 0.202, LCP 2231 ms",
    "routes": [
     {
      "route": "/transfers",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2183.52895,
-     "runs": 3,
-     "failed_runs": 1,
-     "failed_cls": 1,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "pass"
-    },
-    {
-     "route": "/transfers?season=2025",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2239.1184000000003,
+     "lcp_ms": 2230.917675,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
+    },
+    {
+     "route": "/transfers?season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2246.9401500000004,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.17412306052074103,
+     "status": "pass"
     }
    ]
   },
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

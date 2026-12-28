@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-rolling-movers",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -101,41 +101,31 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/leaders: CLS 0.202, LCP 2300 ms; /wnba/leaders: CLS 0.202, LCP 2297 ms; /mbb/leaders: CLS 0.202, LCP 2468 ms",
+   "reason": "/nba/leaders: not measured: the run reached its deadline; /wnba/leaders: not measured: the run reached its deadline; /mbb/leaders: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/leaders",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2299.98555,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wnba/leaders",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2297.07465,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/leaders",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2468.1602000000003,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -166,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -247,6 +237,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "0ad5b95b9d8cdc8e0dc61b36f2928e44baa8ed24d4433a205685ef20a0b415f3"
+ "automated_state": "incomplete",
+ "verdict_digest": "2c36e719755be7360efdba014fda77f1894606a08ae1e1e3d002d5bf0bb7d0bd"
 }

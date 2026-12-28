@@ -8,7 +8,7 @@
   ]
  },
  "flag": "data-error-report",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -96,26 +96,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/report-error: CLS 0.202, LCP 2001 ms; /teams: CLS 0.206, LCP 2230 ms",
+   "reason": "/report-error: not measured: the run reached its deadline; /teams: CLS 0.206, LCP 2438 ms",
    "routes": [
     {
      "route": "/report-error",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2001.3222,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/teams",
      "cls": 0.20613524136163938,
-     "lcp_ms": 2230.1773,
+     "lcp_ms": 2438.1649500000003,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17748534759453766,
      "status": "fail"
@@ -204,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

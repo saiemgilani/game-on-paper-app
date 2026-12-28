@@ -5,7 +5,7 @@
   ]
  },
  "flag": "wnba-play-styles",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -104,19 +104,15 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/wnba/players/1629481?season=2025: CLS 0.202, LCP 2950 ms",
+   "reason": "/wnba/players/1629481?season=2025: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/wnba/players/1629481?season=2025",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2950.2061999999996,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -151,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -184,6 +180,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "3faa2f453acb8d1d8b8e6de05da241f9bc841d2b734069be92223f2558084c47"
+ "automated_state": "incomplete",
+ "verdict_digest": "e768d8c665a979aeb4d1f455426659f86225320148c7a99fe8582ccebfd4b088"
 }

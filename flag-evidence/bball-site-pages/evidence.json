@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-site-pages",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -184,52 +184,39 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/glossary: CLS 0.194, LCP 2039 ms; /wnba/data-sources: CLS 0.200, LCP 2003 ms; /mbb/changelog: CLS 0.205, LCP 1858 ms; /wbb/data-sources: CLS 0.200, LCP 1996 ms",
+   "reason": "/nba/glossary: not measured: the run reached its deadline; /wnba/data-sources: not measured: the run reached its deadline; /mbb/changelog: not measured: the run reached its deadline; /wbb/data-sources: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/glossary",
-     "cls": 0.1940955328152757,
-     "lcp_ms": 2039.4687999999999,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.16739591628090086,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wnba/data-sources",
-     "cls": 0.1999780004167784,
-     "lcp_ms": 2003.48835,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/changelog",
-     "cls": 0.2050650450464071,
-     "lcp_ms": 1858.2906,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1765887377081919,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/data-sources",
-     "cls": 0.1999780004167784,
-     "lcp_ms": 1996.2647999999997,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -262,7 +249,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -367,6 +354,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "e364c91ba4d17e2db5871d10e8b841a06b374ad6516c81e8b04f07b097e335eb"
+ "automated_state": "incomplete",
+ "verdict_digest": "d5c797686d1b568ea8d72620ae30df36b88db613cfe7f35d71be86b9f5b12880"
 }

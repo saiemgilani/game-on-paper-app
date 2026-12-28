@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-timeout-habits",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -75,30 +75,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/teams/timeouts?season=2026: CLS 0.200, LCP 2334 ms; /nba/teams/timeouts?season=2026&view=coaches: CLS 0.200, LCP 2303 ms",
+   "reason": "/nba/teams/timeouts?season=2026: not measured: the run reached its deadline; /nba/teams/timeouts?season=2026&view=coaches: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/teams/timeouts?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2333.5935,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/teams/timeouts?season=2026&view=coaches",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2302.93275,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -135,7 +128,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -192,6 +185,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "0ec1aee100fada31fc14a050183cf00c0bab7b708d010314735de0865e83b074"
+ "automated_state": "incomplete",
+ "verdict_digest": "fff7564ecbb69ed3ce89b3df2232d28c583fe8c3560875cd75234f7c7cb953c5"
 }

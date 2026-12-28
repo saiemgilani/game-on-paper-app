@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-coach-staff",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -93,30 +93,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/coaches/staff: CLS 0.200, LCP 2178 ms; /nba/coaches/staff?coach=2166: CLS 0.200, LCP 2157 ms",
+   "reason": "/nba/coaches/staff: not measured: the run reached its deadline; /nba/coaches/staff?coach=2166: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/coaches/staff",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2177.9140500000003,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/coaches/staff?coach=2166",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2156.6452499999996,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -146,7 +139,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -203,6 +196,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "b4ab04f8b376e17e31ba8701d9f70a3cf543dbb4eb86d45c1db88fcdb9f4a28c"
+ "automated_state": "incomplete",
+ "verdict_digest": "2482f63e7bd39d8ab6325354df23505d7d576ff9d84462d27a7fca143ae8ce75"
 }

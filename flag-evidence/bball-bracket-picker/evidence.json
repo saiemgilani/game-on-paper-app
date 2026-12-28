@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-bracket-picker",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -132,30 +132,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/bracketology/pick: CLS 0.200, LCP 1969 ms; /wbb/bracketology/pick: CLS 0.200, LCP 2160 ms",
+   "reason": "/mbb/bracketology/pick: not measured: the run reached its deadline; /wbb/bracketology/pick: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/bracketology/pick",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 1968.6088,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/bracketology/pick",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2159.6805,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -186,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,6 +236,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "6a052cafe5ca2590885c5a0c735cd743c945577c9d3d68c2d856405214cd1560"
+ "automated_state": "incomplete",
+ "verdict_digest": "01d5cca161264f9228509f37bf457dc6b88ff0eef028c89bafa6ed5bdd120b32"
 }

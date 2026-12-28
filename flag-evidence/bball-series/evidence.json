@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-series",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -248,41 +248,31 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/series?season=2025: CLS 0.202, LCP 2163 ms; /nba/series/2025-11-25: CLS 0.202, LCP 2153 ms; /mbb/tournaments?season=2025: CLS 0.202, LCP 2192 ms",
+   "reason": "/nba/series?season=2025: not measured: the run reached its deadline; /nba/series/2025-11-25: not measured: the run reached its deadline; /mbb/tournaments?season=2025: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/series?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2162.84235,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/series/2025-11-25",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2153.00445,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/tournaments?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2192.1181500000002,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -338,7 +328,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -419,6 +409,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "d7aea3c1264b1cf1be2deae34367579e43dbf673da79108e275dc8a9e0fbde5b"
+ "automated_state": "incomplete",
+ "verdict_digest": "b2f5dc3fc95d186ad9b6f446d0ab8812e002d4028e644633df93a279b6512c83"
 }

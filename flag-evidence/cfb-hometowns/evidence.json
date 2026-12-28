@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-hometowns",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -105,12 +105,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/hometowns: CLS 0.202, LCP 2101 ms; /hometowns?state=TX: CLS 0.202, LCP 2171 ms",
+   "reason": "/hometowns: CLS 0.202, LCP 2242 ms; /hometowns?state=TX: CLS 0.202, LCP 2243 ms",
    "routes": [
     {
      "route": "/hometowns",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2100.981025,
+     "lcp_ms": 2241.6958000000004,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -120,8 +120,8 @@
     },
     {
      "route": "/hometowns?state=TX",
-     "cls": 0.20244421463497103,
-     "lcp_ms": 2171.3520000000003,
+     "cls": 0.2021220051795182,
+     "lcp_ms": 2243.4215000000004,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

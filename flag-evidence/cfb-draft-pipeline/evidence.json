@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-draft-pipeline",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -105,23 +105,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/draft: CLS 0.202, LCP 2235 ms; /draft?draft=all&school=333: CLS 0.202, LCP 2195 ms",
+   "reason": "/draft: CLS 0.202, LCP 2174 ms; /draft?draft=all&school=333: CLS 0.202, LCP 2169 ms",
    "routes": [
     {
      "route": "/draft",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2235.41625,
+     "lcp_ms": 2173.6599,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.1744431999984594,
      "status": "fail"
     },
     {
      "route": "/draft?draft=all&school=333",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2195.24985,
+     "lcp_ms": 2169.4734,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

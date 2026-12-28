@@ -14,7 +14,7 @@
   ]
  },
  "flag": "rankings-analytics",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -84,8 +84,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/rankings @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]; /nfl/rankings @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
+   "status": "pass",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/rankings?poll=ap&season=2025&week=final",
@@ -139,62 +139,42 @@
      "route": "/nfl/rankings",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/rankings",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/rankings?poll=ap&season=2025&week=final: CLS 0.200, LCP 2029 ms; /rankings?view=movement&poll=ap&season=2026: CLS 0.200, LCP 2155 ms; /rankings?view=gop&poll=cfp&season=2026: CLS 0.200, LCP 2301 ms; /nfl/rankings: CLS 0.200, LCP 1986 ms",
+   "reason": "/rankings?poll=ap&season=2025&week=final: CLS 0.200, LCP 2164 ms; /rankings?view=movement&poll=ap&season=2026: CLS 0.200, LCP 1703 ms; /rankings?view=gop&poll=cfp&season=2026: CLS 0.200, LCP 2311 ms; /nfl/rankings: CLS 0.200, LCP 2285 ms",
    "routes": [
     {
      "route": "/rankings?poll=ap&season=2025&week=final",
      "cls": 0.1999816125490535,
-     "lcp_ms": 2028.686,
+     "lcp_ms": 2163.6651499999994,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
+     "cls_observed": 0.006457011774082124,
      "status": "fail"
     },
     {
      "route": "/rankings?view=movement&poll=ap&season=2026",
      "cls": 0.1999816125490535,
-     "lcp_ms": 2155.0734,
+     "lcp_ms": 1702.6185999999998,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.1723298407480495,
      "status": "fail"
@@ -202,10 +182,10 @@
     {
      "route": "/rankings?view=gop&poll=cfp&season=2026",
      "cls": 0.1999816125490535,
-     "lcp_ms": 2300.70165,
+     "lcp_ms": 2310.56325,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.1723298407480495,
      "status": "fail"
@@ -213,7 +193,7 @@
     {
      "route": "/nfl/rankings",
      "cls": 0.1999816125490535,
-     "lcp_ms": 1986.3809999999999,
+     "lcp_ms": 2284.548,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -251,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -357,5 +337,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "75ea891d3349557f9ba6987c178cae58e0fefaeee75b83ac0b9e5ea969d4f50d"
+ "verdict_digest": "2763c9c5eaf8f59e5b5717e109cb04ac24cc561c6c51d410255c3d68378282e5"
 }

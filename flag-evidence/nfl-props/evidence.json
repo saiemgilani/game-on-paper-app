@@ -5,7 +5,7 @@
   ]
  },
  "flag": "nfl-props",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -74,55 +74,38 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/game/401873094 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:479]; /nfl/game/401873094 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:274]",
+   "reason": "2 of 2 loads not measured: /nfl/game/401873094 @ mobile: not measured: needs a verified pro test session; /nfl/game/401873094 @ desktop: not measured: needs a verified pro test session",
    "loads": [
     {
      "route": "/nfl/game/401873094",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:479]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
+     "errors": [],
+     "ok": null,
      "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:479]"
+      "not measured: needs a verified pro test session"
      ]
     },
     {
      "route": "/nfl/game/401873094",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:274]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
+     "errors": [],
+     "ok": null,
      "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:274]"
+      "not measured: needs a verified pro test session"
      ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401873094: CLS 0.000, LCP 3067 ms",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2836 ms",
    "routes": [
     {
      "route": "/nfl/game/401873094",
      "cls": 0,
-     "lcp_ms": 3067.159599999999,
+     "lcp_ms": 2835.957825,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -167,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -200,6 +183,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "14564f14dc6d19ade78e64b5e0939e5ce57e20e4f229369fb845e62b572c62f4"
+ "automated_state": "incomplete",
+ "verdict_digest": "06c93d18ba993c9bb026d3b776d3687ab83192c837ccddf72071a715b557937d"
 }

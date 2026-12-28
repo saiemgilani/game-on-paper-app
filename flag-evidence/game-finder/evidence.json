@@ -14,7 +14,7 @@
   ]
  },
  "flag": "game-finder",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -236,12 +236,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/games/find?pass_yds=400&from=2025&to=2025: CLS 0.196, LCP 2146 ms; /nfl/games/find?pass_yds=400&from=2025&to=2025: CLS 0.196, LCP 1998 ms; /nba/games/find?pts=50&from=2025&to=2025: CLS 0.196, LCP 2300 ms; /mbb/games/find?unit=coach&pts=100&from=2025&to=2025: CLS 0.196, LCP 2311 ms",
+   "reason": "/games/find?pass_yds=400&from=2025&to=2025: CLS 0.196, LCP 2118 ms; /nfl/games/find?pass_yds=400&from=2025&to=2025: CLS 0.196, LCP 2152 ms; /nba/games/find?pts=50&from=2025&to=2025: CLS 0.196, LCP 2322 ms; /mbb/games/find?unit=coach&pts=100&from=2025&to=2025: CLS 0.196, LCP 2333 ms",
    "routes": [
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "cls": 0.19572881940954048,
-     "lcp_ms": 2146.2432,
+     "lcp_ms": 2117.6029,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -251,11 +251,11 @@
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
-     "cls": 0.19613928931711375,
-     "lcp_ms": 1998.392,
+     "cls": 0.19572881940954048,
+     "lcp_ms": 2152.0926,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.1681722978638646,
      "status": "fail"
@@ -263,7 +263,7 @@
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "cls": 0.19572881940954048,
-     "lcp_ms": 2300.303549999999,
+     "lcp_ms": 2322.228,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -274,10 +274,10 @@
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
      "cls": 0.19572881940954048,
-     "lcp_ms": 2311.2746500000003,
+     "lcp_ms": 2333.0616,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.1681722978638646,
      "status": "fail"
@@ -348,7 +348,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-season-search",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -117,155 +117,85 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/search/seasons?pts=2000&ast=500 @ mobile: 2 console errors: paid page console error; /nba/search/seasons?pts=2000&ast=500 @ desktop: 2 console errors: paid page console error; /wnba/search/seasons?pts=500 @ mobile: 2 console errors: paid page console error; /wnba/search/seasons?pts=500 @ desktop: 2 console errors: paid page console error; /wbb/search/seasons?pts=700 @ mobile: 2 console errors: paid page console error; /wbb/search/seasons?pts=700 @ desktop: 2 console errors: paid page console error",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/search/seasons?pts=700",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/search/seasons?pts=700",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/search/seasons?pts=2000&ast=500: CLS 0.198, LCP 2148 ms; /wnba/search/seasons?pts=500: CLS 0.198, LCP 2274 ms; /wbb/search/seasons?pts=700: CLS 0.198, LCP 2295 ms",
+   "reason": "/nba/search/seasons?pts=2000&ast=500: Lighthouse could not measure the private page; /wnba/search/seasons?pts=500: Lighthouse could not measure the private page; /wbb/search/seasons?pts=700: Lighthouse could not measure the private page",
    "routes": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
-     "cls": 0.197819462801538,
-     "lcp_ms": 2148.0759,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.16992750078884553,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     },
     {
      "route": "/wnba/search/seasons?pts=500",
-     "cls": 0.19782668706608816,
-     "lcp_ms": 2273.8088,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.16992421798194196,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     },
     {
      "route": "/wbb/search/seasons?pts=700",
-     "cls": 0.1978230749338131,
-     "lcp_ms": 2295.03045,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.16992421798194196,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     }
    ]
   },
@@ -298,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -392,5 +322,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "4a7de8e717951cf81af82a7cbe96a49cce8d7c91fe7eca9ec300b37aa0a6f9a9"
+ "verdict_digest": "f7c9f08203d8680ce6ca1eb4bb402fe858ead2a6a70bc7ed47606c20589cb053"
 }

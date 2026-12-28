@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-team-history",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -149,30 +149,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/teams/history?team=1610612738: CLS 0.200, LCP 2151 ms; /mbb/teams/history?team=150&show=rank: CLS 0.200, LCP 2300 ms",
+   "reason": "/nba/teams/history?team=1610612738: not measured: the run reached its deadline; /mbb/teams/history?team=150&show=rank: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/teams/history?team=1610612738",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2150.57505,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/teams/history?team=150&show=rank",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2300.36235,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -207,7 +200,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -264,6 +257,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "271c33662d723c16db1cb63db4d49cc32ae97f788ba718aed8f4e2d6491ca6c6"
+ "automated_state": "incomplete",
+ "verdict_digest": "02bd0f036d3d63a0334ca14578bc2643d0a2ec8cdb7175c048904c3cf9dda906"
 }

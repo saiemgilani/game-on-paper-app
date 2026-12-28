@@ -5,7 +5,7 @@
   ]
  },
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -37,8 +37,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/pricing @ desktop: 18 console errors: Failed to load resource: the server responded with a status of 403 ()",
+   "status": "pass",
+   "reason": "2 loads clean (2 loads reported Cloudflare Turnstile console probe x24; ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/nfl/pricing",
@@ -47,12 +47,8 @@
      "errors": [],
      "notices": [
       {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
-      },
-      {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 12
       }
      ],
      "ok": true,
@@ -62,47 +58,32 @@
      "route": "/nfl/pricing",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'.",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Refused to display 'https://challenges.cloudflare.com/' in a frame because it set 'X-Frame-Options' to 'sameorigin'."
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
+      }
      ],
-     "ok": false,
-     "problems": [
-      "18 console errors: Failed to load resource: the server responded with a status of 403 ()"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nfl/pricing: CLS 0.202, LCP 2151 ms",
+   "reason": "/nfl/pricing: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nfl/pricing",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2151.3112499999997,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -133,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -166,6 +147,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "e364c91ba4d17e2db5871d10e8b841a06b374ad6516c81e8b04f07b097e335eb"
+ "automated_state": "incomplete",
+ "verdict_digest": "344fe0eca1d85eda9cec1fa64fa17495ad7cb509faa678cdef11e2adfbf64435"
 }

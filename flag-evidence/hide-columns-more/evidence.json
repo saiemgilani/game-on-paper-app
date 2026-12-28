@@ -14,7 +14,7 @@
   ]
  },
  "flag": "hide-columns-more",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -57,8 +57,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/rankings @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]; /nfl/rankings @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
+   "status": "pass",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/best-games?season=2025",
@@ -112,81 +112,52 @@
      "route": "/nfl/rankings",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/rankings",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:421]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/best-games?season=2025: CLS 0.200, LCP 2172 ms; /nfl/teams: CLS 0.206, LCP 2045 ms; /rankings: CLS 0.200, LCP 3325 ms; /nfl/rankings: CLS 0.200, LCP 1986 ms",
+   "reason": "/best-games?season=2025: not measured: the run reached its deadline; /nfl/teams: not measured: the run reached its deadline; /rankings: not measured: the run reached its deadline; /nfl/rankings: CLS 0.200, LCP 2285 ms",
    "routes": [
     {
      "route": "/best-games?season=2025",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2172.3642,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17266415589081702,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/teams",
-     "cls": 0.20613524136163938,
-     "lcp_ms": 2045.2089,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17748534759453766,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/rankings",
-     "cls": 0.1999780004167784,
-     "lcp_ms": 3325.369299999999,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/rankings",
      "cls": 0.1999816125490535,
-     "lcp_ms": 1986.3809999999999,
+     "lcp_ms": 2284.548,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -227,7 +198,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -333,5 +304,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "df2b76000ba79bd3e45fcf638b4900c84c7aafc4112a7ab59464779de3f5f58d"
+ "verdict_digest": "7e8a78d2ca8dc75fb943c4d442bac416bcb3c7ee1158d4e664896ffb4b4659f3"
 }

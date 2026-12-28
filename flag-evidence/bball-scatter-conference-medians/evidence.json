@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-scatter-conference-medians",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -104,28 +104,25 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di: CLS 0.202, LCP 2034 ms; /wbb/scatter?season=2026&view=teams&conference=sec: CLS 0.202, LCP 1877 ms",
+   "reason": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di: not measured: the run reached its deadline; /wbb/scatter?season=2026&view=teams&conference=sec: CLS 0.202, LCP 2159 ms",
    "routes": [
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2033.9690000000003,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412049042849415,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.2021220051795182,
-     "lcp_ms": 1876.5981000000002,
+     "lcp_ms": 2158.6074,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
      "failed_lcp": 0,
-     "cls_observed": 0.17412049042849415,
+     "cls_observed": 0.17412306052074103,
      "status": "fail"
     }
    ]
@@ -154,7 +151,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

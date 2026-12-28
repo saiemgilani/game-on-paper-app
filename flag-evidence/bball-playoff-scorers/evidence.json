@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-playoff-scorers",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -101,30 +101,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/series/scorers?season=2026: CLS 0.200, LCP 2344 ms; /nba/series/scorers?view=windows&season=2026: CLS 0.200, LCP 2298 ms",
+   "reason": "/nba/series/scorers?season=2026: not measured: the run reached its deadline; /nba/series/scorers?view=windows&season=2026: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/series/scorers?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2343.6771,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/series/scorers?view=windows&season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2297.9930000000004,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -157,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -214,6 +207,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "d70bcb19db14990ac474674add8aa47db0bb8f0d364c68d51b40f22f907636c6"
+ "automated_state": "incomplete",
+ "verdict_digest": "ff6b3be80335a44b1ea17a21333810304710b360641c7156e2ac72d20988a3fb"
 }

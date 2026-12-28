@@ -8,7 +8,7 @@
   ]
  },
  "flag": "player-pass-direction",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -58,8 +58,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/players/3139477?season=2025 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:244]; /nfl/players/3139477?season=2025 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:6]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/players/5141629?season=2026",
@@ -81,48 +81,28 @@
      "route": "/nfl/players/3139477?season=2025",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:244]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:244]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/players/3139477?season=2025",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:6]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:6]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/players/5141629?season=2026: CLS 0.202, LCP 2468 ms; /nfl/players/3139477?season=2025: CLS 0.202, LCP 2313 ms",
+   "reason": "/players/5141629?season=2026: CLS 0.202, LCP 2438 ms; /nfl/players/3139477?season=2025: CLS 0.202, LCP 2642 ms",
    "routes": [
     {
      "route": "/players/5141629?season=2026",
      "cls": 0.2018544561007101,
-     "lcp_ms": 2467.52825,
+     "lcp_ms": 2437.6453999999994,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -132,8 +112,8 @@
     },
     {
      "route": "/nfl/players/3139477?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2313.1632,
+     "cls": 0.201850843968435,
+     "lcp_ms": 2642.4730999999997,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -173,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -231,5 +211,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "a5d59a0dc2fe61e189ca3f7b1faedbb874b1a0c52f35dff8289648dc649b9a43"
+ "verdict_digest": "1ae528c8b209a5ffdecbe3d2757bf68c0c960402043a93068121f07089dc2756"
 }

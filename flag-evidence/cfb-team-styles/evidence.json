@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-team-styles",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -125,12 +125,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/styles: CLS 0.202, LCP 2326 ms; /styles?view=tempo: CLS 0.202, LCP 2604 ms; /styles?view=style: CLS 0.202, LCP 2438 ms",
+   "reason": "/styles: CLS 0.202, LCP 2666 ms; /styles?view=tempo: CLS 0.202, LCP 2186 ms; /styles?view=style: CLS 0.202, LCP 2169 ms",
    "routes": [
     {
      "route": "/styles",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2326.2862999999998,
+     "lcp_ms": 2665.59295,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -141,10 +141,10 @@
     {
      "route": "/styles?view=tempo",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2603.5554999999995,
+     "lcp_ms": 2185.6018500000005,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -152,7 +152,7 @@
     {
      "route": "/styles?view=style",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2438.3687500000005,
+     "lcp_ms": 2169.3717,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

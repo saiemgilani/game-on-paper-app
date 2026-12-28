@@ -8,7 +8,7 @@
   ]
  },
  "flag": "team-history",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -97,23 +97,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/team/61/history: CLS 0.202, LCP 2163 ms; /nfl/team/12/history: CLS 0.202, LCP 2124 ms",
+   "reason": "/team/61/history: CLS 0.202, LCP 2184 ms; /nfl/team/12/history: CLS 0.202, LCP 2143 ms",
    "routes": [
     {
      "route": "/team/61/history",
      "cls": 0.2018544561007101,
-     "lcp_ms": 2163.486,
+     "lcp_ms": 2184.1305,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17389633795690768,
+     "cls_observed": 0.17389890804915456,
      "status": "fail"
     },
     {
      "route": "/nfl/team/12/history",
      "cls": 0.2018544561007101,
-     "lcp_ms": 2123.662,
+     "lcp_ms": 2142.9845,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -143,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

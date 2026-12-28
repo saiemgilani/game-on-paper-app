@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-spread-chart",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -82,12 +82,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/mbb/leaderboards?season=2026: CLS 0.200, LCP 2299 ms",
+   "reason": "/mbb/leaderboards?season=2026: CLS 0.200, LCP 2315 ms; /nba/leaderboards?season=2027&qualified=all: CLS 0.200, LCP 2473 ms",
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026",
      "cls": 0.1999816125490535,
-     "lcp_ms": 2298.53595,
+     "lcp_ms": 2314.6051500000003,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -97,14 +97,14 @@
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2372.6076000000003,
+     "cls": 0.1999816125490535,
+     "lcp_ms": 2473.1967999999997,
      "runs": 3,
-     "failed_runs": 1,
-     "failed_cls": 1,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.1723298407480495,
-     "status": "pass"
+     "status": "fail"
     }
    ]
   },
@@ -136,7 +136,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

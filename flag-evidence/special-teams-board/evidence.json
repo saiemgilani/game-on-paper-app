@@ -11,7 +11,7 @@
   ]
  },
  "flag": "special-teams-board",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -135,23 +135,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/year/2025/teams/special-teams: CLS 0.202, LCP 2394 ms; /nfl/year/2025/teams/special-teams: CLS 0.202, LCP 2453 ms; /year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.202, LCP 2293 ms",
+   "reason": "/year/2025/teams/special-teams: CLS 0.202, LCP 2300 ms; /nfl/year/2025/teams/special-teams: CLS 0.202, LCP 2437 ms; /year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.202, LCP 2589 ms",
    "routes": [
     {
      "route": "/year/2025/teams/special-teams",
      "cls": 0.20185806823298516,
-     "lcp_ms": 2393.980525,
+     "lcp_ms": 2300.4630000000006,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
-     "cls_observed": 0.18157513073004586,
+     "cls_observed": 0.17390147814140142,
      "status": "fail"
     },
     {
      "route": "/nfl/year/2025/teams/special-teams",
      "cls": 0.20185806823298516,
-     "lcp_ms": 2452.7452999999996,
+     "lcp_ms": 2437.2869,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -161,13 +161,13 @@
     },
     {
      "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2292.9844,
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2588.5694999999996,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.1815943394924118,
+     "cls_observed": 0.1764713683624668,
      "status": "fail"
     }
    ]
@@ -196,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

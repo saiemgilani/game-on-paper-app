@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-all-conference",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -104,12 +104,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/honors?award=all-conference: CLS 0.202, LCP 2234 ms; /honors?award=all-conference&conference=sun-belt&season=2015: CLS 0.202, LCP 2190 ms; /honors?school=alabama: CLS 0.202, LCP 2145 ms",
+   "reason": "/honors?award=all-conference: CLS 0.202, LCP 2237 ms; /honors?award=all-conference&conference=sun-belt&season=2015: CLS 0.202, LCP 2337 ms; /honors?school=alabama: CLS 0.202, LCP 2171 ms",
    "routes": [
     {
      "route": "/honors?award=all-conference",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2233.853075,
+     "lcp_ms": 2236.5473500000007,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -120,7 +120,7 @@
     {
      "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2190.2904,
+     "lcp_ms": 2336.772,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -131,12 +131,12 @@
     {
      "route": "/honors?school=alabama",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2145.3237,
+     "lcp_ms": 2171.2221,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17445737566350855,
+     "cls_observed": 0.17412306052074103,
      "status": "fail"
     }
    ]
@@ -165,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

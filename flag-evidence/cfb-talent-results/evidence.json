@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-talent-results",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -124,12 +124,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/talent: CLS 0.202, LCP 2247 ms; /talent?view=coach: CLS 0.202, LCP 2297 ms",
+   "reason": "/talent: CLS 0.202, LCP 2318 ms; /talent?view=coach: CLS 0.202, LCP 2307 ms",
    "routes": [
     {
      "route": "/talent",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2246.5368000000008,
+     "lcp_ms": 2317.7324000000003,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -140,7 +140,7 @@
     {
      "route": "/talent?view=coach",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2297.4804,
+     "lcp_ms": 2306.9173500000006,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -173,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

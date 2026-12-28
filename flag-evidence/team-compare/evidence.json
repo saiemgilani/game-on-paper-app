@@ -8,7 +8,7 @@
   ]
  },
  "flag": "team-compare",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -142,15 +142,15 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020: CLS 0.202, LCP 2242 ms; /nfl/teams/compare?team=12&season=2024&team=21&season=2024: CLS 0.202, LCP 2301 ms",
+   "reason": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020: CLS 0.202, LCP 2264 ms; /nfl/teams/compare?team=12&season=2024&team=21&season=2024: CLS 0.202, LCP 2298 ms",
    "routes": [
     {
      "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2241.5942749999995,
+     "lcp_ms": 2264.1220250000006,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -158,10 +158,10 @@
     {
      "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2301.03135,
+     "lcp_ms": 2298.4521000000004,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -187,7 +187,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

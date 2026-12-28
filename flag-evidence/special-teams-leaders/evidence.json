@@ -14,7 +14,7 @@
   ]
  },
  "flag": "special-teams-leaders",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -174,12 +174,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/leaders/special-teams: CLS 0.219, LCP 2357 ms; /leaders/special-teams?view=punting&season=2025: CLS 0.221, LCP 2242 ms; /leaders/special-teams?view=kick-returns: CLS 0.215, LCP 2304 ms; /nfl/leaders/special-teams: CLS 0.221, LCP 2425 ms",
+   "reason": "/leaders/special-teams: CLS 0.219, LCP 2027 ms; /leaders/special-teams?view=punting&season=2025: CLS 0.221, LCP 2266 ms; /leaders/special-teams?view=kick-returns: CLS 0.215, LCP 2044 ms; /nfl/leaders/special-teams: CLS 0.221, LCP 2177 ms",
    "routes": [
     {
      "route": "/leaders/special-teams",
      "cls": 0.2190931571574466,
-     "lcp_ms": 2356.5251500000004,
+     "lcp_ms": 2027.1382500000002,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -190,7 +190,7 @@
     {
      "route": "/leaders/special-teams?view=punting&season=2025",
      "cls": 0.22123573928475657,
-     "lcp_ms": 2241.996,
+     "lcp_ms": 2266.0578000000005,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -201,7 +201,7 @@
     {
      "route": "/leaders/special-teams?view=kick-returns",
      "cls": 0.21518061588148923,
-     "lcp_ms": 2304.1820000000002,
+     "lcp_ms": 2044.072,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -212,12 +212,12 @@
     {
      "route": "/nfl/leaders/special-teams",
      "cls": 0.22104942779542525,
-     "lcp_ms": 2425.25635,
+     "lcp_ms": 2176.78355,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.192232358840923,
+     "cls_observed": 0.19222978874867608,
      "status": "fail"
     }
    ]
@@ -258,7 +258,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

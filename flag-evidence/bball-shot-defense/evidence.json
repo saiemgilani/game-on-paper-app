@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-shot-defense",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -75,30 +75,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/players/shot-defense?season=2026: CLS 0.200, LCP 2301 ms; /nba/players/shot-defense?season=2024&pos=C: CLS 0.200, LCP 2488 ms",
+   "reason": "/nba/players/shot-defense?season=2026: not measured: the run reached its deadline; /nba/players/shot-defense?season=2024&pos=C: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/players/shot-defense?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2300.6964,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/players/shot-defense?season=2024&pos=C",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2488.4194,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -135,7 +128,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -192,6 +185,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a686efa13ff88570a189c7920c7972f58d3e7e8a5fb973fe882f86f9a74fff1b"
+ "automated_state": "incomplete",
+ "verdict_digest": "c78ab2147a352db95e133aef91043e50a5a76e96bfc07eed8b6d9388c877b518"
 }

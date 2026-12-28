@@ -11,7 +11,7 @@
   ]
  },
  "flag": "nfl-ngs",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -136,15 +136,15 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nfl/year/2025/ngs/passing: CLS 0.202, LCP 2132 ms; /nfl/year/2025/ngs/receiving: CLS 0.202, LCP 2011 ms; /nfl/year/2019/ngs/rushing: CLS 0.202, LCP 2020 ms",
+   "reason": "/nfl/year/2025/ngs/passing: CLS 0.202, LCP 2138 ms; /nfl/year/2025/ngs/receiving: CLS 0.202, LCP 2004 ms; /nfl/year/2019/ngs/rushing: CLS 0.202, LCP 2141 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/ngs/passing",
      "cls": 0.20212561731179327,
-     "lcp_ms": 2132.2241,
+     "lcp_ms": 2137.5993000000003,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.1741256306129879,
      "status": "fail"
@@ -152,10 +152,10 @@
     {
      "route": "/nfl/year/2025/ngs/receiving",
      "cls": 0.20212561731179327,
-     "lcp_ms": 2010.5672500000003,
+     "lcp_ms": 2003.9776499999998,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.17412544703497027,
      "status": "fail"
@@ -163,7 +163,7 @@
     {
      "route": "/nfl/year/2019/ngs/rushing",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2019.551,
+     "lcp_ms": 2141.3617999999997,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -203,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

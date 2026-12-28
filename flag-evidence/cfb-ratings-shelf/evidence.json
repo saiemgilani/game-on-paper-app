@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-ratings-shelf",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -95,26 +95,26 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/2390: CLS 0.000, LCP 2799 ms",
+   "reason": "/year/2025/team/333: CLS 0.000, LCP 2660 ms; /year/2025/team/2390: CLS 0.000, LCP 2672 ms",
    "routes": [
     {
      "route": "/year/2025/team/333",
      "cls": 0,
-     "lcp_ms": 2229.15405,
+     "lcp_ms": 2660.1675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.1703124685037715,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/year/2025/team/2390",
      "cls": 0,
-     "lcp_ms": 2799.0304000000006,
+     "lcp_ms": 2672.4524,
      "runs": 3,
-     "failed_runs": 1,
-     "failed_cls": 1,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.1703124685037715,
      "status": "warn"
@@ -151,7 +151,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

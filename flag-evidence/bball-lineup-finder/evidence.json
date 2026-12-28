@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-lineup-finder",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -297,41 +297,31 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759: CLS 0.200, LCP 2303 ms; /mbb/lineups/find?team=150&season=2026: CLS 0.200, LCP 2152 ms; /nba/lineups/find?team=1610612738&season=2026&left=5&score=close: CLS 0.200, LCP 2298 ms",
+   "reason": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759: not measured: the run reached its deadline; /mbb/lineups/find?team=150&season=2026: not measured: the run reached its deadline; /nba/lineups/find?team=1610612738&season=2026&left=5&score=close: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2303.44935,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/lineups/find?team=150&season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2151.9404999999997,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2297.9425499999993,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -382,7 +372,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -463,6 +453,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "71150d33ddc426b8cf1dd8b31e547f7a8e7434071ad7284c8b7f94d3cc73ab24"
+ "automated_state": "incomplete",
+ "verdict_digest": "a2963fedf7ef6e7027861dae72c4c6a428aaff1ea78a9595f5b1c66668bedef1"
 }

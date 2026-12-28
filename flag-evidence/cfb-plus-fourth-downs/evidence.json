@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/plus/fourth-downs?season=2025: CLS 0.198, LCP 2135 ms",
+   "reason": "/plus/fourth-downs?season=2025: CLS 0.198, LCP 2154 ms",
    "routes": [
     {
      "route": "/plus/fourth-downs?season=2025",
-     "cls": 0.197819462801538,
-     "lcp_ms": 2134.9320000000002,
+     "cls": 0.1978276617684481,
+     "lcp_ms": 2154.1713,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -120,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

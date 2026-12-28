@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-rotation-minutes",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -240,30 +240,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/teams/rotation?team=1610612738&season=2026: CLS 0.200, LCP 2307 ms; /mbb/teams/rotation?team=150&season=2026&games=10: CLS 0.200, LCP 2219 ms",
+   "reason": "/nba/teams/rotation?team=1610612738&season=2026: not measured: the run reached its deadline; /mbb/teams/rotation?team=150&season=2026&games=10: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/teams/rotation?team=1610612738&season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2306.8881,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2218.5948000000003,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -295,7 +288,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -352,6 +345,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "b13e3b29fe22a0b9991f6502d572989b7c3a7ed60e0313785f6c1528d223ae52"
+ "automated_state": "incomplete",
+ "verdict_digest": "c5cabfa5c9d124b9765a987ec1ad446f8badbc854a306e99b53fff89dda27933"
 }

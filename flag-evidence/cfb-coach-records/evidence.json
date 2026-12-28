@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-coach-records",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -128,7 +128,7 @@
     {
      "route": "/head-coaches/records",
      "cls": 0,
-     "lcp_ms": 2148.9081,
+     "lcp_ms": 2033.5772499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -138,13 +138,13 @@
     },
     {
      "route": "/head-coaches/nick-saban",
-     "cls": 0.01884727406370629,
-     "lcp_ms": 2159.02005,
+     "cls": 0,
+     "lcp_ms": 2181.6207,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.015871415580712703,
+     "cls_observed": 0.17412306052074103,
      "status": "pass"
     }
    ]
@@ -168,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

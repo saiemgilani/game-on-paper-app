@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-college-ranks",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -55,8 +55,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/wbb/players/5239592?season=2026 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]",
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/mbb/players/5041935?season=2026",
@@ -104,53 +104,36 @@
      "route": "/wbb/players/5239592?season=2026",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:135]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/players/5041935?season=2026: CLS 0.202, LCP 2617 ms; /wbb/players/5239592?season=2026: CLS 0.202, LCP 2606 ms",
+   "reason": "/mbb/players/5041935?season=2026: not measured: the run reached its deadline; /wbb/players/5239592?season=2026: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/players/5041935?season=2026",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2617.133,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/players/5239592?season=2026",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2605.5239999999994,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -179,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -236,6 +219,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "fe0598eb05f6b20d7ab17cff8c0c6b51e2bd9eba159f6e532d9030a388ef547f"
+ "automated_state": "incomplete",
+ "verdict_digest": "5f54f3b9c108807f8c6d207c1d0a3977f417109415f12409ac662d94a75f0ed7"
 }

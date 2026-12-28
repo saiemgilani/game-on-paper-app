@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-movers",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -85,12 +85,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/movers: CLS 0.202, LCP 2811 ms",
+   "reason": "/movers: CLS 0.202, LCP 2365 ms",
    "routes": [
     {
      "route": "/movers",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2811.13645,
+     "lcp_ms": 2365.2863000000007,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -124,7 +124,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

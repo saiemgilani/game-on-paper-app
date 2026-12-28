@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-team-pulse",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -84,19 +84,19 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/team/61: CLS 0.202, LCP 2465 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/team/61",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2465.2158000000004,
+     "cls": 0,
+     "lcp_ms": 2300.2929999999997,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 1,
+     "failed_cls": 1,
      "failed_lcp": 0,
      "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "status": "pass"
     }
    ]
   },
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -158,6 +158,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "7b2bf0a77412d978a992bab9eba18c653258e3d0ec90075ae189a319748538c1"
+ "automated_state": "passing",
+ "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
 }

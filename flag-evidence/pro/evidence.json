@@ -5,7 +5,7 @@
   ]
  },
  "flag": "pro",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -40,22 +40,14 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/pricing @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]; /pricing @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
+   "status": "pass",
+   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3; Cloudflare Turnstile console probe x20, not counted)",
    "loads": [
     {
      "route": "/pricing",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
@@ -63,53 +55,45 @@
       },
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 12
+       "count": 8
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/pricing",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      },
+      {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 12
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:139]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/pricing: CLS 0.202, LCP 2026 ms",
+   "reason": "/pricing: CLS 0.202, LCP 2051 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2026.0324999999998,
+     "lcp_ms": 2050.8309999999997,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.17412049042849415,
      "status": "fail"
     }
    ]
@@ -217,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -251,5 +235,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "0f4efccf0e376ab9b6172d8e4a5e2cdb37d058a54b7ab9b8f465cc0c96c4fe1c"
+ "verdict_digest": "8263ef998c9d361ba4f09a2c219b67dd2d078decbbabc66a5cbcfb12450e8002"
 }

@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-conferences",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -147,30 +147,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/conferences?season=2026: CLS 0.200, LCP 2300 ms; /mbb/conferences?season=2026&conference=mbb:big-ten: CLS 0.200, LCP 2118 ms",
+   "reason": "/mbb/conferences?season=2026: not measured: the run reached its deadline; /mbb/conferences?season=2026&conference=mbb:big-ten: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/conferences?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2299.7653499999997,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/conferences?season=2026&conference=mbb:big-ten",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2118.1796,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17266415589081702,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -211,7 +204,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -268,6 +261,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "1738bd0cf473a5258bb1df8b2109727198e98f341c5899b1bb6f9113bdbd6a0f"
+ "automated_state": "incomplete",
+ "verdict_digest": "3080eaa029dae7fdc9c0a0c8c63614caf269234a1fe6d532dbf808c22d6fd9c9"
 }

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "nfl-coordinators",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -54,26 +54,19 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/coordinators @ mobile: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators @ desktop: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ mobile: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ desktop: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ mobile: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ desktop: HTTP 503, 3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+   "reason": "/nfl/coordinators @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
    "loads": [
     {
      "route": "/nfl/coordinators",
      "device": "mobile",
      "http": 503,
      "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 503",
-      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ]
     },
     {
@@ -81,19 +74,12 @@
      "device": "desktop",
      "http": 503,
      "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 503",
-      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ]
     },
     {
@@ -101,19 +87,12 @@
      "device": "mobile",
      "http": 503,
      "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 503",
-      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ]
     },
     {
@@ -121,19 +100,12 @@
      "device": "desktop",
      "http": 503,
      "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 503",
-      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ]
     },
     {
@@ -141,19 +113,12 @@
      "device": "mobile",
      "http": 503,
      "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:13]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 503",
-      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ]
     },
     {
@@ -161,26 +126,18 @@
      "device": "desktop",
      "http": 503,
      "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 503",
-      "3 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
      ]
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nfl/coordinators: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /nfl/coordinators?side=defense&season=2024: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /nfl/coordinators?view=all: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
+   "reason": "/nfl/coordinators: not measured: the run reached its deadline; /nfl/coordinators?side=defense&season=2024: not measured: the run reached its deadline; /nfl/coordinators?view=all: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nfl/coordinators",
@@ -188,11 +145,7 @@
      "lcp_ms": null,
      "runs": 0,
      "failed_runs": null,
-     "failed_cls": null,
-     "failed_lcp": null,
-     "cls_observed": 0.06341077902717618,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/coordinators?side=defense&season=2024",
@@ -200,11 +153,7 @@
      "lcp_ms": null,
      "runs": 0,
      "failed_runs": null,
-     "failed_cls": null,
-     "failed_lcp": null,
-     "cls_observed": 0.06341077902717618,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/coordinators?view=all",
@@ -212,11 +161,7 @@
      "lcp_ms": null,
      "runs": 0,
      "failed_runs": null,
-     "failed_cls": null,
-     "failed_lcp": null,
-     "cls_observed": 0.04753936344646347,
-     "status": "fail",
-     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -246,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -327,6 +272,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "96dbdc1bf26880631ad1f8beece75c6c410319cd767208bdb39c4a9184a2ddea"
+ "automated_state": "incomplete",
+ "verdict_digest": "5b2968b8aac4e106b1352991f388acd6c319410c7845bdf1069cbb7fe75b4675"
 }

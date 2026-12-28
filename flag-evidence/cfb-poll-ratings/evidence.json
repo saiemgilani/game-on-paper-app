@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-poll-ratings",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -95,17 +95,17 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/rankings?view=gop&poll=ap&season=2026: CLS 0.200, LCP 2283 ms",
+   "reason": "/rankings?view=gop&poll=ap&season=2026: CLS 0.200, LCP 2020 ms",
    "routes": [
     {
      "route": "/rankings?view=gop&poll=ap&season=2026",
      "cls": 0.1999816125490535,
-     "lcp_ms": 2282.6379999999995,
+     "lcp_ms": 2020.3,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
+     "cls_observed": 0.1723272706558026,
      "status": "fail"
     }
    ]
@@ -137,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

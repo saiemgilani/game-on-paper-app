@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-methods",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -119,52 +119,39 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/methods: CLS 0.200, LCP 2009 ms; /wnba/methods: CLS 0.200, LCP 2136 ms; /mbb/methods: CLS 0.200, LCP 1979 ms; /wbb/methods: CLS 0.200, LCP 2161 ms",
+   "reason": "/nba/methods: not measured: the run reached its deadline; /wnba/methods: not measured: the run reached its deadline; /mbb/methods: not measured: the run reached its deadline; /wbb/methods: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/methods",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2009.3224500000001,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wnba/methods",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2136.138,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/methods",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 1978.5539999999996,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/methods",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2161.0323000000003,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -199,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -304,6 +291,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "68f50301839753c7bed82b4198b787f65fd39ca0063ec5b0eaf1da0ac54fdba2"
+ "automated_state": "incomplete",
+ "verdict_digest": "1895ba9b72e1259dc88e1054e8c61910ec5ae01c0aed630fa676380c82dac478"
 }

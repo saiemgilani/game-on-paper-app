@@ -8,7 +8,7 @@
   ]
  },
  "flag": "season-finder-v2",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -103,12 +103,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8: CLS 0.196, LCP 2224 ms; /nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE: CLS 0.196, LCP 2224 ms",
+   "reason": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8: CLS 0.196, LCP 2238 ms; /nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE: CLS 0.196, LCP 2240 ms",
    "routes": [
     {
      "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
      "cls": 0.19572881940954048,
-     "lcp_ms": 2223.9718249999996,
+     "lcp_ms": 2237.9541500000005,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -119,12 +119,12 @@
     {
      "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
      "cls": 0.19572881940954048,
-     "lcp_ms": 2224.37225,
+     "lcp_ms": 2239.669925,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.16817486795611145,
+     "cls_observed": 0.1681722978638646,
      "status": "fail"
     }
    ]
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

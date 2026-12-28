@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-roster-board",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -126,12 +126,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/rosters: CLS 0.202, LCP 2378 ms; /rosters?season=2025&sort=transfersIn: CLS 0.202, LCP 2253 ms; /rosters?season=2010: CLS 0.202, LCP 2443 ms",
+   "reason": "/rosters: CLS 0.202, LCP 2422 ms; /rosters?season=2025&sort=transfersIn: CLS 0.202, LCP 2588 ms; /rosters?season=2010: CLS 0.202, LCP 2388 ms",
    "routes": [
     {
      "route": "/rosters",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2377.8509999999997,
+     "lcp_ms": 2422.2913,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -142,10 +142,10 @@
     {
      "route": "/rosters?season=2025&sort=transfersIn",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2253.0629999999996,
+     "lcp_ms": 2588.2230499999996,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -153,10 +153,10 @@
     {
      "route": "/rosters?season=2010",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2443.14105,
+     "lcp_ms": 2388.1183499999997,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-yards-projections",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -125,12 +125,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/yards: CLS 0.202, LCP 2492 ms; /yards?view=passers: CLS 0.202, LCP 2153 ms; /yards?season=2025&week=9&view=receivers: CLS 0.202, LCP 2147 ms",
+   "reason": "/yards: CLS 0.202, LCP 2186 ms; /yards?view=passers: CLS 0.202, LCP 2178 ms; /yards?season=2025&week=9&view=receivers: CLS 0.202, LCP 2184 ms",
    "routes": [
     {
      "route": "/yards",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2491.61715,
+     "lcp_ms": 2185.8332999999993,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -141,7 +141,7 @@
     {
      "route": "/yards?view=passers",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2153.12955,
+     "lcp_ms": 2177.90835,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -152,7 +152,7 @@
     {
      "route": "/yards?season=2025&week=9&view=receivers",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2146.83675,
+     "lcp_ms": 2184.05115,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -187,7 +187,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

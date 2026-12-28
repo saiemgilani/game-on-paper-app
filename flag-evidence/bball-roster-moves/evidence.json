@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-roster-moves",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -118,15 +118,15 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/team/150?season=2026: CLS 0.000, LCP 2568 ms; /wbb/team/41?season=2026: CLS 0.000, LCP 3049 ms",
+   "reason": "/mbb/team/150?season=2026: CLS 0.000, LCP 2622 ms; /wbb/team/41?season=2026: CLS 0.000, LCP 3043 ms",
    "routes": [
     {
      "route": "/mbb/team/150?season=2026",
-     "cls": 0,
-     "lcp_ms": 2567.9040999999997,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2622.29035,
      "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
+     "failed_runs": 1,
+     "failed_cls": 1,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "warn"
@@ -134,7 +134,7 @@
     {
      "route": "/wbb/team/41?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3049.2717,
+     "lcp_ms": 3043.2384999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -169,7 +169,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

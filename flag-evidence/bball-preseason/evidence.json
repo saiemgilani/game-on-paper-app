@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-preseason",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -111,30 +111,23 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "reason": "/mbb/teams/preseason: not measured: the run reached its deadline; /wbb/teams/preseason?sort=moved: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/teams/preseason",
-     "cls": 0.0025710553048340777,
-     "lcp_ms": 2490.2230000000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/teams/preseason?sort=moved",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2382.39995,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -164,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -221,6 +214,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "836c53e5310a274d6eb197ab37345311e461d4767a24a904f1f2215fac7c0e77"
+ "automated_state": "incomplete",
+ "verdict_digest": "09ba1f3734e446e4e52ee0c1de465810f8239c92fc8c08d91de33a530d155dc6"
 }

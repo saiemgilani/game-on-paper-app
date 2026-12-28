@@ -11,7 +11,7 @@
   ]
  },
  "flag": "nfl-disagreed-results",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -111,12 +111,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nfl/year/2025/type/2/week/10: CLS 0.206, LCP 2135 ms; /nfl/year/2024/type/3/week/3: CLS 0.206, LCP 1885 ms; /nfl/year/2024/type/3/week/1: CLS 0.206, LCP 2136 ms",
+   "reason": "/nfl/year/2025/type/2/week/10: CLS 0.206, LCP 1840 ms; /nfl/year/2024/type/3/week/3: CLS 0.206, LCP 2011 ms; /nfl/year/2024/type/3/week/1: CLS 0.206, LCP 2011 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.20613524136163938,
-     "lcp_ms": 2134.7974000000004,
+     "lcp_ms": 1840.0334500000001,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -127,10 +127,10 @@
     {
      "route": "/nfl/year/2024/type/3/week/3",
      "cls": 0.20613524136163938,
-     "lcp_ms": 1885.02275,
+     "lcp_ms": 2011.1433,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17748534759453766,
      "status": "fail"
@@ -138,7 +138,7 @@
     {
      "route": "/nfl/year/2024/type/3/week/1",
      "cls": 0.20613524136163938,
-     "lcp_ms": 2135.9063,
+     "lcp_ms": 2011.3188,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

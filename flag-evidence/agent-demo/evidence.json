@@ -8,7 +8,7 @@
   ]
  },
  "flag": "agent-demo",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -75,30 +75,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/for/agents: CLS 0.200, LCP 1874 ms; /for/agents?player=4428993&season=2025: CLS 0.200, LCP 2003 ms",
+   "reason": "/for/agents: not measured: the run reached its deadline; /for/agents?player=4428993&season=2025: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/for/agents",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 1874.1237,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/for/agents?player=4428993&season=2025",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2002.5271500000003,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -131,7 +124,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -188,6 +181,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "2c9d71f3fbf7509973f467a120eb75dddd7641878837fae07044674cce7b96dd"
+ "automated_state": "incomplete",
+ "verdict_digest": "3c6593c8081bee67de196856c738c9ae5b42662c12a80fd0b3f691e6dc2e5e27"
 }

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "glossary-term-pages",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -100,41 +100,31 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/glossary/expected-points-added-epa: CLS 0.202, LCP 1877 ms; /nfl/glossary/expected-points-added-epa: CLS 0.202, LCP 1984 ms; /glossary: CLS 0.194, LCP 1986 ms",
+   "reason": "/glossary/expected-points-added-epa: not measured: the run reached its deadline; /nfl/glossary/expected-points-added-epa: not measured: the run reached its deadline; /glossary: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/glossary/expected-points-added-epa",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 1877.0945,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/glossary/expected-points-added-epa",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 1983.6709999999994,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17412049042849415,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/glossary",
-     "cls": 0.1940955328152757,
-     "lcp_ms": 1986.1154999999999,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.16739848637314775,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -172,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -253,6 +243,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a991292b3f4f650b1f34cbcfdae38f08775a2330e67c6025a4d7bc66e2602ba8"
+ "automated_state": "incomplete",
+ "verdict_digest": "ff10dcb84f358084c61a37dcdb0c30b3e663480095c284235cde46d94942ba4b"
 }

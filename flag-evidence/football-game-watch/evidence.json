@@ -8,7 +8,7 @@
   ]
  },
  "flag": "football-game-watch",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -82,12 +82,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/watch: CLS 0.198, LCP 2148 ms; /nfl/watch: CLS 0.198, LCP 1913 ms",
+   "reason": "/watch: CLS 0.198, LCP 2012 ms; /nfl/watch: CLS 0.198, LCP 2009 ms",
    "routes": [
     {
      "route": "/watch",
-     "cls": 0.197819462801538,
-     "lcp_ms": 2148.0222,
+     "cls": 0.1978276617684481,
+     "lcp_ms": 2012.3103,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -98,10 +98,10 @@
     {
      "route": "/nfl/watch",
      "cls": 0.1978276617684481,
-     "lcp_ms": 1913.473,
+     "lcp_ms": 2008.5367,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.16991907779744822,
      "status": "fail"
@@ -133,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

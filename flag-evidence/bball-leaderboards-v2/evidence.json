@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -285,30 +285,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/leaderboards?season=2027: CLS 0.200, LCP 2321 ms; /mbb/leaderboards?season=2027: CLS 0.205, LCP 2347 ms",
+   "reason": "/nba/leaderboards?season=2027: not measured: the run reached its deadline; /mbb/leaderboards?season=2027: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2321.478,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.17264998022576786,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/leaderboards?season=2027",
-     "cls": 0.2052308606302372,
-     "lcp_ms": 2347.02135,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17233312355495306,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -367,7 +360,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -424,6 +417,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "8536b107fa7f863805e09a5227c766f7086110ba40ff5cc9c7cad04c10e5bd55"
+ "automated_state": "incomplete",
+ "verdict_digest": "b6dbd95bae71229d56e2910168d01cb4c2b869b5fa9cd510250ce18ab57f5193"
 }

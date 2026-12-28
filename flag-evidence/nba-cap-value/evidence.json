@@ -5,7 +5,7 @@
   ]
  },
  "flag": "nba-cap-value",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -55,27 +55,20 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/team/1610612751/cap @ mobile: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap; /nba/team/1610612751/cap @ desktop: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
+   "reason": "/nba/team/1610612751/cap @ mobile: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap; /nba/team/1610612751/cap @ desktop: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
    "loads": [
     {
      "route": "/nba/team/1610612751/cap",
      "device": "mobile",
      "http": 404,
      "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:126]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 404",
       "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
-      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
      ]
     },
     {
@@ -83,20 +76,13 @@
      "device": "desktop",
      "http": 404,
      "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:126]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "ok": false,
      "problems": [
       "HTTP 404",
       "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
-      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
      ]
     }
    ]
@@ -143,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

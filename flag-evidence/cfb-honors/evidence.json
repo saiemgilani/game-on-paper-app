@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-honors",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -79,12 +79,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/honors: CLS 0.202, LCP 2279 ms; /honors?award=all-america: CLS 0.202, LCP 2153 ms",
+   "reason": "/honors: CLS 0.202, LCP 2167 ms; /honors?award=all-america: CLS 0.202, LCP 2282 ms",
    "routes": [
     {
      "route": "/honors",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2279.1583,
+     "lcp_ms": 2166.505,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -95,10 +95,10 @@
     {
      "route": "/honors?award=all-america",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2153.0666999999994,
+     "lcp_ms": 2281.9619999999995,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

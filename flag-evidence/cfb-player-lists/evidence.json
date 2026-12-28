@@ -14,7 +14,7 @@
   ]
  },
  "flag": "cfb-player-lists",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -172,23 +172,23 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/players/positions/qb: CLS 0.202, LCP 2439 ms; /players/positions/lb?season=2025&conference=SEC: CLS 0.202, LCP 2298 ms; /players/positions/wr?season=2023: CLS 0.202, LCP 2288 ms; /players/positions/k: CLS 0.202, LCP 2577 ms",
+   "reason": "/players/positions/qb: CLS 0.202, LCP 2370 ms; /players/positions/lb?season=2025&conference=SEC: CLS 0.202, LCP 2313 ms; /players/positions/wr?season=2023: CLS 0.202, LCP 2445 ms; /players/positions/k: CLS 0.202, LCP 2237 ms",
    "routes": [
     {
      "route": "/players/positions/qb",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2438.8192,
+     "lcp_ms": 2370.1667,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
      "failed_lcp": 0,
-     "cls_observed": 0.1741256306129879,
+     "cls_observed": 0.17412306052074103,
      "status": "fail"
     },
     {
      "route": "/players/positions/lb?season=2025&conference=SEC",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2298.0702,
+     "lcp_ms": 2313.04635,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -199,10 +199,10 @@
     {
      "route": "/players/positions/wr?season=2023",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2287.8479999999995,
+     "lcp_ms": 2444.8130499999997,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -210,7 +210,7 @@
     {
      "route": "/players/positions/k",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2577.11065,
+     "lcp_ms": 2236.73995,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -239,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",

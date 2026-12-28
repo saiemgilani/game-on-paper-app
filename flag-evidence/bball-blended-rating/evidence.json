@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-blended-rating",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -120,52 +120,39 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/players/rating: CLS 0.200, LCP 2341 ms; /mbb/players/rating?season=2026&class=fr: CLS 0.200, LCP 2173 ms; /wbb/players/rating: CLS 0.200, LCP 2164 ms; /wbb/leaderboards?board=teams: CLS 0.200, LCP 2337 ms",
+   "reason": "/mbb/players/rating: not measured: the run reached its deadline; /mbb/players/rating?season=2026&class=fr: not measured: the run reached its deadline; /wbb/players/rating: not measured: the run reached its deadline; /wbb/leaderboards?board=teams: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/players/rating",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2341.1261999999997,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/players/rating?season=2026&class=fr",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2173.26865,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/players/rating",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2163.891,
-     "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/leaderboards?board=teams",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2337.2091,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -197,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -302,6 +289,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "3bd9b400704ccd5b9d59b7e01e8a1d2be4db42fe8fd0aca1a3981fa36efcfe1d"
+ "automated_state": "incomplete",
+ "verdict_digest": "6b23b604827d3a9594b6945fbb5e0bb1cea77fbf5a021ee0a5abd2796c69c0b2"
 }

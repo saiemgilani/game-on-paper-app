@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-trade-builder",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -95,30 +95,23 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/teams/trade: CLS 0.200, LCP 2157 ms; /nba/teams/trade?team=BOS&with=LAL: CLS 0.200, LCP 2036 ms",
+   "reason": "/nba/teams/trade: not measured: the run reached its deadline; /nba/teams/trade?team=BOS&with=LAL: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/teams/trade",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2157.4902,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/teams/trade?team=BOS&with=LAL",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2035.9772999999998,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -155,7 +148,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -212,6 +205,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "b7c288169e99727db17d3707681452425eb755c783be44829d00bb79e61a1eac"
+ "automated_state": "incomplete",
+ "verdict_digest": "e4b70f13728cd1a4e102cad0116edc921d20ce7b8c65aee64200a80b98a1c3a5"
 }

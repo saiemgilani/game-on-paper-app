@@ -14,7 +14,7 @@
   ]
  },
  "flag": "nfl-weekly-leaders",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -120,8 +120,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/year/2025/type/2/week/13 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2025/type/2/week/13 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/nfl/year/2025/players/passing?week=1",
@@ -175,81 +175,61 @@
      "route": "/nfl/year/2025/type/2/week/13",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "fail",
-   "reason": "/nfl/year/2025/players/passing?week=1: CLS 0.202, LCP 2300 ms; /nfl/year/2025/players/rushing?week=13: CLS 0.202, LCP 2281 ms; /nfl/year/2012/players/receiving?week=9: CLS 0.206, LCP 2271 ms; /nfl/year/2025/type/2/week/13: CLS 0.206, LCP 2281 ms",
+   "reason": "/nfl/year/2025/players/passing?week=1: CLS 0.202, LCP 2169 ms; /nfl/year/2025/players/rushing?week=13: CLS 0.202, LCP 2087 ms; /nfl/year/2012/players/receiving?week=9: CLS 0.202, LCP 2436 ms; /nfl/year/2025/type/2/week/13: CLS 0.206, LCP 2138 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?week=1",
-     "cls": 0.20218027768843802,
-     "lcp_ms": 2299.6952499999998,
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2168.8390999999997,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
-     "cls_observed": 0.17390147814140142,
+     "cls_observed": 0.17389890804915456,
      "status": "fail"
     },
     {
      "route": "/nfl/year/2025/players/rushing?week=13",
      "cls": 0.20185806823298516,
-     "lcp_ms": 2280.893,
+     "lcp_ms": 2086.743375,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 3,
+     "failed_cls": 3,
      "failed_lcp": 0,
      "cls_observed": 0.17390147814140142,
      "status": "fail"
     },
     {
      "route": "/nfl/year/2012/players/receiving?week=9",
-     "cls": 0.2062961294017433,
-     "lcp_ms": 2271.0370000000003,
+     "cls": 0.20185806823298516,
+     "lcp_ms": 2435.9687999999996,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
      "failed_lcp": 0,
-     "cls_observed": 0.17836556183791327,
+     "cls_observed": 0.17389890804915456,
      "status": "fail"
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "cls": 0.20613524136163938,
-     "lcp_ms": 2281.2027,
+     "lcp_ms": 2138.0129,
      "runs": 3,
      "failed_runs": 2,
      "failed_cls": 2,
@@ -284,7 +264,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -390,5 +370,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "007be9b3443ecaa6c9be1b2653a47e05a71e2a1de65b0f7840c7dc33f2c19c20"
+ "verdict_digest": "6fafa00f5b5b01de39443954262b87065eadc863fce1d485544b036d77996182"
 }

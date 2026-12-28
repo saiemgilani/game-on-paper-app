@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-coach-compare",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -102,19 +102,19 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year: CLS 0.202, LCP 2192 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2191.8327,
+     "cls": 0,
+     "lcp_ms": 2029.3259999999998,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "status": "pass"
     }
    ]
   },
@@ -137,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -170,6 +170,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "0d68809b85d1d3556b572e2e718610f6145866a5983d2310bed90af46971b1d9"
+ "automated_state": "passing",
+ "verdict_digest": "ce7af978c263fcfd95d51bbc9190d7bee8c207016868073025b1a8971542cc50"
 }

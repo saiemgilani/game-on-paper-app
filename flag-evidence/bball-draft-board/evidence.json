@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-draft-board",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -151,52 +151,39 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/draft?season=2025: CLS 0.200, LCP 2342 ms; /mbb/draft?view=board: CLS 0.230, LCP 2167 ms; /mbb/draft?view=seasons&season=2025: CLS 0.200, LCP 2165 ms; /wbb/draft?season=2025: CLS 0.200, LCP 2316 ms",
+   "reason": "/mbb/draft?season=2025: not measured: the run reached its deadline; /mbb/draft?view=board: not measured: the run reached its deadline; /mbb/draft?view=seasons&season=2025: not measured: the run reached its deadline; /wbb/draft?season=2025: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/draft?season=2025",
-     "cls": 0.1997140634702454,
-     "lcp_ms": 2342.0352000000003,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17210568827646303,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/draft?view=board",
-     "cls": 0.2298782853552461,
-     "lcp_ms": 2167.2644999999998,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.05071354806939998,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/draft?view=seasons&season=2025",
-     "cls": 0.1997140634702454,
-     "lcp_ms": 2165.3700000000003,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17210568827646303,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/draft?season=2025",
-     "cls": 0.1997140634702454,
-     "lcp_ms": 2316.2737500000003,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
-     "failed_lcp": 0,
-     "cls_observed": 0.17210568827646303,
-     "status": "fail"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -232,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
@@ -337,6 +324,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "e2691c5f6c2b41a3d3d3e8c7f99add355a4d9eb4df92db306f0f00942cf02bb6"
+ "automated_state": "incomplete",
+ "verdict_digest": "1a4c6815fda001d76c5bf37eafc9b2c5056c2d7c025899d0f95dd94422ddeddf"
 }

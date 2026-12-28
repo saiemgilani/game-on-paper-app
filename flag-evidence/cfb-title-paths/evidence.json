@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-title-paths",
- "generated_at": "2026-12-28T06:49:36.381Z",
+ "generated_at": "2026-12-28T11:12:22.013Z",
  "base": "https://gameonpaper.com",
  "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
  "method": "production-preview",
@@ -126,15 +126,15 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/conferences/paths: CLS 0.202, LCP 2576 ms; /conferences/paths?season=2025: CLS 0.202, LCP 2304 ms; /conferences/paths?conference=Sun%20Belt: CLS 0.202, LCP 2137 ms",
+   "reason": "/conferences/paths: CLS 0.202, LCP 1995 ms; /conferences/paths?season=2025: CLS 0.202, LCP 2135 ms; /conferences/paths?conference=Sun%20Belt: CLS 0.202, LCP 2038 ms",
    "routes": [
     {
      "route": "/conferences/paths",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2576.2201000000005,
+     "lcp_ms": 1994.5093499999996,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
      "cls_observed": 0.17412306052074103,
      "status": "fail"
@@ -142,7 +142,7 @@
     {
      "route": "/conferences/paths?season=2025",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2304.4080000000004,
+     "lcp_ms": 2134.7850000000003,
      "runs": 3,
      "failed_runs": 3,
      "failed_cls": 3,
@@ -153,12 +153,12 @@
     {
      "route": "/conferences/paths?conference=Sun%20Belt",
      "cls": 0.2021220051795182,
-     "lcp_ms": 2136.833,
+     "lcp_ms": 2038.0170000000003,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 2,
+     "failed_cls": 2,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.17412049042849415,
      "status": "fail"
     }
    ]
@@ -185,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T06:49:36.381Z"
+   "generated_at": "2026-12-28T11:12:22.013Z"
   },
   "E5": {
    "status": "n/a",
