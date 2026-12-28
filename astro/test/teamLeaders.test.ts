@@ -141,6 +141,20 @@ test('values print in the stat\'s own format', () => {
     expect(formatTeamStat('EPAplay_def', 0)).toBe('0.00');
 });
 
+test('a saved play selection sort keeps its former column in the query and display', () => {
+    for (const side of ['off', 'def']) {
+        const rate = 'rushrate_' + side;
+        for (const sort of ['playsgame', 'passrate', 'yardsplay', 'yards']) {
+            const key = sort + '_' + side;
+            const columns = teamLeaderColumns(rate, true, key);
+            expect(columns).toEqual([...teamLeaderColumns(rate, true), key]);
+            const query = teamLeadersQuery('nfl', rate, { kind: 'season', season: 2025 }, true, key);
+            expect(query.get('select')!.split(',')).toContain(key);
+        }
+        expect(teamLeaderColumns(rate, false, 'private_column')).toEqual(teamLeaderColumns(rate, false));
+    }
+});
+
 test('play selection pairs with efficiency and volume for that type of play', () => {
     for (const side of ['off', 'def']) {
         for (const phase of ['pass', 'rush']) {

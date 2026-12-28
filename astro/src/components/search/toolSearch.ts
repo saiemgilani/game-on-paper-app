@@ -47,9 +47,11 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
     const term = normalize(phrase);
     const parts = term.split(' ');
     if (parts.some(word => /^(cfb|nfl|nba|wnba|mbb|wbb)$/.test(word) && word !== league)) return [];
-    const query = parts.filter(word => word !== league).join(' ');
+    const termsOnly = parts.filter(word => word !== league);
+    const query = termsOnly.join(' ');
     if (query.length < 3) return [];
-    const tokens = [...new Set(query.split(' '))];
+    const tokens = [...new Set(termsOnly)];
+    const last = termsOnly.at(-1);
 
     const found = new Map<string, ToolHit>();
     const phrases = new Set<string>();
@@ -76,7 +78,6 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
             const terms = (words + ' ' + extra).split(' ');
             // While typing a reordered query, only its final word can be
             // partial. Keep short abbreviations and earlier words exact.
-            const last = parts.at(-1)!;
             if (!tokens.every(token => terms.includes(token) ||
                 (token === last && token.length >= 3 && terms.some(term => term.startsWith(token))))) continue;
         }

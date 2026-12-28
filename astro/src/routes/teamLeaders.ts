@@ -32,7 +32,7 @@ export async function loadTeamLeaders(Astro: AstroGlobal, league: FootballLeague
     const { metric, view } = parseTeamLeaders(Astro.url.searchParams, league, advanced);
     // Never prime the shared page cache with paid values, even before Plus launches.
     const personalized = advanced || !!Astro.locals.plusTeaser;
-    return { metric, view, ...await readBoard(Astro, league, 'team_summaries', (pin) => retrieveTeamLeaders(league, metric, view, pin, advanced), personalized) };
+    return { metric, view, ...await readBoard(Astro, league, 'team_summaries', (pin) => retrieveTeamLeaders(league, metric, view, pin, advanced, Astro.url.searchParams.get('lsort')), personalized) };
 }
 
 export async function loadSpecialTeams(Astro: AstroGlobal, league: FootballLeague): Promise<SpecialTeamsLoad> {

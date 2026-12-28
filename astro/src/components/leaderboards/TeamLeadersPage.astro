@@ -72,7 +72,7 @@ const shortcuts = view.kind === "season" ? [TEAM_LEADERS_DEFAULT, "EPAplay_off",
 const programs = view.kind === "programs" && rows ? rankPrograms(rows, metric) : null;
 const teams = view.kind === "programs" ? null : rows;
 const ranks = allTimeRanks((programs ?? teams ?? []).map((r) => Number("value" in r ? r.value : r[metric])));
-const columns = teamLeaderColumns(metric, advanced);
+const columns = teamLeaderColumns(metric, advanced, Astro.url.searchParams.get("lsort"));
 const seasonYear = view.kind === "season" ? view.season : null;
 const chart = seasonYear ? seasonLeaderChart(league, seasonYear, columns) : null;
 const chartAxes = chart ? seasonChartCompanions(columns) : [];
@@ -173,7 +173,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 {chart && (
                     <a class="btn btn-sm btn-outline-secondary" data-chart-board data-axes={JSON.stringify(chartAxes)} title={`Chart ${title} for all ${pool} teams in ${seasonYear}`}
                         href={keepPreviewSurface(carryAdminParams(chart, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>
-                        Chart <span class="visually-hidden">{title} </span>vs <span data-chart-axis>{metricTitle(chartAxes[0], true)}</span><span data-chart-default hidden> (default)</span> · All teams{plusMark(chart, Astro.locals)}
+                        Chart <span class="visually-hidden">{title} </span>vs <span data-chart-axis>{metricTitle(chartAxes[0], true)}</span><span data-chart-default hidden> (default)</span> / All teams{plusMark(chart, Astro.locals)}
                     </a>
                 )}
                 {original && (

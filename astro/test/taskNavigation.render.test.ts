@@ -249,6 +249,7 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     expect(toolSearch(doc, 'stats quarterbacks')[0]?.href).toBe(season + '/players/passing');
     expect(toolSearch(doc, 'stats quarterb')[0]?.href).toBe(season + '/players/passing');
     expect(toolSearch(doc, league + ' EPA rush')[0]?.href).toBe(season + '/teams/offensive');
+    expect(toolSearch(doc, 'stats quarterb ' + league)[0]?.href).toBe(season + '/players/passing');
     expect(toolSearch(doc, 'stats qu')).toEqual([]);
     expect(toolSearch(doc, 'quarterb stats')).toEqual([]);
     expect(toolSearch(doc, 'EPA rushing alien')).toEqual([]);

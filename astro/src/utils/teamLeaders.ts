@@ -49,12 +49,13 @@ export function advancedTeamMetrics(locals: App.Locals): boolean {
 
 // Select only registered measures. A second column never changes which teams qualify,
 // the season rank, or the top 100. Filter paid columns before the API read as well as rendering.
-export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
+export function teamLeaderColumns(metric: string, advanced: boolean, localSort: string | null = null): string[] {
     metric = canonicalMetric(metric);
     if (!metrics.has(metric) || (!advanced && isPlusTeamMetric(metric))) metric = TEAM_LEADERS_DEFAULT;
     const [, base, side, split = ''] = metric.match(/^(.*)_(off|def|margin)(_rush|_pass)?$/) ?? [];
     const group = (keys: string) => keys.split(' ').map(key => key + '_' + side + split);
     let others: string[];
+    let limit = metric === 'EPAplay_off' ? 8 : 7;
     if (metric === 'net_adj_epa') {
         others = ['adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def', 'plays_off', 'plays_def'];
     } else if (metric.startsWith('adj_') || metric.endsWith('_strength_faced')) {
@@ -68,6 +69,12 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
         // Play selection vs results on those plays. The opposite rate is exactly 1 minus this one.
         const phase = base === 'passrate' ? '_pass' : '_rush';
         others = [...group('EPAplay success plays').map(key => key + phase), ...group('plays EPAplay success')];
+        // Shared and saved boards can still sort on a former companion. Only
+        // include that registered column on request, under the same tier filter.
+        if (localSort && group('playsgame passrate yardsplay yards').includes(localSort) && localSort !== metric) {
+            others.push(localSort);
+            limit++;
+        }
     } else if (side === 'margin') {
         const root = base === 'turnover' ? 'turnovers' : base;
         others = [root + '_off' + split, root + '_def' + split, 'EPAplay_margin' + split,
@@ -91,7 +98,7 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
         // Pair raw and adjusted EPA on both unit boards. Keep every existing subscriber comparison.
         if (metric === 'EPAplay_def' || metric === 'EPAplay_off') others.unshift('adj_' + side + '_epa');
     }
-    return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, metric === 'EPAplay_off' ? 8 : 7);
+    return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, limit);
 }
 
 /** A season's running total rather than a rate: it grows with the games played. Turnovers are per game. */
