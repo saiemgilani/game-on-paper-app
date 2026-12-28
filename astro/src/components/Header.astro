@@ -26,6 +26,9 @@ const others = (Object.keys(LEAGUES) as League[]).filter((lg) => lg !== league
     && (football ? (LEAGUES[lg].sport === 'football' || Astro.locals.preview === true || isFeaturePublic(lg, Astro.locals)) : true)
     && (lg === 'cfb' || isFeatureEnabled(lg, Astro.locals)));
 const lp = (p: string) => leaguePath(league, p);
+// On the scoreboard the bar is already visible when games exist. With no games there is no anchor.
+const currentPath = Astro.url.pathname.replace(/^\/preview(?=\/|$)/, '').replace(/\/$/, '') || '/';
+const onScoreboard = currentPath === lp(football ? '/' : '/scoreboard');
 // ' (Plus)' after an entry whose page Plus gates once Plus has launched (utils/plus.ts plusMark): '' otherwise
 const pm = (p: string) => plusMark(lp(p), Astro.locals);
 // 'plus-gold-logo' (utils/plusLogo.ts): a Plus viewer's own render draws the gold shield and keeps the hint; any other,
@@ -274,7 +277,7 @@ const bball = football ? null : (() => {
                             </ul>
                         </div>
                     </form>
-                )}{isFeatureEnabled('task-navigation', Astro.locals) && <TaskNavigation league={league} />}
+                )}{isFeatureEnabled('task-navigation', Astro.locals) && <TaskNavigation league={league} onScoreboard={onScoreboard} />}
             </div>
         </div>
     </nav>

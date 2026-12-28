@@ -64,7 +64,7 @@ const groups = [...new Set(conferences.filter((c): c is string => !!c))].sort();
         background-color: var(--bs-white, Canvas);
     }
     @media (prefers-color-scheme: dark) {
-        .leader-scroll .table th, .leader-scroll .table :global([data-team]) { background-color: var(--gop-dark-bg, Canvas); }
+        .leader-scroll .table th, .leader-scroll .table :global([data-team]) { color-scheme: dark; background-color: var(--bs-dark, Canvas); }
     }
     .leader-scroll :global([data-team]) { left: 0; z-index: 1; min-width: var(--team-width); max-width: 42vw; overflow-wrap: anywhere; }
     .leader-scroll :global([data-team] a) { display: flex; align-items: center; }

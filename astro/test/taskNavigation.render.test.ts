@@ -13,8 +13,8 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function render(league: League, flags: Record<string, boolean> = {}, preview = true) {
-    const url = 'https://gameonpaper.com' + LEAGUES[league].urlPrefix + '/';
+async function render(league: League, flags: Record<string, boolean> = {}, preview = true, path = '/glossary') {
+    const url = 'https://gameonpaper.com' + LEAGUES[league].urlPrefix + path;
     const html = await container.renderToString(Header, {
         request: new Request(url), locals: { league, preview, flagOverrides: flags } as App.Locals,
     });
@@ -47,6 +47,11 @@ test.each(Object.keys(LEAGUES) as League[])('%s keeps its links, scores, league 
     enhance();
     const directory = doc.querySelector('#task-directory')!;
     expect(doc.querySelector('.task-ready')).toBeTruthy();
+    expect(doc.querySelector('link[href="/assets/css/task-navigation.css"]')).toBeTruthy();
+    for (const button of doc.querySelectorAll('#task-strip [data-open]')) {
+        expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+        expect(button.getAttribute('aria-controls')).toBe(directory.id);
+    }
     expect(doc.querySelector('#task-strip a')?.getAttribute('href')).toBe(scores);
     expect(doc.querySelector('[data-task="Saved"] a')?.getAttribute('href')).toBe(scores + '#my-teams');
     expect(doc.querySelector('[data-task="Professional"] a')?.getAttribute('href')).toBe('/pro');
@@ -57,6 +62,15 @@ test.each(Object.keys(LEAGUES) as League[])('%s keeps its links, scores, league 
     for (const link of original) expect(directory.contains(link), link.href).toBe(true);
     if (sport === 'football') {
         expect(directory.querySelector('[data-task="Leaders"] a')?.getAttribute('href')).toBe(urlPrefix + '/leaders/teams?season=' + METRIC_YEAR);
+    }
+});
+
+test('the current scoreboard never links to a potentially absent My teams bar', async () => {
+    for (const league of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const) {
+        const { doc, enhance } = await render(league, {}, true, LEAGUES[league].sport === 'football' ? '/' : '/scoreboard');
+        enhance();
+        expect(doc.querySelector('#task-directory')).toBeTruthy();
+        expect(doc.querySelector('[data-task="Saved"] a[href$="#my-teams"]')).toBeNull();
     }
 });
 

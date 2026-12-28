@@ -7,6 +7,18 @@
     const list = menu.querySelector(':scope > ul');
     if (!list || !directory.showModal) return;
 
+    // Set the repeated styling and dialog relationships before revealing the hidden controls.
+    for (const control of root.querySelectorAll('#task-strip > *')) {
+        control.classList.add('btn', 'btn-link', 'link-body-emphasis', 'text-decoration-none', 'px-2');
+        if (control.hasAttribute('data-open')) {
+            control.setAttribute('aria-haspopup', 'dialog');
+            control.setAttribute('aria-controls', directory.id);
+        }
+    }
+    for (const heading of directory.querySelectorAll('h3')) {
+        heading.className = 'text-muted small fw-bold text-uppercase mb-1';
+    }
+
     const groups = [...directory.querySelectorAll('[data-task]')];
     const section = task => groups.find(group => group.dataset.task === task);
     function taskFor(path) {

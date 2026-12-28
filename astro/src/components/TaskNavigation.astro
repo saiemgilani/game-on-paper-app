@@ -5,33 +5,31 @@ import { METRIC_YEAR } from '../utils/constants';
 import { carryAdminParams } from '../utils/adminView';
 import { assetUrl } from '../utils/assetUrl';
 
-interface Props { league: League }
-const { league } = Astro.props;
+interface Props { league: League; onScoreboard?: boolean }
+const { league, onScoreboard = false } = Astro.props;
 const cfg = LEAGUES[league];
 const football = cfg.sport === 'football';
 const enabled = (name: string) => isFeatureEnabled(name, Astro.locals);
 const href = (path: string) => carryAdminParams(leaguePath(league, path), Astro.url.search);
 const scores = href(football ? '/' : '/scoreboard');
 const account = enabled('gop-plus') || enabled('pro');
-const myTeams = enabled('gop-plus') && (football || enabled('bball-my-teams'));
+const myTeams = !onScoreboard && enabled('gop-plus') && (football || enabled('bball-my-teams'));
 const tasks = ['Games', 'Leaders', 'Teams', 'Players', 'Explore'];
 const pins = football && enabled('scoreboard-pins') && enabled('scoreboard-compact');
 const saved = myTeams || pins || account;
-const button = 'btn btn-link link-body-emphasis text-decoration-none px-2';
 ---
 {/* Enhancement only. Without dialog support, scripts or this flag, Header's original menu works as usual. */}
 <div id="task-navigation" data-flag="task-navigation" data-league={cfg.shortName} hidden>
     <div id="task-strip" class="align-items-center">
-        <a href={scores} class:list={[button, 'fw-bold']}>Scores</a>
+        <a href={scores} class="fw-bold">Scores</a>
         {tasks.map((task) => (
-            <button type="button" class:list={[button, task !== 'Leaders' && 'task-wide']} data-open={task}
-                aria-haspopup="dialog" aria-controls="task-directory">{task}</button>
+            <button type="button" class:list={[task !== 'Leaders' && 'task-wide']} data-open={task}>{task}</button>
         ))}
-        {enabled('site-search') && <button type="button" class:list={[button, 'task-phone']} data-search>Search</button>}
-        {saved && <button type="button" class={button} data-open="Saved" aria-haspopup="dialog" aria-controls="task-directory">Saved</button>}
-        {account && <a class:list={[button, 'task-wide']} href="/account">Account</a>}
-        {enabled('pro') && <a class:list={[button, 'task-wide', 'fw-bold']} href="/pro">Pro</a>}
-        <button type="button" class={button} data-open="Directory" aria-haspopup="dialog" aria-controls="task-directory">
+        {enabled('site-search') && <button type="button" class="task-phone" data-search>Search</button>}
+        {saved && <button type="button" data-open="Saved">Saved</button>}
+        {account && <a class="task-wide" href="/account">Account</a>}
+        {enabled('pro') && <a class="task-wide fw-bold" href="/pro">Pro</a>}
+        <button type="button" data-open="Directory">
             <span class="task-wide">Directory</span><span class="task-phone">More</span>
         </button>
     </div>
@@ -43,83 +41,25 @@ const button = 'btn btn-link link-body-emphasis text-decoration-none px-2';
         <div id="task-sections" class="p-3 gap-3">
             {tasks.map((task) => (
                 <section data-task={task}>
-                    <h3 class="text-muted small fw-bold text-uppercase mb-1">{task}</h3>
+                    <h3>{task}</h3>
                     {task === 'Leaders' && football && enabled('team-leaders') &&
                         <a href={href(`/leaders/teams?season=${METRIC_YEAR}`)}>Team Leaders</a>}
                 </section>
             ))}
-            {football && <section data-task="Archive"><h3 class="text-muted small fw-bold text-uppercase mb-1">Archive</h3></section>}
+            {football && <section data-task="Archive"><h3>Archive</h3></section>}
             {saved && <section data-task="Saved">
-                <h3 class="text-muted small fw-bold text-uppercase mb-1">Saved</h3>
+                <h3>Saved</h3>
                 {myTeams && <a href={scores + '#my-teams'}>My teams on the scoreboard</a>}
                 {pins && <a href={scores + '#game-pins'}>Pinned games on this browser</a>}
                 {account && <a href="/account">Account</a>}
             </section>}
             {enabled('pro') && <section data-task="Professional">
-                <h3 class="text-muted small fw-bold text-uppercase mb-1">Professional</h3>
+                <h3>Professional</h3>
                 <a href="/pro">Workspace (Pro)</a>
             </section>}
         </div>
         <button type="button" class="btn btn-link m-2" data-open="Directory">All {cfg.shortName} destinations</button>
     </dialog>
 </div>
-<style is:inline>
-    #task-navigation:not([hidden]) { display: contents; }
-    #task-strip { display: flex; flex-wrap: wrap; }
-    #task-strip > *, #task-directory button, #task-directory a { min-height: 44px; }
-    #task-strip > * { display: inline-flex; align-items: center; justify-content: center; }
-    #task-strip .task-phone { display: none; }
-    #task-strip [data-open]:hover, #task-strip [data-open]:focus-visible { background-color: var(--bs-secondary-bg, var(--gop-rule)); }
-    #task-strip [data-open]::after {
-        content: ''; width: .4rem; height: .4rem; rotate: 45deg; translate: .1rem -.1rem;
-        border: solid currentColor; border-width: 0 1px 1px 0;
-    }
-    #task-strip [data-open] { gap: .35rem; }
-    #task-directory { width: min(22rem, 94vw); max-height: 80dvh; overscroll-behavior: contain; }
-    #task-directory[data-anchored] { inset: var(--task-y) auto auto var(--task-x); }
-    #task-directory::backdrop { background: var(--bs-dark, CanvasText); opacity: .5; }
-    #task-directory[data-all] { width: min(68rem, 94vw); }
-    #task-sections { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); }
-    #task-directory a { display: flex; align-items: center; overflow-wrap: anywhere; scroll-margin-block: 4rem; }
-    #task-directory a:focus-visible, #task-strip > :focus-visible { outline: 2px solid currentColor; }
-    #task-directory [data-task="Archive"] { grid-column: 1 / -1; order: 1; }
-    #task-directory [data-task="Archive"] a { display: inline-flex; min-width: 7rem; }
-    html:has(#task-directory[open]) { overflow: hidden; }
-    .task-ready #navOptions { display: flex !important; flex-wrap: wrap; align-items: center; }
-    .task-ready #navOptions > form { order: -1; }
-    .task-ready #navOptions > form .dropdown-menu { max-width: 90vw; }
-    .task-ready #navOptions > form .dropdown-item { white-space: normal; }
-    .task-ready .blog-header-logo { white-space: nowrap; }
-    .task-ready #navOptions > ul, .task-ready [data-bs-target="#navOptions"] { display: none !important; }
-    @media (min-width: 576px) and (max-width: 1399.98px) {
-        .task-ready .navbar > .container { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; }
-        .task-ready #navOptions { display: contents !important; }
-        .task-ready #navOptions > form { grid-area: 1 / 2; }
-        .task-ready #site-search { grid-area: 1 / 3; }
-        #task-strip { grid-column: 1 / -1; grid-row: 2; }
-    }
-    @media (max-width: 991.98px) {
-        #task-strip a.task-wide, #task-strip [data-open]::after { display: none; }
-    }
-    @media (max-width: 767.98px) {
-        #task-strip {
-            position: fixed; z-index: 1025; inset: auto 0 0; justify-content: space-evenly;
-            background: var(--bs-body-bg, Canvas); border-top: 1px solid var(--bs-border-color, var(--gop-rule));
-            border-bottom: env(safe-area-inset-bottom, 0px) solid transparent;
-            border-left: env(safe-area-inset-left, 0px) solid transparent;
-            border-right: env(safe-area-inset-right, 0px) solid transparent;
-        }
-        #task-strip .task-wide { display: none; }
-        #task-strip .task-phone { display: inline-flex; }
-        #task-strip > * { font-size: .875rem; }
-        body:has(.task-ready)::after { content: ''; display: block; height: var(--task-space); }
-        html:has(.task-ready) { scroll-padding-bottom: var(--task-space); }
-        body:has(.task-ready) :is(#back-to-top, #feedback-open, #feedback-toast) { translate: 0 calc(-1 * var(--task-space)); }
-    }
-    @media print { #task-strip { display: none; } }
-    @media (max-width: 575.98px) {
-        .task-ready #navOptions { display: contents !important; }
-        .task-ready #site-search { flex: 1 0 100%; }
-    }
-</style>
+<link rel="stylesheet" href={assetUrl('/assets/css/task-navigation.css')} />
 <script is:inline defer src={assetUrl('/assets/js/task-navigation.js')}></script>
