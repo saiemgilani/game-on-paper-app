@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 
 import pytest
+from urllib3.exceptions import ProtocolError
 
+from tools import football_release
 from tools.football_release import PASSING, pair_state, passing_report
 
 FIXTURE = Path(__file__).parent / "fixtures" / "football_release.json.gz"
@@ -51,3 +53,16 @@ def test_historical_pair_classifies_missing_release_and_serving_mismatch(league)
     assert pair_state(game, teams, pair, pair[::-1]) == "matched"
     stale = [dict(pair[0], EPA_overall_offense=pair[1]["EPA_overall_offense"]), pair[1]]
     assert pair_state(game, teams, pair, stale) == "check-serving-values"
+
+
+def test_truncated_download_does_not_skip_later_checks(monkeypatch, capsys):
+    def check(tag, filename, run):
+        if tag == "espn_nfl_player_box":
+            raise ProtocolError("private transport details")
+        return {"passed": True}
+
+    monkeypatch.setattr(football_release, "check", check)
+    assert football_release.main() == 2
+    reports = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert reports[0] == {"tag": "espn_nfl_player_box", "passed": False, "unavailable": "ProtocolError"}
+    assert [row["tag"] for row in reports[1:]] == ["espn_cfb_adv_team", "espn_nfl_adv_team"]

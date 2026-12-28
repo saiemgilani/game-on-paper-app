@@ -52,8 +52,9 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
     try {
         const rel = await fetch(CAP_RELEASE_URL, { headers: { ...auth, Accept: 'application/vnd.github+json' }, redirect: 'error', signal: AbortSignal.timeout(FETCH_MS) });
         if (!rel.ok) throw new Error(`release answered ${rel.status}`);
+        const release = await rel.json() as { assets?: { name: string; url: string }[] };
         stage = 'asset-lookup';
-        const asset = ((await rel.json()) as { assets?: { name: string; url: string }[] }).assets?.find((a) => a.name === CAP_ASSET);
+        const asset = release.assets?.find((a) => a.name === CAP_ASSET);
         if (!asset?.url?.startsWith('https://api.github.com/')) throw new Error(`no ${CAP_ASSET} on the release`);
         // The asset URL answers 302 to a signed storage URL; follow it by hand so the token never goes past GitHub's API.
         stage = 'asset-read';
@@ -61,8 +62,9 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
         const to = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
         if (to) res = await fetch(to, { headers: { Accept: 'application/octet-stream', 'User-Agent': 'game-on-paper' }, signal: AbortSignal.timeout(FETCH_MS) });
         if (!res.ok) throw new Error(`asset answered ${res.status}`);
+        const body = await res.text();
         stage = 'invalid-file';
-        const file = await res.json();
+        const file: unknown = JSON.parse(body);
         if (!isCapFile(file)) throw new Error('asset is not a cap file');
         lastFailure = undefined;
         memo = { at: now, file };

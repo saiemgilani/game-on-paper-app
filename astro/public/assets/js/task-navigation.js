@@ -5,7 +5,12 @@
     const menu = root.closest('#navOptions');
     const directory = root.querySelector('dialog');
     const list = menu.querySelector(':scope > ul');
-    if (!list || !directory.showModal) return;
+    // Cached HTML can outlive its hashed script. Keep the ordinary Header
+    // intact until every enhancement control is available.
+    const filter = directory.querySelector('[data-directory-filter]');
+    const input = filter?.querySelector('input');
+    const result = filter?.querySelector('[role=status]');
+    if (!list || !directory.showModal || !input || !result) return;
 
     // Set the repeated styling and dialog relationships before revealing the hidden controls.
     for (const control of root.querySelectorAll('#task-strip > *')) {
@@ -47,9 +52,6 @@
     const all = directory.querySelector('[data-open]');
     // Work only with the links already granted by the Header. Filtering
     // never sends search text or changes the destination order.
-    const filter = directory.querySelector('[data-directory-filter]');
-    const input = filter.querySelector('input');
-    const result = filter.querySelector('[role=status]');
     const normalize = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const entries = groups.map(group => ({
         group, links: [...group.querySelectorAll('a')].map(link => ({

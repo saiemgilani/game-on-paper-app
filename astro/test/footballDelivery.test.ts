@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { deliveryState, mobileSummary } from '../scripts/lib/football-delivery.mjs';
+import { allowResource, deliveryState, mobileSummary } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
 const sample = { status: 200, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
 
 describe('anonymous delivery evidence', () => {
+    it('includes captured ESPN images without allowing external scripts or redirects', () => {
+        const target = 'https://gameonpaper.com/game/401729745';
+        const image = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop';
+        const allowed = (url: string, type: string) => allowResource({
+            url: () => url, method: () => 'GET', resourceType: () => type, isNavigationRequest: () => type === 'document',
+        }, target);
+        expect(allowed(image, 'image')).toBe(true);
+        expect(allowed(image, 'script')).toBe(false);
+        expect(allowed(image, 'document')).toBe(false);
+        expect(allowed(target, 'document')).toBe(true);
+        expect(allowed(target + '/other', 'document')).toBe(false);
+    });
+
     it('holds challenged responses and never combines releases or incomplete visits', () => {
         // Both public football URLs returned the same challenge on this deployment.
         expect(mobileSummary([{ status: 403 }], build)).toEqual({ complete: false, states: ['unverified'] });

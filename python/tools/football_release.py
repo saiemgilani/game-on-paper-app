@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 import polars as pl
 import requests
+from urllib3.exceptions import HTTPError as TransportError
 
 from tools.cfb_coverage import finite, index, read_digest
 from tools.nfl_usage import LIMIT, REPO, ContractError, Row, api, download, metadata, same, timestamp
@@ -90,7 +91,7 @@ def main() -> int:
             report = check(tag, filename, run)
             if not report["passed"]:
                 code = max(code, 1)
-        except (KeyError, ValueError, TypeError, requests.RequestException, pl.exceptions.PolarsError) as error:
+        except (KeyError, ValueError, TypeError, requests.RequestException, TransportError, pl.exceptions.PolarsError) as error:
             report = {"passed": False, "unavailable": type(error).__name__}
             code = 2
         print(json.dumps({"tag": tag, **report}))

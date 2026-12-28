@@ -1,3 +1,13 @@
+// Logos and headshots in both captured pages can be LCP candidates.
+// Keep third-party scripts, analytics and cross-origin navigations out.
+export function allowResource(request, target) {
+    if (request.method() !== 'GET') return false;
+    const url = new URL(request.url());
+    if (request.isNavigationRequest()) return url.href === target;
+    return url.origin === new URL(target).origin ||
+        (url.origin === 'https://a.espncdn.com' && request.resourceType() === 'image');
+}
+
 // A queue acknowledgement cannot tell us which document the next reader gets.
 // Require the complete deployment identifier, including the Actions run suffix.
 export function deliveryState(sample, expected) {

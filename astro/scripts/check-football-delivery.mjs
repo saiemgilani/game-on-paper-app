@@ -1,7 +1,7 @@
 // Read-only, anonymous delivery samples. No cache busting, preview cookies,
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
-import { deliveryState, mobileSummary } from './lib/football-delivery.mjs';
+import { allowResource, deliveryState, mobileSummary } from './lib/football-delivery.mjs';
 
 const [expected, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
@@ -18,9 +18,7 @@ async function read(path) {
         const page = await context.newPage();
         await page.route('**/*', route => {
             const req = route.request();
-            const url = new URL(req.url());
-            return url.origin === origin && req.method() === 'GET' &&
-                (!req.isNavigationRequest() || url.href === origin + path) ? route.continue() : route.abort();
+            return allowResource(req, origin + path) ? route.continue() : route.abort();
         });
         await page.addInitScript(() => {
             new PerformanceObserver(list => {

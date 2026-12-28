@@ -213,6 +213,16 @@ describe('readCapFile: the private release asset', () => {
         expect((await readCapFile(1_000 + 60_000)).ok).toBe(true);
         expect(fetchMock).toHaveBeenCalled();
     });
+    test.each(['release-read', 'asset-read'])('interrupted body stays in %s', async stage => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { fetchMock } = github(file());
+        const interrupted = new Response(new ReadableStream({ start(controller) { controller.error(new Error('interrupted')); } }));
+        if (stage === 'asset-read') {
+            fetchMock.mockResolvedValueOnce(Response.json({ assets: [{ name: 'gop_team_cap.json', url: ASSET_URL }] }));
+        }
+        fetchMock.mockResolvedValueOnce(interrupted);
+        expect(await inspectCapFile(500)).toEqual({ ok: false, reason: 'unavailable', failure: stage });
+    });
     test('diagnostics retain the failed stage across the retry window without leaking exception details', async () => {
         const err = vi.spyOn(console, 'error').mockImplementation(() => {});
         const { fetchMock } = github(file());

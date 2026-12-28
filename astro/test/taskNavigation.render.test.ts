@@ -30,6 +30,15 @@ async function render(league: League, flags: Record<string, boolean> = {}, previ
     return { doc, original, enhance };
 }
 
+test('cached markup without filter controls keeps every fallback link', async () => {
+    const { doc, original, enhance } = await render('nfl');
+    doc.querySelector('[data-directory-filter]')!.remove();
+    enhance();
+    expect(original.length).toBeGreaterThan(0);
+    expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
+    expect(doc.querySelector('.task-ready')).toBeNull();
+});
+
 test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the directory without changing links', async league => {
     const { doc, enhance } = await render(league);
     enhance();
