@@ -1,15 +1,14 @@
 ---
 /** A team-season and the ones closest to it, one row each, for SimilarTeamSeasons.astro. */
-import { footballTeamHref, smallTeamLogo } from '../../utils/league';
-import { cleanTextForTeam, formatNumber, formatPercent } from '../../utils/misc';
+import { footballTeamHref } from '../../utils/league';
+import { formatNumber, formatPercent } from '../../utils/misc';
 import type { SimilarTeam, SimilarTeamLeague, SimilarTeamMeasure } from '../../utils/teamSimilarSeasons';
 import { teamAbbr } from '../../utils/teams';
+import TeamLink from '../teamtools/TeamLink.astro';
 
 /** `sticky`: the team stays while the rest scrolls (sticky-table.css, which the caller links). */
 interface Props { league: SimilarTeamLeague; rows: readonly SimilarTeam[]; measures: readonly SimilarTeamMeasure[]; sticky?: boolean }
 const { league, rows, measures, sticky = false } = Astro.props;
-// the NFL rows name a team by nflverse's code, which the site's index turns into its own (LA to LAR); college's by its school
-const nameOf = (r: SimilarTeam) => cleanTextForTeam(league === 'nfl' ? teamAbbr('nfl', r.teamId, r.team) : r.team, r.teamId);
 const rank = (n: number | null) => (n === null ? '' : `#${n}`);
 ---
 <div class="table-responsive">
@@ -28,10 +27,8 @@ const rank = (n: number | null) => (n === null ? '' : `#${n}`);
         <tbody>
             {rows.map((r) => (
                 <tr class:list={[r.match === null && 'fw-bold']}>
-                    <td class="text-left text-nowrap">
-                        <img class={`team-logo-${r.teamId} me-2`} width="20" height="20" loading="lazy" decoding="async" src={smallTeamLogo(league, r.teamId)} alt={`${nameOf(r)} logo`} />
-                        {r.match === null ? nameOf(r) : <a href={footballTeamHref(league, r.teamId, r.season)}>{nameOf(r)}</a>}
-                    </td>
+                    {/* the NFL rows name a team by nflverse's code, which the site's index turns into its own (LA to LAR); college's by its school */}
+                    <td class="text-left text-nowrap"><TeamLink league={league} id={r.teamId} name={league === 'nfl' ? teamAbbr('nfl', r.teamId, r.team) : r.team} abbr={teamAbbr(league, r.teamId, r.team)} href={r.match === null ? null : footballTeamHref(league, r.teamId, r.season)} lazy /></td>
                     <td class="text-center numeral">{r.season}</td>
                     <td class="text-center numeral">{r.match ?? ''}</td>
                     <td class="text-center numeral">{rank(r.rank)}</td>

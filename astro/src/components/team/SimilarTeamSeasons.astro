@@ -9,7 +9,6 @@ import { assetUrl } from '../../utils/assetUrl';
 import { groupCount } from '../../utils/misc';
 import { playerSectionLocked } from '../../utils/plus';
 import { SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS, SIMILAR_TEAMS_MIN_PLAYS, type SimilarTeamLeague, type SimilarTeamsRead } from '../../utils/teamSimilarSeasons';
-import DarkModeLogos from '../DarkModeLogos.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 import SimilarTeamTable from './SimilarTeamTable.astro';
 
@@ -34,7 +33,6 @@ const far = found !== null && (found.matches[0]?.match ?? 0) < FAR;
             <p class="m-0 text-muted text-small" id="similar-team-seasons-empty">Not enough of a {season} season to compare yet: it takes {SIMILAR_TEAMS_MIN_PLAYS} offensive plays, about five games.</p>
         ) : (
             <Fragment>
-                <DarkModeLogos teamIds={(locked ? found.matches.slice(0, SIMILAR_TEAMS) : found.matches).map((m) => m.teamId)} />
                 {far && <p class="mb-2" id="similar-team-seasons-far">No close match: this season stands apart from every other one in the pool.</p>}
                 <SimilarTeamTable league={league} rows={[found.own, ...found.matches.slice(0, SIMILAR_TEAMS)]} measures={SIMILAR_TEAM_MEASURES.filter((m) => m.shown)} />
                 <p class="m-0 text-muted text-small">Each measure is judged against that year's teams, and all count the same. Rank and Next Year are in adjusted net EPA per play, that season and the one after. It describes how a season looked, not what comes next{league === 'cfb' && '. College seasons before 2008 are left out: their opponent adjustment is less reliable'}.</p>

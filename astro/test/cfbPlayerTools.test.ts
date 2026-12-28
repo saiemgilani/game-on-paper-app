@@ -250,7 +250,7 @@ describe('movers', () => {
         expect([p.weeks[0], p.week, p.opening]).toEqual([15, 14, 14]);
         expect(p.players!.map((x) => x.unit)).toEqual(['dropback', 'carry', 'target']);
         const h = await html(Movers, p, '/movers');
-        expect(h).toContain('Teams by the change in their rating since the week before, not in their rank.');
+        expect(h).toContain('Teams by the change in opponent-adjusted net EPA a play since the week before, not by the change in rank.');
         clean(h);
         expect(bodyRows(h, 'risers')).toBe(p.moves!.up.length);
         expect(h).toContain('id="player-movers"');

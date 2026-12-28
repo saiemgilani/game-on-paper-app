@@ -32,7 +32,7 @@ const more = season === METRIC_YEAR && isFeatureEnabled('cfb-movers', Astro.loca
 {lists.length > 0 && (
     <section aria-labelledby="week-movers-heading" id="week-movers" class="mb-3" data-flag="cfb-movers-cards">
         <h2 id="week-movers-heading" class="h4">Biggest rating changes, week {week}</h2>
-        <p class="text-muted small mb-2">The biggest changes in a team's rating since the week before, not in its rank. The rating is opponent-adjusted net EPA a play, and # is a team's rank by it.{more && <Fragment>{' '}<a href={keep(`/movers?week=${week}`)}>All movers</a></Fragment>}</p>
+        <p class="text-muted small mb-2">Change in opponent-adjusted net EPA a play since the week before, not in rank. # is a team's rank by it.{more && <Fragment>{' '}<a href={keep(`/movers?week=${week}`)}>All movers</a></Fragment>}</p>
         <div class="row">
             {lists.map((l) => (
                 <div class="col-12 col-md-6">

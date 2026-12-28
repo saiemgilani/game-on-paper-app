@@ -289,7 +289,7 @@ describe('roster continuity', () => {
         expect(page).toContain('id="continuity-history"');
         expect(page.match(/<tr data-team=/g)).toHaveLength(136);
         expect(shown(page)).toContain('better in 11 of 12 seasons, each scored on the other 11, but only by 4%.');
-        expect(shown(page)).toContain("A little. We took every FBS team in each season from 2015 to 2026 that had a rating the season before");
+        expect(shown(page)).toContain("A little. We took every FBS team from 2015 to 2026 that had a rating the season before");
         const worth = shown(page.slice(page.indexOf('id="continuity-worth"'), page.indexOf('</table>', page.indexOf('id="continuity-worth"'))));
         expect(worth).toContain('Group, by Continuity Points a Game vs. Predicted Did Better Than Predicted Most continuity +1.9 63%');
         expect(worth).toContain('Least continuity -2.8 31%');
@@ -337,7 +337,7 @@ describe('the movers strip', () => {
         const page = await html(MoversStrip, { season: 2025, week: 8 }, '/year/2025/type/2/week/8');
         expect([...page.matchAll(/data-mover="(\d+)"/g)].map((m) => Number(m[1]))).toEqual([...order.slice(0, 4), ...order.slice(-4).reverse()]);
         expect(shown(page)).toContain('Texas Tech -0.106 still #1');
-        expect(shown(page)).toContain("Biggest rating changes, week 8 The biggest changes in a team's rating since the week before, not in its rank.");
+        expect(shown(page)).toContain("Biggest rating changes, week 8 Change in opponent-adjusted net EPA a play since the week before, not in rank.");
         expect([...page.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Rating up', 'Rating down']);
         const change = (t: number) => { const v = is.get(t)! - was.get(t)!; return `${v > 0 ? '+' : ''}${v.toFixed(3)}`; };
         const cards = [...page.matchAll(/data-mover="(\d+)"[\s\S]*?<span class="numeral">([^<]+)</g)].map((m) => [Number(m[1]), m[2]]);
