@@ -1,0 +1,118 @@
+"""Compare local CFB drive credits and six served story frames to pinned SDK controls."""
+
+import argparse
+import json
+from pathlib import Path
+
+import polars as pl
+
+from tools.cfb_coverage import read_digest, rows
+from tools.nfl_usage import Row
+
+# Pinned SDK replay over captured plays, documented in docs/cfb-rebuild-controls.md.
+SEASONS = {272580024: 2007, 302450005: 2010, 401628333: 2024}
+DRIVE_COLUMNS = [
+    "game_id",
+    "id",
+    "game_play_number",
+    "drive.id",
+    "pos_team_id",
+    "homeTeamId",
+    "awayTeamId",
+    "homeScore",
+    "awayScore",
+    "period.number",
+    "drive_pts",
+]
+DRIVE_SHA256 = "bbd09983ad0b0108d1f4b77bba691b192224c6ef8a35c0c696ba7d0549c5d8b0"
+STORY_SHA256 = {
+    272580024: {
+        "summary": "a142ae1f563ea3602fd0a6603349fface5e3354b36fbb891eac1e81d9662ecb1",
+        "edges": "1f1129277d04b482d11dd5f5984f9f45a31e0928f26a1468ce4ce0970dbbd47b",
+        "moment": "3633cbf43fff8be8b466f1c4f162332ff473b22e0d8f153bca4093aa8ed3a8f6",
+        "periods": "42e35c7490600185b7995ad1175918ad67d9adbdf33d96657e343362ff726684",
+        "runs": "6060f9c368d0e59954d1cef91ce0a380d32eb8c5f875ab897f81c27a5b897813",
+        "performers": "42631dd7580b754e7860474ffff6b63e62deaa93a4012a5200e6ff2fffc4c393",
+    },
+    302450005: {
+        "summary": "94d2099c09ace49f1893a0e5faacc09021de65a4d547b4b54230bc2946eac952",
+        "edges": "a7b29270d602a72627d7d8fe27e57664852d8f849e115dae508e30bbb550f2f9",
+        "moment": "384492a6c61e731f284bedc019b32bcef3ef5e4712711251abd5757553b069d5",
+        "periods": "c37b50b6d6c9c7fb5a65fa0b245b3e9fb586366b7e201a250776954aedf3ecc1",
+        "runs": "7124a7bfb608be3c56e5a535b6d45425e7cd0384a8bf6c7a88a21e0d8d902e82",
+        "performers": "6b0d5d2e80ae77ad73e169a50af003f17ee23674f8defd3a53a3c474feb6c1e0",
+    },
+    401628333: {
+        "summary": "8f74464ad95a5d8f92b0a1ecf7103ebee2bf932b13b6cd30def51f66a95c71c1",
+        "edges": "91d245b7cb835e9d234a3a0fbe2c3f6eb60009411c397e70d4ac07dd2abc6959",
+        "moment": "f042898b6816a208b0db29a543fdf370624ea45f98b37228e5ca76140d0ceea4",
+        "periods": "f5ca234f23abaca3cbad46ea3c4ed2a09fb6be36140c0cf1c3a03e9fc7194ad9",
+        "runs": "c0d7975a409febfc323a5f6bb523b58ea0e2469d4557119e13df8ec22f38f3cf",
+        "performers": "a7602bcbcc7cae13768021d1ac7c0ab3a23da0675fe72ab4a0de8177f4a2b329",
+    },
+}
+
+
+def drive_check(credits: pl.DataFrame) -> Row:
+    """Each producer must independently match the same 374 plays, including duplicate counts."""
+    projected = credits.select(DRIVE_COLUMNS)
+    digest = read_digest(projected.to_dicts())
+    return {
+        "rows": projected.height,
+        "sha256": digest,
+        "passed": digest == DRIVE_SHA256,
+    }
+
+
+def story_check(game: int, frames: dict[str, list[Row]]) -> Row:
+    mismatches = []
+    for name, expected in STORY_SHA256[game].items():
+        data = frames.get(name, [])
+        # Season is added during serving. All SDK fields, including the complete
+        # period sequence, edge credits and exact moment play ID, remain bound.
+        projected = [{k: v for k, v in row.items() if k != "season"} for row in data]
+        if (
+            any(row.get("season", SEASONS[game]) != SEASONS[game] for row in data)
+            or read_digest(projected) != expected
+        ):
+            mismatches.append(name)
+    return {"game_id": game, "different_frames": mismatches, "passed": not mismatches}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="mode", required=True)
+    drive = commands.add_parser("drives", help="Two control-only Parquet exports")
+    drive.add_argument("raw", type=Path)
+    drive.add_argument("season", type=Path)
+    commands.add_parser(
+        "served", help="Check all six game-story tables for each control"
+    )
+    args = parser.parse_args()
+    if args.mode == "drives":
+        if args.raw.samefile(args.season):
+            parser.error("provide separate raw and season exports")
+        reports = [
+            {
+                "producer": name,
+                **drive_check(pl.read_parquet(path, columns=DRIVE_COLUMNS)),
+            }
+            for name, path in (("raw", args.raw), ("season", args.season))
+        ]
+    else:
+        reports = [
+            story_check(
+                game,
+                {
+                    name: rows(f"game_story_{name}?season={season}&game_id={game}")
+                    for name in STORY_SHA256[game]
+                },
+            )
+            for game, season in SEASONS.items()
+        ]
+    print(json.dumps(reports))
+    return int(not all(report["passed"] for report in reports))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

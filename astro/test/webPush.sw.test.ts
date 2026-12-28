@@ -67,6 +67,23 @@ test('a tap focuses a window already on the game, else opens it; never another s
     expect(w.opened).toEqual([`${ORIGIN}/nfl/game/401772900`, `${ORIGIN}/`, `${ORIGIN}/`]);
 });
 
+test('a final alert reuses the game tab after a closed tab without changing its section', async () => {
+    const path = '/game/401752900';
+    const focus = vi.fn(async () => undefined);
+    const other = vi.fn(async () => undefined);
+    const closed = vi.fn(async () => { throw new Error('closed'); });
+    const w = worker([
+        { url: ORIGIN + path + '?admin_view=1', focus: other },
+        { url: ORIGIN + path + '#scoring', focus },
+        { url: ORIGIN + path, focus: closed },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), data: { url: path } } });
+    expect(closed).toHaveBeenCalledOnce();
+    expect(focus).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test('a closed tab falls back to a new window and follow links stay on public pages', async () => {
     const url = ORIGIN + '/nfl/game/401772900';
     const w = worker([{ url, focus: async () => { throw new Error('tab closed'); } }]);

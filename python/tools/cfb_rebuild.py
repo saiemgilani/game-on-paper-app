@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -254,6 +255,19 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
             "release_rankings": extremes(release, _target(release)), "passed": True}
 
 
+def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFrame) -> Row:
+    """Exercise both retention checks in memory without claiming a producer release."""
+    projected = pl.concat([extended.filter(~pl.col("game_id").is_in(GAMES)), replay], how="vertical_relaxed")
+    stream = io.BytesIO()
+    projected.write_parquet(stream)
+    raw = stream.getvalue()
+    digest = hashlib.sha256(raw).hexdigest()
+    checks = [_verify_repair(raw, digest, baseline, replay) for baseline in (original, extended)]
+    return {"scenario_only": True, "projection_rows": projected.height,
+            "additional_plays": [check["additional_plays"] for check in checks],
+            "rankings": checks[-1]["release_rankings"], "passed": True}
+
+
 def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None,
               verify_repair: tuple[str, str] | None = None, extended_season: Path | None = None) -> list[Row]:
     if served and season_file is None:
@@ -284,9 +298,13 @@ def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str,
         result = scenario(raw, replay, served=served)
         reports.append({"scenario_only": True, "season_sha256": SEASON_SHA256,
                         "rankings": result, "passed": True})
+        if expanded is None and verify_repair is None:
+            return reports
+        baseline = pl.read_parquet(raw, columns=COLUMNS)
+        if expanded is not None:
+            reports.append(rehearse(baseline, expanded, replay))
         if verify_repair:
             source, digest = verify_repair
-            baseline = pl.read_parquet(raw, columns=COLUMNS)
             proposed = Path(source).read_bytes()
             for reference, sha in ((baseline, SEASON_SHA256), (expanded, EXTENDED_SHA256)):
                 if reference is not None:

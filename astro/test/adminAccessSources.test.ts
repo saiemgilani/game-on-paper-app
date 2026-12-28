@@ -37,6 +37,16 @@ test('only a preview owner can inspect stores, and only with GET', async () => {
     expect(props).not.toHaveBeenCalled();
 });
 
+test('a wrong report or impossible object size cannot count as a licensed source', async () => {
+    for (const metadata of [{ key: 'private', size: 120 }, { size: -1 }, { size: '120' }]) {
+        head.mockResolvedValue(metadata);
+        const result = await accessSources();
+        expect(result.odds).toBe('unavailable');
+        expect(result.mbb.player.current).toBe('unavailable');
+        expect(JSON.stringify(result)).not.toContain('private');
+    }
+});
+
 test('only fixed samples are checked, including the previous release used by the MBB fallback', async () => {
     head.mockImplementation(async (key: string) => {
         if (key.includes('rosters')) throw new Error('private error');

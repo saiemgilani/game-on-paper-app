@@ -63,9 +63,16 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
     } catch {
         return none('unavailable', 503);
     }
-    if (kept?.failed) return none(kept.failed);
+    // Only null is a cache miss. Never echo an arbitrary stored failure
+    // or charge again on an unrecognized or contradictory record.
+    if (kept !== null) {
+        if (typeof kept !== 'object' || Array.isArray(kept) || Object.keys(kept).length !== 1)
+            return none('unavailable', 503);
+        if (kept.failed === 'failed') return none('failed');
+        if (!Object.hasOwn(kept, 'json')) return none('unavailable', 503);
+    }
     let json = kept?.json, usd = 0;
-    if (!kept) {
+    if (kept === null) {
         // Include a minute for the provider (25s timeout, no retries) and KV.
         const startBy = Date.now() + 30_000;
         const release = await reserveRead((env as { PRO_BUCKET?: R2Bucket }).PRO_BUCKET, id, FAILED_S + 60);
@@ -78,7 +85,7 @@ export const POST: APIRoute = async ({ request, locals: viewer, url }) => {
             const said = await askClaude({ model, system: READ_SYSTEM, user, schema: READ_SCHEMA, startBy });
             if (!said.ok) {
                 possiblyBilled = said.reason === 'failed' && !said.unbilled;
-                if (said.reason !== 'unset') console.error(`season read ${model}: ${said.reason}${said.detail ? `, ${said.detail}` : ''}`);
+                if (said.reason !== 'unset') console.error(`season read ${model}: ${said.reason}`);
                 // a call that failed may have been billed: pressing again right away would only buy it again
                 if (said.reason === 'failed') await cacheAnswer(key, { failed: 'failed' }, FAILED_S);
                 return none(said.reason, said.reason === 'unavailable' ? 503 : 200);

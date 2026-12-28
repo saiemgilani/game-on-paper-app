@@ -310,6 +310,35 @@ describe('POST /api/season-read', () => {
         expect(h.sent).toEqual([]);
     });
 
+    test('only an admin can read the cache and malformed entries cannot leak or trigger another purchase', async () => {
+        const get = vi.fn();
+        h.env.SDV_API_CACHE = { ...kv(), get };
+        expect((await post(QUESTION, { adminAuthed: false })).status).toBe(404);
+        expect(get).not.toHaveBeenCalled();
+        for (const entry of [false, '', {}, { failed: QUESTION.ask }, { failed: 'failed', json: READ }]) {
+            get.mockResolvedValueOnce(entry);
+            const response = await post(QUESTION);
+            expect(response.status).toBe(503);
+            expect(response.body).toEqual({ href: null, reason: 'unavailable' });
+            expect(response.headers.get('cache-control')).toBe('no-store');
+        }
+        expect(h.sent).toEqual([]);
+        expect(PRO_BUCKET.m.size).toBe(0);
+        expect(spend()).toBeNull();
+    });
+
+    test('a provider stop reason cannot put the question into application logs', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            h.said.push(message(READ, QUESTION.ask));
+            expect((await post(QUESTION)).body).toEqual({ href: null, reason: 'failed' });
+            expect(log).toHaveBeenCalled();
+            expect(JSON.stringify(log.mock.calls)).not.toContain(QUESTION.ask);
+        } finally {
+            log.mockRestore();
+        }
+    });
+
     test('a stalled cache read times out before any provider call', async () => {
         const started = Promise.withResolvers<void>();
         h.env.SDV_API_CACHE = { ...kv(), get: () => {

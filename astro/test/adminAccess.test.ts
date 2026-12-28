@@ -50,6 +50,14 @@ test('plan and add-on policy stays aligned with actual Pro route gates', () => {
     expect(inspect(sample('/nfl/game/401873094'), guest).locals.pro).toBeNull();
 });
 
+test('the selected plan distinguishes a missing add-on from an ineligible tier', () => {
+    const plan: Selection = { ...guest, tier: 'pro', addons: ['portal'] };
+    expect(inspect(sample('/pro/file/pro/coaches/report.pdf'), plan).reason).toBe('Professional plan with dossier add-on required');
+    expect(inspect(sample('/pro/portal'), { ...plan, addons: ['dossier'] }).reason).toBe('Professional plan with portal add-on required');
+    expect(inspect(sample('/pro/file/pro/2025/players/4433971.pff.pdf'), { ...plan, addons: ['portal', 'dossier'] }).reason)
+        .toBe('Program or Agency required');
+});
+
 test('MBB reports, files and saved boards enforce separate tier and add-on requirements', () => {
     for (const tier of audiences) {
         const plan = { ...guest, tier };
@@ -176,6 +184,9 @@ test('admin-access is owner only even with the flag on', async () => {
     const response = await render(allowed);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     const doc = new JSDOM(await response.text()).window.document;
+    const report = doc.querySelector('[data-route$="/pro/file/pro/mbb/2027/rosters/97.pdf"]');
+    expect(report?.querySelector('[data-access]')?.textContent).toContain('Pro or Program required');
+    expect(report?.querySelector('a')).toBeNull();
     expect(inspectAuth).not.toHaveBeenCalled();
     expect(doc.querySelector('#handoff-result')).toBeNull();
     const link = new URL(doc.querySelector<HTMLAnchorElement>('#handoff a')!.href, 'https://gameonpaper.com');

@@ -24,7 +24,7 @@ import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } f
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import {
-    TEAM_LEADERS_DEFAULT, formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, teamLeaderColumns, advancedTeamMetrics, TEAM_LEADERS_LIMIT,
+    TEAM_LEADERS_DEFAULT, formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, seasonLeaderChart, teamLeaderColumns, advancedTeamMetrics, TEAM_LEADERS_LIMIT,
     TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
 } from "../../utils/teamLeaders";
 import "../../styles/bootstrap-icons-subset.css";
@@ -74,6 +74,7 @@ const teams = view.kind === "programs" ? null : rows;
 const ranks = allTimeRanks((programs ?? teams ?? []).map((r) => Number("value" in r ? r.value : r[metric])));
 const columns = teamLeaderColumns(metric, advanced);
 const seasonYear = view.kind === "season" ? view.season : null;
+const chart = seasonYear ? seasonLeaderChart(league, seasonYear, columns) : null;
 const original = seasonYear ? originalSeasonBoard(league, seasonYear, metric) : null;
 const seasonGroups = !seasonYear ? [] : league === "cfb"
     ? TIERS.map(tier => ({ value: tier, label: tierLabel(tier, seasonYear) }))
@@ -168,12 +169,19 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                         ))}
                     </nav>
                 )}
+                {chart && (
+                    <a class="btn btn-sm btn-outline-secondary" data-chart-board
+                        href={keepPreviewSurface(carryAdminParams(chart, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Chart this metric{plusMark(chart, Astro.locals)}</a>
+                )}
                 {original && (
                     <a class="btn btn-sm btn-outline-secondary" data-original-board data-columns={JSON.stringify(original.columns)}
                         data-slugs={JSON.stringify(originalGroups)}
                         href={keepPreviewSurface(carryAdminParams(original.path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Original season board</a>
                 )}
                 <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-copy-board hidden>Copy board link</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-save-board hidden>Save on this device</button>
+                <a class="btn btn-sm btn-outline-secondary" data-open-board hidden>Open saved board</a>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-remove-board hidden>Remove saved board</button>
                 <span class="small text-muted" role="status" data-copy-status></span>
                 <input type="text" class="form-control" readonly hidden aria-label="Board link" data-board-link />
             </div>

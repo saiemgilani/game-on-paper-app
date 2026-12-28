@@ -233,6 +233,9 @@ describe('render', () => {
         const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
         setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
         setupLeaderNavigation(root);
+        const chart = new URL(root.querySelector<HTMLAnchorElement>('[data-chart-board]')!.href);
+        expect(chart.pathname).toBe('/nfl/charts/builder');
+        expect(chart.searchParams.get('x')).toBe('net_adj_epa');
         const shortcuts = root.querySelectorAll<HTMLAnchorElement>('a[data-leader-view="metric"]');
         expect(Array.from(shortcuts, a => new URL(a.href).searchParams.get('sort')))
             .toEqual([null, 'EPAplay_off', 'EPAplay_def', 'havoc_off', 'havoc_def']);
@@ -245,7 +248,24 @@ describe('render', () => {
         expect(Object.fromEntries(new URL(field.value).searchParams)).toEqual({
             season: '2025', conference: 'NFC West', lsort: 'plays_def', ldir: 'asc', hide: '',
         });
+        const save = root.querySelector<HTMLButtonElement>('[data-save-board]')!;
+        save.click();
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        expect(open.href).toBe(field.value);
+        expect(open.hidden).toBe(false);
+        expect(window.localStorage.getItem('gop:team-leaders:/nfl/leaders/teams')).toBe(new URL(field.value).search);
         root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
+        expect(open.href).toBe(field.value);
+        root.querySelector<HTMLButtonElement>('[data-remove-board]')!.click();
+        expect(open.hidden).toBe(true);
+        expect(window.document.activeElement).toBe(save);
+        save.click();
+        open.focus();
+        expect(window.document.activeElement).toBe(open);
+        window.localStorage.clear();
+        window.dispatchEvent(new window.StorageEvent('storage'));
+        expect(open.hidden).toBe(true);
+        expect(window.document.activeElement).toBe(save);
         expect(field.hidden).toBe(true);
         window.close();
     });

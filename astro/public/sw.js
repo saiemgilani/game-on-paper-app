@@ -227,9 +227,12 @@ self.addEventListener('notificationclick', (event) => {
             && !url.username && !url.password && !NEVER.test(url.pathname)) target = url;
     } catch { /* the home page */ }
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (open) => {
-        const same = open.find((c) => c.url === target.href);
-        if (same) {
-            try { return await same.focus(); } catch { /* the tab closed after matchAll */ }
+        // Prefer the exact page, then an existing tab on another section
+        // of that game. Keep its scroll position and never cross queries.
+        const matching = open.filter(client => client.url.split('#', 1)[0] === target.href);
+        const exact = open.filter(client => client.url === target.href);
+        for (const client of [...exact, ...matching.filter(client => client.url !== target.href)]) {
+            try { return await client.focus(); } catch { /* the tab closed after matchAll */ }
         }
         return self.clients.openWindow(target.href);
     }));

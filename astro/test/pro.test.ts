@@ -20,7 +20,7 @@ import {
     describeFilters, digestEntrants, digestText, filterBoard, formatOdds, formatProDelta, formatProMetric,
     formatUsd, mintProCookie, parseBoardFilters, PRO_COOKIE, PRO_TOKEN_TTL_S, proAllows, sortBoard, verifyProCookie, type BoardEntrant,
 } from '../src/utils/pro';
-import { claimDownload, claimLoginSend, createLoginToken, isProKey, latestBoard, redeemLoginSession, redeemLoginToken, runProDigest, sweepLoginMarkers } from '../src/resources/pro';
+import { claimDownload, claimLoginSend, createLoginToken, isProKey, latestBoard, matchTeams, proObject, redeemLoginSession, redeemLoginToken, runProDigest, sweepLoginMarkers } from '../src/resources/pro';
 import { PRO_AUTH_RETRY_S, ROLE_KINDS } from '../src/utils/pro';
 
 const board: { entrants: BoardEntrant[] } = JSON.parse(readFileSync(new URL('./fixtures/pro/2026/portal/board.json', import.meta.url)).toString());
@@ -43,6 +43,20 @@ beforeEach(async () => {
     await SESSION.put('pro:ent:fan@example.com', JSON.stringify(analyst));
 });
 afterEach(() => vi.useRealTimers());
+
+test('private report errors never log the key, parser excerpt or provider details', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        const key = 'pro/2026/portal/match/teams.json';
+        await PRO_BUCKET.put(key, 'private report contents');
+        expect(await proObject(key)).toBeNull();
+        await PRO_BUCKET.put(key, '{}');
+        expect(await matchTeams(2026)).toBeNull();
+        expect(log.mock.calls).toEqual([['[pro] report read failed'], ['[pro] invalid report format']]);
+    } finally {
+        log.mockRestore();
+    }
+});
 
 /** The middleware on one request: preview cookie and/or a gop_pro cookie for `email`. */
 async function run(path: string, opts: { preview?: boolean; email?: string } = {}) {

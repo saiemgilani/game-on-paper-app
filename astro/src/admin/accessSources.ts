@@ -18,6 +18,8 @@ async function objectStatus(key: string): Promise<StoreState> {
         if (!env.PRO_BUCKET) return 'unconfigured';
         const object = await readDeadline(env.PRO_BUCKET.head(key), 3000, () => new Error('Report check timed out'));
         if (!object) return 'absent';
+        if (!Number.isSafeInteger(object.size) || object.size < 0 || (object.key !== undefined && object.key !== key))
+            return 'unavailable';
         return object.size > 0 ? 'present' : 'empty';
     } catch {
         return 'unavailable';

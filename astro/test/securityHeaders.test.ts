@@ -173,6 +173,20 @@ describe('POST /api/csp-report', () => {
         } finally { warn.mockRestore(); }
     });
 
+    test('omits malformed reports, extension noise and non-URI fields containing private paths', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            for (const body of ['{}', '{"csp-report":[]}', report({ 'blocked-uri': ' MOZ-extension://example' })]) {
+                expect((await post(body)).status).toBe(204);
+            }
+            await post(report({ 'line-number': '/private', disposition: '/private',
+                'violated-directive': 'script-src https://example.org/private', 'blocked-uri': 'inline' }));
+            expect(warn).toHaveBeenCalledOnce();
+            expect(JSON.parse(warn.mock.calls[0][0].slice('csp-report '.length))).toEqual({
+                'effective-directive': 'img-src', 'violated-directive': 'script-src', 'blocked-uri': 'inline',
+            });
+        } finally { warn.mockRestore(); }
+    });
     test('an empty body is a 204, not an error', async () => {
         expect((await post('')).status).toBe(204);
     });

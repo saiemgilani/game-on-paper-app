@@ -60,6 +60,29 @@ test.each(['denied', 'malformed', 'full'])('falls back to the page when storage 
     expect(links()).toHaveLength(0);
 });
 
+test('other tabs can add and remove pins without losing keyboard position', () => {
+    const sync = (ids: string[]) => {
+        local().setItem(key, JSON.stringify(ids));
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+    };
+    local().setItem(key, '["401866418"]');
+    initGamePins(document, local);
+    const kept = links()[0] as HTMLAnchorElement;
+    kept.focus();
+    sync(['401866418', '401858528']);
+    expect(document.activeElement).toBe(kept);
+    expect(links()[1]).toBe(kept);
+    sync(['401858528']);
+    expect(document.activeElement).toBe(links()[0]);
+    sync([]);
+    expect(document.activeElement).toBe(document.querySelector('summary'));
+    sync(['401858528']);
+    document.querySelector('button')!.focus();
+    sync([]);
+    expect(document.activeElement).toBe(document.querySelector('summary'));
+    expect(links()).toHaveLength(0);
+});
+
 test('a public page never reads pin storage', () => {
     document.querySelector('section')!.remove();
     let reads = 0;

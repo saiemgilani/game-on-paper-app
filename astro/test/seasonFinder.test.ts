@@ -307,6 +307,39 @@ describe('the download', () => {
         return { status: res.status, headers: res.headers, text: await res.text() };
     };
 
+    test.each([['cfb', CFB_TEAMS], ['nfl', NFL_NORTH]] as const)('%s overall Havoc remains a paid, uncached file even when the board is free', async (league, query) => {
+        const guest = await get('team', league, query, { preview: true });
+        expect([guest.status, guest.headers.get('cache-control')]).toEqual([403, 'no-store']);
+        expect(requests).toHaveLength(0);
+        const data = await run(query, 'team', league);
+        // The complete four-team NFL capture uses the page's 200-row request.
+        // Replay the same rows and variables except for page size and total count.
+        const recorded = await import('./helpers/seasonFinderAnswers');
+        const sdv = await import('../src/resources/sdv');
+        const download = async () => {
+            if (league === 'nfl') vi.spyOn(sdv, 'requestSDVGraphQL').mockImplementationOnce((doc, vars, options) => {
+                expect([vars.first, vars.count]).toEqual([1000, false]);
+                return recorded.answer(doc, { ...vars, first: FINDER_PAGE_ROWS, count: true }, options);
+            });
+            return get('team', league, query);
+        };
+        const file = await download();
+        expect([file.status, file.headers.get('cache-control')]).toEqual([200, 'no-store']);
+        const [header, ...lines] = file.text.trim().split(/\r?\n/).map(row => row.split(','));
+        expect(lines).toHaveLength(league === 'cfb' ? 2 : 4);
+        for (const [i, row] of data.rows.entries()) {
+            expect(lines[i][1]).toBe(String(row.teamId));
+            for (const side of ['off', 'def']) {
+                const key = side + '_havoc';
+                expect(Number(lines[i][header.indexOf(key + '_pct')])).toBeCloseTo(row.values[key]! * 100, 8);
+            }
+        }
+        api.stale = true;
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const stale = await download();
+        expect([stale.status, stale.headers.get('cache-control'), h.refunds]).toEqual([503, 'no-store', 1]);
+    });
+
     test('every stat of every row, a rate as a percentage', async () => {
         const r = await get('team', 'cfb', CFB_TEAMS);
         expect(r.status).toBe(200);

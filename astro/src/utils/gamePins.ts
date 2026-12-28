@@ -89,20 +89,36 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         }
     }
     function render() {
-        list.replaceChildren();
+        // A storage event from another tab must not throw a keyboard user
+        // back to the top of the scoreboard. Keep surviving links in place.
+        const prior = Array.from(list.querySelectorAll('a'));
+        const focused = prior.findIndex(a => a === doc.activeElement);
+        let cursor = list.firstElementChild;
         for (const [id, choice] of choices) {
             const pinned = ids.has(id);
             if (choice.checkbox) choice.checkbox.checked = pinned;
+            if (cursor?.getAttribute('data-game') === id) {
+                const previous = cursor;
+                cursor = cursor.nextElementSibling;
+                if (!pinned) previous.remove();
+                continue;
+            }
             if (!pinned) continue;
             const row = doc.createElement('li');
+            row.dataset.game = id;
             const link = doc.createElement('a');
             link.className = 'btn btn-sm btn-outline-primary text-start text-nowrap';
             link.textContent = choice.label;
             link.href = choice.href;
             row.appendChild(link);
-            list.appendChild(row);
+            list.insertBefore(row, cursor);
         }
         const count = list.childElementCount;
+        if (focused >= 0 && !prior[focused].isConnected) {
+            const replacement = list.children[Math.min(focused, count - 1)]?.querySelector('a');
+            (replacement ?? details.querySelector('summary'))?.focus();
+        }
+        if (!count && doc.activeElement === clear) details.querySelector('summary')?.focus();
         clear.disabled = !count;
         notice.textContent = (count ? count + ' pinned here. ' : '') +
             (memoryOnly ? 'Storage unavailable. Pins last until reload.' : '');

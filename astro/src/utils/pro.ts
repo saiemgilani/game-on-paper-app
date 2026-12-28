@@ -47,7 +47,7 @@ export interface StoredEntitlement { tier: EntitlementTier; expires: string; tea
  * Coach Dossiers are bought separately. Everything else (profiles, search, methodology)
  * is open to any tier. null = no extra requirement.
  */
-function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: ProAddon } | null {
+export function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: ProAddon } | null {
     if (isProMbbPath(path)) return mbbRequirement(path);
     // women's college basketball has one page, the staff workspace, on the men's terms; closed unless named here, as the men's is
     if (isProWbbPath(path)) return /^\/pro\/wbb\/staff\/?$/.test(path) ? { tiers: ['pro', 'program'] } : CLOSED;

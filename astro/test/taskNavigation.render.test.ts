@@ -48,18 +48,28 @@ test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the direc
     const status = doc.querySelector('[data-directory-filter] [role=status]')!;
     const links = () => Array.from(doc.querySelectorAll('#task-sections a:not([hidden])'), a => a.getAttribute('href'));
     const original = links();
+    const jumps = doc.querySelector<HTMLElement>('[data-directory-jumps]')!;
+    expect(jumps.hidden).toBe(false);
+    const buttons = [...jumps.querySelectorAll<HTMLButtonElement>('button:not([hidden])')];
+    expect(buttons.map(b => b.textContent)).toEqual(['Games', 'Leaders', 'Teams', 'Players', 'Explore']);
+    for (const jump of buttons) {
+        jump.click();
+        expect(doc.activeElement).toBe(doc.querySelector(`[data-task="${jump.dataset.jump}"] a`));
+    }
     const filter = (value: string) => {
         search.value = value;
         search.dispatchEvent(new doc.defaultView!.Event('input'));
     };
     filter('zzz-no-such-page');
     expect(links()).toEqual([]);
+    expect(jumps.hidden).toBe(true);
     expect(status.textContent).toContain('No matches');
     filter('LEADERS');
     expect(links().length).toBeGreaterThan(0);
     expect(links().length).toBeLessThan(original.length);
     filter('');
     expect(links()).toEqual(original);
+    expect(jumps.hidden).toBe(false);
     filter('zzz');
     open.click();
     expect(search.value).toBe('');

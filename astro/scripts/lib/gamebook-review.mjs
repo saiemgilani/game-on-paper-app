@@ -18,6 +18,33 @@ function validPeriods(league, teams) {
     return teams.every(t => t.periods.reduce((sum, n) => sum + n, 0) === t.score);
 }
 
+// A fragment or a different case for the host does not make a second
+// source. Non-URL references remain valid for privately held documents.
+function reference(source) {
+    try {
+        const url = new URL(source);
+        url.hash = '';
+        return url.href;
+    } catch {
+        return source.trim();
+    }
+}
+
+function confirmationAgrees(row) {
+    const other = row.confirmation;
+    if (typeof other?.source !== 'string' || !other.source.trim() || reference(other.source) === reference(row.source)
+        || ['league', 'gameId', 'winnerId'].some(k => Object.hasOwn(other, k) && other[k] !== row[k])
+        || !Array.isArray(other.teams) || other.teams.length !== 2) return false;
+    // Compare by team even if one book lists the home team first.
+    for (const team of row.teams) {
+        const match = other.teams.find(c => c?.id === team.id);
+        if (!match || match.score !== team.score) return false;
+        if (team.periods && Array.isArray(match.periods)
+            && (match.periods.length !== team.periods.length || match.periods.some((n, i) => n !== team.periods[i]))) return false;
+    }
+    return validPeriods(row.league, other.teams);
+}
+
 export function gamebookIndex(rows, leagues) {
     if (!Array.isArray(rows) || !rows.length || rows.length > 500) throw new Error('Invalid gamebook list');
     const books = new Map();
@@ -32,13 +59,8 @@ export function gamebookIndex(rows, leagues) {
             || books.has(key)) throw new Error('Ambiguous gamebook entry');
         // An optional opposing school result is corroboration only. Never
         // use it to replace an incomplete book or identify a private game.
-        if (Object.hasOwn(row, 'confirmation')) {
-            const other = row.confirmation;
-            if (typeof other?.source !== 'string' || !other.source.trim() || other.source.trim() === source.trim()
-                || !Array.isArray(other.teams) || other.teams.length !== 2
-                || !teams.every(t => other.teams.some(c => c?.id === t.id && c.score === t.score)))
-                throw new Error('Conflicting gamebook confirmation');
-        }
+        if (Object.hasOwn(row, 'confirmation') && !confirmationAgrees(row))
+            throw new Error('Conflicting gamebook confirmation');
         books.set(key, teams);
     }
     return books;
