@@ -3547,3 +3547,24 @@ The rows behind ACC-2026-0530's college half and ACC-2026-0525: sdv-db's own `co
 files on 2026-12-27, no edits, the columns the site reads. `player_season_total_ranks`: Zach Edey and Caitlin Clark, 2020-21 to 2023-24, and Spencer Hubbard
 (`bench`), who was on no board, and Wesley Cardet Jr. (`independent`), at Chicago State. `roster_moves`: Duke 2025-26 and 2023-24 (before ESPN's rosters start),
 UConn's women 2026-27 through December 26, and South Carolina State's women that season, with a player ESPN's box score does not name.
+
+## CFB overtime story and moment plays
+
+`game-story-cfb-401628333-replay.json` is the six-frame CFB story for the
+December 14, 2026 release of play_by_play_2024.parquet (SHA-256
+c39fdfda1ceffaed42ffbb95542bf551a1f06ffbc802ee6942cf753a3e34b08f).
+Replay with sportsdataverse-py c92bd1b6bcb9963e35c7f0682f37813a5aafc6f9
+as described in docs/cfb-rebuild-controls.md. The single summary and
+moment rows are unwrapped for the processor payload. The paired file
+`cfb-401628333-moment-plays.json` contains plays 141 and 162 from the same
+release, with pos_team_id renamed to pos_team and IDs kept as strings.
+The older game-story-cfb-401628333.json is the contrasting story. Keep it
+to exercise the stale warehouse fallback.
+
+## Chromium report-only violation
+
+`csp-chromium-report.json` is an unedited Chromium headless report from a
+local HTTP page on December 28, 2026. The response sent
+`Content-Security-Policy-Report-Only: script-src 'none'; report-uri /csp-report`
+and an inline script on line one. The query string is a test marker for
+checking that only the path reaches application logs.

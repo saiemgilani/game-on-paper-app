@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { gameOutcome } from '../src/utils/webPush';
 import { expect, test, vi } from 'vitest';
 
 const ORIGIN = 'https://gameonpaper.com';
@@ -91,4 +92,20 @@ test('a closed tab falls back to a new window and follow links stay on public pa
         await w.dispatch('notificationclick', { notification: { close: vi.fn(), data: { url: target } } });
     }
     expect(w.opened).toEqual([url, ORIGIN + '/nba/players/1629008', ...Array(3).fill(ORIGIN + '/')]);
+});
+
+test.each(['cfb', 'nfl'] as const)('the %s final tag recovers its exact game even if tab discovery fails', async league => {
+    const fixture = league === 'cfb' ? 'cfb/scoreboard-2026-w13.json' : 'nfl/scoreboard-20261129.json';
+    const events = JSON.parse(readFileSync(new URL('./fixtures/' + fixture, import.meta.url), 'utf8')).content.sbData.events;
+    const game = events.find((event: any) => event.competitions[0].status.type.completed);
+    const outcome = gameOutcome(game, league, game.id);
+    if (outcome.kind !== 'final') throw new Error('expected a captured final');
+    const w = worker();
+    await w.dispatch('push', payload(outcome.alert));
+    const { tag } = w.shown[0].options;
+    w.self.clients.matchAll.mockRejectedValueOnce(new Error('unavailable'));
+    for (const url of [undefined, '/nfl/game/401772900?admin_view=1']) {
+        await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag, data: { url } } });
+    }
+    expect(w.opened).toEqual([ORIGIN + outcome.alert.url, ORIGIN + outcome.alert.url]);
 });

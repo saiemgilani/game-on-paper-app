@@ -23,7 +23,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         return ids;
     };
     let ids = load();
-    const choices = new Map<string, { checkbox?: HTMLInputElement; label: string; href: string }>();
+    const choices = new Map<string, { checkbox?: HTMLInputElement; banner: HTMLAnchorElement; label: string; href: string }>();
     for (const a of doc.querySelectorAll<HTMLAnchorElement>('.game-compact-list a.game-banner')) {
         const href = a.getAttribute('href') ?? '';
         const match = /^\/(?:preview\/)?(nfl\/)?game\/(\d{1,12})\/?$/.exec(href);
@@ -40,13 +40,14 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         const status = text(a.querySelector('.gb-mid') ?? undefined);
         const side = (i: number) => [teams[i], scores[i]].filter(Boolean).join(' ');
         const label = [side(0) + ' at ' + side(1), status].filter(Boolean).join(' · ');
-        choices.set(id, { label, href });
+        choices.set(id, { label, href, banner: a });
     }
     if (!choices.size) return;
     // Only the task-navigation preview supplies a stable deep link.
     const linked = root.id === 'game-pins';
     // A college slate can contain a hundred games. Do not mount two nodes
     // per choice on a scoreboard that may never open the picker.
+    let filterChoices: (() => void) | undefined;
     function populate() {
         if (!details.open || picker.querySelector('input')) return;
         details.removeEventListener('toggle', populate);
@@ -61,17 +62,31 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             results.setAttribute('role', 'status');
             details.insertBefore(field, picker);
             details.insertBefore(results, picker);
-            field.addEventListener('input', () => {
+            const mine = doc.querySelector('[data-my-teams-view="mine"]');
+            filterChoices = () => {
                 const query = field.value.trim().toLowerCase();
+                const filtering = mine?.getAttribute('aria-pressed') === 'true';
                 let visible = 0;
-                for (const { label, checkbox } of choices.values()) {
-                    const row = checkbox!.parentElement!;
-                    row.hidden = !label.toLowerCase().includes(query);
-                    row.classList.toggle('d-block', !row.hidden);
-                    if (!row.hidden) visible++;
+                for (const { label, checkbox, banner } of choices.values()) {
+                    if (!checkbox) continue;
+                    const row = checkbox.parentElement!;
+                    // Keep every pin editable. A search still covers the entire
+                    // slate without changing My teams or its saved selection.
+                    const hidden = query ? !label.toLowerCase().includes(query) : filtering && banner.hidden && !checkbox.checked;
+                    if (hidden && doc.activeElement === checkbox) field.focus();
+                    row.hidden = hidden;
+                    row.classList.toggle('d-block', !hidden);
+                    if (!hidden) visible++;
                 }
-                results.textContent = query ? visible + ' of ' + choices.size + ' games' : '';
-            });
+                const narrowed = !query && visible < choices.size;
+                results.textContent = query || narrowed ? visible + ' of ' + choices.size + ' games' +
+                    (narrowed ? '. Showing My teams and pinned games. Search all games above.' : '') : '';
+            };
+            field.addEventListener('input', filterChoices);
+            // My teams sets aria-pressed after applying the filter, including
+            // when a saved team list arrives after the picker opened.
+            if (mine && doc.defaultView) new doc.defaultView.MutationObserver(filterChoices)
+                .observe(mine, { attributes: true, attributeFilter: ['aria-pressed'] });
         }
         for (const [id, choice] of choices) {
             const row = doc.createElement('label');
@@ -87,6 +102,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             row.appendChild(doc.createTextNode(choice.label));
             picker.appendChild(row);
         }
+        filterChoices?.();
     }
     function render() {
         // A storage event from another tab must not throw a keyboard user
@@ -113,6 +129,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             row.appendChild(link);
             list.insertBefore(row, cursor);
         }
+        filterChoices?.();
         const count = list.childElementCount;
         if (focused >= 0 && !prior[focused].isConnected) {
             const replacement = list.children[Math.min(focused, count - 1)]?.querySelector('a');

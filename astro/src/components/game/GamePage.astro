@@ -21,7 +21,7 @@ import TeamPanel from '../../layouts/panel/TeamPanel.astro';
 import TeamPlayerStats from './metrics/TeamPlayerStats.astro';
 import PaperIndex from './metrics/PaperIndex.astro';
 import GameStory from '../GameStory.astro';
-import { marginEdges, storyBoxLines, storyView, visibleStory } from '../../utils/gameStory';
+import { cfbStoryForPlays, marginEdges, storyBoxLines, storyView, visibleStory } from '../../utils/gameStory';
 import { retrieveGameStory } from '../../resources/gameStory';
 import Linescore from './metrics/Linescore.astro';
 import QuarterEpa from './metrics/QuarterEpa.astro';
@@ -236,7 +236,9 @@ const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSou
 const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: sides[0].team.id, homeScore: sides[1].score, awayScore: sides[0].score } : null;
 // 'game-story-no-repeats' (preview, NM-0172): an NFL panel under the Margin table leaves out the two edges that table lists
 const storyRepeats = league === 'nfl' && isFeatureEnabled('game-story-no-repeats', Astro.locals) ? marginEdges(game.paperIndex?.margins) : [];
-const storyShown = storyOn ? (storyView(apiStory, true, storyHeader, storyRepeats) ?? storyView(game.gameStory, true, storyHeader, storyRepeats)) : null;
+// A changed play value also makes the warehouse edges and performers suspect.
+const matchedStory = league === 'cfb' ? cfbStoryForPlays(apiStory, fullGamePlays) : apiStory;
+const storyShown = storyOn ? (storyView(matchedStory, true, storyHeader, storyRepeats) ?? storyView(game.gameStory, true, storyHeader, storyRepeats)) : null;
 // 'game-story-partial' (preview, ACC-2026-0304): a story told on a partial play-by-play (StoryView.partial, with its
 // note) shows only in preview; elsewhere such a game keeps no panel, as before sportsdataverse-py told it
 const storyPanel = visibleStory(storyShown, isFeatureEnabled('game-story-partial', Astro.locals));

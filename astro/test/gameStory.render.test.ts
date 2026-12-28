@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import GameStory from '../src/components/GameStory.astro';
 import { isFeatureEnabled } from '../src/utils/features';
-import { storyView, visibleStory, type GameStory as Story } from '../src/utils/gameStory';
+import { cfbStoryForPlays, storyView, visibleStory, type GameStory as Story } from '../src/utils/gameStory';
 
 // The panel as a reader sees it, on the real college overtime game the unit tests use (401628333)
 const cfb: Story = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'game-story-cfb-401628333.json'), 'utf8'));
@@ -18,6 +18,22 @@ async function render(story: Story): Promise<string> {
 }
 
 describe('GameStory panel', () => {
+    it('falls back from the stale overtime bundle to the processor story for these plays', async () => {
+        // 401628333, December 14 season Parquet and December 27 SDK replay.
+        const plays = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'cfb-401628333-moment-plays.json'), 'utf8'));
+        const processor: Story = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'game-story-cfb-401628333-replay.json'), 'utf8'));
+        expect(cfbStoryForPlays(cfb, plays)).toBeNull();
+        expect(cfbStoryForPlays(processor, plays)).toBe(processor);
+        expect(cfbStoryForPlays(processor, [plays[1], plays[1]])).toBeNull();
+        const reversed = { ...processor, moment: { ...processor.moment!, winner_wpa: -processor.moment!.winner_wpa! } };
+        expect(cfbStoryForPlays(reversed, plays)).toBeNull();
+        const exact = { ...processor, moment: { ...processor.moment!, play_id: plays[1].id } };
+        expect(cfbStoryForPlays(exact, [{ ...plays[1], id: '401628333104999902' }])).toBeNull();
+        const html = await render(cfbStoryForPlays(cfb, plays) ?? processor);
+        expect(html).toContain('Brock Taylor');
+        expect(html).not.toContain('Ali Jennings');
+    });
+
     it('names the side the biggest swing moved toward, in points, with the edge unit spelled out', async () => {
         const html = await render(cfb);
         expect(html).toContain('win probability 29 points toward VT');

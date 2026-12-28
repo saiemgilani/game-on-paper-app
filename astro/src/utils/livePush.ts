@@ -95,7 +95,7 @@ function pageAhead(doc: Document, line: LiveLine): boolean {
  * (pageAhead) is left out too; a score taken back at the same clock then waits for the next render. For an exact order, stamp
  * both with when ESPN was read.
  */
-export function headerLine(doc: Document): (line: LiveLine) => void {
+export function headerLine(doc: Document) {
     let line: LiveLine | undefined;
     let was: [Text, string][] = [];
     const undo = () => { for (const [text, data] of was) text.data = data; was = []; };
@@ -108,7 +108,12 @@ export function headerLine(doc: Document): (line: LiveLine) => void {
     };
     doc.addEventListener('gop:refreshing', undo);
     doc.addEventListener('gop:refreshed', show);
-    return (next) => { line = next; show(); };
+    return Object.assign((next: LiveLine) => { line = next; show(); }, {
+        stop() {
+            doc.removeEventListener('gop:refreshing', undo);
+            doc.removeEventListener('gop:refreshed', show);
+        },
+    });
 }
 
 // The wire format is flat, unlike the producer hook. Drop malformed
@@ -156,7 +161,9 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         beat = setInterval(() => {
             if (!heard) { again(); return; } // a phone that changed networks: the socket never says it closed
             heard = false;
-            if (ws!.readyState === 1) ws!.send('ping');
+            if (ws!.readyState === 1) {
+                try { ws!.send('ping'); } catch { again(); }
+            }
         }, PING_MS);
     };
     open();
@@ -168,13 +175,40 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
     const picker = selectElement(doc, '[data-broadcast-delay] select');
     // the saved choice too: the picker shows it only once LiveRefresh.astro's script has run
     const delay = () => (picker ? Math.max(Number(picker.value), readDelay(getStore)) : 0);
-    const held = heldSwaps(delay, headerLine(doc));
-    picker?.addEventListener('change', () => setTimeout(held.check)); // once the choice is saved
+    const header = headerLine(doc);
+    const held = heldSwaps(delay, header);
+    let changed: ReturnType<typeof setTimeout>;
+    const reschedule = () => { clearTimeout(changed); changed = setTimeout(held.check); };
+    picker?.addEventListener('change', reschedule); // once the choice is saved
     // Keep the last accepted sequence across connections, including scores still in the delay queue.
     let latest: LiveLine | undefined;
-    return listen(doc.location.origin.replace(/^http/, 'ws') + doc.getElementById('live-push')!.dataset.path, (next) => {
+    const url = doc.location.origin.replace(/^http/, 'ws') + doc.getElementById('live-push')!.dataset.path;
+    const receive = (next: LiveLine) => {
         if (latest && !advancesLine(latest, next)) return;
         latest = next;
         held.add(next);
-    }, Socket);
+    };
+    // Phone network switches and history restores can leave an old socket
+    // half-open. Keep sequence and broadcast delay across the new connection.
+    const view = doc.defaultView;
+    let offline = false, hidden = false;
+    let disconnect: (() => void) | undefined = listen(url, receive, Socket);
+    const update = (event: Event) => {
+        if (event.type === 'offline' || event.type === 'online') offline = event.type === 'offline';
+        else hidden = event.type === 'pagehide';
+        if (offline || hidden) {
+            disconnect?.();
+            disconnect = undefined;
+        } else disconnect ??= listen(url, receive, Socket);
+    };
+    const events = ['offline', 'online', 'pagehide', 'pageshow'];
+    for (const event of events) view?.addEventListener(event, update);
+    return () => {
+        disconnect?.();
+        clearTimeout(changed);
+        held.cancel();
+        header.stop();
+        picker?.removeEventListener('change', reschedule);
+        for (const event of events) view?.removeEventListener(event, update);
+    };
 }

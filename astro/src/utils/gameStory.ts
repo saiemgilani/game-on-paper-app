@@ -148,6 +148,38 @@ export const storyMatchesHeader = (s: StorySummary, h: StoryHeader): boolean =>
     [[s.home_team_id, h.homeId], [s.away_team_id, h.awayId], [s.home_score, h.homeScore], [s.away_score, h.awayScore]]
         .every(([a, b]) => String(a ?? '') !== '' && String(b ?? '') !== '' && Number(a) === Number(b));
 
+interface MomentPlay {
+    game_id: number | string; id: number | string; game_play_number: number; pos_team: number; wpa: number
+}
+
+/** CFB stories and the page's plays may come from different model revisions.
+ * Compare the named play, without reimplementing the producer's eligibility
+ * rules. Long ESPN identifiers can round in JSON, so always require order too. */
+export function cfbStoryForPlays(story: GameStory | null, plays: readonly MomentPlay[]): GameStory | null {
+    const moment = story?.moment;
+    if (!story || !moment || moment.rule !== 'max_abs_wpa' || !plays.length) return story;
+    const matching = plays.filter(p => p.game_play_number === moment.order);
+    if (matching.length !== 1) return null;
+    const play = matching[0], summary = story.summary;
+    if (String(play.game_id) !== String(summary.game_id) || !finite(play.wpa) || !finite(moment.wpa)) return null;
+    if (moment.play_id != null && String(play.id) !== String(moment.play_id)) {
+        // When either side was parsed as an unsafe integer, use the common
+        // representation only in conjunction with the unique play order.
+        if ((typeof play.id === 'string' && typeof moment.play_id === 'string') ||
+            Number.isSafeInteger(Number(moment.play_id)) || Number(play.id) !== Number(moment.play_id)) return null;
+    }
+    const home = Number(play.pos_team) === Number(summary.home_team_id);
+    if (!home && Number(play.pos_team) !== Number(summary.away_team_id)) return null;
+    const homeWpa = home ? play.wpa : -play.wpa;
+    if (Math.abs(homeWpa - moment.wpa) > 1e-6) return null;
+    // The panel displays the winner's perspective on decided games.
+    if (summary.decided && moment.winner_wpa != null) {
+        const winnerWpa = Number(summary.winner_team_id) === Number(summary.home_team_id) ? homeWpa : -homeWpa;
+        if (!finite(moment.winner_wpa) || Math.abs(winnerWpa - moment.winner_wpa) > 1e-6) return null;
+    }
+    return story;
+}
+
 /** A basketball game's header (resources/nbaGame's sides), for the route's choice of story and the page's check. */
 export const basketballStoryHeader = (g: { home: { team: { id: number | string }; score: number | null }; away: { team: { id: number | string }; score: number | null } }): StoryHeader =>
     ({ homeId: g.home.team.id, awayId: g.away.team.id, homeScore: g.home.score ?? '', awayScore: g.away.score ?? '' });
