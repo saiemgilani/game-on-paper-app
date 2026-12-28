@@ -36,6 +36,7 @@ const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uF
 const issues = publicationProblems(index, build, expected);
 const routes = routeCoverage(index, expected, build);
 console.log('Expected preview routes by served build', routes.totals);
+if (routes.totals.missing) console.log('Missing route evidence by cause', routes.missing);
 console.log('Distinct affected documents', routes.distinctAffectedRoutes, 'shared by multiple flags', routes.shared.length);
 if (live && !report) live.verify();
 const checkedAt = Date.now();

@@ -18,12 +18,20 @@ export function routeCoverage(index, expected, build) {
     const totals = { matched: 0, missing: 0, mixed: 0, different: 0 };
     const affected = [];
     const affectedPages = new Map();
+    // Split the missing total by remediation. Older cards may lack the
+    // route entirely or may list it without recording a usable version.
+    const missing = { card: 0, route: 0, version: 0 };
     for (const [flag, manifest] of Object.entries(expected)) {
         const card = index.flags?.[flag];
         const counts = { matched: 0, missing: 0, mixed: 0, different: 0 };
         for (const path of new Set(manifest.routes)) {
             const listed = Array.isArray(card?.routes) && card.routes.includes(path);
             const reason = listed ? servedRoute(card, path, build) : 'missing';
+            if (reason === 'missing') {
+                if (!card) missing.card++;
+                else if (!listed) missing.route++;
+                else missing.version++;
+            }
             if (reason !== 'matched') {
                 // Fragments share an HTTP response. Preserve the exact per-anchor
                 // gate above, and group only the follow-up work by document.
@@ -40,7 +48,7 @@ export function routeCoverage(index, expected, build) {
     // route, but emit only the involved registry keys, never URLs.
     const shared = [...affectedPages.values()].map(flags => [...flags]).filter(flags => flags.length > 1)
         .sort((a, b) => b.length - a.length);
-    return { totals, affected, distinctAffectedRoutes: affectedPages.size, shared };
+    return { totals, missing, affected, distinctAffectedRoutes: affectedPages.size, shared };
 }
 
 // These are proposals for a reviewer, never votes. In particular, a dependency

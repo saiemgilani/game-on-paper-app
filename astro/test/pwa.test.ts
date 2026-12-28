@@ -248,6 +248,35 @@ describe('public/sw.js', () => {
         expect(kept.headers.get('content-type')).toBe('text/html');
     });
 
+    test('a successful challenge or private response cannot poison the script cache', async () => {
+        const w = await worker();
+        const url = '/assets/js-v/pwa-install.1d6828e80a5f.js';
+        const source = readFileSync(new URL('../public/assets/js/pwa-install.js', import.meta.url), 'utf8');
+        // Simulate an HTML challenge persisted by the previous worker.
+        await w.get('/_astro/app.abc123.js');
+        const cache = [...w.stores].find(([key]) => key.startsWith('gop-static-'))![1];
+        cache.set(ORIGIN + url, new Response(offline, { headers: { 'content-type': 'text/html ; charset=utf-8' } }));
+        for (const [header, value] of [['content-type', 'text/html; charset=utf-8'],
+            ['cache-control', 'max-age=15, private'], ['cache-control', 'no-store']]) {
+            w.net.mockImplementationOnce(async () => new Response(value, { headers: { [header]: value } }));
+            expect(await (await w.get(url))!.text()).toBe(value);
+        }
+        w.net.mockImplementationOnce(async () => new Response(source, { headers: { 'content-type': 'text/javascript' } }));
+        expect(await (await w.get(url))!.text()).toBe(source);
+        expect(await (await w.get(url))!.text()).toBe(source);
+    });
+
+    test('a 200 HTML response cannot replace a cached image during background refresh', async () => {
+        const w = await worker();
+        const url = '/assets/img/logo.png';
+        w.net.mockImplementationOnce(async () => new Response(new Uint8Array(icon), { headers: { 'content-type': 'image/png' } }));
+        await w.get(url);
+        w.net.mockImplementationOnce(async () => new Response(offline, { headers: { 'content-type': 'text/html' } }));
+        await w.get(url);
+        w.net.mockImplementationOnce(down);
+        expect((await w.get(url))!.headers.get('content-type')).toBe('image/png');
+    });
+
     test('hashed static files: fetched once, then from the copy', async () => {
         const w = await worker();
         w.net.mockClear();
