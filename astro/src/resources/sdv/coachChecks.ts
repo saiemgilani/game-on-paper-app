@@ -39,7 +39,8 @@ export const coordinatorCheck: TableCheck = ({ data, count, next }) => {
             || (r.side !== 'offense' && r.side !== 'defense') || !Number.isFinite(r.rating)
             || !Number.isFinite(r.adj_epa) || !positive(r.rank)
             || !['change', 'talent', 'expected', 'above_expected', 'last_rank', 'talent_rank'].every(k => r[k] === null || Number.isFinite(r[k]))
-            || (r.coach_name !== null && !named(r.coach_name)) || (r.coach_id !== null && !named(r.coach_id))
+            || (r.coach_name !== null && !named(r.coach_name))
+            || (r.coach_id !== null && (!named(r.coach_id) || r.coach_name === null))
             || (r.share !== null && !(typeof r.share === 'number' && r.share >= 0 && r.share <= 1))) return false;
         const key = [r.season, r.team_id, r.side].join('/');
         const unit = units.get(key);

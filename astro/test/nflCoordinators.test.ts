@@ -154,6 +154,15 @@ describe('Plus and failures', () => {
     });
 });
 
+test('a coordinator ID needs a display name but a vacant assignment remains valid', () => {
+    const identified = ROWS.find(r => r.coach_id !== null)!;
+    const vacant = ROWS.find(r => r.coach_id === null && r.coach_name === null)!;
+    expect(coordinatorCheck({ count: 1, next: null, data: [vacant] })).toBe(true);
+    for (const coach_name of [null, ' ']) {
+        expect(coordinatorCheck({ count: 1, next: null, data: [{ ...identified, coach_name }] })).toBe(false);
+    }
+});
+
 test('shared coordinators cannot disagree on a unit rating or count twice', () => {
     const page = { data: ROWS, count: ROWS.length, next: null };
     expect(coordinatorCheck(page)).toBe(true);

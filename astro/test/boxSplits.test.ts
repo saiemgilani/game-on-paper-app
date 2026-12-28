@@ -65,7 +65,20 @@ describe('retrieveBoxSplits', () => {
         expect(his.length).toBeGreaterThan(0);
         expect(his.every((r) => r.espn === null && !!r.name)).toBe(true);
     });
-    test('season roster overlap cannot transfer a team or erase a period', async () => {
+    test('a player on both season rosters keeps the game-side identity and box label', async () => {
+        const { nba } = FIX;
+        const original = await read('nba');
+        const home = original.find(r => r.side === 'home' && r.family === 'period' && r.seconds > 0)!;
+        const record = nba.roster.home.find((p: { nba_player_id: number }) => String(p.nba_player_id) === String(home.player_id));
+        expect(record.espn_athlete_id.toString()).toBe(home.espn);
+        api.fix = { ...nba, roster: { home: nba.roster.home, away: [...nba.roster.away, record] } };
+        const got = await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId);
+        const game = gameOf('nba');
+        const line = boxSplitView(got, players(game), home.period)?.lines?.home.find(r => r.player_id === home.player_id);
+        expect(line?.label).toBe(game.home.players.find(p => String(p.athlete_id) === home.espn)!.name);
+        expect(got).toEqual(original);
+    });
+    test('a mapping only on the wrong roster cannot transfer a team or erase a period', async () => {
         const { nba } = FIX;
         api.fix = { ...nba, roster: { home: [], away: [...nba.roster.away, ...nba.roster.home] } };
         const got = await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId);

@@ -8,7 +8,7 @@
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveCollegeBox, retrieveProGame, titleCase } from './impactBox';
-import { retrieveEspnPlayers } from './gameStints';
+import { retrieveEspnRosters } from './gameStints';
 import type { BoxSplitRow } from '../utils/boxSplits';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 
@@ -33,7 +33,7 @@ export async function retrieveBoxSplits(league: BasketballLeague, season: number
     const [rows, espn] = await Promise.all([
         retrieveRowsFrom<Omit<BoxSplitRow, 'espn' | 'side' | 'name'>>(leagueSource(league), 'game_player_box_splits',
             { season: String(season), game_id: String(gameId), family__ne: 'all', select: SELECT, limit: String(SPLIT_LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS),
-        retrieveEspnPlayers(league, season, homeId, awayId),
+        retrieveEspnRosters(league, season, homeId, awayId),
     ]);
     if (rows.length >= SPLIT_LIMIT) throw new Error(`game_player_box_splits: ${rows.length} rows, at the ${SPLIT_LIMIT} cap`);
     const side = new Map<string, 'home' | 'away'>([[String(home), 'home'], [String(away), 'away']]);
@@ -41,7 +41,7 @@ export async function retrieveBoxSplits(league: BasketballLeague, season: number
     return rows.map((r) => {
         const s = side.get(String(r.team_id));
         if (!s) throw new Error('Unexpected team in box splits');
-        const match = espn.get(String(r.player_id));
-        return { ...r, side: s, espn: match?.side === s ? match.espn : null, name: named.get(String(r.player_id)) || null };
+        const id = String(r.player_id);
+        return { ...r, side: s, espn: espn[s].get(id) ?? null, name: named.get(id) || null };
     });
 }
