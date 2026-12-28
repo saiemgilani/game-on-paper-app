@@ -64,6 +64,10 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
             'net_adj_epa', 'success_' + unit, 'explosive_' + unit, 'plays_' + unit];
     } else if (!side) {
         others = ['net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'off_strength_faced', 'def_strength_faced', 'EPAplay_off', 'EPAplay_def'];
+    } else if ((base === 'passrate' || base === 'rushrate') && side !== 'margin') {
+        // Play selection vs results on those plays. The opposite rate is exactly 1 minus this one.
+        const phase = base === 'passrate' ? '_pass' : '_rush';
+        others = [...group('EPAplay success plays').map(key => key + phase), ...group('plays EPAplay success')];
     } else if (side === 'margin') {
         const root = base === 'turnover' ? 'turnovers' : base;
         others = [root + '_off' + split, root + '_def' + split, 'EPAplay_margin' + split,

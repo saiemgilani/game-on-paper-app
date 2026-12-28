@@ -141,6 +141,22 @@ test('values print in the stat\'s own format', () => {
     expect(formatTeamStat('EPAplay_def', 0)).toBe('0.00');
 });
 
+test('play selection pairs with efficiency and volume for that type of play', () => {
+    for (const side of ['off', 'def']) {
+        for (const phase of ['pass', 'rush']) {
+            const rate = phase + 'rate_' + side;
+            const split = '_' + side + '_' + phase;
+            const columns = [rate, 'EPAplay' + split, 'success' + split, 'plays' + split, 'plays_' + side];
+            for (const advanced of [true, false]) {
+                const actual = teamLeaderColumns(rate, advanced);
+                expect(actual.slice(0, columns.length)).toEqual(columns);
+                expect(seasonChartCompanions(actual)[0]).toBe(columns[1]);
+                expect(actual.slice(1).some(key => key.startsWith('passrate') || key.startsWith('rushrate'))).toBe(false);
+            }
+        }
+    }
+});
+
 test('drive volume and available yardage retain the paired denominator by side and split', () => {
     for (const side of ['off', 'def']) {
         for (const split of ['', '_rush', '_pass']) {
@@ -234,10 +250,12 @@ describe('render', () => {
         window.eval(link.nextElementSibling!.textContent!);
         const target = new URL(link.href);
         expect(target.searchParams.get('conference')).toBe('NFC West');
+        expect(target.hash).toBe('');
         expect(target.searchParams.get('hide')).toMatch(/def/);
         window.history.replaceState(null, '', '?sort=EPAplay_def&conference=nfc-west#leaders?q=San+Fran&lsort=plays_def&ldir=asc&hide='
             + target.searchParams.get('hide') + '.def-plays&flags=bad&sort=wrong');
         link.focus();
+        expect(new URL(link.href).hash).toBe('#leader-controls');
         expect(Object.fromEntries(new URL(link.href).searchParams)).toEqual({
             season: '2025', sort: 'EPAplay_def', conference: 'NFC West', hide: 'def-plays', q: 'San Fran', lsort: 'plays_def', ldir: 'asc',
         });
@@ -283,17 +301,21 @@ describe('render', () => {
         const save = root.querySelector<HTMLButtonElement>('[data-save-board]')!;
         save.click();
         const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
-        expect(open.href).toBe(field.value);
+        expect(open.href).toBe(field.value + '#leader-controls');
         expect(open.textContent).toContain('2025 / ' + root.querySelector('option[data-metric=""]')!.textContent);
         expect(open.textContent).toContain('NFC West');
         expect(open.hidden).toBe(false);
         expect(window.localStorage.getItem('gop:team-leaders:/nfl/leaders/teams')).toBe(new URL(field.value).search);
         root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
-        expect(open.href).toBe(field.value);
+        expect(open.href).toBe(field.value + '#leader-controls');
         root.querySelector<HTMLButtonElement>('[data-remove-board]')!.click();
         expect(open.hidden).toBe(true);
         expect(window.document.activeElement).toBe(save);
+        const query = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        query.value = rows[0].pos_team;
         save.click();
+        expect(open.textContent).toContain('“' + query.value + '”');
+        expect(root.querySelector('#leader-controls [data-sort-column]')).toBeTruthy();
         open.focus();
         expect(window.document.activeElement).toBe(open);
         const prior = new URL(open.href);
@@ -304,10 +326,33 @@ describe('render', () => {
         expect(open.textContent).toContain('2023');
         expect(open.textContent).not.toContain('NFC West');
         window.localStorage.clear();
-        window.dispatchEvent(new window.StorageEvent('storage'));
+        window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
         expect(open.hidden).toBe(true);
         expect(window.document.activeElement).toBe(save);
         expect(field.hidden).toBe(true);
+        window.close();
+    });
+
+    test('hiding every chart comparison labels the default until a companion returns', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderNavigation(root);
+        const chart = root.querySelector<HTMLAnchorElement>('[data-chart-board]')!;
+        const fallback = chart.querySelector<HTMLElement>('[data-chart-default]')!;
+        expect(fallback.hidden).toBe(true);
+        for (const key of JSON.parse(chart.dataset.axes!)) {
+            root.querySelector<HTMLElement>('th[data-order="' + key + '"]')!.style.display = 'none';
+        }
+        const picker = root.querySelector<HTMLElement>('[data-flag="hide-columns"]')!;
+        picker.dispatchEvent(new window.Event('change'));
+        expect(fallback.hidden).toBe(false);
+        expect(new URL(chart.href).searchParams.get('y')).toBe('adj_off_epa');
+        root.querySelector<HTMLElement>('th[data-order="adj_def_epa"]')!.style.display = '';
+        picker.dispatchEvent(new window.Event('change'));
+        expect(fallback.hidden).toBe(true);
+        expect(new URL(chart.href).searchParams.get('y')).toBe('adj_def_epa');
         window.close();
     });
 

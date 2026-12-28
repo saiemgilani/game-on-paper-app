@@ -15,7 +15,7 @@ interface Props {
 const { id, label, headers, metric, conferences = [], groups = [], searchLabel = "Team" } = Astro.props;
 const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
 ---
-<div class="leader-board align-items-end gap-2" data-sortable-leaders>
+<div class="leader-board align-items-end gap-2" id={id === 'team-leaders' ? 'leader-controls' : undefined} data-sortable-leaders>
     <p class="text-muted small mb-2">Select a column to reorder these rows. Select it again to reverse. Ranks stay with {headers.find(h => h.key === metric)?.label}. <span class="d-md-none">Scroll sideways for more stats.</span></p>
     <div class="leader-filters d-print-none" data-leader-filters hidden>
         <label>{searchLabel}<input class="form-control" type="search" data-leader-search maxlength="80" autocomplete="off" /></label>
@@ -70,6 +70,7 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
         scroll-padding-block-start: 5rem;
     }
     .leader-board { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)) minmax(0, 1fr) auto; }
+    #leader-controls { scroll-margin-top: 5rem; }
     .leader-scroll, p { grid-column: 1 / -1; }
     .leader-filters { display: contents; }
     .leader-mobile-sort:not([hidden]) { display: flex; grid-column: 1 / -1; align-items: end; }
@@ -77,6 +78,8 @@ const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
     .leader-mobile-sort :is(select, button) { min-height: 2.75rem; }
     @media (max-width: 767px) {
         .leader-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #leader-controls .leader-filters > div, #leader-controls :global([data-flag="hide-columns"]) { grid-column: 1 / -1; }
+        #leader-controls .leader-filters :is(input, select), #leader-controls :global([data-columns-button]) { min-height: 2.75rem; }
     }
     .leader-scroll .table th, .leader-scroll .table :global([data-sticky]) {
         position: sticky;
