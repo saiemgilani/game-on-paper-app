@@ -16,7 +16,9 @@ import { numberOrNull } from './numberDisplay';
 export type SimilarTeamLeague = Extract<League, 'cfb' | 'nfl'>;
 /** College starts in 2008: the opponent adjustment of 2004 to 2007 is less reliable. */
 export const SIMILAR_TEAMS_FIRST_SEASON: Record<SimilarTeamLeague, number> = { cfb: 2008, nfl: 1999 };
+/** The page's own list, and the longer one for Plus (ACC-2026-0688). */
 export const SIMILAR_TEAMS = 5;
+export const SIMILAR_TEAMS_PLUS = 25;
 /** Offensive plays, about five games: below it a season is mostly noise (only 2020's shortest college seasons and a new season's first weeks). */
 export const SIMILAR_TEAMS_MIN_PLAYS = 350;
 /** a season with fewer teams than this past the floor has no scale to stand on */
@@ -24,7 +26,7 @@ const MIN_COHORT = 24;
 
 export type SimilarTeamFormat = 'percent' | 'epa';
 export interface SimilarTeamMeasure { key: string; label: string; format: SimilarTeamFormat; shown?: true }
-/** What the seasons are compared on. `shown` ones are the table's columns; the rest can still be named under Differs Most. */
+/** What the seasons are compared on. `shown` ones are the short table's columns; the longer list has them all. */
 export const SIMILAR_TEAM_MEASURES: readonly SimilarTeamMeasure[] = [
     { key: 'adj_off_epa', label: 'Adj Off EPA', format: 'epa', shown: true },
     { key: 'adj_def_epa', label: 'Adj Def EPA', format: 'epa', shown: true },

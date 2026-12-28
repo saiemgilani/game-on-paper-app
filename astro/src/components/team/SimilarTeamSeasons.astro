@@ -1,22 +1,27 @@
 ---
-/** 'similar-team-seasons': the past team-seasons closest to this one, and where each team ranked the season after (utils/teamSimilarSeasons.ts). */
+/**
+ * 'similar-team-seasons': the past team-seasons closest to this one, and where each team ranked the season after (utils/teamSimilarSeasons.ts).
+ * The first SIMILAR_TEAMS are free. A longer list, with every measure, is Plus: once it launched, a reader without it gets the card, and
+ * those rows never reach the page.
+ */
 import GenericPanel from '../../layouts/panel/GenericPanel.astro';
-import { footballTeamHref, smallTeamLogo } from '../../utils/league';
-import { cleanTextForTeam, formatNumber, formatPercent, groupCount } from '../../utils/misc';
-import { SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_MIN_PLAYS, type SimilarTeam, type SimilarTeamLeague, type SimilarTeamsRead } from '../../utils/teamSimilarSeasons';
-import { teamAbbr } from '../../utils/teams';
+import { assetUrl } from '../../utils/assetUrl';
+import { groupCount } from '../../utils/misc';
+import { playerSectionLocked } from '../../utils/plus';
+import { SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS, SIMILAR_TEAMS_MIN_PLAYS, type SimilarTeamLeague, type SimilarTeamsRead } from '../../utils/teamSimilarSeasons';
 import DarkModeLogos from '../DarkModeLogos.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import SimilarTeamTable from './SimilarTeamTable.astro';
 
 interface Props { league: SimilarTeamLeague; season: number; similar: SimilarTeamsRead }
 const { league, season, similar } = Astro.props;
 const { found } = similar;
-const columns = SIMILAR_TEAM_MEASURES.filter((m) => m.shown);
+const locked = playerSectionLocked(Astro.locals);
+const more = found?.matches.length ?? 0;
+const longer = `${more} closest seasons, on all ${SIMILAR_TEAM_MEASURES.length} measures`;
 // a closest match this far off says the season had no real precedent, so the page says it too (as the player version does)
 const FAR = 50;
 const far = found !== null && (found.matches[0]?.match ?? 0) < FAR;
-// the NFL rows name a team by nflverse's code, which the site's index turns into its own (LA to LAR); college's by its school
-const nameOf = (r: SimilarTeam) => cleanTextForTeam(league === 'nfl' ? teamAbbr('nfl', r.teamId, r.team) : r.team, r.teamId);
-const rank = (n: number | null) => (n === null ? '' : `#${n}`);
 ---
 <GenericPanel id="similar-team-seasons" title="Similar Seasons" show={true}>
     <p slot="panel-subtitle" class="m-0 text-muted text-small">
@@ -29,40 +34,17 @@ const rank = (n: number | null) => (n === null ? '' : `#${n}`);
             <p class="m-0 text-muted text-small" id="similar-team-seasons-empty">Not enough of a {season} season to compare yet: it takes {SIMILAR_TEAMS_MIN_PLAYS} offensive plays, about five games.</p>
         ) : (
             <Fragment>
-                <DarkModeLogos teamIds={found.matches.map((m) => m.teamId)} />
+                <DarkModeLogos teamIds={(locked ? found.matches.slice(0, SIMILAR_TEAMS) : found.matches).map((m) => m.teamId)} />
                 {far && <p class="mb-2" id="similar-team-seasons-far">No close match: this season stands apart from every other one in the pool.</p>}
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th class="text-left">Team</th>
-                                <th class="text-center">Season</th>
-                                <th class="text-center" title="100 is the same season; 0 is as far apart as two teams picked at random">Similarity</th>
-                                <th class="text-center" title="Rank in adjusted net EPA per play that season">Rank</th>
-                                <th class="text-center text-nowrap" title="The same team's rank the season after. Blank when it has none.">Next Year</th>
-                                <th class="text-left text-nowrap" title="The measure the two seasons differ on most">Differs Most</th>
-                                {columns.map((m) => <th class="text-center text-nowrap">{m.label}</th>)}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {[found.own, ...found.matches].map((r) => (
-                                <tr class:list={[r.match === null && 'fw-bold']}>
-                                    <td class="text-left text-nowrap">
-                                        <img class={`team-logo-${r.teamId} me-2`} width="20" height="20" loading="lazy" decoding="async" src={smallTeamLogo(league, r.teamId)} alt={`${nameOf(r)} logo`} />
-                                        {r.match === null ? nameOf(r) : <a href={footballTeamHref(league, r.teamId, r.season)}>{nameOf(r)}</a>}
-                                    </td>
-                                    <td class="text-center numeral">{r.season}</td>
-                                    <td class="text-center numeral">{r.match ?? ''}</td>
-                                    <td class="text-center numeral">{rank(r.rank)}</td>
-                                    <td class="text-center numeral">{rank(r.nextRank)}</td>
-                                    <td class="text-left text-nowrap">{r.differs ?? ''}</td>
-                                    {columns.map((m) => <td class="text-center numeral">{m.format === 'percent' ? formatPercent(r.values[m.key]) : formatNumber(r.values[m.key], 2)}</td>)}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <SimilarTeamTable league={league} rows={[found.own, ...found.matches.slice(0, SIMILAR_TEAMS)]} measures={SIMILAR_TEAM_MEASURES.filter((m) => m.shown)} />
                 <p class="m-0 text-muted text-small">Each measure is judged against that year's teams, and all count the same. Rank and Next Year are in adjusted net EPA per play, that season and the one after. It describes how a season looked, not what comes next{league === 'cfb' && '. College seasons before 2008 are left out: their opponent adjustment is less reliable'}.</p>
+                {more > SIMILAR_TEAMS && (locked ? <div class="mt-3"><PlusTeaser inPanel id="similar-team-seasons-plus" rest={`the ${longer}`} /></div> : (
+                    <details class="mt-2" id="similar-team-seasons-more">
+                        <summary class="text-small">The {longer}</summary>
+                        <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+                        <SimilarTeamTable league={league} rows={[found.own, ...found.matches]} measures={SIMILAR_TEAM_MEASURES} sticky={true} />
+                    </details>
+                ))}
             </Fragment>
         )}
     </Fragment>

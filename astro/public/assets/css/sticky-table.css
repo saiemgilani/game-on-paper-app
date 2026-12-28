@@ -19,3 +19,18 @@
         left: 0;
     }
 }
+
+/* a rank column first: the name beside it is what stays */
+.table.table-fix-second-col th:nth-child(2),
+.table.table-fix-second-col td:nth-child(2) {
+	background-color: white;
+	position: sticky;
+	left: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    .table.table-fix-second-col th:nth-child(2),
+    .table.table-fix-second-col td:nth-child(2) {
+        background-color: var(--gop-dark-bg);
+    }
+}

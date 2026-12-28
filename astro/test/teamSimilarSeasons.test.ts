@@ -6,7 +6,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import Panel from '../src/components/team/SimilarTeamSeasons.astro';
-import { SIMILAR_TEAM_MEASURES, similarTeams, type SimilarTeamLeague, type SimilarTeamRow } from '../src/utils/teamSimilarSeasons';
+import { SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_PLUS, similarTeams, type SimilarTeamLeague, type SimilarTeamRow } from '../src/utils/teamSimilarSeasons';
 
 // 'similar-team-seasons' (ACC-2026-0299): the past team-seasons most like a team's, on every real season (test/fixtures/README.md)
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 });
@@ -109,6 +109,7 @@ describe('loadSeasonTeam behind the flag', () => {
         reads.length = 0;
         const on: any = await loadSeasonTeam(fakeAstro(true, '2025', '61'), 'cfb');
         expect(on.similar.found.matches[0]).toMatchObject({ team: 'Texas', season: 2023, match: 60 });
+        expect(on.similar.found.matches).toHaveLength(25);
         expect(reads).toHaveLength(1);
         expect(reads[0].params).toMatchObject({ season__gte: '2008' });
         const nfl: any = await loadSeasonTeam(fakeAstro(true, '2025', '26'), 'nfl');
@@ -138,20 +139,44 @@ describe('loadSeasonTeam behind the flag', () => {
 describe('the panel', () => {
     let container: AstroContainer;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-    const render = async (league: SimilarTeamLeague, id: string, season: number) => {
-        const html = await container.renderToString(Panel, { props: { league, season, similar: { found: similarTeams(ROWS[league], id, season) } }, locals: { league } as any });
+    const render = async (league: SimilarTeamLeague, id: string, season: number, locals: object = {}) => {
+        const html = await container.renderToString(Panel, { props: { league, season, similar: { found: similarTeams(ROWS[league], id, season, SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_PLUS) } }, locals: { league, ...locals } as any });
         const doc = new JSDOM(html).window.document;
         return { doc, text: doc.body.textContent!.replace(/\s+/g, ' ') };
     };
     test('the team, then its five, each linked to that season', async () => {
         const { doc, text } = await render('cfb', '61', 2025);
-        const rows = [...doc.querySelectorAll('tbody tr')];
+        const rows = [...doc.querySelector('table')!.querySelectorAll('tbody tr')];
         expect(rows).toHaveLength(6);
         expect(rows[0].querySelector('a')).toBeNull();
         expect(rows[1].querySelector('a')!.getAttribute('href')).toBe('/year/2023/team/251');
         expect(text).toContain('The closest of 2,262 seasons by other FBS teams since 2008, on 18 measures');
         expect(text).toContain('not what comes next');
         expect(text).not.toMatch(/NaN|undefined|null|No close match/);
+    });
+    test('the longer list: 25 seasons on every measure, its first five the ones above it', async () => {
+        const { doc, text } = await render('cfb', '61', 2025);
+        const [short, long] = [...doc.querySelectorAll('table')].map((t) => [...t.querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent!.trim())));
+        expect(doc.querySelector('details summary')!.textContent).toBe('The 25 closest seasons, on all 18 measures');
+        expect(long).toHaveLength(27);
+        expect(long[0].slice(6)).toEqual(SIMILAR_TEAM_MEASURES.map((m) => m.label));
+        expect(long.slice(0, 7).map((r) => r.slice(0, 6))).toEqual(short.map((r) => r.slice(0, 6)));
+        // each number is the pool row's own
+        const texas = ROWS.cfb.find((r) => String(r.team_id) === '251' && r.season === 2023)!;
+        expect(long[2][long[0].indexOf('Plays/Game')]).toBe(Number(texas.playsgame_off).toFixed(2));
+        expect(text).not.toContain('Game on Paper Plus');
+    });
+    test('once Plus launched, a reader without it gets the first five and the card, and a subscriber the longer list', async () => {
+        const launched = { flagOverrides: { 'gop-plus': true } };
+        const free = await render('cfb', '61', 2025, launched);
+        expect(free.doc.querySelectorAll('table')).toHaveLength(1);
+        expect(free.doc.querySelectorAll('tbody tr')).toHaveLength(6);
+        expect(free.text).toContain('See the 25 closest seasons, on all 18 measures with Game on Paper Plus.');
+        const sixth = similarTeams(ROWS.cfb, '61', 2025, SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_PLUS)!.matches[5];
+        expect(free.doc.documentElement.outerHTML).not.toContain(`/year/${sixth.season}/team/${sixth.teamId}"`);
+        const plus = await render('cfb', '61', 2025, { ...launched, plus: { email: 'reader@example.com', tier: 'plus' } });
+        expect(plus.doc.querySelectorAll('table')).toHaveLength(2);
+        expect(plus.doc.querySelector('#similar-team-seasons-plus')).toBeNull();
     });
     test('the NFL uses its own words, and a season like no other says so', async () => {
         const { doc, text } = await render('nfl', '17', 2007);

@@ -258,6 +258,13 @@ describe('schedule strength', () => {
         expect(byRecord.board!.teams.map((t) => t.record!.rank)).toEqual(Object.values(oracle.strength).map((s) => s[10]).sort((a, b) => b - a));
         const byOffense = await prepareStrength(request('/schedule-strength?season=2025&sort=offense').astro), faced = byOffense.board!.teams.map((t) => t.offense!);
         expect(faced[0].rank).toBe(1);
+        // the first column is the sorted column's own rank, still among every team with a conference picked (ACC-2026-0684)
+        for (const query of ['', '&sort=defense', '&sort=record&dir=asc', '&sort=offense&conference=SEC']) {
+            const at = `/schedule-strength?season=2025${query}`, view = await prepareStrength(request(at).astro);
+            const first = [...(await html(StrengthPage, view, at)).matchAll(/<tr data-team="(\d+)"[^>]*>\s*<td[^>]*>(\d+)<\/td>/g)].map((m) => [m[1], Number(m[2])]);
+            expect(first).toEqual(view.board!.teams.map((t) => [t.id, t[view.sort]!.rank]));
+            expect(first.length).toBe(query.includes('SEC') ? 16 : 136);
+        }
         // the hardest schedule for an offense met the defenses that allow the least
         faced.slice(1).forEach((f, i) => expect(f.value).toBeGreaterThanOrEqual(faced[i].value - 1e-9));
     });

@@ -3,7 +3,7 @@
  * league, shared by every team page, so the edge holds two of them (about 2,400 college rows, 900 NFL).
  */
 import { leagueSource } from '../utils/league';
-import { SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_FIRST_SEASON, similarTeams, type SimilarTeamLeague, type SimilarTeamRow, type SimilarTeamsRead } from '../utils/teamSimilarSeasons';
+import { SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_FIRST_SEASON, SIMILAR_TEAMS_PLUS, similarTeams, type SimilarTeamLeague, type SimilarTeamRow, type SimilarTeamsRead } from '../utils/teamSimilarSeasons';
 import { retrieveRowsFrom } from './sdv';
 import type { TableCheck } from './sdv/response';
 
@@ -17,10 +17,10 @@ export const SIMILAR_TEAM_COLUMNS = ['season', 'team_id', 'pos_team', 'plays_off
  */
 const wholePool: TableCheck = ({ data }) => data.length > 0 && data.length < LIMIT;
 
-/** The team-season's closest matches. Throws on a failed or truncated read. */
+/** The team-season's closest matches, as many as Plus lists: the panel cuts them. Throws on a failed or truncated read. */
 export async function retrieveSimilarTeams(league: SimilarTeamLeague, teamId: string, season: number): Promise<SimilarTeamsRead> {
     const rows = await retrieveRowsFrom<SimilarTeamRow>(leagueSource(league), 'team_summaries', {
         season__gte: String(SIMILAR_TEAMS_FIRST_SEASON[league]), select: SIMILAR_TEAM_COLUMNS.join(','), limit: String(LIMIT),
     }, TTL, true, 8000, wholePool);
-    return { found: similarTeams(rows, teamId, season) };
+    return { found: similarTeams(rows, teamId, season, SIMILAR_TEAM_MEASURES, SIMILAR_TEAMS_PLUS) };
 }
