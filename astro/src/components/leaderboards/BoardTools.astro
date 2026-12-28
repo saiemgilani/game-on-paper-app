@@ -1,7 +1,8 @@
 ---
 /**
- * 'leaderboards-v2': a season board's extra menus (class, conference or division, Qualified) and its Chart This button on
- * one wrapping line, so on a phone they take a row or two and not one each. Off: the slot as it is, no wrapper.
+ * 'leaderboards-v2': a season or week board's menus (season, category, metric, conference or division, class, Qualified, week, Hide columns)
+ * and its Chart This button on wrapping lines, as many to a line as fit. Each menu is a form with its own grid row, some inside an island, so
+ * the forms are flattened here rather than changed. Off: the slot as it is, no wrapper.
  */
 interface Props {
     on: boolean
@@ -9,4 +10,10 @@ interface Props {
 
 const { on } = Astro.props;
 ---
-{on ? <div class="d-flex flex-wrap gap-2 align-items-start justify-content-md-end" data-flag="leaderboards-v2"><slot /></div> : <slot />}
+{on ? <div class="board-menus position-relative d-flex flex-wrap gap-2 mb-3 align-items-center justify-content-md-end" data-flag="leaderboards-v2"><slot /></div> : <slot />}
+<style is:global>
+    .board-menus form, .board-menus form div, .board-menus > div:not(.d-none) { display: contents !important; }
+    .board-menus .form-select { width: auto; max-width: 100%; }
+    /* the Hide columns list opens under the whole row, from its right edge: under a button at a phone's left edge it would leave the screen */
+    .board-menus .dropdown { position: static; }
+</style>

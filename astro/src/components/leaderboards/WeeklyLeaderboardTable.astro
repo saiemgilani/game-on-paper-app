@@ -13,6 +13,8 @@ import PlayerLink from '../player/PlayerLink.astro';
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props {
+    /** false where the page puts the Hide columns menu beside its own menus */
+    picker?: boolean
     season: number;
     week: number;
     category: WeeklyCategory;
@@ -21,7 +23,7 @@ interface Props {
     /** a filtered board's conference or Power / Group label */
     filterName?: string;
 }
-const { season, week, category, metric, rows, filterName } = Astro.props;
+const { season, week, category, metric, rows, filterName, picker = true } = Astro.props;
 const columns = WEEKLY_METRICS[category];
 const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
@@ -40,7 +42,7 @@ const lp = (path: string) => leaguePath(league, path);
 <div class="container">
     <div class="row mb-3">
         <div class="col-12">
-            <ColumnPicker board={`weekly/${category}`} /><div class="table-responsive">
+            {picker && <ColumnPicker board={`weekly/${category}`} />}<div class="table-responsive">
                 <table class="table table-sm table-responsive" data-week={week} data-flag={league === 'nfl' ? 'nfl-weekly-leaders' : undefined}>
                     <thead>
                         <th class="text-right" colspan="1">Rk</th>
