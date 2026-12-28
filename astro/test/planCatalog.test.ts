@@ -68,6 +68,21 @@ test('the access review distinguishes gated panels from open pages and flags cop
     expect(preview).toContain('Guest teaser');
 });
 
+test.each(['cfb', 'nfl'])('%s season metric choices keep the free view separate from paid depth', league => {
+    const base = find(league, 'One-season teams');
+    for (const [key, label] of [['havoc_off', 'Free'], ['line_yards_off_rush', 'Plus']]) {
+        const rows = report.rows.filter(row => row.path === base.path + '&sort=' + key);
+        expect(rows).toHaveLength(1);
+        const [row] = rows;
+        expect(row.scope).toBe(league);
+        expect(row.flags).toEqual(base.flags);
+        expect(row.public.label).toBe('Off');
+        expect(row.preview.label).toBe(label);
+        expect(row.launch.label).toBe(label);
+        expect(report.descriptions.find(d => d.scope === league)!.names.includes(row.name)).toBe(label === 'Plus');
+    }
+});
+
 test('the six league plans include recurring tools, with league-specific alert and use limits', () => {
     for (const scope of PLUS_EXPORT_LEAGUES) {
         for (const name of ['Game finder', 'Season search', 'Personal box score CSV', 'Personal play-by-play CSV', 'My teams sync', 'Follow alerts']) {

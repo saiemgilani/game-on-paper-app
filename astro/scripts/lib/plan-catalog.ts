@@ -93,6 +93,26 @@ function panels(): Feature[] {
     return features;
 }
 
+// The same one-season URL can be free or paid depending on the selected metric.
+// Extend the reviewed football examples without adding renderable admin routes.
+function metricExamples(routes: Feature[]): Feature[] {
+    const examples: Feature[] = [];
+    for (const route of routes) {
+        if (!route.flags.includes('team-leaders') || (route.scope !== 'nfl' && route.scope !== 'cfb')) continue;
+        const url = new URL(route.path, 'https://gameonpaper.com');
+        if (!url.searchParams.has('season') || url.searchParams.has('sort') || url.searchParams.has('view')) continue;
+        for (const [sort, name] of [
+            ['havoc_off', 'Team Leaders · overall offensive Havoc'],
+            ['line_yards_off_rush', 'Team Leaders · offensive rushing line yards'],
+        ]) {
+            url.searchParams.set('sort', sort);
+            const path = url.pathname + url.search;
+            if (!routes.some(sample => sample.path === path)) examples.push({ ...route, name, path, matrixOnly: true });
+        }
+    }
+    return examples;
+}
+
 const personal = 'Personal use only. Review source terms independently.';
 const games = {
     cfb: '401729745', nfl: nflSample.game, nba: NBA_FINAL.split('/').at(-1)!, wnba: '401856890',
@@ -152,7 +172,7 @@ function describe(feature: Feature, surface: Selection['surface']) {
 
 export function planCatalog() {
     const routes = samples.map(route);
-    const features = [...routes, ...panels(), ...subscriberTools(routes)];
+    const features = [...routes, ...metricExamples(routes), ...panels(), ...subscriberTools(routes)];
     const rows = features.map(feature => {
         const { scope, path, name, flags, note } = feature;
         const gates = new Set<string>();
