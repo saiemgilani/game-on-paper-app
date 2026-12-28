@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
-import { assetState, coachAction, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { assetState, coachAction, coachPublication, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { gamebookIndex } from '../scripts/lib/gamebook-review.mjs';
 import capturedFinals from './fixtures/college-neutral-finals.json';
 import endMarkers from './fixtures/settlement-end-markers.json';
@@ -688,6 +688,14 @@ test('only identifies a coach-only gap with a working prior-season control', () 
     const prior = { ...current, season: 2026, control: true, state: 'present',
         regular: { ...regular, coach_seasons: 'present' } };
     expect(coachAction(current, prior, { ...current }, { ...prior })).toBe('verify-coach-build');
+    const ingestedAt = '2026-12-12T23:22:31-05:00';
+    const active = { ...current, coaches: { ingestedAt, rows: 0 } };
+    const control = { ...prior, coaches: { ingestedAt, teamsWithGames: 358 } };
+    expect(coachPublication(active, control, 'verify-coach-build')).toMatchObject({
+        requestedSeason: 2027, controlSeason: 2026, nextCheck: 'confirm-explicit-season', calendar: 'unconfirmed',
+    });
+    expect(coachPublication(active, prior, 'verify-coach-build').nextCheck).toBe('verify-sources');
+    expect(coachPublication(active, control, 'await-first-final').nextCheck).toBe('await-first-final');
     expect(coachAction(current, prior, current)).toBe('verify-sources');
     expect(coachAction(current, prior, current, { ...prior, state: 'missing' })).toBe('verify-sources');
     expect(coachAction(current, prior)).toBe('verify-sources');

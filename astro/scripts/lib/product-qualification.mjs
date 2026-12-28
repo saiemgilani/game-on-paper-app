@@ -387,6 +387,20 @@ export function coachAction(current, prior, repeat = null, controlRepeat = null)
         && isDeepStrictEqual(current, repeat) && isDeepStrictEqual(prior, controlRepeat) ? 'verify-coach-build' : 'verify-sources';
 }
 
+// The college producer requires an explicit season. A table-wide ingest
+// timestamp may belong entirely to older seasons, even after opening day.
+export function coachPublication(current, prior, action) {
+    const series = { requestedSeason: current.season, controlSeason: prior.season };
+    if (action !== 'verify-coach-build') return { ...series, nextCheck: action };
+    const stamp = current.coaches?.ingestedAt;
+    if (!stamp || !Number.isFinite(Date.parse(stamp)) || stamp !== prior.coaches?.ingestedAt
+        || !(prior.coaches?.teamsWithGames > 0) || current.coaches?.rows !== 0) {
+        return { ...series, nextCheck: 'verify-sources' };
+    }
+    return { ...series, nextCheck: 'confirm-explicit-season', calendar: 'unconfirmed',
+        controlTeams: prior.coaches.teamsWithGames };
+}
+
 export function assetState(http, expected, actual) {
     if (http === 404 || http === 410) return 'missing';
     if (http !== 200) return 'unavailable';

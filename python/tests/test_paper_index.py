@@ -313,6 +313,17 @@ def test_shipped_curve_is_the_fitted_curve(league):
 
 
 @pytest.mark.parametrize("league", LEAGUES)
+def test_paired_gate_rejects_partial_or_invalid_holdout_evidence(league):
+    prov = FIXTURES[league]["provenance"]
+    paired = prov["epa_only_paired"]
+    for bad in ({"n": paired["n"] - 1}, {"rule": ""}, {"se": -paired["se"]}, {"mean_delta": float("nan")},
+                {"mean_delta": paired["mean_delta"] - 0.001},
+                {"ci95": paired["ci95"][::-1]}, {"ci95": [paired["ci95"][0], float("nan")]}):
+        assert gate_failures({**prov, "epa_only_paired": {**paired, **bad}}, GATES[league])
+    assert gate_failures({**prov, "epa_only_brier": float("nan")}, GATES[league])
+
+
+@pytest.mark.parametrize("league", LEAGUES)
 def test_fixture_metrics_clear_the_gates(league):
     """The never-lower gates and the paired EPA-only rule, re-asserted on the
     committed provenance: a fixture that would not pass the trainer today

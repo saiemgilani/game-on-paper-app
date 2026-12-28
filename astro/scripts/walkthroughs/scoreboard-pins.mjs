@@ -5,7 +5,16 @@ export default async function pinGame(page, base) {
     const order = () => page.locator('.game-compact-list a.game-banner').evaluateAll(nodes => nodes.map(a => a.href));
     await root.locator('summary').click();
     const slate = await order();
-    const choice = root.locator('input').first();
+    const choice = root.getByRole('checkbox').first();
+    await choice.waitFor();
+    const search = root.getByRole('searchbox');
+    if (await search.count()) {
+        const total = await root.getByRole('checkbox').count();
+        await search.fill('ZZZZZZ');
+        if (await root.getByRole('checkbox').count()) throw Error('Unmatched game not hidden');
+        await search.clear();
+        if (await root.getByRole('checkbox').count() !== total) throw Error('Missing games after clearing the filter');
+    }
     await choice.focus();
     await page.keyboard.press('Space');
     const pin = root.locator('li a');

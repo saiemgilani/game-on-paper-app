@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { nflPropsSource, previewSources, projectionSources, sourceReview } from '../scripts/lib/preview-sources.mjs';
+import { nflPropsSource, reviewNflProps, previewSources, projectionSources, sourceReview } from '../scripts/lib/preview-sources.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 // SDV NBA 2025 postseason on Dec 25 2026. One earlier game plus all five 30+ point Finals lines.
@@ -68,6 +68,24 @@ test('incomplete playoff pages and malformed travel values cannot qualify a reco
     for (const invalid of [{ dist_from_home_km: -1 }, { tz_shift_from_home: 25 }, { rest_days: '' }, { team_id: [12] }]) {
         const rows = await probe(partial, page([{ ...location, ...invalid }]));
         expect(rows.slice(0, 2).map(r => r.state)).toEqual(['unavailable', 'unavailable']);
+    }
+});
+
+test('props diagnostics separate a missing publisher check from an unserved listed route', async () => {
+    const stamp = '2026-12-27T15:18:36Z';
+    const meta = { 'nfl.usage_players': stamp };
+    const listed = { ...meta, 'nfl.player_props': stamp };
+    const review = async (before: object, after = before) => {
+        const catalogs = [before, after];
+        return sourceReview(await reviewNflProps(async (path: string) => path === 'meta'
+            ? { status: 200, body: { datasets: catalogs.shift() } }
+            : { status: 404, body: { detail: 'unknown table nfl.player_props' } }));
+    };
+    expect(await review(meta)).toMatchObject({ listing: 'unlisted', nextCheck: 'confirm-publisher', publisher: 'unverified' });
+    expect(await review(listed)).toMatchObject({ listing: 'listed', nextCheck: 'route-visibility' });
+    expect(await review(meta, listed)).toMatchObject({ listing: 'changed', state: 'unavailable' });
+    for (const data of [{}, { ...meta, 'nfl.player_props': 'bad' }]) {
+        expect(await review(data)).toMatchObject({ listing: 'unknown', nextCheck: 'catalog-and-visibility' });
     }
 });
 

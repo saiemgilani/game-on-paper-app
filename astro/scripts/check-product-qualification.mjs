@@ -8,9 +8,9 @@ import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { collegeWindows, finalRequests, readCollegeWindow, readFinal } from './lib/settlement-review.mjs';
 import { assetText, inspect, paths } from './lib/install-shell.mjs';
-import { coachAction, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
+import { coachAction, coachPublication, coachReport, compareSettlements, deploymentTimestamp, readCollegeMetadata, readSchedule, trackedSeason } from './lib/product-qualification.mjs';
 import { basketballSources } from './lib/basketball-sources.mjs';
-import { nflPropsSource, previewSources, projectionSources, sourceReview } from './lib/preview-sources.mjs';
+import { reviewNflProps, previewSources, projectionSources, sourceReview } from './lib/preview-sources.mjs';
 import { footballSources } from './lib/football-sources.mjs';
 import { gamebookIndex } from './lib/gamebook-review.mjs';
 
@@ -128,7 +128,8 @@ async function college() {
             } catch { /* An unavailable repeat must not identify a specific build gap. */ }
             if (coachAction(latest, prior, repeat, controlRepeat) === 'verify-sources') record('unavailable');
         }
-        out.college.push({ ...latest, action: coachAction(latest, prior, repeat, controlRepeat), producerCoverage: 'unverified' }, prior);
+        const action = coachAction(latest, prior, repeat, controlRepeat);
+        out.college.push({ ...latest, action, publication: coachPublication(latest, prior, action), producerCoverage: 'unverified' }, prior);
     }
 }
 
@@ -169,7 +170,7 @@ async function assets() {
     }
 }
 
-const [sources, projections, props, boards, football] = await Promise.all([previewSources(get), projectionSources(get), nflPropsSource(get), basketballSources(get),
+const [sources, projections, props, boards, football] = await Promise.all([previewSources(get), projectionSources(get), reviewNflProps(get), basketballSources(get),
     footballSources(get, trackedSeason('nfl', now, builtAt)), predictions(), college(), timeline(), assets()]);
 out.previewSources = [...sources, ...projections, props, ...boards, ...football].map(sourceReview);
 for (const source of out.previewSources) record(source.state);

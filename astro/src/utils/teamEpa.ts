@@ -42,17 +42,20 @@ export function seasonsForRange(from: string, to: string, available: number[]) {
     if (!validDate(from) || !validDate(to) || from > to) return [];
     const start = footballYear(from);
     const end = footballYear(to);
-    if (end - start >= 4 || !available.includes(start) || !available.includes(end)) return [];
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    if (end - start >= 4) return [];
+    const years = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    return years.every(year => available.includes(year)) ? years : [];
 }
 
-function gameValues(pair: TeamBox[], team: number, opponent: number): Values | null {
+function gameValues(pair: TeamBox[], team: number, opponent: number): Values | string {
+    if (pair.length === 0) return 'No team boxes';
+    if (pair.length === 1) return 'Only one team box';
     const own = pair.find(row => row.pos_team_id === team);
     const other = pair.find(row => row.pos_team_id === opponent);
-    if (pair.length !== 2 || !own || !other || team === opponent) return null;
+    if (pair.length !== 2 || !own || !other || team === opponent) return 'Conflicting team boxes';
     // Do not coerce a missing defense or kicking value to zero by negating or subtracting null.
     if (![own.EPA_overall_offense, other.EPA_overall_offense, own.EPA_special_teams, other.EPA_special_teams,
-        own.EPA_passing_overall, own.EPA_rushing_overall].every(Number.isFinite)) return null;
+        own.EPA_passing_overall, own.EPA_rushing_overall].every(Number.isFinite)) return 'Incomplete EPA values';
     return {
         offense: own.EPA_overall_offense, defense: -other.EPA_overall_offense,
         special: own.EPA_special_teams - other.EPA_special_teams,
@@ -76,10 +79,11 @@ export function teamTimeline(schedule: Game[], boxes: TeamBox[], team: number, f
     const finals: Game[] = [];
     for (const g of schedule) {
         if (g.completed !== true || ![2, 3].includes(g.season_type_id)) continue;
-        if (pairs.has(g.game_id)) {
-            teams.set(g.home_id, g.home_team);
-            teams.set(g.away_id, g.away_team);
-        }
+        // An archived team can have scheduled finals but no published boxes.
+        // Keep its identity and picker selection without listing every uncovered opponent.
+        const hasBox = pairs.has(g.game_id);
+        if (hasBox || g.home_id === team) teams.set(g.home_id, g.home_team);
+        if (hasBox || g.away_id === team) teams.set(g.away_id, g.away_team);
         if (g.home_id === team || g.away_id === team) finals.push(g);
     }
     finals.sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date) || a.game_id - b.game_id);
@@ -93,8 +97,8 @@ export function teamTimeline(schedule: Game[], boxes: TeamBox[], team: number, f
         if (date < from || date > to) continue;
         const opponent = home ? g.away_team : g.home_team;
         const values = gameValues(pair ?? [], team, home ? g.away_id : g.home_id);
-        if (!values) {
-            missing.push({ id: g.game_id, date, opponent });
+        if (typeof values === 'string') {
+            missing.push({ id: g.game_id, date, opponent, reason: values });
             continue;
         }
         for (const metric of metrics) totals[metric] += values[metric];

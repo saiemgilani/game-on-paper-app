@@ -1,7 +1,7 @@
 /** Offline review. No account, network, rendering or published pricing changes. */
 import { audiences, inspect, nflSample, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
 import { isNcaaDashboards } from '../../src/basketball/dashboards';
-import { MBB_FINAL, NBA_FINAL, NBA_PLAYER_2026, WNBA_PLAYER } from '../../src/features/flags/evidence/shared';
+import { MBB_FINAL, MBB_PREGAME, NBA_FINAL, NBA_PREGAME, NBA_PLAYER_2026, WNBA_PLAYER } from '../../src/features/flags/evidence/shared';
 import { isFeatureEnabled, isFlagLive, isFlagName } from '../../src/utils/features';
 import { FLAG_EVIDENCE } from '../../src/utils/flagEvidence';
 import { alertsLive, alertTypes, ALERT_LABELS } from '../../src/utils/followAlerts';
@@ -11,7 +11,8 @@ import {
     BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, playerSectionLocked, plusCardItems,
     plusExportHref, plusPieceLive, PLUS_EXPORT_LEAGUES, plusTeamBoard,
 } from '../../src/utils/plus';
-import { PRO_ADDONS } from '../../src/utils/pro';
+import { PROPS_LEAGUES } from '../../src/utils/playerProps';
+import { isProPath, PRO_ADDONS } from '../../src/utils/pro';
 
 type Sample = typeof samples[number];
 type Scope = League | 'site' | 'pro';
@@ -19,12 +20,16 @@ type Feature = Sample & {
     scope: Scope;
     note?: string;
     panel?: (locals: Partial<App.Locals>) => boolean;
+    requiresPro?: boolean;
     available?: (locals: Partial<App.Locals>) => boolean;
 };
 
 function route(sample: Sample): Feature {
     const { pathname, searchParams } = new URL(sample.path, 'https://gameonpaper.com');
     const { league } = splitLeague(pathname);
+    if (sample.flags.includes('nfl-ngs')) {
+        return { ...sample, scope: league, note: 'Season and week access differ at launch. Both require separate NGS rights review.' };
+    }
     const board = searchParams.get('board');
     const team = plusTeamBoard(pathname);
     if (team) return { ...sample, scope: team.league, name: 'Team board · ' + team.slug.replaceAll('-', ' ') };
@@ -119,6 +124,39 @@ const games = {
     mbb: MBB_FINAL.split('/').at(-1)!, wbb: '401919954',
 };
 
+// Evaluate panels separately from the free game page. The example paths exercise
+// policy, not today's game status, populated odds or licensing approval.
+function forecastsAndMarkets(): Feature[] {
+    const teams = { nba: '1610612738', wnba: '1611661328', mbb: '150', wbb: '41' };
+    const features: Feature[] = [];
+    for (const scope of BASKETBALL_LEAGUES) {
+        const path = '/' + scope + '/game/' + games[scope];
+        const college = isNcaaDashboards(scope);
+        features.push({
+            scope, path: scope === 'nba' ? NBA_PREGAME : scope === 'mbb' ? MBB_PREGAME : path,
+            name: 'Pregame win probability', flags: [scope, 'bball-pregame-projection'],
+            panel: locals => isFeatureEnabled('bball-pregame-projection', locals),
+            note: 'Policy only. Requires a rated game before tip.',
+        }, {
+            scope, path: '/' + scope + '/team/' + teams[scope],
+            name: 'Simulated odds history', flags: [scope, 'bball-odds-history', ...(college ? ['bball-bracketology-odds'] : [])],
+            panel: locals => !college || isFeatureEnabled('bball-bracketology-odds', locals),
+            note: 'Requires simulation history. Separate from market prices.',
+        }, {
+            scope, path, name: 'Lines and markets', flags: [scope, 'bball-lines'],
+            requiresPro: true, panel: locals => isFeatureEnabled('bball-lines', locals),
+        });
+    }
+    for (const scope of [...PROPS_LEAGUES, 'nfl'] as const) {
+        const flag = scope === 'nfl' ? 'nfl-props' : 'bball-props';
+        features.push({
+            scope, path: '/' + scope + '/game/' + games[scope], name: 'Player props', flags: [scope, flag],
+            requiresPro: true, panel: locals => isFeatureEnabled(flag, locals),
+        });
+    }
+    return features;
+}
+
 function subscriberTools(routes: Feature[]): Feature[] {
     const extra = PLUS_EXPORT_LEAGUES.flatMap((scope): Feature[] => {
         const piece = (flag: string) => ({
@@ -155,7 +193,7 @@ function access(feature: Feature, selection: Selection): Access {
     const { access, locals } = inspect(feature, selection);
     if (feature.available && !feature.available(locals)) return 'Off';
     if (access !== 'Open' || !feature.panel) return access;
-    return feature.panel(locals) ? 'Open' : 'Plus';
+    return feature.panel(locals) ? 'Open' : feature.requiresPro ? 'Restricted' : 'Plus';
 }
 
 function describe(feature: Feature, surface: Selection['surface']) {
@@ -172,7 +210,7 @@ function describe(feature: Feature, surface: Selection['surface']) {
 
 export function planCatalog() {
     const routes = samples.map(route);
-    const features = [...routes, ...metricExamples(routes), ...panels(), ...subscriberTools(routes)];
+    const features = [...routes, ...metricExamples(routes), ...panels(), ...forecastsAndMarkets(), ...subscriberTools(routes)];
     const rows = features.map(feature => {
         const { scope, path, name, flags, note } = feature;
         const gates = new Set<string>();
@@ -206,10 +244,19 @@ export function planCatalog() {
             guest: r.launch.tiers.find(t => t.tier === 'guest')!.access,
             target: r.name.endsWith('orm') ? 'Free snapshot' : 'Free headline',
         }));
-    return { rows, copy, review, descriptions, headlineReview };
+    // Exercise both add-ons together as well as individually. Never infer a union of
+    // permissions: team, market and licensed downloads have independent tier rules.
+    const combinations = [[], ...PRO_ADDONS.map(addon => [addon]), [...PRO_ADDONS]];
+    const professional = routes.filter(r => isProPath(r.path)).map(r => ({
+        name: r.name, path: r.path,
+        choices: combinations.map(addons => ({
+            addons, allowed: audiences.filter(tier => access(r, { surface: 'launch', tier, addons }) === 'Open'),
+        })),
+    }));
+    return { rows, copy, review, descriptions, headlineReview, professional };
 }
 
-export function markdown({ rows, copy, review, descriptions, headlineReview }: ReturnType<typeof planCatalog>) {
+export function markdown({ rows, copy, review, descriptions, headlineReview, professional }: ReturnType<typeof planCatalog>) {
     const lines = [
         '# Access and plan review', '',
         'Full access for each example. Off means the feature is unavailable on that surface. Launch simulates Plus with preview flags still enabled.',
@@ -222,6 +269,10 @@ export function markdown({ rows, copy, review, descriptions, headlineReview }: R
         'Evaluate components, uncertainty, model history, custom windows and comparisons separately.', '',
         '| League | Feature | Full at launch | Guest at launch | Target |', '|---|---|---|---|---|',
         ...headlineReview.map(r => '| ' + [r.scope.toUpperCase(), r.name, r.full, r.guest, r.target].join(' | ') + ' |'), '',
+        '## Professional access by add-on at modeled launch', '',
+        'Each cell lists the tiers with access. Contract scope, source availability and rights still apply.', '',
+        '| Feature | Base | Portal | Dossier | Both |', '|---|---|---|---|---|',
+        ...professional.map(r => '| ' + [r.name, ...r.choices.map(c => c.allowed.join(', ') || 'None')].join(' | ') + ' |'), '',
         '## Current Plus description with preview flags', '', ...copy.map(line => '- ' + line), '',
         '## Check these flags against the copy', '',
         'The Plus description did not consult these trailing flags in either probe. Check for grouped wording before changing it.', '', review.join(', ') || 'None',

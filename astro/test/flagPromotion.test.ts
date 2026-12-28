@@ -117,6 +117,7 @@ beforeEach(async () => {
             started.push({ url, auth: new Headers(init?.headers).get('authorization'), body: JSON.parse(String(init?.body)) });
             return answer();
         }
+        if (url.includes('/pulls?') && typeof openPrs === 'function') return openPrs(url);
         if (url.includes('/pulls?')) return openPrs === null ? new Response('', { status: 403 }) : Response.json(openPrs);
         throw new Error(`unexpected ${url}`);
     });
@@ -261,6 +262,17 @@ describe('/admin/api/flag-promote', () => {
         const on = Object.keys(FLAGS).find((f) => FLAGS[f] === 'on')!;
         for (const flags of [[on], ['nope'], [], 'x', undefined, preview.slice(0, 21)]) expect((await ask(flags)).status, String(flags)).toBe(400);
         expect(started).toEqual([]);
+    });
+
+    test('a promotion on a later page blocks dispatch, with bounded reads on broken pagination', async () => {
+        const next = () => Response.json([], { headers: { Link: '<https://example.org/>; rel="next"' } });
+        const promotion = { head: { repo: { full_name: 'saiemgilani/game-on-paper-app' }, ref: 'chore/promote-test' },
+            number: 77, body: '<!-- flag-promotion: ' + A + ' -->' };
+        openPrs = (url: string) => url.endsWith('&page=2') ? Response.json([promotion]) : next();
+        expect(await ask([A])).toMatchObject({ status: 409, error: expect.stringContaining('/pull/77') });
+        expect(started).toEqual([]);
+        openPrs = next;
+        expect(await openPromotions()).toBeNull();
     });
 
     test('a flag in an open promotion pull request is refused; a fork can not fake one; an unreadable list does not stop it', async () => {

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { beforeAll, expect, test } from 'vitest';
 import Header from '../src/components/Header.astro';
+import { toolSearch } from '../src/components/search/toolSearch';
 import { METRIC_YEAR } from '../src/utils/constants';
 import { LEAGUES, type League } from '../src/utils/league';
 
@@ -81,4 +82,42 @@ test('paid destinations and search respect their own flags', async () => {
     enhance();
     expect(doc.querySelector('#task-directory a[href="/games/find"]')?.textContent).toBe('Game Finder (Plus)');
     expect(doc.querySelector('[data-search], [data-task="Professional"], [href*="/leaders/teams"]')).toBeNull();
+});
+
+test.each(Object.keys(LEAGUES) as League[])('%s tools search only the current directory and retain plan hints', async league => {
+    const { doc, enhance } = await render(league, { 'game-finder': true, 'gop-plus': true });
+    expect(toolSearch(doc, 'game finder')).toEqual([]);
+    enhance();
+    const { urlPrefix, sport } = LEAGUES[league];
+    const hits = toolSearch(doc, 'GAME-search');
+    expect(hits[0]).toMatchObject({ href: urlPrefix + '/games/find', label: 'Game Finder (Plus)' });
+    expect(toolSearch(doc, 'game').length).toBeLessThanOrEqual(3);
+    expect(toolSearch(doc, 'a')).toEqual([]);
+    expect(toolSearch(doc, 'a c c')).toEqual([]);
+    expect(toolSearch(doc, 'account')).toEqual([]);
+    if (sport === 'football') {
+        expect(toolSearch(doc, 'team stats')[0]).toMatchObject({ href: urlPrefix + '/leaders/teams?season=' + METRIC_YEAR });
+        expect(toolSearch(doc, 'quarterbacks')[0]?.href).toBe(urlPrefix + '/year/' + METRIC_YEAR + '/players/passing');
+        expect(toolSearch(doc, 'compare teams')[0]).toMatchObject({ href: urlPrefix + '/game/matchup' });
+        expect(toolSearch(doc, 'saved games')[0]?.href).toBe((urlPrefix || '/') + '#game-pins');
+    } else {
+        expect(toolSearch(doc, 'saved games')).toEqual([]);
+        expect(toolSearch(doc, 'compare teams').some(hit => hit.href.endsWith('/game/matchup'))).toBe(false);
+    }
+});
+
+test('tools never revive hidden views or follow links outside the directory', async () => {
+    const { doc, enhance } = await render('nfl', { 'scoreboard-pins': false, 'game-finder': false, 'team-leaders': false });
+    enhance();
+    for (const phrase of ['saved games', 'game finder', 'havoc']) expect(toolSearch(doc, phrase)).toEqual([]);
+    // Keep the baseline board discoverable when the new one is disabled.
+    expect(toolSearch(doc, 'team stats')[0]?.href).toBe('/nfl/year/' + METRIC_YEAR + '/teams/differential');
+    const group = doc.querySelector('[data-task="Leaders"]')!;
+    for (const href of ['//example.org', '/admin', 'https://example.org/tools', 'javascript:void(0)', '/pro/board']) {
+        const a = doc.createElement('a');
+        a.href = href;
+        a.textContent = 'Unsafe';
+        group.appendChild(a);
+    }
+    expect(toolSearch(doc, 'unsafe')).toEqual([]);
 });

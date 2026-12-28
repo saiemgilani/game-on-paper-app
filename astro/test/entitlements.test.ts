@@ -65,6 +65,19 @@ describe("a seat's contract", () => {
         expect(grantEntitlement({ ...old, contract: 'State' }, renewal, { now: NOW }))
             .toEqual({ ...old, contract: 'State', expires: d(50) });
     });
+    test.each(['agency', 'program'] as const)('switching to %s is never a renewal of the other seat type', tier => {
+        const prior = { ...seat, tier: tier === 'agency' ? 'program' : 'agency', addons: ['portal'], plusExpires: d(80) };
+        const grant = { tier, expires: d(50) };
+        const clean = { ...grant, plusExpires: d(80) };
+        for (const expires of [d(-1), d(30)]) {
+            const current = { ...prior, expires };
+            expect(grantEntitlement(current, grant, { now: NOW })).toEqual(clean);
+            expect(grantEntitlement(current, { ...grant, contract: seat.contract }, { now: NOW }))
+                .toEqual({ ...clean, contract: seat.contract });
+            expect(grantEntitlement(current, { ...grant, team: 'New', addons: ['dossier'] }, { now: NOW }))
+                .toEqual({ ...clean, team: 'New', addons: ['dossier'] });
+        }
+    });
     test.each(['program', 'agency'])('a missing %s contract never authorizes scope on an address merge', tier => {
         const scoped = { tier, expires: d(10), team: 'State', addons: ['portal'] };
         const bare = { tier, expires: d(20) };

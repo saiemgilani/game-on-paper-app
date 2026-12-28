@@ -108,6 +108,12 @@ has 163,515 rows and SHA-256
 Use a fresh independent digest when the serving data changes.
 If `remaining_missing` is nonzero, other unpriced plays are outside the
 replay and the conditional rank still covers only the scored population.
+The conditional `worst_rank_if_missing_lower` places every remaining unscored
+play below the target. This sensitivity bound assumes no other score changes.
+
+The served ranking includes `lowest_game` and `lowest_value` for tracing the
+most negative play. Compare `lower_sha256` between cuts to detect changed
+play identities or values below the target even if its rank stays the same.
 
 Read `rankings.served_scenario.rankings` separately from the archived
 season ranks. The conditional rank subtracts the control plays below

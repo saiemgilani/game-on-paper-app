@@ -129,3 +129,39 @@ test('a failed clear does not persist a partial update', () => {
     expect(links()).toHaveLength(0);
     expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
 });
+
+test('a link to Pin games opens the picker once and the team filter never drops pins', () => {
+    const root = document.querySelector('section')!;
+    root.id = 'game-pins';
+    const picker = document.querySelector('details')!;
+    picker.open = false;
+    window.history.replaceState(null, '', '#game-pins');
+    try {
+        initGamePins(document, local);
+        expect(picker.open).toBe(true);
+        const search = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+        const check = root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+        check.click();
+        search.value = 'absent';
+        search.dispatchEvent(new Event('input'));
+        expect(root.querySelectorAll('label:not([hidden])')).toHaveLength(0);
+        expect(root.querySelector('[role="status"]')?.textContent).toBe('0 of 2 games');
+        expect(links()).toHaveLength(1);
+        search.value = 'byu';
+        search.dispatchEvent(new Event('input'));
+        expect(root.querySelectorAll('label:not([hidden])')).toHaveLength(2);
+        expect(check.checked).toBe(true);
+        window.history.replaceState({ kept: true }, '', '/nfl?season=2025#game-pins');
+        picker.open = false;
+        picker.dispatchEvent(new Event('toggle'));
+        expect(window.location.hash).toBe('');
+        expect(window.location.pathname + window.location.search).toBe('/nfl?season=2025');
+        expect(window.history.state).toEqual({ kept: true });
+        window.history.replaceState(null, '', '#game-pins');
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+        expect(picker.open).toBe(true);
+        expect(root.querySelectorAll('input[type="search"]')).toHaveLength(1);
+    } finally {
+        window.history.replaceState(null, '', '/');
+    }
+});

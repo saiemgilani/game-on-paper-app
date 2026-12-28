@@ -105,6 +105,25 @@ export async function runJobs(batch: MessageBatch, handlers: JobHandlers, report
         else if (m.attempts === REPORT_AT) reports.add(`${kind} job failed ${REPORT_AT} times and is still being tried: ${o.error}`);
         m.retry({ delaySeconds: Math.min(cap, wait * 2 ** (m.attempts - 1)) });
     });
+    if (kind === 'purge' && batch.messages.length) {
+        // Report only observed deliveries. This is neither the full queue depth
+        // nor evidence that a fresh page has been served after a successful purge.
+        const now = Date.now();
+        let acknowledged = 0, recovered = 0, exhausted = 0, oldestSeconds: number | null = null;
+        batch.messages.forEach((message, i) => {
+            if (outcomes[i] === 'done') {
+                acknowledged++;
+                if (message.attempts > 1) recovered++;
+            } else if (message.attempts > consumer.max_retries) exhausted++;
+            if (!(message.timestamp instanceof Date)) return;
+            const sent = message.timestamp.getTime();
+            if (Number.isFinite(sent) && sent <= now) {
+                oldestSeconds = Math.max(oldestSeconds ?? 0, Math.floor((now - sent) / 1000));
+            }
+        });
+        console.info('purge-batch', { acknowledged, recovered, exhausted, oldestSeconds,
+            retrying: batch.messages.length - acknowledged - exhausted });
+    }
     // one row for each different failure, not one for each message of a batch
     await Promise.all([...reports].map(report));
 }

@@ -13,6 +13,7 @@ import { gzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { applyMyTeams, initMyTeams, listKey } from '../src/utils/myTeams';
 import { cleanAbbreviation } from '../src/utils/misc';
+import { initGamePins } from '../src/utils/gamePins';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -32,6 +33,31 @@ async function scoreboard(league: 'cfb' | 'nfl', locals: Record<string, unknown>
     });
     return html.replace(/ uid="[^"]*"/g, '');  // Astro's island ids are random per render
 }
+test.each(['cfb', 'nfl'] as const)('%s browser pins and pin search work without My teams or a subscription', async league => {
+    const html = await scoreboard(league, { preview: true, flagOverrides: { 'gop-plus': false } });
+    const { window } = new JSDOM(html, { url: 'https://gameonpaper.com' + (league === 'cfb' ? '/' : '/nfl') + '#game-pins' });
+    const doc = window.document;
+    const key = 'gop:pins:' + league + ':2026';
+    const selectors = '.game-compact-list a.game-banner';
+    const original = [...doc.querySelectorAll<HTMLAnchorElement>(selectors)].map(a => a.href);
+    expect(original.map(href => href.split('/').at(-1)).sort())
+        .toEqual(events(league).map((game: { id: string }) => game.id).sort());
+    expect(doc.querySelector('#my-teams')).toBeNull();
+    initGamePins(doc, () => window.localStorage);
+    const root = doc.querySelector('#game-pins')!;
+    const boxes = root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    expect(boxes).toHaveLength(new Set(original).size);
+    boxes[0].click();
+    expect(JSON.parse(window.localStorage.getItem(key)!)).toEqual([original[0].split('/').at(-1)]);
+    const filter = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+    filter.value = boxes[0].parentElement!.textContent!.split(' ')[0];
+    filter.dispatchEvent(new window.Event('input'));
+    expect(boxes[0].parentElement!.hidden).toBe(false);
+    expect(root.querySelectorAll('label[hidden]').length).toBeGreaterThan(0);
+    expect([...doc.querySelectorAll<HTMLAnchorElement>(selectors)].map(a => a.href)).toEqual(original);
+    window.close();
+}, 60_000);
+
 const gz = (s: string) => gzipSync(s, { level: 9 }).length;
 // what My teams adds: the bar, and the module script tag for utils/myTeams.ts
 const BAR = /<div id="my-teams"[\s\S]*?<\/div>\s*<\/div>/;

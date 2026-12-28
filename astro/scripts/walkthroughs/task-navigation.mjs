@@ -15,6 +15,13 @@ export default async function taskNavigation(page, base) {
             await page.keyboard.press('Escape');
             if (!await button.evaluate(el => el === document.activeElement)) throw Error(task + ' lost focus');
         }
+        await page.waitForFunction(() => !document.querySelector('#site-search astro-island[ssr]'));
+        const search = page.locator('#site-search-input');
+        await search.fill('team stats');
+        const team = page.locator('#site-search-group-tool').locator('..').getByRole('option', { name: /Team Leaders/ });
+        await team.waitFor({ timeout: 6000 });
+        if (!/^\/nfl\/leaders\/teams\?season=/.test(await team.getAttribute('href'))) throw Error('Wrong league for Team Leaders');
+        await search.press('Escape');
         await page.setViewportSize({ width: 320, height: 640 });
         await strip.getByRole('button', { name: 'More' }).click();
         await directory.locator('a[href="/nfl/teams"]').waitFor();

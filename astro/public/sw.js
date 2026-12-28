@@ -116,11 +116,16 @@ async function lookup(name, req, options) {
  * the copy (a final stays final, and a failed read can answer 200, the "Game Not Found" page).
  */
 function record(event, req, res) {
+    // Even a redirected 404 says nothing about the original URL.
+    if (res.redirected) return;
     if (res.status === 404 || res.status === 410) {
         event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.delete(req, { ignoreVary: true })).catch(() => undefined));
         return;
     }
-    if (res.ok && res.headers.get(OFFLINE_HEADER) === 'final') keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);
+    if (res.status !== 200 || res.headers.get(OFFLINE_HEADER) !== 'final'
+        || !/^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '')
+        || /(?:^|,)\s*(private|no-store)\b/i.test(res.headers.get('cache-control') ?? '')) return;
+    keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);
 }
 
 const stall = () => new Promise((resolve) => setTimeout(resolve, STALL_MS));
@@ -198,10 +203,15 @@ self.addEventListener('notificationclick', (event) => {
     let target = new URL('/', self.location.origin);
     try {
         const url = new URL(event.notification.data?.url || '/', self.location.origin);
-        if (url.origin === self.location.origin) target = url;
+        // Follow alerts also link to player and team pages. Never focus an account or admin action.
+        if (url.origin === self.location.origin && url.protocol === target.protocol
+            && !url.username && !url.password && !NEVER.test(url.pathname)) target = url;
     } catch { /* the home page */ }
-    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => {
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (open) => {
         const same = open.find((c) => c.url === target.href);
-        return same ? same.focus() : self.clients.openWindow(target.href);
+        if (same) {
+            try { return await same.focus(); } catch { /* the tab closed after matchAll */ }
+        }
+        return self.clients.openWindow(target.href);
     }));
 });
