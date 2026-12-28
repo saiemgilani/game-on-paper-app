@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/milestones": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/milestones?season=2025": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-milestones",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000 passing yards or the marks above, from the official box scores.",
  "manifest": {
@@ -58,7 +58,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -104,30 +104,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/milestones: CLS 0.202, LCP 2469 ms; /milestones?season=2025: CLS 0.202, LCP 2770 ms",
+   "status": "warn",
+   "reason": "/milestones?season=2025: CLS 0.008, LCP 2566 ms",
    "routes": [
     {
      "route": "/milestones",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2468.8584,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2332.0686,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/milestones?season=2025",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2769.9715,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2565.5596749999995,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412049042849415,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -138,8 +138,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -207,6 +207,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "3ca40e3036465dbbe48083bd101ab12107f8c6a64bba87b460a4cbfd1ee0396f"
+ "automated_state": "passing",
+ "verdict_digest": "0b047aafbd27cf58b609be1b1d626d625e75e21c062dfe25f3f784a089ba620e"
 }

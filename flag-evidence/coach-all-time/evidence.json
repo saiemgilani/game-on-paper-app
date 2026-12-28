@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/coaches/efficiency?view=seasons": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/coaches/splits": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/year/2025/coaches/splits": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/coaches/fourth-downs?view=seasons": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "coach-all-time",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s. The view is Plus, as above; careers and one season, the splits board's too, are free.",
  "manifest": {
@@ -61,7 +61,7 @@
      "read": "nfl/coach_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T01:01:06.395993+00:00",
+     "ingested_at": "2026-12-28T15:45:08.207048+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -155,52 +155,52 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/coaches/efficiency?view=seasons: CLS 0.202, LCP 1986 ms; /coaches/splits: CLS 0.202, LCP 2011 ms; /year/2025/coaches/splits: CLS 0.205, LCP 2318 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.202, LCP 2020 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/coaches/efficiency?view=seasons",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 1985.8476,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2231.12425,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/coaches/splits",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2010.6109499999998,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2296.7329999999997,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/year/2025/coaches/splits",
-     "cls": 0.20512383676574653,
-     "lcp_ms": 2317.610175,
+     "cls": 0,
+     "lcp_ms": 2311.0520750000005,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.18117393570824256,
-     "status": "fail"
+     "cls_observed": 0.006777151251800504,
+     "status": "pass"
     },
     {
      "route": "/nfl/coaches/fourth-downs?view=seasons",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2019.6117,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2183.6279999999992,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412049042849415,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -222,8 +222,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -340,6 +340,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "c547d80cd2fdf5872953b3c05674aa71510bb3fc35fd4367fba6cca1a99f6522"
+ "automated_state": "passing",
+ "verdict_digest": "4896ceb8e54e6d39275a3470727256e32713cd380ebac87f3bdc0c8ac7a7e2ac"
 }

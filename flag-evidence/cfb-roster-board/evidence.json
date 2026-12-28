@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/rosters": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/rosters?season=2025&sort=transfersIn": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/rosters?season=2010": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-roster-board",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0545: /rosters, every FBS team's recruiting talent, blue-chip ratio, returning production (2004 on) and transfers in and out (2015 on), one season at a time with national ranks. College only. Values are cfb.team_talent, cfb.returning_production and cfb.team_portal (utils/rosterBoard.ts); the transfer counts come from rosters, so they differ from /portal's. Listed in the menu and the sitemap only once public. Off: the site's 404.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:12.901296+00:00",
+     "ingested_at": "2026-12-28T15:03:47.211177+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/returning_production",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:02.599850+00:00",
+     "ingested_at": "2026-12-28T15:03:38.178824+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -125,41 +125,41 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/rosters: CLS 0.202, LCP 2422 ms; /rosters?season=2025&sort=transfersIn: CLS 0.202, LCP 2588 ms; /rosters?season=2010: CLS 0.202, LCP 2388 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/rosters",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2422.2913,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2229.3049750000005,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/rosters?season=2025&sort=transfersIn",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2588.2230499999996,
+     "cls": 0,
+     "lcp_ms": 2148.35895,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/rosters?season=2010",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2388.1183499999997,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2412.0266249999995,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -172,8 +172,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -265,6 +265,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "0f4e3547805896cd002e0ffc55dccb61826525d6b990666a954c228f3c736d47"
+ "automated_state": "passing",
+ "verdict_digest": "e365ff80b3569ae8abe50dd35ae422053e6cc01882b8b3a07d9b5d84b9508fae"
 }

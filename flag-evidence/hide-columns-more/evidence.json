@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/best-games?season=2025": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/teams": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/rankings": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/rankings": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "hide-columns-more",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0454: the same menu on the tables that aren't leaderboards: Best Games (every league), the football team index, /rankings (today's polls, and the Volatility and GoP vs Polls views) and /nfl/rankings. The column a page is ranked by stays. Inside 'hide-columns', and inside each page's own flag. On promotion: purge-game-cache tags=season,nba,wnba,mbb,wbb. Off: those pages are byte-for-byte today's.",
  "manifest": {
@@ -127,43 +127,52 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/best-games?season=2025: not measured: the run reached its deadline; /nfl/teams: not measured: the run reached its deadline; /rankings: not measured: the run reached its deadline; /nfl/rankings: CLS 0.200, LCP 2285 ms",
+   "status": "warn",
+   "reason": "/rankings: CLS 0.008, LCP 2876 ms",
    "routes": [
     {
      "route": "/best-games?season=2025",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 2121.7657,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     },
     {
      "route": "/nfl/teams",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2164.7446500000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/rankings",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2875.7135,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     },
     {
      "route": "/nfl/rankings",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2284.548,
+     "cls": 0,
+     "lcp_ms": 2422.4579,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -186,8 +195,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -198,7 +207,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -303,6 +312,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "7e8a78d2ca8dc75fb943c4d442bac416bcb3c7ee1158d4e664896ffb4b4659f3"
+ "automated_state": "passing",
+ "verdict_digest": "ffbe60e232a172abadce8fd7640677948806e79b5890eeab4f2b017aee1ff0e8"
 }

@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/rankings?poll=ap&season=2025&week=final": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/rankings?view=movement&poll=ap&season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/rankings?view=gop&poll=cfp&season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/rankings": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "rankings-analytics",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Rankings analytics (S10, owner 2026-12-15): /rankings gains a view select. Movement draws a poll's teams by week, five places at a time, and lists who came in and dropped out; Volatility lists how much each week's poll moved; GoP vs Polls sets the AP, Coaches or CFP committee ranking beside GoP's own ratings through the week before. /nfl/rankings is GoP Power Rankings, every NFL team by week with its move. Every rank is the producer's (cfb.poll_analytics, cfb.poll_week_summary, both leagues' ratings_weekly; utils/rankings.ts). The new views and the NFL page are Plus pages while 'gop-plus' is on (utils/plus.ts isPlusRankingsView), with a teaser under 'plus-teasers'. The poll ranks stay free (owner 2026-12-16): the poll table gains season and week selects that reach every poll week those views show, and they link to it. /nfl/rankings is gated in middleware. The NFL menu and the sitemap list it only once the flag is public, so preview renders keep main's bytes. Off: /rankings is main's page byte for byte with no new read, whatever ?view= says, and /nfl/rankings is the site's 404. On promotion: purge the 'rankings' tag (the cached page has no select) and /nfl/rankings, whose public 404 is cached.",
  "manifest": {
@@ -68,7 +68,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:03:59.339965+00:00",
+     "ingested_at": "2026-12-28T15:03:34.007987+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -154,52 +154,52 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/rankings?poll=ap&season=2025&week=final: CLS 0.200, LCP 2164 ms; /rankings?view=movement&poll=ap&season=2026: CLS 0.200, LCP 1703 ms; /rankings?view=gop&poll=cfp&season=2026: CLS 0.200, LCP 2311 ms; /nfl/rankings: CLS 0.200, LCP 2285 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/rankings?poll=ap&season=2025&week=final",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2163.6651499999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2301.4757,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "fail"
+     "status": "pass"
     },
     {
      "route": "/rankings?view=movement&poll=ap&season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 1702.6185999999998,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1970.3663999999999,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/rankings?view=gop&poll=cfp&season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2310.56325,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2214.1785,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/nfl/rankings",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2284.548,
+     "cls": 0,
+     "lcp_ms": 2422.4579,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -219,8 +219,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -231,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -336,6 +336,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "2763c9c5eaf8f59e5b5717e109cb04ac24cc561c6c51d410255c3d68378282e5"
+ "automated_state": "passing",
+ "verdict_digest": "2ca3a050631be9f1fadbc9495d535db166d7703525103394aca7441b5f728be9"
 }

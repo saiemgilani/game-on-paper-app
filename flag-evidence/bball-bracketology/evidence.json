@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/bracketology": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wbb/bracketology": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-bracketology",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "mbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:03:47.646325+00:00",
+     "ingested_at": "2026-12-28T16:04:44.917655+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "mbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:03:47.701194+00:00",
+     "ingested_at": "2026-12-28T16:04:44.979526+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "mbb/team_resume",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:03:47.776311+00:00",
+     "ingested_at": "2026-12-28T16:04:45.046139+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:08:14.481137+00:00",
+     "ingested_at": "2026-12-28T16:10:10.742585+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "wbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:08:14.542512+00:00",
+     "ingested_at": "2026-12-28T16:10:10.823813+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "wbb/team_resume",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:08:14.610813+00:00",
+     "ingested_at": "2026-12-28T16:10:10.908303+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -132,30 +132,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/bracketology: CLS 0.200, LCP 2167 ms; /wbb/bracketology: CLS 0.200, LCP 2302 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/bracketology",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2167.4125,
+     "cls": 0,
+     "lcp_ms": 2340.0749999999994,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/wbb/bracketology",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2302.1666999999998,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2405.4440000000004,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -190,8 +190,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -208,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -265,6 +265,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "3ba8a2fb98d0d3b4e92d94defae1369e6e2e89828a09151d6ca98697d7ca1179"
+ "automated_state": "passing",
+ "verdict_digest": "f03a5ac6c4f39c218a81ad0e302d8f28f2c5d2d0f8a99860983cb2d93a062195"
 }

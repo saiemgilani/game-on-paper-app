@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/rankings?view=gop&poll=ap&season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-poll-ratings",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank and the betting market's (from closing point spreads, utils/marketRating.ts) from the same week, its preseason place, and the teams GoP and FPI both have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and it needs 'rankings-analytics'. Off: that view as it was, without the FPI and line reads.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:03:59.339965+00:00",
+     "ingested_at": "2026-12-28T15:03:34.007987+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "cfb/matchup_line",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:02:18.484932+00:00",
+     "ingested_at": "2026-12-28T15:01:34.250506+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -94,19 +94,19 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/rankings?view=gop&poll=ap&season=2026: CLS 0.200, LCP 2020 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/rankings?view=gop&poll=ap&season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2020.3,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2493.948,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723272706558026,
-     "status": "fail"
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -137,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -170,6 +170,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "c977981a853478e29fb6e25f0e4105903f65643a8b8cc510d0f6dc3963a1d0d8"
+ "automated_state": "passing",
+ "verdict_digest": "e5f7f569dc1a66abc874e4fe64349986db6f2b02560447751e849a286ba4d913"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nba/teams": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "nba",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -58,7 +58,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:12:12.247976+00:00",
+     "ingested_at": "2026-12-28T15:14:41.540650+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "nba/pbp?season={season}",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:11:58.863435+00:00",
+     "ingested_at": "2026-12-28T15:14:27.950442+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "nba/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:12:15.929677+00:00",
+     "ingested_at": "2026-12-28T15:44:37.099681+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:11:59.954729+00:00",
+     "ingested_at": "2026-12-28T15:44:36.610207+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T07:50:49.248013+00:00",
+     "ingested_at": "2026-12-28T16:15:42.096787+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "nba/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T07:50:47.897404+00:00",
+     "ingested_at": "2026-12-28T16:15:41.299703+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +106,7 @@
      "read": "nba/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T07:50:48.168120+00:00",
+     "ingested_at": "2026-12-28T16:15:41.467626+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -122,7 +122,7 @@
      "read": "nba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:05:47.807060+00:00",
+     "ingested_at": "2026-12-28T15:52:48.026311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -130,7 +130,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:02:33.569728+00:00",
+     "ingested_at": "2026-12-28T15:49:18.521749+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -138,7 +138,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:06:07.430078+00:00",
+     "ingested_at": "2026-12-28T15:53:09.676032+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -146,7 +146,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:51.096335+00:00",
+     "ingested_at": "2026-12-28T15:47:32.170170+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -192,27 +192,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba: CLS 0.202, LCP 2157 ms; /nba/teams: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2157.339,
+     "cls": 0,
+     "lcp_ms": 2022.1114999999998,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/nba/teams",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2041.1530000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -606,8 +609,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -622,7 +625,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -679,6 +682,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "155c479611310ac52980a990c0abac3a65bb4fb3f9055a587ad6c96ddb6b35dc"
+ "automated_state": "passing",
+ "verdict_digest": "0fd2a280e2c4bcffdacab0fccc39c84805b775c0677d74857b0d34bec43f1674"
 }

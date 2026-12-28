@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/scoreboard": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/mbb/scoreboard": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-my-teams",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Plus's \"My teams\" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key per league). Off: the scoreboards are today's, byte for byte.",
  "manifest": {
@@ -83,27 +83,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/scoreboard: CLS 0.202, LCP 2154 ms; /mbb/scoreboard: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/scoreboard",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2154.0353999999998,
+     "cls": 0,
+     "lcp_ms": 1875.978,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.007085245896815331,
+     "status": "pass"
     },
     {
      "route": "/mbb/scoreboard",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1995.0756000000001,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
     }
    ]
   },
@@ -122,8 +125,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -134,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -191,6 +194,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "9961673e66c0f0eac8035940baaa8fad66dc42f79356efaed42862c8bf8d2ef9"
+ "automated_state": "passing",
+ "verdict_digest": "5df57ddac1b593c8b6f1b6098c86381a670c72acecb72766aa321698339b3adf"
 }

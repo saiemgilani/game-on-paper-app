@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wnba/players/table?seasons=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-player-table",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values, percentiles, z-scores or the change from the season before (ACC-2026-0519), filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base, player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the site's 404.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:13:14.575751+00:00",
+     "ingested_at": "2026-12-28T15:15:27.960966+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -56,7 +56,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:13:15.050452+00:00",
+     "ingested_at": "2026-12-28T15:15:28.485193+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "nba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:01:30.012203+00:00",
+     "ingested_at": "2026-12-28T16:01:51.880123+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -72,7 +72,7 @@
      "read": "nba_stats/player_bio",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:13:10.714583+00:00",
+     "ingested_at": "2026-12-28T15:15:25.130988+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -96,7 +96,7 @@
      "read": "wnba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:44.758142+00:00",
+     "ingested_at": "2026-12-28T16:03:38.600882+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -112,7 +112,7 @@
      "read": "nba_stats/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:56.477934+00:00",
+     "ingested_at": "2026-12-28T16:01:09.929697+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -120,7 +120,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:12:02.110337+00:00",
+     "ingested_at": "2026-12-28T15:14:31.345000+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -174,23 +174,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000: not measured: the run reached its deadline; /wnba/players/table?seasons=2026: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1871.09985,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
     },
     {
      "route": "/wnba/players/table?seasons=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 1998.8581000000001,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     }
    ]
   },
@@ -217,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -229,7 +236,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -286,6 +293,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "878354bcf621439f90dd29355691a5c65b557447a4fa5e374d14f88798887f0f"
+ "automated_state": "passing",
+ "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612750?season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/mbb/team/127?season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-possession-breakdown",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Possession breakdown (ACC-2026-0505) inside each league's flag: a section on /<league>/team/[id] with offense beside defense in the half court, in transition and (the pros) on second chances: the share of possessions, points per possession and the league rank, from sdv-db's situational_team. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "nba_stats/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T03:01:00.290438+00:00",
+     "ingested_at": "2026-12-28T16:01:05.929823+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "wnba_stats/situational_team",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T03:04:51.608070+00:00",
+     "ingested_at": "2026-12-28T16:03:10.757994+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "mbb/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T03:09:09.659243+00:00",
+     "ingested_at": "2026-12-28T16:06:39.030278+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "wbb/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T02:54:33.532345+00:00",
+     "ingested_at": "2026-12-28T16:11:57.682442+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -139,28 +139,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3212 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2597 ms",
+   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3643 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2618 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2026",
      "cls": 0,
-     "lcp_ms": 3211.612,
+     "lcp_ms": 3642.517266967775,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/mbb/team/127?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2597.4114,
+     "cls": 0,
+     "lcp_ms": 2618.2064999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.0070878159890622044,
      "status": "warn"
     }
    ]
@@ -178,8 +178,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -190,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",

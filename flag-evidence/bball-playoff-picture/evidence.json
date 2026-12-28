@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/standings": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wnba/standings": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nba_stats/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:29.041965+00:00",
+     "ingested_at": "2026-12-28T16:00:37.053052+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "nba_stats/season_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:11.120963+00:00",
+     "ingested_at": "2026-12-28T16:00:13.409422+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "nba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:09.572877+00:00",
+     "ingested_at": "2026-12-28T16:00:12.568673+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wnba_stats/season_sims",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:07.823605+00:00",
+     "ingested_at": "2026-12-28T16:02:54.552377+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -78,7 +78,7 @@
      "read": "wnba_stats/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:01.531766+00:00",
+     "ingested_at": "2026-12-28T16:02:50.340680+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -86,7 +86,7 @@
      "read": "wnba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:01.473090+00:00",
+     "ingested_at": "2026-12-28T16:02:50.286684+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -95,13 +95,19 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/nba/standings",
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -132,27 +138,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/standings: CLS 0.200, LCP 2161 ms; /wnba/standings: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/standings",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2161.197,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2205.788,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/wnba/standings",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2336.4956,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -177,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -192,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -249,6 +258,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "247608fd57e3364af69029f1ee5cc7176f1bdaff6b1663f887f702df91ed972b"
+ "automated_state": "passing",
+ "verdict_digest": "539a26a1b2821f732b9ed32eec3a22f4a86997ba4b2779fab50ffa5eac995eef"
 }

@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/best-games": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/best-games": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/game/401760426": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/game/401772834": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "football-best-games",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The football Best Games boards (ACC-2026-0363): /best-games (college) and /nfl/best-games, the basketball board's layout (BB-G29) on sdv-db's cfb/nfl game_excitement (sdv-py cfb_game_excitement / nfl_game_excitement: Game on Paper's GEI, lead changes and biggest WP swing, ranked within the season, 2004 / 2002 on), and on each final game page the lead changes, biggest swing and season rank beside the WP chart's GEI. The league menus list the boards only once the flag is public (the CFB and NFL byte-identity captures); in preview they are reached by URL. Off: both pages are the site's 404 and the game pages' WP line is today's. On promotion: the football finals cached in the last 52 weeks keep today's line, and public visitors' 404s at both board paths are cached, so purge (purge-game-cache, tags=game-completed) and the two board paths, then smoke both boards and a final. A final's season rank waits for the season's postseason (utils/footballGei.ts rankSettlesAt, February 20); the route holds such a page only until then, so the season's turn needs no purge.",
  "manifest": {
@@ -77,7 +77,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T01:01:20.142601+00:00",
+     "ingested_at": "2026-12-28T15:45:40.710045+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -155,35 +155,35 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/best-games: CLS 0.200, LCP 2593 ms; /nfl/best-games: CLS 0.200, LCP 2237 ms; /game/401760426: CLS 0.000, LCP 2831 ms; /nfl/game/401772834: CLS 0.000, LCP 3046 ms",
+   "status": "warn",
+   "reason": "/game/401760426: CLS 0.000, LCP 2902 ms; /nfl/game/401772834: CLS 0.000, LCP 2982 ms",
    "routes": [
     {
      "route": "/best-games",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2593.219075,
+     "cls": 0,
+     "lcp_ms": 2266.6859999999997,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/nfl/best-games",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2236.5546750000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2365.138,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
     },
     {
      "route": "/game/401760426",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2830.9882500000003,
+     "cls": 0,
+     "lcp_ms": 2901.71435,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -194,7 +194,7 @@
     {
      "route": "/nfl/game/401772834",
      "cls": 0,
-     "lcp_ms": 3045.8099999999995,
+     "lcp_ms": 2981.924349999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -225,8 +225,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -239,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -344,6 +344,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "cbf50cc85d036b44598bc3be6430cc7bc3e4a291dc228b947ab0aeee1cf78aad"
+ "automated_state": "passing",
+ "verdict_digest": "1feb41ecd3babc4829697271216166188f6864c011fca153f6da21126366d9f2"
 }

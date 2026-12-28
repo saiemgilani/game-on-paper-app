@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/high-schools": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/high-schools?state=TX": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-high-schools",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.",
  "manifest": {
@@ -58,7 +58,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-27T15:18:27.642974+00:00",
+     "ingested_at": "2026-12-28T15:21:09.058091+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -109,24 +109,24 @@
    "routes": [
     {
      "route": "/high-schools",
-     "cls": 0,
-     "lcp_ms": 2177.1288,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2140.9686000000006,
      "runs": 3,
-     "failed_runs": 1,
-     "failed_cls": 1,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/high-schools?state=TX",
-     "cls": 0.01885088619598137,
-     "lcp_ms": 2175.11505,
+     "cls": 0,
+     "lcp_ms": 2190.1002,
      "runs": 3,
-     "failed_runs": 1,
-     "failed_cls": 1,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.015871415580712703,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",

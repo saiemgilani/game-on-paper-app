@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/wnba": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wnba/teams": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wnba/players/1628932?season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wnba/leaderboards?season=2026&board=impact&impact=current": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "wnba",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -101,7 +101,7 @@
      "read": "wnba/play_wp",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T06:27:16.038574+00:00",
+     "ingested_at": "2026-12-28T16:18:27.860154+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -109,7 +109,7 @@
      "read": "wnba/game_team_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T06:27:15.520006+00:00",
+     "ingested_at": "2026-12-28T16:18:27.172047+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -117,7 +117,7 @@
      "read": "wnba/game_player_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T06:27:15.631499+00:00",
+     "ingested_at": "2026-12-28T16:18:27.314867+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -133,7 +133,7 @@
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:38.158094+00:00",
+     "ingested_at": "2026-12-28T16:15:58.710458+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -141,7 +141,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:36.072985+00:00",
+     "ingested_at": "2026-12-28T16:15:56.552497+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -149,7 +149,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:40.441554+00:00",
+     "ingested_at": "2026-12-28T16:16:01.619683+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -157,7 +157,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:30.744825+00:00",
+     "ingested_at": "2026-12-28T16:15:50.028803+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -247,46 +247,52 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/wnba: CLS 0.202, LCP 2150 ms; /wnba/teams: not measured: the run reached its deadline; /wnba/players/1628932?season=2026: CLS 0.202, LCP 2639 ms; /wnba/leaderboards?season=2026&board=impact&impact=current: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/wnba",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2149.55085,
+     "cls": 0,
+     "lcp_ms": 2307.7057499999996,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
     },
     {
      "route": "/wnba/teams",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2327.318,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/wnba/players/1628932?season=2026",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2638.71,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2202.0392,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2194.8977,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -519,8 +525,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -533,7 +539,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -638,6 +644,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "066bcb1613e6d3e82d661c5c7c4759872775bdf5aaea3fa2d62a98ec63de569b"
+ "automated_state": "passing",
+ "verdict_digest": "6e08f8731409ef4c6295510b2a9df57b455c2d1a04e35b34eae7d8e3e7943b51"
 }

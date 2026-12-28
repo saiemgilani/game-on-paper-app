@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/coordinators": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/coordinators?side=defense&season=2024": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/coordinators?view=all": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "nfl-coordinators",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.",
  "manifest": {
@@ -38,130 +38,110 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nfl/coordinator_seasons: HTTP 404",
+   "status": "pass",
+   "reason": "1 reads current",
    "reads": [
     {
      "read": "nfl/coordinator_seasons",
-     "http": 404,
-     "newest_season": null,
-     "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 404"
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-28T15:17:22.036997+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/coordinators @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?side=defense&season=2024 @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators; /nfl/coordinators?view=all @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nfl/coordinators",
      "device": "mobile",
-     "http": 503,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ],
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ]
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/coordinators",
      "device": "desktop",
-     "http": 503,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ],
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ]
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/coordinators?side=defense&season=2024",
      "device": "mobile",
-     "http": 503,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ],
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ]
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/coordinators?side=defense&season=2024",
      "device": "desktop",
-     "http": 503,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ],
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ]
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/coordinators?view=all",
      "device": "mobile",
-     "http": 503,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ],
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ]
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/coordinators?view=all",
      "device": "desktop",
-     "http": 503,
-     "errors": [
-      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ],
-     "ok": false,
-     "problems": [
-      "HTTP 503",
-      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/nfl/coordinators"
-     ]
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "reason": "/nfl/coordinators: not measured: the run reached its deadline; /nfl/coordinators?side=defense&season=2024: not measured: the run reached its deadline; /nfl/coordinators?view=all: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/nfl/coordinators: CLS 0.008, LCP 2747 ms",
    "routes": [
     {
      "route": "/nfl/coordinators",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2747.4328499999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     },
     {
      "route": "/nfl/coordinators?side=defense&season=2024",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 2314.7337500000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/nfl/coordinators?view=all",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2185.3487999999998,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -179,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -191,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -272,6 +252,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "5b2968b8aac4e106b1352991f388acd6c319410c7845bdf1069cbb7fe75b4675"
+ "automated_state": "passing",
+ "verdict_digest": "32f4b90caf55666bebb544686d8aa9135175f4e2d313426f2414526976ab5bcf"
 }

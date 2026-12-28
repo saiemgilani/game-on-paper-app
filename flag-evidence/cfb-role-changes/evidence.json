@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/roles": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/roles?view=targets": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-role-changes",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games (utils/roleChanges.ts). Off: a 404.",
  "manifest": {
@@ -58,7 +58,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -104,30 +104,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/roles: CLS 0.202, LCP 2754 ms; /roles?view=targets: CLS 0.202, LCP 2740 ms",
+   "status": "warn",
+   "reason": "/roles?view=targets: CLS 0.008, LCP 2544 ms",
    "routes": [
     {
      "route": "/roles",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2754.1872000000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2259.73515,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     },
     {
      "route": "/roles?view=targets",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2740.2361499999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2544.276,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     }
    ]
   },
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -209,6 +209,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "93252e81ad9888c548d342bb98cd61c0e3e794034ff95d4bf9d184b8d36a33bf"
+ "automated_state": "passing",
+ "verdict_digest": "36680c7e5afe473e970c4fa54dad6a1245b846f7d2c2b928e5f830795aaf5ec2"
 }

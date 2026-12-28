@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wnba": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/mbb": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wbb": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-hub",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
  "manifest": {
@@ -56,7 +56,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:12:12.247976+00:00",
+     "ingested_at": "2026-12-28T15:14:41.540650+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:59:05.496318+00:00",
+     "ingested_at": "2026-12-28T15:45:47.321344+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -80,7 +80,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:59:06.995456+00:00",
+     "ingested_at": "2026-12-28T15:45:48.748226+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -88,7 +88,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:10:52.142312+00:00",
+     "ingested_at": "2026-12-28T15:12:59.538407+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -96,7 +96,7 @@
      "read": "mbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:59:10.603496+00:00",
+     "ingested_at": "2026-12-28T15:45:53.098246+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -104,7 +104,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:51:28.642771+00:00",
+     "ingested_at": "2026-12-28T15:38:08.446811+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -112,7 +112,7 @@
      "read": "wbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:59:13.217404+00:00",
+     "ingested_at": "2026-12-28T15:45:55.923621+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -121,7 +121,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/nba",
@@ -176,12 +176,6 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -196,52 +190,52 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba: CLS 0.202, LCP 2157 ms; /wnba: CLS 0.202, LCP 2150 ms; /mbb: CLS 0.202, LCP 2156 ms; /wbb: CLS 0.202, LCP 2154 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/nba",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2157.339,
+     "cls": 0,
+     "lcp_ms": 2022.1114999999998,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/wnba",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2149.55085,
+     "cls": 0,
+     "lcp_ms": 2307.7057499999996,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
     },
     {
      "route": "/mbb",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2156.3898000000004,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1861.03545,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.007085245896815331,
+     "status": "pass"
     },
     {
      "route": "/wbb",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2154.05055,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2025.5291000000002,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
     }
    ]
   },
@@ -272,8 +266,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -286,7 +280,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -391,6 +385,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "974f58650ab1f168d2683f2826b17152229f6f72a644e1946bfa0f8dc04ac405"
+ "automated_state": "passing",
+ "verdict_digest": "bdf9ea408ded47ed6d0215e87c8d7f2e175a588018f36ff670feda1ad20b7acc"
 }

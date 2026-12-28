@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2026/players/usage": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/year/2026/players/usage": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "usage-leaderboard",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
  "manifest": {
@@ -38,7 +38,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "nfl/usage_players?season=2026: NFL schedule: 8 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+   "reason": "nfl/usage_players?season=2026: NFL schedule: 9 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
    "reads": [
     {
      "read": "cfb/usage_players",
@@ -52,7 +52,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -91,9 +91,9 @@
      "overcreditedSides": 0,
      "read": "nfl/usage_players?season=2026",
      "status": "fail",
-     "reason": "NFL schedule: 8 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
-     "completedGames": 238,
-     "missingGames": 8,
+     "reason": "NFL schedule: 9 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+     "completedGames": 239,
+     "missingGames": 9,
      "partialGames": 0,
      "unexpectedGames": 0,
      "parity": "pass"
@@ -140,30 +140,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nfl/year/2026/players/usage: CLS 0.202, LCP 2171 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/year/2026/players/usage",
      "cls": 0,
-     "lcp_ms": 2153.3282999999997,
+     "lcp_ms": 2282.4486,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17390147814140142,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2026/players/usage",
-     "cls": 0.20185806823298516,
-     "lcp_ms": 2170.9107,
+     "cls": 0.008011644883765096,
+     "lcp_ms": 2341.2178,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17390147814140142,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -192,8 +192,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -205,7 +205,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -263,5 +263,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "6d71ac2d5571a77ab583bb48bf4d2a8da5a636535cfd9dc1557a28bbd92b50d3"
+ "verdict_digest": "4b0370caaad18e7f02aa7c7b5a3c0d864e1e811be05540d94cc34b46f87ea540"
 }

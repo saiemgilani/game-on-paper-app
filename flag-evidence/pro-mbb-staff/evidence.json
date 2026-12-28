@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/mbb/staff": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "pro-mbb-staff",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0541: /pro/mbb/staff, a college staff's sheets for one game: a scouting report on the opponent, a pregame sheet, a postgame sheet and a rotation builder, all from the tables the free pages read. Pro and Program tiers, inside 'pro-mbb' and 'mbb'. Off: the path is the site's 404 and ProNav's row is as before.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:10:52.142312+00:00",
+     "ingested_at": "2026-12-28T15:12:59.538407+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -55,7 +55,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:03:18.364818+00:00",
+     "ingested_at": "2026-12-28T16:04:15.288312+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -63,7 +63,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T22:30:16.361749+00:00",
+     "ingested_at": "2026-12-28T16:04:21.898685+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -71,7 +71,7 @@
      "read": "mbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:23:20.674080+00:00",
+     "ingested_at": "2026-12-28T18:14:37.929054+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -79,7 +79,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:10:21.262718+00:00",
+     "ingested_at": "2026-12-28T15:12:21.802003+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -87,7 +87,7 @@
      "read": "mbb/team_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:06:53.578151+00:00",
+     "ingested_at": "2026-12-28T16:08:16.745510+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -95,7 +95,7 @@
      "read": "mbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:04:31.635505+00:00",
+     "ingested_at": "2026-12-28T16:05:30.789683+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -103,7 +103,7 @@
      "read": "mbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:10:28.376489+00:00",
+     "ingested_at": "2026-12-28T15:12:30.441513+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -111,7 +111,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:07:06.863668+00:00",
+     "ingested_at": "2026-12-28T16:08:29.797553+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -129,7 +129,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",

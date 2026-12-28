@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/shots": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/mbb/shots": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-league-shots",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:51.096335+00:00",
+     "ingested_at": "2026-12-28T15:47:32.170170+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:06:07.430078+00:00",
+     "ingested_at": "2026-12-28T15:53:09.676032+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:30.744825+00:00",
+     "ingested_at": "2026-12-28T16:15:50.028803+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:40.441554+00:00",
+     "ingested_at": "2026-12-28T16:16:01.619683+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -176,23 +176,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/shots: not measured: the run reached its deadline; /mbb/shots: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/nba/shots: CLS 0.008, LCP 2644 ms",
    "routes": [
     {
      "route": "/nba/shots",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2643.6360000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.036232886591727964,
+     "status": "warn"
     },
     {
      "route": "/mbb/shots",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2340.1906500000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.014556897648847935,
+     "status": "pass"
     }
    ]
   },
@@ -223,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -238,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -295,6 +302,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "b297743c03b7d090c36d40b30a786d04fd95e6d7186d8eca68bccce81100efb1"
+ "automated_state": "passing",
+ "verdict_digest": "7b395d06b5e95eeeca286fa876b81185faec7549cd8f2cf8d2913dc67e67cbe5"
 }

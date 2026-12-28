@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/honors?award=all-conference": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/honors?award=all-conference&conference=sun-belt&season=2015": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/honors?school=alabama": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-all-conference",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0605: the all-conference teams on the honors page, from 2004: a conference's team by season with who picked each player, its schools by first-team players, and a school's own list, from Wikipedia with credit (CC BY-SA 4.0). The table is private, in R2 (resources/allConference.ts). Needs 'cfb-honors'. Off: the page as it was.",
  "manifest": {
@@ -103,41 +103,41 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/honors?award=all-conference: CLS 0.202, LCP 2237 ms; /honors?award=all-conference&conference=sun-belt&season=2015: CLS 0.202, LCP 2337 ms; /honors?school=alabama: CLS 0.202, LCP 2171 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/honors?award=all-conference",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2236.5473500000007,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2295.1874999999995,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     },
     {
      "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2336.772,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2193.1584,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/honors?school=alabama",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2171.2221,
+     "cls": 0,
+     "lcp_ms": 2145.22125,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -165,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -259,5 +259,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "2d0d1a8ddbc3088fb88ba9bfbb3d8e98d17ee8b96a1ff808626dccfdfaefde5d"
+ "verdict_digest": "dba5714b3dcaac93f1908f7e15e84bdf8a5364cbd2de06806f314e1f71038040"
 }

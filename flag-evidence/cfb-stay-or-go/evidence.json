@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/stay-or-go": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/stay-or-go?picks=20-5": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-stay-or-go",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year, and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-27T15:18:27.642974+00:00",
+     "ingested_at": "2026-12-28T15:21:09.058091+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -95,30 +95,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/stay-or-go: CLS 0.202, LCP 1983 ms; /stay-or-go?picks=20-5: CLS 0.212, LCP 2018 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/stay-or-go",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 1983.04,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2014.7033999999999,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412049042849415,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/stay-or-go?picks=20-5",
-     "cls": 0.2119659256606049,
-     "lcp_ms": 2018.078,
+     "cls": 0.017454133234853515,
+     "lcp_ms": 2298.7460999999994,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17453020641746275,
-     "status": "fail"
+     "cls_observed": 0.00715807665076953,
+     "status": "pass"
     }
    ]
   },
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -201,6 +201,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "27cccdc1ac562622156fece89ca312bf8fa04fbf83376dc52d213462e09cee34"
+ "automated_state": "passing",
+ "verdict_digest": "9e3c01a1b514f33a66c077c5a04f0a591d6040f3868e0eaceccd01d008c0d8b5"
 }

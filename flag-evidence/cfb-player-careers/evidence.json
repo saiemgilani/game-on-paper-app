@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-player-careers",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0561: a college player's career page shows his role season by season. A Role by Season panel lists each school, his share of the offense and what came of it, marks a transfer, and says where he was drafted (utils/cfbPlayerCareer.ts). Off: no panel and no read.",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-27T15:18:27.642974+00:00",
+     "ingested_at": "2026-12-28T15:21:09.058091+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -75,19 +75,19 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/players/4426338: CLS 0.202, LCP 2006 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/players/4426338",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2006.4366,
+     "cls": 0,
+     "lcp_ms": 2421.84625,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     }
    ]
   },
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -147,6 +147,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "47812ec5dc99ee63934c173a440aaedcb38e600ce867ef2eea408c42a16b1398"
+ "automated_state": "passing",
+ "verdict_digest": "27757df201d035ca7c20f61f485325e36249e3415870cdefbd1c3a9223bfde1e"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/drive-efficiency": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/year/2015/teams/drive-efficiency": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "nfl-drive-efficiency",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -96,30 +96,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.202, LCP 2285 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.202, LCP 2289 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
-     "cls": 0.20187182873689022,
-     "lcp_ms": 2285.4451,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2379.5985,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17391132656211214,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/nfl/year/2015/teams/drive-efficiency",
-     "cls": 0.20187182873689022,
-     "lcp_ms": 2289.12545,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2287.7346000000002,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17391132656211214,
-     "status": "fail"
+     "cls_observed": 0.000012418512957584405,
+     "status": "pass"
     }
    ]
   },
@@ -136,8 +136,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -149,7 +149,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -206,6 +206,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ab81a8d1ec05feb7dbb1bbe73a061399824553eda37558a6bd71b88cfc2e4d62"
+ "automated_state": "passing",
+ "verdict_digest": "457b9868136aed6179455efdf456a7d456b41818fd35b3128be7b5dd1f768d03"
 }

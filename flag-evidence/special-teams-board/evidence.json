@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/year/2025/teams/special-teams": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/year/2025/teams/special-teams": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/year/2025/teams/special-teams?sort=punt_epa_edge": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "special-teams-board",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0493: every team's special teams on one sortable board, /year/<y>/teams/special-teams (2014 on) and the /nfl twin: the total per game, punts, kickoffs and both returns per kick, and field goals over expected, from the special_teams_phase the season team pages' Special Teams table reads (resources/sdv/teamBoards.ts retrieveSpecialTeamsBoard). Free: not in utils/plus.ts. Off: both pages 404 and the category menu does not offer them.",
  "manifest": {
@@ -64,7 +64,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -134,41 +134,41 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/year/2025/teams/special-teams: CLS 0.202, LCP 2300 ms; /nfl/year/2025/teams/special-teams: CLS 0.202, LCP 2437 ms; /year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.202, LCP 2589 ms",
+   "status": "warn",
+   "reason": "/year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.008, LCP 2579 ms",
    "routes": [
     {
      "route": "/year/2025/teams/special-teams",
-     "cls": 0.20185806823298516,
-     "lcp_ms": 2300.4630000000006,
+     "cls": 0.00793603434149474,
+     "lcp_ms": 2389.9602750000004,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17390147814140142,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     },
     {
      "route": "/nfl/year/2025/teams/special-teams",
-     "cls": 0.20185806823298516,
-     "lcp_ms": 2437.2869,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2328.6873,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17390147814140142,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
-     "cls": 0.20185806823298516,
-     "lcp_ms": 2588.5694999999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2579.1677,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1764713683624668,
-     "status": "fail"
+     "cls_observed": 0.012128407720945863,
+     "status": "warn"
     }
    ]
   },
@@ -183,8 +183,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -196,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -277,6 +277,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "47078da8f6d3974e9d8e955216a7f58e56b885f1fc1e412edc51f9d22ce1fd03"
+ "automated_state": "passing",
+ "verdict_digest": "e7c96b9d12f6462a852d78286d10beafc98558e339a1e370b907447730a4c8fc"
 }

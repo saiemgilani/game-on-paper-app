@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/teams/preseason": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wbb/teams/preseason?sort=moved": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-preseason",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Preseason outlook (ACC-2026-0316), /<mbb|wbb>/teams/preseason: every team before its season, a rating with its likely range, a projected record, the share of minutes back and the top player kept, added and lost (preseason_outlook), and where it stands now (team_strength). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "mbb/preseason_outlook",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T20:21:29.486862+00:00",
+     "ingested_at": "2026-12-28T16:09:26.696750+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -49,7 +49,7 @@
      "read": "wbb/preseason_outlook",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T20:26:26.778942+00:00",
+     "ingested_at": "2026-12-28T16:14:26.356842+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -57,7 +57,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T22:30:16.361749+00:00",
+     "ingested_at": "2026-12-28T16:04:21.898685+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -65,7 +65,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T22:31:29.491661+00:00",
+     "ingested_at": "2026-12-28T16:09:45.013735+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -111,23 +111,30 @@
    ]
   },
   "E3": {
-   "reason": "/mbb/teams/preseason: not measured: the run reached its deadline; /wbb/teams/preseason?sort=moved: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/wbb/teams/preseason?sort=moved: CLS 0.008, LCP 2502 ms",
    "routes": [
     {
      "route": "/mbb/teams/preseason",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2488.9487,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/wbb/teams/preseason?sort=moved",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2501.861100000001,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -145,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -157,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -214,6 +221,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "09ba1f3734e446e4e52ee0c1de465810f8239c92fc8c08d91de33a530d155dc6"
+ "automated_state": "passing",
+ "verdict_digest": "3d51cbc2096b1be08d468ebf3b99ba71a75709ff754e20f3cdf325795076202b"
 }

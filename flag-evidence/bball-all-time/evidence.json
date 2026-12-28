@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/all-time/players/pts": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wnba/all-time/players/reb": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/mbb/all-time/players/ast_pg": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/wbb/all-time/players/pts_per36": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-all-time",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0395): career player boards for basketball (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on, teased like football's ('plus-teasers'). The pages and the menu say \"Career ... Leaders\", never \"All-Time\": the seasons start in 2001-02 at the earliest (owner 2026-12-21, ACC-2026-0411). Off: the paths are the site's 404, nothing is read and the Header is today's.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-27T20:27:02.085396+00:00",
+     "ingested_at": "2026-12-28T16:02:42.692125+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -59,7 +59,7 @@
      "read": "wnba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-27T20:27:27.274975+00:00",
+     "ingested_at": "2026-12-28T16:04:04.578909+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -67,7 +67,7 @@
      "read": "mbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-27T20:28:46.307353+00:00",
+     "ingested_at": "2026-12-28T16:08:39.463655+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -75,7 +75,7 @@
      "read": "wbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-27T20:29:30.120296+00:00",
+     "ingested_at": "2026-12-28T16:13:44.535713+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -153,39 +153,52 @@
    ]
   },
   "E3": {
-   "reason": "/nba/all-time/players/pts: not measured: the run reached its deadline; /wnba/all-time/players/reb: not measured: the run reached its deadline; /mbb/all-time/players/ast_pg: not measured: the run reached its deadline; /wbb/all-time/players/pts_per36: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/nba/all-time/players/pts",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2135.8662,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/wnba/all-time/players/reb",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2168.98275,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/mbb/all-time/players/ast_pg",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2399.2535,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/wbb/all-time/players/pts_per36",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2349.282,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -220,8 +233,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -232,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -337,6 +350,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "aa790ac8fa2402aadb615f3c3c5ad45d526b57865b0a8e20c57e0b152a031516"
+ "automated_state": "passing",
+ "verdict_digest": "fcf4591f86e79ba44b300dd936dbeb2f3321e6c0aee2c306d573e0361f88c37d"
 }

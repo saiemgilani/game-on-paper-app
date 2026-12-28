@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629008?season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nba/players/1629029?season=2027": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-impact-factors",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Where a player's RAPM comes from (ACC-2026-0470) on the NBA and WNBA player pages, wherever 'bball-impact' is on for the viewer: the season rating as a box-score expectation plus what results added (player_impact, with the share of Current impact that is still its starting estimate while that rating shows), then the four factors on each end with their standard errors and the same RAPM split by transition, from player_factor_rapm (the split once the table is rebuilt with it). Off: likewise.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "nba_stats/player_factor_rapm",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T19:12:40.569913+00:00",
+     "ingested_at": "2026-12-28T16:01:35.014993+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -55,7 +55,7 @@
      "read": "wnba_stats/player_factor_rapm",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T19:13:18.799052+00:00",
+     "ingested_at": "2026-12-28T16:03:27.474705+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:12:02.110337+00:00",
+     "ingested_at": "2026-12-28T15:14:31.345000+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -71,7 +71,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:11:38.675559+00:00",
+     "ingested_at": "2026-12-28T15:44:35.011189+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -157,30 +157,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.202, LCP 2758 ms; /nba/players/1629029?season=2027: CLS 0.202, LCP 2610 ms",
+   "status": "warn",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 2728 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2637 ms",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2758.3395500000006,
+     "cls": 0,
+     "lcp_ms": 2727.946650000001,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2610.4572,
+     "cls": 0,
+     "lcp_ms": 2636.6407500000005,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -196,8 +196,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -266,6 +266,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "335125891ec9fbc191ae4e8a0e52f1942a18ffa2965a47470432d884a48ef20e"
+ "automated_state": "passing",
+ "verdict_digest": "e974dd709d3382a5ca3d8da52dffff963556cf757050687d7fb1811f80b69fd0"
 }

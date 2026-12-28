@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/compare?ids=1610612751,1610612738&season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/mbb/teams/compare?ids=150,153&season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-matchup-projection",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The projection of any two teams at either home or a neutral site (ACC-2026-0504) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors` rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nba/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T19:34:23.113649+00:00",
+     "ingested_at": "2026-12-28T16:02:19.165131+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "wnba/rated_priors",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T19:40:23.212212+00:00",
+     "ingested_at": "2026-12-28T16:04:02.462445+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:07:06.863668+00:00",
+     "ingested_at": "2026-12-28T16:08:29.797553+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:11:18.906577+00:00",
+     "ingested_at": "2026-12-28T16:13:38.330489+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -116,30 +116,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/teams/compare?ids=1610612751,1610612738&season=2026: CLS 0.202, LCP 2158 ms; /mbb/teams/compare?ids=150,153&season=2026: CLS 0.202, LCP 2316 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2157.9912,
+     "cls": 0,
+     "lcp_ms": 2339.4376999999995,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2026",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2316.3226,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2315.3096000000005,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -154,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -167,7 +167,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -224,6 +224,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "d14f3729d6460eba21bc63802bec7f84c980ae7494f5c5412f301ffc388b311e"
+ "automated_state": "passing",
+ "verdict_digest": "05b59123f6a4a49f21a9b0b86a6b43b3b57cb8579d53d41451ba9174de71eff4"
 }

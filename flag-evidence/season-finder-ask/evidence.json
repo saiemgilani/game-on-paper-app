@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/search/team-seasons?ask=best+defenses+since+2015": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "season-finder-ask",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Question box on both season finders (ACC-2026-0457): type \"NFL quarterbacks with 4,000 yards and under 10 interceptions since 2015\" and the finder that answers it opens with its form filled in. Fixed rules read the question, no AI model, and the words they did not use are shown. It sits on the finders' pages, so it needs 'season-finder-v2' or 'team-season-finder'. Off: the finders without the box.",
  "manifest": {
@@ -104,30 +104,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015: CLS 0.196, LCP 2245 ms; /nfl/search/team-seasons?ask=best+defenses+since+2015: CLS 0.196, LCP 2169 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015",
-     "cls": 0.19572881940954048,
-     "lcp_ms": 2245.375,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2254.4184,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1681722978638646,
-     "status": "fail"
+     "cls_observed": 0.006357420474542697,
+     "status": "pass"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
-     "cls": 0.19572881940954048,
-     "lcp_ms": 2168.70555,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2223.834,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1681722978638646,
-     "status": "fail"
+     "cls_observed": 0.006357420474542697,
+     "status": "pass"
     }
    ]
   },
@@ -144,8 +144,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -222,5 +222,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "2b86aa3fc8659cc207fd75298ccccb68cae3606239fc21b582ed1019bb56223e"
+ "verdict_digest": "115e6a26babd06dd088f3145a8964979ba75eb41ed0bd5c516bc3c1e82001632"
 }

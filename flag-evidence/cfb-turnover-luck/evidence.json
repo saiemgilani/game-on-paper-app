@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/teams/turnover-luck": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/year/2012/teams/turnover-luck": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-turnover-luck",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.",
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -87,30 +87,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/year/2025/teams/turnover-luck: CLS 0.202, LCP 2147 ms; /year/2012/teams/turnover-luck: CLS 0.202, LCP 2156 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/year/2025/teams/turnover-luck",
-     "cls": 0.20185806823298516,
-     "lcp_ms": 2147.3115000000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2360.56275,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17390147814140142,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     },
     {
      "route": "/year/2012/teams/turnover-luck",
-     "cls": 0.20185806823298516,
-     "lcp_ms": 2155.81815,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2345.9236,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17390147814140142,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -131,8 +131,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -143,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -200,6 +200,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "6a98bcaadb956ae22cde870e9e8f7b2115f60702e66b987cacd75169b3cda13b"
+ "automated_state": "passing",
+ "verdict_digest": "f7b84e604a22e2f741f9324d24490e0f9327f9899b540f386df40ef9181e936b"
 }

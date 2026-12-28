@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/mbb/lineups/find?team=150&season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-lineup-finder",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The lineup finder (ACC-2026-0463), /<league>/lineups/find?team=&players=: a team's ratings in every on and off combination of up to five of its players, by opponent third, result, site and last games, and the fives inside one (game_lineups_used, team_strength; the pros' shot_player_games and shot_season_players, college's ncaa_player_box). By period, minutes left, score, garbage time and, for the pros, average opponent shooting, it counts possessions instead (possessions, college's ncaa_possessions). Two NBA or WNBA players also show how each one's shots change with the other on the floor (shot_lineups), and a grid rates every pair of the team's eight most used players. A Plus page like the Lineups tab (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -67,7 +67,7 @@
      "read": "nba_stats/game_lineups_used",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:32.680815+00:00",
+     "ingested_at": "2026-12-28T16:00:41.291649+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -75,7 +75,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:08.790947+00:00",
+     "ingested_at": "2026-12-28T16:00:11.566857+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -83,7 +83,7 @@
      "read": "wnba_stats/game_lineups_used",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:09.563119+00:00",
+     "ingested_at": "2026-12-28T16:02:56.256896+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -91,7 +91,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:00.974892+00:00",
+     "ingested_at": "2026-12-28T16:02:49.870075+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -99,7 +99,7 @@
      "read": "mbb/game_lineups_used",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:04:00.236812+00:00",
+     "ingested_at": "2026-12-28T16:04:57.172840+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -107,7 +107,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T22:30:16.361749+00:00",
+     "ingested_at": "2026-12-28T16:04:21.898685+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -115,7 +115,7 @@
      "read": "wbb/game_lineups_used",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:08:26.896821+00:00",
+     "ingested_at": "2026-12-28T16:10:24.541482+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -123,7 +123,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T22:31:29.491661+00:00",
+     "ingested_at": "2026-12-28T16:09:45.013735+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -131,7 +131,7 @@
      "read": "nba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:05:47.807060+00:00",
+     "ingested_at": "2026-12-28T15:52:48.026311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -139,7 +139,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:02:33.569728+00:00",
+     "ingested_at": "2026-12-28T15:49:18.521749+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -147,7 +147,7 @@
      "read": "nba_stats/possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:58:36.857042+00:00",
+     "ingested_at": "2026-12-28T15:15:38.641207+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -155,7 +155,7 @@
      "read": "nba_stats/shot_lineups",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:01:31.694858+00:00",
+     "ingested_at": "2026-12-28T16:01:54.025829+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -163,7 +163,7 @@
      "read": "nba_stats/player_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:00:45.683169+00:00",
+     "ingested_at": "2026-12-28T16:00:57.099873+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -171,7 +171,7 @@
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:38.158094+00:00",
+     "ingested_at": "2026-12-28T16:15:58.710458+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -179,7 +179,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:08:36.072985+00:00",
+     "ingested_at": "2026-12-28T16:15:56.552497+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -195,7 +195,7 @@
      "read": "wnba_stats/shot_lineups",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:46.248736+00:00",
+     "ingested_at": "2026-12-28T16:03:40.160605+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -203,7 +203,7 @@
      "read": "wnba_stats/player_on_off",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T16:02:18.024600+00:00",
+     "ingested_at": "2026-12-28T16:03:05.841078+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -211,7 +211,7 @@
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:57:35.501099+00:00",
+     "ingested_at": "2026-12-28T15:05:33.685276+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -219,7 +219,7 @@
      "read": "mbb/ncaa_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:57:54.660407+00:00",
+     "ingested_at": "2026-12-28T15:05:46.079683+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -227,7 +227,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:48:41.947515+00:00",
+     "ingested_at": "2026-12-28T15:31:58.224012+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -235,7 +235,7 @@
      "read": "wbb/ncaa_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:49:17.988693+00:00",
+     "ingested_at": "2026-12-28T15:32:08.085023+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -297,31 +297,41 @@
    ]
   },
   "E3": {
-   "reason": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759: not measured: the run reached its deadline; /mbb/lineups/find?team=150&season=2026: not measured: the run reached its deadline; /nba/lineups/find?team=1610612738&season=2026&left=5&score=close: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2395.6852,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/mbb/lineups/find?team=150&season=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 2162.4051,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2148.37365,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -358,8 +368,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -372,7 +382,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -453,6 +463,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "a2963fedf7ef6e7027861dae72c4c6a428aaff1ea78a9595f5b1c66668bedef1"
+ "automated_state": "passing",
+ "verdict_digest": "7f53a63da1595496d10e1a738cac1a8b9fb8f1af238799ab451cebf104ae624e"
 }

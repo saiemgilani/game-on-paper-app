@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/year/2025/type/2/week/8": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-movers-cards",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0562: the college teams whose ratings moved most that week, under the scoreboard and week pages (components/schedule/WeekMovers.astro). Off: no strip and no read.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:03:59.339965+00:00",
+     "ingested_at": "2026-12-28T15:03:34.007987+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -45,7 +45,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -75,15 +75,19 @@
    ]
   },
   "E3": {
-   "reason": "/year/2025/type/2/week/8: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/year/2025/type/2/week/8: CLS 0.008, LCP 3624 ms",
    "routes": [
     {
      "route": "/year/2025/type/2/week/8",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 3624.378350000002,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0070878159890622044,
+     "status": "warn"
     }
    ]
   },
@@ -94,8 +98,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -106,7 +110,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -139,6 +143,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "db0af730f7b2606bb7255c15734a2b36633d0f95be3c89e6a5c32ece235ea1d1"
+ "automated_state": "passing",
+ "verdict_digest": "d42b9972ee90e1321bb11427b8206b5a4c286e792bfc79728b53b7768f97cc8c"
 }

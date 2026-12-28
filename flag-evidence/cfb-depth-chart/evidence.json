@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/team/61/roster": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/team/62/roster?season=2025": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/team/2390/roster?season=2014": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-depth-chart",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts, then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -75,7 +75,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "ingested_at": "2026-12-28T15:01:37.098091+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -161,41 +161,41 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/team/61/roster: CLS 0.202, LCP 2294 ms; /team/62/roster?season=2025: CLS 0.202, LCP 2139 ms; /team/2390/roster?season=2014: CLS 0.202, LCP 2153 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/team/61/roster",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2294.299,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2250.0112,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/team/62/roster?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2138.9221000000002,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2273.5617,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/team/2390/roster?season=2014",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2152.569,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2176.88715,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     }
    ]
   },
@@ -208,8 +208,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -222,7 +222,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -303,6 +303,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "729bd37b431619c6272b03831cc8cee60d43460d3b4881231a26b047a4e5a973"
+ "automated_state": "passing",
+ "verdict_digest": "e9fff1b40ac053d11e99ce5def3368c883c6682c71b90d33b42e979cc11562dd"
 }

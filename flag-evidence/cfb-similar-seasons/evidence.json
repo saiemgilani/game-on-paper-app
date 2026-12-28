@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-similar-seasons",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0560: a college player's season page lists the past seasons most like it. They are matched at his position on volume, efficiency and share of the offense (utils/cfbSimilarSeasons.ts). Three are free once Plus launched, the rest Plus. Off: no panel and no read.",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "ingested_at": "2026-12-28T15:01:37.098091+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -75,19 +75,19 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/players/4426338?season=2023: CLS 0.202, LCP 2530 ms",
+   "status": "warn",
+   "reason": "/players/4426338?season=2023: CLS 0.008, LCP 2594 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2529.6581999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2594.2363,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "warn"
     }
    ]
   },
@@ -104,8 +104,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -117,7 +117,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -150,6 +150,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "3ede93aba079a2d7d8149b595aee1cba8a461db1d25992963cf3924b38e26fa3"
+ "automated_state": "passing",
+ "verdict_digest": "7230e1fc3aa310aefda52cace8019ad7b3b2f0f458b9b0ce0f8455ec33dd5bf2"
 }

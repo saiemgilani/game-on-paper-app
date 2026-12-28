@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/portal?season=2026&team=61": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-portal-team",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.",
  "manifest": {
@@ -36,7 +36,7 @@
      "read": "cfb/portal_entries?source=247&in_latest=true&select=season&order=-season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:03:57.964901+00:00",
+     "ingested_at": "2026-12-28T15:03:32.500424+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -66,19 +66,19 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/portal?season=2026&team=61: CLS 0.202, LCP 2245 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/portal?season=2026&team=61",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2245.1799249999995,
+     "cls": 0.007950073683735773,
+     "lcp_ms": 2244.4714249999997,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
@@ -95,8 +95,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -107,7 +107,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -140,6 +140,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "7b2bf0a77412d978a992bab9eba18c653258e3d0ec90075ae189a319748538c1"
+ "automated_state": "passing",
+ "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
 }

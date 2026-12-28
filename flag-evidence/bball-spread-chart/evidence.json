@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/leaderboards?season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nba/leaderboards?season=2027&qualified=all": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-spread-chart",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "The basketball leaderboards' spread chart: one dot for every row on the column the board is sorted by, above the table, closed on phones until it is opened (components/leaderboards/SpreadStrip.astro, utils/spreadStrip.ts; ACC-2026-0499). Off: the boards are unchanged.",
  "manifest": {
@@ -81,30 +81,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/mbb/leaderboards?season=2026: CLS 0.200, LCP 2315 ms; /nba/leaderboards?season=2027&qualified=all: CLS 0.200, LCP 2473 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2314.6051500000003,
+     "cls": 0.000004586834635022056,
+     "lcp_ms": 2158.7000999999996,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.0000016414034517850693,
+     "status": "pass"
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.1999816125490535,
-     "lcp_ms": 2473.1967999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2448.7980000000007,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1723298407480495,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -124,8 +124,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -136,7 +136,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -193,6 +193,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "468064367f73648d88b29a9f004e65eb7200ea7a627609cde60d240b325f411d"
+ "automated_state": "passing",
+ "verdict_digest": "1c20c759897305b7f388dc67c4059d1cc73c38905478e12ff1ee9632fb1ae78c"
 }

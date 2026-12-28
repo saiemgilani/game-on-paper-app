@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/watch": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/watch": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "football-game-watch",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0606: up to six games on one page (/watch and /nfl/watch) with the score, ESPN's win chance and the last play that moved the win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.",
  "manifest": {
@@ -81,30 +81,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/watch: CLS 0.198, LCP 2012 ms; /nfl/watch: CLS 0.198, LCP 2009 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/watch",
-     "cls": 0.1978276617684481,
-     "lcp_ms": 2012.3103,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2016.8044500000003,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.16992493069659867,
-     "status": "fail"
+     "cls_observed": 0.006354850382295823,
+     "status": "pass"
     },
     {
      "route": "/nfl/watch",
-     "cls": 0.1978276617684481,
-     "lcp_ms": 2008.5367,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2169.5442,
      "runs": 3,
-     "failed_runs": 3,
-     "failed_cls": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.16991907779744822,
-     "status": "fail"
+     "cls_observed": 0.006354850382295823,
+     "status": "pass"
     }
    ]
   },
@@ -121,8 +121,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -133,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -199,5 +199,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "94ba1fdc7bb5d855adecd77942761e99329998b7085dc07d2efc17a9eb67849f"
+ "verdict_digest": "dffb40e7e4f7b272ccf60e64739c5e5fd6c58b4b948619f28cb2f3c3ce5dfe90"
 }

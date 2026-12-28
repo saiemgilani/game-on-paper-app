@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/players/4890973?season=2024": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/players/5079720?season=2025": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-player-schedule-adjustment",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "ACC-2026-0300: Adjusted for Schedule on a college player's season page: his EPA per play passing, rushing or receiving beside the same number with the strength of the defenses he faced taken out (utils/cfbPlayerSchedule.ts). From 2014. Receiving failed its forecast tests; the owner chose to show it labeled as evening out schedules (2026-12-26). Free. Off: no panel and no read.",
  "manifest": {
@@ -71,7 +71,7 @@
      "read": "cfb/adjusted_breakdowns",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:01:49.821940+00:00",
+     "ingested_at": "2026-12-28T15:01:15.094465+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -133,41 +133,41 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/players/4426338?season=2023: CLS 0.202, LCP 2530 ms; /players/4890973?season=2024: CLS 0.202, LCP 2583 ms; /players/5079720?season=2025: CLS 0.202, LCP 2557 ms",
+   "status": "warn",
+   "reason": "/players/4426338?season=2023: CLS 0.008, LCP 2594 ms; /players/4890973?season=2024: CLS 0.008, LCP 2576 ms; /players/5079720?season=2025: CLS 0.000, LCP 2515 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2529.6581999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2594.2363,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "warn"
     },
     {
      "route": "/players/4890973?season=2024",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2583.3470999999995,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2576.3641,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1741957337935526,
-     "status": "fail"
+     "cls_observed": 0.007090722753494606,
+     "status": "warn"
     },
     {
      "route": "/players/5079720?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2557.17065,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2515.2379,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.1741792610410659,
-     "status": "fail"
+     "cls_observed": 0.006734794673746587,
+     "status": "warn"
     }
    ]
   },
@@ -182,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -275,6 +275,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "c64caed6dac2e054542c6b446d6b71730aa89ce64444b657b027450bbae0ec90"
+ "automated_state": "passing",
+ "verdict_digest": "a06822b94044051224ca8ac3f678292ee93e6c57d3c1644a41cf23236f8d736e"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/timeouts?season=2026": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nba/teams/timeouts?season=2026&view=coaches": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "bball-timeout-habits",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Timeout habits (ACC-2026-0538), /nba/teams/timeouts: how many timeouts each team, or each coach, uses, how early the first one comes, how often a run against the team gets one, and how many are left late. Habits, never ranked. The rows ship with the site (static/nba-timeout-habits-*.json). Off: the site's 404 and no menu entry.",
  "manifest": {
@@ -75,23 +75,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/teams/timeouts?season=2026: not measured: the run reached its deadline; /nba/teams/timeouts?season=2026&view=coaches: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/nba/teams/timeouts?season=2026&view=coaches: CLS 0.008, LCP 2529 ms",
    "routes": [
     {
      "route": "/nba/teams/timeouts?season=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 1875.4799,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/nba/teams/timeouts?season=2026&view=coaches",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2528.9219999999996,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -116,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -128,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -185,6 +192,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "fff7564ecbb69ed3ce89b3df2232d28c583fe8c3560875cd75234f7c7cb953c5"
+ "automated_state": "passing",
+ "verdict_digest": "180a2fcf0d593590a6b12e0332c4278f34c8ee9669040b80b489c6c3fbc17cc3"
 }

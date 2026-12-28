@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/players/5197065?season=2025": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/nfl/players/3117251?season=2025": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "player-profile-tiles",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's.",
  "manifest": {
@@ -37,7 +37,7 @@
  "checks": {
   "E1": {
    "status": "fail",
-   "reason": "nfl/usage_players?season=2026: NFL schedule: 8 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+   "reason": "nfl/usage_players?season=2026: NFL schedule: 9 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
    "reads": [
     {
      "read": "cfb/usage_players",
@@ -82,9 +82,9 @@
      "overcreditedSides": 0,
      "read": "nfl/usage_players?season=2026",
      "status": "fail",
-     "reason": "NFL schedule: 8 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
-     "completedGames": 238,
-     "missingGames": 8,
+     "reason": "NFL schedule: 9 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+     "completedGames": 239,
+     "missingGames": 9,
      "partialGames": 0,
      "unexpectedGames": 0,
      "parity": "pass"
@@ -131,30 +131,30 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/players/5197065?season=2025: CLS 0.202, LCP 2643 ms; /nfl/players/3117251?season=2025: CLS 0.202, LCP 2331 ms",
+   "status": "warn",
+   "reason": "/players/5197065?season=2025: CLS 0.008, LCP 2578 ms",
    "routes": [
     {
      "route": "/players/5197065?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2643.2902999999997,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2578.2619999999997,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17389890804915456,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     },
     {
      "route": "/nfl/players/3117251?season=2025",
-     "cls": 0.2018544561007101,
-     "lcp_ms": 2331.0411,
+     "cls": 0,
+     "lcp_ms": 2369.63205,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17441808378097573,
-     "status": "fail"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     }
    ]
   },
@@ -170,8 +170,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -241,5 +241,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "96e3da1ff70856d45f0e2cd173c8ca25c3a2aee20965de864304de54467f1847"
+ "verdict_digest": "8ddf396711879f5b2bb221372ea1f8488311e9b0efde5bcf6788be86d48a118b"
 }

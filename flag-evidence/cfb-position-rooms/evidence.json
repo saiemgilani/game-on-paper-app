@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/rooms": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/rooms?season=2025&room=qb": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ],
   "/rooms?season=2025&view=starters": [
-   "c3d522f3e1c1fe2a8b40bf673535e145dd838315-52240233704"
+   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
   ]
  },
  "flag": "cfb-position-rooms",
- "generated_at": "2026-12-28T11:12:22.013Z",
+ "generated_at": "2026-12-28T17:39:35.474Z",
  "base": "https://gameonpaper.com",
- "commit": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
+ "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
  "method": "production-preview",
  "summary": "Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:10.562389+00:00",
+     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:02:24.521341+00:00",
+     "ingested_at": "2026-12-28T15:01:37.098091+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -142,41 +142,41 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/rooms: CLS 0.202, LCP 2443 ms; /rooms?season=2025&room=qb: CLS 0.000, LCP 2648 ms; /rooms?season=2025&view=starters: CLS 0.202, LCP 2281 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/rooms",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2443.2251499999998,
+     "cls": 0,
+     "lcp_ms": 2159.4521,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/rooms?season=2025&room=qb",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2648.2384,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2383.1037750000005,
      "runs": 3,
-     "failed_runs": 1,
-     "failed_cls": 1,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "warn"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/rooms?season=2025&view=starters",
-     "cls": 0.2021220051795182,
-     "lcp_ms": 2281.0649000000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2356.3909999999996,
      "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 2,
+     "failed_runs": 0,
+     "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.17412306052074103,
-     "status": "fail"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -191,8 +191,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c3d522f3e1c1fe2a8b40bf673535e145dd838315",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52240233754"
+    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
    }
   },
   "E6": {
@@ -204,7 +204,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T11:12:22.013Z"
+   "generated_at": "2026-12-28T17:39:35.474Z"
   },
   "E5": {
    "status": "n/a",
@@ -285,6 +285,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "7fc7712ecb6c3f6b5de9a881c921847a7c6c1018cb1c7bfc007ac7fc473d4a00"
+ "automated_state": "passing",
+ "verdict_digest": "02df3a0a005d46cddff5663f76584be3bd346353e5cbcd93621665740a1e239f"
 }
