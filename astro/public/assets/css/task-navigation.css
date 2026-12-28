@@ -20,9 +20,11 @@
 #task-directory[data-all] { width: min(68rem, 94vw); }
 #task-sections { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); }
 #task-directory a { display: flex; align-items: center; overflow-wrap: anywhere; scroll-margin-block: 4rem; }
+#task-directory [data-directory-filter] input { min-height: 44px; }
+#task-directory a[hidden] { display: none; }
 #task-directory a:focus-visible, #task-strip > :focus-visible { outline: 2px solid currentColor; }
 #task-directory [data-task="Archive"] { grid-column: 1 / -1; order: 1; }
-#task-directory [data-task="Archive"] a { display: inline-flex; min-width: 7rem; }
+#task-directory [data-task="Archive"] a:not([hidden]) { display: inline-flex; min-width: 7rem; }
 html:has(#task-directory[open]) { overflow: hidden; }
 .task-ready #navOptions { display: flex !important; flex-wrap: wrap; align-items: center; }
 .task-ready #navOptions > form { order: -1; }

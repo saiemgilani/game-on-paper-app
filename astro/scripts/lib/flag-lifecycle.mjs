@@ -62,6 +62,16 @@ export function lifecycleReport({ shallow, unknown, rows }) {
         '', '| Owner | On | Preview | Off | With resolver gate |', '| --- | ---: | ---: | ---: | ---: |',
     ];
     for (const [owner, c] of counts) lines.push(`| ${owner} | ${c.on} | ${c.preview} | ${c.off} | ${c.gated} |`);
+    const shared = shallow ? [] : rows.filter(r => r.state === 'on' && r.kind === 'release' && r.ageDays >= 30
+        && Array.isArray(r.consumers) && r.consumers.length > 1);
+    if (shared.length) {
+        lines.push('', '## Shared releases observed for at least 30 days', '',
+            'Review the callers together. File counts include literal matches and do not authorize removal.', '');
+        for (const r of shared.toSorted((a, b) => a.consumers.length - b.consumers.length || a.name.localeCompare(b.name))) {
+            lines.push('- ' + r.name + ' (' + r.owner + ', ' + r.consumers.length + ' files) · '
+                + r.consumers.slice(0, 3).map(file => '`' + file + '`').join(', '));
+        }
+    }
     if (unknown.length) lines.push('', 'Unknown keys needing review — ' + unknown.join(', '));
     lines.push('', '| Owner | Flag | State | Since | Gate | Files | Review |', '| --- | --- | --- | --- | --- | ---: | --- |');
     for (const r of review.sort((a, b) => a.owner.localeCompare(b.owner) || a.name.localeCompare(b.name))) {

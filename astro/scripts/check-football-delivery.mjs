@@ -1,0 +1,60 @@
+// Read-only, anonymous delivery samples. No cache busting, preview cookies,
+// purge requests or service workers. Use the build from deploy-web.
+import { launchOptions, loadChromium } from './lib/browser.mjs';
+import { deliveryState, mobileSummary } from './lib/football-delivery.mjs';
+
+const [expected, ...extra] = process.argv.slice(2);
+if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
+    console.error('Usage: node scripts/check-football-delivery.mjs <full-sha>-<deploy-run>');
+    process.exit(2);
+}
+const origin = 'https://gameonpaper.com';
+const routes = ['/game/401729745', '/nfl/year/2025/team/12'];
+const browser = await (await loadChromium()).launch(launchOptions());
+async function read(path) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 },
+        isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    try {
+        const page = await context.newPage();
+        await page.route('**/*', route => {
+            const req = route.request();
+            const url = new URL(req.url());
+            return url.origin === origin && req.method() === 'GET' &&
+                (!req.isNavigationRequest() || url.href === origin + path) ? route.continue() : route.abort();
+        });
+        await page.addInitScript(() => {
+            new PerformanceObserver(list => {
+                window.lastPaint = list.getEntries().at(-1)?.startTime;
+            }).observe({ type: 'largest-contentful-paint', buffered: true });
+        });
+        const response = await page.goto(origin + path, { waitUntil: 'load', timeout: 30000 });
+        const status = response?.status();
+        if (status !== 200) return { status };
+        await page.waitForTimeout(1500);
+        const timing = await page.evaluate(() => ({
+            canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
+            version: document.body.textContent.match(/App version:\s*([a-f0-9]{40}-\d+)\b/)?.[1] ?? null,
+            ttfb: Math.round(performance.getEntriesByType('navigation')[0].responseStart),
+            lcp: Math.round(window.lastPaint) || null,
+            overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+        }));
+        return { status, ...timing };
+    } catch { return { status: null }; }
+    finally { await context.close(); }
+}
+try {
+    const readings = new Map(routes.map(path => [path, []]));
+    for (let round = 0; round < 3; round++) {
+        for (const path of round % 2 ? routes.toReversed() : routes) {
+            const samples = readings.get(path);
+            // Do not retry challenges, unexpected documents or superseded builds.
+            if (samples.length && deliveryState(samples.at(-1), expected) !== 'matched') continue;
+            samples.push(await read(path));
+        }
+    }
+    for (const [path, samples] of readings) {
+        const summary = mobileSummary(samples, expected);
+        console.log(JSON.stringify({ path, expected, samples, ...summary }));
+        if (!summary.complete) process.exitCode = 1;
+    }
+} finally { await browser.close(); }

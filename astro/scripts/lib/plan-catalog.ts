@@ -253,10 +253,19 @@ export function planCatalog() {
             addons, allowed: audiences.filter(tier => access(r, { surface: 'launch', tier, addons }) === 'Open'),
         })),
     }));
-    return { rows, copy, review, descriptions, headlineReview, professional };
+    // Compare actual guest access separately from a plan label. A teaser
+    // still removes full access, and a preview-only example is not a loss.
+    const guestChanges = rows.flatMap(row => {
+        const current = row.public.tiers.find(t => t.tier === 'guest')!.access;
+        const proposed = row.launch.tiers.find(t => t.tier === 'guest')!.access;
+        if (current !== 'Open' || proposed === 'Open') return [];
+        return [{ scope: row.scope, name: row.name, kind: row.kind, path: row.path,
+            guest: proposed, full: row.launch.label, gates: row.gates }];
+    });
+    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges };
 }
 
-export function markdown({ rows, copy, review, descriptions, headlineReview, professional }: ReturnType<typeof planCatalog>) {
+export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges }: ReturnType<typeof planCatalog>) {
     const lines = [
         '# Access and plan review', '',
         'Full access for each example. Off means the feature is unavailable on that surface. Launch simulates Plus with preview flags still enabled.',
@@ -264,6 +273,10 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         'Guest teaser means limited access. See --json for each audience and individual add-on exceptions.', '',
         '## Draft Plus descriptions by league', '', 'Modeled launch only. Review exceptions and prerequisites below.', '',
         ...descriptions.map(d => '- ' + d.text), '',
+        '## Full guest access at risk', '',
+        'Currently open examples that lose full guest access at modeled launch. Review each before promising plan coverage.', '',
+        '| League | Feature | Guest at launch | Full access | Example |', '|---|---|---|---|---|',
+        ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`'].join(' | ') + ' |'), '',
         '## Headline access for review', '',
         'Targets are proposals. Check whether a teaser gives a usable snapshot before changing it. Keep existing free views intact.',
         'Evaluate components, uncertainty, model history, custom windows and comparisons separately.', '',

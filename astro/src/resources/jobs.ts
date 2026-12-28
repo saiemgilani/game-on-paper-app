@@ -121,7 +121,11 @@ export async function runJobs(batch: MessageBatch, handlers: JobHandlers, report
                 oldestSeconds = Math.max(oldestSeconds ?? 0, Math.floor((now - sent) / 1000));
             }
         });
-        console.info('purge-batch', { acknowledged, recovered, exhausted, oldestSeconds,
+        // The consumer build can differ from the publisher after a retry.
+        // Include only a deployment ID, never arbitrary environment values.
+        const version = (env as { APP_VERSION?: string }).APP_VERSION;
+        const consumerBuild = typeof version === 'string' && /^[a-f0-9]{40}-\d+$/.test(version) ? version : null;
+        console.info('purge-batch', { consumerBuild, acknowledged, recovered, exhausted, oldestSeconds,
             retrying: batch.messages.length - acknowledged - exhausted });
     }
     // one row for each different failure, not one for each message of a batch

@@ -10,6 +10,18 @@ export default async (page, base) => {
   if (manifest !== '/app.webmanifest') throw new Error(`manifest link is ${manifest}, want /app.webmanifest`);
   await page.evaluate(() => Promise.race([navigator.serviceWorker.ready,
     new Promise((_, no) => setTimeout(() => no(new Error('service worker not active after 15 s')), 15_000))]));
+  // An installed worker alone does not prove both offline assets survived
+  // activation. Check the active shell in the fresh walkthrough profile.
+  await page.waitForFunction(async () => {
+    if (!navigator.serviceWorker.controller) return false;
+    const keys = (await caches.keys()).filter(k => k.startsWith('gop-shell-'));
+    if (keys.length !== 1) return false;
+    const shell = await caches.open(keys[0]);
+    const page = await shell.match('/offline');
+    const icon = await shell.match('/assets/img/web-app-manifest-192x192.png');
+    return page?.ok && page.headers.get('content-type')?.split(';')[0] === 'text/html'
+      && icon?.ok && icon.headers.get('content-type') === 'image/png';
+  }, undefined, { timeout: 10_000 });
   await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')));
   const line = page.locator('#pwa-install');
   await line.waitFor({ state: 'visible', timeout: 10_000 });

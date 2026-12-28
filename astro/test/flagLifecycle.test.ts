@@ -7,6 +7,15 @@ const game = {
     resolverGate: null, references: 1, review: ['review fallback paths'], errors: [],
 };
 
+test('only full history can identify older shared releases for a joint review', () => {
+    const first = { ...game, name: 'five-factors', kind: 'release', ageDays: 60,
+        consumers: ['src/components/routes/SeasonTeamRoute.astro', 'src/routes/seasonTeam.ts'] };
+    const audit = { unknown: [], rows: [first] };
+    expect(lifecycleReport({ ...audit, shallow: true })).not.toContain('Shared releases');
+    expect(lifecycleReport({ ...audit, shallow: false })).toContain('src/routes/seasonTeam.ts');
+    expect(lifecycleReport({ ...audit, shallow: false, rows: [{ ...first, ageDays: 29 }] })).not.toContain('Shared releases');
+});
+
 test('a small fallback and a gated feature have distinct review actions', () => {
     const paid = { ...game, name: 'wnba-current-impact', owner: 'basketball', stateSince: '2026-12-13', references: 8, resolverGate: 'plus' };
     const report = lifecycleReport({ shallow: false, unknown: [], rows: [game, paid] });

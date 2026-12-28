@@ -11,6 +11,16 @@ import { renderLocals } from './helpers/renderLocals';
 
 const report = planCatalog();
 
+test('pricing review includes every actually open guest example at risk and no preview-only claims', () => {
+    const guest = (s: typeof report.rows[number]['public']) => s.tiers.find(t => t.tier === 'guest')!.access;
+    const affected = report.rows.filter(r => guest(r.public) === 'Open' && guest(r.launch) !== 'Open');
+    expect(report.guestChanges.map(r => r.path)).toEqual(affected.map(r => r.path));
+    expect(markdown(report)).toContain('Full guest access at risk');
+    for (const [i, row] of affected.entries()) {
+        expect(report.guestChanges[i]).toMatchObject({ guest: guest(row.launch), full: row.launch.label, kind: row.kind });
+    }
+});
+
 test('headline review keeps guest samples separate from the modeled full plan', () => {
     expect(report.headlineReview).toHaveLength(16);
     expect(report.headlineReview).toContainEqual({ scope: 'cfb', name: 'Form', guest: 'Teaser', full: 'Plus', target: 'Free snapshot' });
