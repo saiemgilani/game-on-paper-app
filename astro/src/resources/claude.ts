@@ -127,10 +127,17 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
         // the SDK's message names the status and the error, never the key
         return { ok: false, reason: 'failed', unbilled: answered ? true : undefined, detail: answered ? `HTTP ${(e as InstanceType<typeof Anthropic.APIError>).status}` : 'no answer', usd };
     }
-    const u = message.usage;
+    // An incomplete provider receipt cannot justify replacing the
+    // provisional debit. Keep the claim and the normal failure cooldown.
+    const u = message?.usage;
+    if (!u || ![u.input_tokens, u.output_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0]
+        .every(n => Number.isSafeInteger(n) && n >= 0)) {
+        return { ok: false, reason: 'failed', detail: 'invalid usage', usd: most };
+    }
     const usd = await record(((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * price.in + (u.cache_read_input_tokens ?? 0) * price.read + u.output_tokens * price.out) / 1_000_000);
     // a refusal or an answer cut short is billed all the same
     if (message.stop_reason !== 'end_turn') return { ok: false, reason: 'failed', detail: `stopped: ${message.stop_reason}`, usd };
-    const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+    if (!Array.isArray(message.content)) return { ok: false, reason: 'failed', detail: 'invalid content', usd };
+    const text = message.content.flatMap((b) => (b?.type === 'text' && typeof b.text === 'string' ? [b.text] : [])).join('');
     try { return { ok: true, json: JSON.parse(text), usd, model }; } catch { return { ok: false, reason: 'failed', detail: 'not JSON', usd }; }
 }

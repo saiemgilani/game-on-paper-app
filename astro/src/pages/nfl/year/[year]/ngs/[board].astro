@@ -32,8 +32,8 @@ try {
     const [raw, teams, w] = await Promise.all([retrieveNgsRows(board, season, week), retrieveNgsTeams(), retrieveNgsWeeks(board, season)]);
     rows = ngsRows(raw, teams, board, sort);
     weeks = w;
-} catch (err) {
-    console.error(`ERROR while loading NGS ${board.slug} ${season} week ${week}: ${err}`);
+} catch {
+    console.error(`ERROR while loading NGS ${board.slug} ${season} week ${week}`);
     failed = true;
     uncacheable(Astro);
 }

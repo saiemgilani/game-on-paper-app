@@ -297,6 +297,55 @@ describe('/pro/file', () => {
     }, 30_000);
 });
 
+describe('licensed downloads', () => {
+    const key = 'pro/2026/portal/board.csv';
+    const download = async (name: string) => {
+        const { GET } = await import('../src/pages/pro/file/[...key]');
+        return (GET as any)({ params: { key: name }, locals: { pro: { email: 'coach@example.edu', ...live } } });
+    };
+    test('a misplaced PFF report cannot inherit the portal or dossier add-on', async () => {
+        for (const name of ['pro/2026/portal/list.pff.pdf', 'pro/coaches/report.pff.pdf', 'pro/2026/players/missing.pff.pdf']) {
+            expect(isProKey(name)).toBe(false);
+            expect((await download(name)).status).toBe(403);
+        }
+        expect(PRO_BUCKET.m.size).toBe(0);
+    });
+    test('a matching nonempty report is streamed with its attachment and one quota claim', async () => {
+        const bytes = readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url));
+        const body = new ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close(); } });
+        const get = vi.spyOn(PRO_BUCKET, 'get').mockResolvedValueOnce({ key, size: bytes.length, body } as any);
+        try {
+            const response: Response = await download(key);
+            expect(response.status).toBe(200);
+            expect(response.headers.get('Content-Disposition')).toContain('2026-portal-board.csv');
+            expect(await response.text()).toBe(bytes.toString());
+            const [claim] = [...PRO_BUCKET.m.values()];
+            expect(JSON.parse(claim.v).n).toBe(1);
+        } finally {
+            get.mockRestore();
+        }
+    });
+    test('bad metadata and storage failures close the stream without returning private details', async () => {
+        const get = vi.spyOn(PRO_BUCKET, 'get');
+        try {
+            for (const meta of [{ key, size: 0 }, { key: 'private', size: 75 }, { key, size: 75 }]) {
+                const cancel = vi.fn();
+                get.mockResolvedValueOnce({ ...meta, body: new ReadableStream({ cancel }) } as any);
+                if (meta.key === key && meta.size) get.mockRejectedValueOnce(new Error('private quota details'));
+                const response = await download(key);
+                expect(response.status).toBe(503);
+                expect(response.headers.get('Cache-Control')).toBe('no-store');
+                expect(await response.text()).toBe('Report unavailable');
+                expect(cancel).toHaveBeenCalledOnce();
+            }
+            expect(get).toHaveBeenCalledTimes(4);
+            expect(PRO_BUCKET.m.size).toBe(0);
+        } finally {
+            get.mockRestore();
+        }
+    });
+});
+
 describe('formatting follows the contract', () => {
     test('EPA signed 2 dp, rates as 1-dp percents, deltas in points, PFF rates already percents', () => {
         expect(formatProMetric('pass_EPAplay', 0.2593)).toBe('+0.26');

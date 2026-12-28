@@ -52,7 +52,8 @@ export function proRequirement(path: string): { tiers?: readonly ProTier[]; addo
     // women's college basketball has one page, the staff workspace, on the men's terms; closed unless named here, as the men's is
     if (isProWbbPath(path)) return /^\/pro\/wbb\/staff\/?$/.test(path) ? { tiers: ['pro', 'program'] } : CLOSED;
     // the PFF report: the one file with raw PFF grades and charting stats (owner NQ1, 2026-12-07)
-    if (/^\/pro\/file\/pro\/\d{4}\/players\/\d+\.pff\.pdf$/.test(path)) return { tiers: [...PFF_REPORT_TIERS] };
+    if (path.startsWith('/pro/file/') && path.endsWith('.pff.pdf'))
+        return isPffReportKey(path.slice('/pro/file/'.length)) ? { tiers: [...PFF_REPORT_TIERS] } : CLOSED;
     if (/^\/pro\/(portal|board)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
     if (/^\/pro\/teams(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/teams\//.test(path)) return { tiers: ['pro', 'program'] };
     if (/^\/pro\/file\/pro\/coaches\//.test(path)) return { addon: 'dossier' };
@@ -301,6 +302,8 @@ export function formatProDelta(key: string, v: unknown): string {
  * (gop-pro `<id>.pff.pdf`). Pages and every other file show PFF percentiles only.
  */
 export const PFF_REPORT_TIERS: readonly ProTier[] = ['program', 'agency'];
+// No portal or dossier add-on grants access to an unrecognized PFF file.
+export const isPffReportKey = (key: string): boolean => /^pro\/\d{4}\/players\/\d+\.pff\.pdf$/.test(key);
 
 // ---- valuation (contract schema 2 `value`, and the rosters/positions/market reports) ----
 

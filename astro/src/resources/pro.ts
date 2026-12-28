@@ -35,7 +35,7 @@ import { isFeatureEnabled } from '../utils/features';
 import { PLUS_NEXT_COOKIE, plusNextCookie, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
-    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, isPffReportKey, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement, normalizeEmail,
 } from '../utils/pro';
@@ -472,8 +472,8 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
         if (cur) {
             // an unreadable counter must not read as zero (that would reset the day and the month);
             // refuse, and replace it with a full one, so it clears itself at the next rollover
-            try { q = await cur.json(); } catch (err) {
-                console.error(`[pro quota] unreadable counter: ${err}`);
+            try { q = await cur.json(); } catch {
+                console.error('[pro quota] unreadable counter');
                 await b.put(objKey, JSON.stringify({ day, n: PRO_FILES_PER_DAY, month, pdf: PRO_ANALYST_PDFS_PER_MONTH }),
                     { onlyIf: { etagMatches: cur.etag } });
                 return false;
@@ -591,7 +591,8 @@ async function fixtureText(key: string): Promise<string | null> {
  */
 export function isProKey(key: string): boolean {
     // a name may end '.pff.pdf', the PFF report (proRequirement gates it to program/agency); never '.pff.csv'
-    return /^pro\/[A-Za-z0-9_\-/]+(\.pff\.pdf|\.pdf|\.csv)$/.test(key) && !key.includes('//') && !key.includes('..');
+    if (isPffReportKey(key)) return true;
+    return /^pro\/[A-Za-z0-9_\-/]+(\.pdf|\.csv)$/.test(key) && !key.includes('//') && !key.includes('..');
 }
 
 /** A JSON artifact from the bucket, parsed; null when missing or unreadable. */
@@ -671,7 +672,15 @@ const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'te
 export async function proFile(key: string): Promise<{ body: BodyInit; contentType: string } | null> {
     const contentType = CONTENT_TYPES[key.split('.').pop() ?? ''] ?? 'application/octet-stream';
     const obj = await env.PRO_BUCKET?.get(key);
-    if (obj) return { body: obj.body, contentType };
+    if (obj) {
+        // Refuse an empty or mismatched report before claiming a download.
+        // Never fall through to the local fixture on a bad object.
+        if (obj.key !== key || !Number.isSafeInteger(obj.size) || obj.size <= 0 || !obj.body) {
+            if (obj.body instanceof ReadableStream) await obj.body.cancel().catch(() => {});
+            throw new Error('Invalid report object');
+        }
+        return { body: obj.body, contentType };
+    }
     if (LOCAL) {
         const text = await fixtureText(key);
         if (text !== null) return { body: text, contentType };

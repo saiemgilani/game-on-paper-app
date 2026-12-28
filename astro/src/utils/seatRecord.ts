@@ -2,7 +2,7 @@
 // limit). A seat is one address's entitlement row on a seat tier; its `contract` is typed on the admin's Pro entitlements
 // form. So there is nothing to keep in step: a seat that is removed, moved to another address or deleted with its account
 // leaves the record with its row. Read by the admin Customers tab, the owner's.
-import { entitlementParts, isProTier, seatKey, SEAT_TIERS } from './entitlements';
+import { entitlementParts, isProTier, PRO_ADDONS, seatKey, SEAT_TIERS, type ProAddon } from './entitlements';
 
 export interface Seat {
     email: string;
@@ -12,6 +12,8 @@ export interface Seat {
     team: string;
     /** '' when none was typed */
     contract: string;
+    /** Active, recognized add-ons in catalog order. Older listings lack this field. */
+    addons?: ProAddon[];
     expires: string | null;
     /** false: the seat's access has ended and its row is still stored */
     live: boolean;
@@ -25,7 +27,8 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
         const r = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
         if (!isProTier(r.tier) || !SEAT_TIERS.includes(r.tier)) return [];
         const pro = entitlementParts(r, now).pro;
-        return [{ email, tier: r.tier, team: text(r.team), contract: text(r.contract).trim(), expires: text(r.expires) || null, live: pro !== null }];
+        const addons = PRO_ADDONS.filter(addon => pro?.addons?.includes(addon));
+        return [{ email, addons, tier: r.tier, team: text(r.team), contract: text(r.contract).trim(), expires: text(r.expires) || null, live: pro !== null }];
     }).sort((a, b) => Number(!a.contract) - Number(!b.contract) || seatKey(a.contract).localeCompare(seatKey(b.contract))
         || seatKey(a.team).localeCompare(seatKey(b.team)) || a.email.localeCompare(b.email));
 }
@@ -33,13 +36,14 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
 /** The record in a sentence: how many seats each contract has now. No limit is implied or checked. */
 export function seatNote(seats: Seat[]): string {
     if (!seats.length) return '';
-    const byContract = new Map<string, { name: string; n: number; tiers: Set<string>; teams: Set<string> }>();
+    const byContract = new Map<string, { name: string; n: number; tiers: Set<string>; teams: Set<string>; addons: Set<string> }>();
     for (const s of seats) {
         const key = seatKey(s.contract);
-        const c = byContract.get(key) ?? { name: s.contract.trim(), n: 0, tiers: new Set<string>(), teams: new Set<string>() };
+        const c = byContract.get(key) ?? { name: s.contract.trim(), n: 0, tiers: new Set<string>(), teams: new Set<string>(), addons: new Set<string>() };
         if (s.live) {
             c.n++;
             c.tiers.add(s.tier);
+            if (s.addons) c.addons.add(s.addons.join(','));
             if (s.team.trim()) c.teams.add(seatKey(s.team));
         }
         byContract.set(key, c);
@@ -49,11 +53,13 @@ export function seatNote(seats: Seat[]): string {
     // Flag scope differences for the owner. A shared name alone cannot
     // tell us whether these are distinct agreements or legitimate exceptions.
     const review = [...byContract.values()].filter(c => c.tiers.size > 1 || c.teams.size > 1);
+    const differing = [...byContract.values()].filter(c => c.addons.size > 1);
     const live = seats.filter((s) => s.live).length, ended = seats.length - live;
     return [
         `${live} ${live === 1 ? 'seat' : 'seats'} held now${ended ? `, ${ended} ended` : ''}.`,
         byContract.size ? `By contract: ${[...byContract.values()].map((c) => `${c.name} (${c.n})`).join(', ')}.` : '',
         review.length ? 'Check active seats with different tiers or organizations under the same contract (' + review.map(c => c.name).join(', ') + ').' : '',
+        differing.length ? 'Check active seats with different add-ons under the same contract (' + differing.map(c => c.name).join(', ') + ').' : '',
         none?.n ? `${none.n} ${none.n === 1 ? 'has' : 'have'} no contract recorded: save the seat again under Overview with one, and with its team and add-ons.` : '',
     ].filter(Boolean).join(' ');
 }

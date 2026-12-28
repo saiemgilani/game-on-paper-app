@@ -154,6 +154,24 @@ describe('the list', () => {
         expect(await note()).toContain('Check active seats');
     });
 
+    test('contract review compares effective add-ons across all live seats, ignoring order and duplicates', async () => {
+        const seat = (name: string, addons: string[], days = 5) => SESSION.put('pro:ent:' + name + '@x.org',
+            JSON.stringify({ tier: 'program', team: 'State', expires: iso(days), contract: 'State 2027', addons }));
+        await seat('ann', ['portal', 'dossier']);
+        await seat('bo', ['dossier', 'unknown', 'portal', 'portal']);
+        await seat('cee', ['portal'], -1);
+        const read = async () => (await list('?q=absent')).body;
+        const before = await read();
+        expect(seatsNote(before)).not.toContain('different add-ons');
+        expect(seatCells(before.seats[1]).at(-1)).toBe('portal, dossier');
+        expect(seatCells(before.seats[2]).at(-1)).toBe('—');
+        const legacy = { ...before.seats[1], addons: undefined };
+        expect(seatCells(legacy).at(-1)).toBe('Unknown');
+        expect(seatsNote({ ...before, seats: [before.seats[0], legacy] })).not.toContain('different add-ons');
+        await seat('bo', []);
+        expect(seatsNote(await read())).toContain('different add-ons under the same contract (State 2027)');
+    });
+
     test('who holds a Program or Agency seat, under which contract: every one, whatever the page or filter shows', async () => {
         await SESSION.put('pro:ent:dee@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'State 2027' }));
         await SESSION.put('pro:ent:abe@state.edu', JSON.stringify({ tier: 'program', expires: iso(90), team: 'State', contract: 'state  2027' }));

@@ -718,6 +718,31 @@ describe('POST /api/season-read', () => {
         expect(spend().calls).toBe(10);
     });
 
+    test('malformed provider usage retains the provisional debit and does not buy a retry', async () => {
+        const answer = message(READ);
+        let previous = 0;
+        const cases = [null, {}, { ...answer.usage, output_tokens: -1 }, { ...answer.usage, input_tokens: 0.5 },
+            { ...answer.usage, cache_read_input_tokens: '100' }];
+        for (const [i, usage] of cases.entries()) {
+            h.said = [{ ...answer, usage }];
+            const question = { ...QUESTION, ask: QUESTION.ask + ' ' + i };
+            expect((await post(question)).body).toEqual({ href: null, reason: 'failed' });
+            expect(spend().usd).toBeGreaterThan(previous);
+            previous = spend().usd;
+            expect((await post(question)).body).toEqual({ href: null, reason: 'failed' });
+            expect(spend()).toEqual({ calls: i + 1, usd: previous });
+        }
+        expect(h.sent).toHaveLength(cases.length);
+    });
+
+    test('bad content after valid usage fails safely and keeps the recorded call', async () => {
+        h.said = [{ ...message(READ), content: null }];
+        for (let i = 0; i < 2; i++) expect((await post(QUESTION)).body).toEqual({ href: null, reason: 'failed' });
+        expect(h.sent).toHaveLength(1);
+        expect(spend().calls).toBe(1);
+        expect(spend().usd).toBeGreaterThan(0);
+    });
+
     test('a failed call is counted when it may have been billed, and not bought again right away', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const refused = Object.assign(new h.APIError('rate limited'), { status: 429 });
