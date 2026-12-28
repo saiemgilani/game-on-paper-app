@@ -162,14 +162,14 @@ describe('the page', () => {
         expect(h).toContain('data-flag="cfb-season-review"');
         expect(h.match(/data-game="/g)).toHaveLength(14);
         for (const g of props.review!.games) expect(h).toContain(`href="/game/${g.gameId}"`);
-        expect(h).toMatch(new RegExp(`id="review-record"[^>]*><strong class="numeral">${props.review!.record}<`));
+        expect(h).toMatch(new RegExp(`id="review-record"[^>]*>Record: <strong class="numeral">${props.review!.record}<`));
         for (const line of [props.review!.luck!, props.review!.returning!]) expect(text).toContain(line);
         // the tables say the rest (ACC-2026-0667): the first two sentences are left to the page's description
         for (const line of [...props.review!.story, ...props.review!.played, props.review!.unitText!]) expect(text).not.toContain(line);
         expect(h).toContain(props.review!.story[0]);
         expect(h).toMatch(/<link[^>]*rel="canonical"[^>]*\/team\/61\/review\?season=2025"/);
-        expect(text).toContain('Where They Ranked');
-        expect(text).toContain('The numbers and ranks under Where They Ranked count');
+        expect(text).toContain('Where georgia Ranked');
+        expect(text).toContain('The numbers and ranks under "Where georgia Ranked" count');
         // the adjusted pair sits under the raw one, from the summary row's own columns, and leaves the sentence about parts alone
         const row = DATA.team_summaries.find((r) => r.season === 2025 && r.team_id === 61)!;
         expect(props.review!.units.map((u) => u.label)).toEqual(['EPA/Play', 'Adj EPA/Play', 'EPA/Dropback', 'EPA/Rush', 'Success Rate']);
