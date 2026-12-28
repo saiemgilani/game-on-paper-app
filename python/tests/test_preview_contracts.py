@@ -86,6 +86,22 @@ def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
     result = ranking(2026, 401874295, 401874295199, read)
     assert result["passed"] and result["wpa"]["rank_among_scored"] == 37
     assert result["EPA"]["rank_among_scored"] == 7
+    reversed_rows = ranking(2026, 401874295, 401874295199, lambda path: read(path)[::-1])
+    for metric in ("wpa", "EPA"):
+        lowest = min(plays, key=lambda row: (row[metric], row["id"]))
+        assert result[metric]["lowest_play"] == int(lowest["id"])
+        assert result[metric]["lowest_game"] == lowest["game_id"]
+        assert result[metric]["lowest_value"] == lowest[metric]
+        assert result[metric]["lower_sha256"] == reversed_rows[metric]["lower_sha256"]
+
+    def rekey(path):
+        rows = read(path)
+        if "EPA__lt" in path:
+            return [dict(rows[0], id=read("&wpa__lt")[0]["id"]), *rows[1:]]
+        return rows
+
+    with pytest.raises(ContractError, match="queries disagree"):
+        ranking(2026, 401874295, 401874295199, rekey)
     # A lower-ranked comparison can corrupt the rank even with a valid target.
     lower = next(r for r in plays if r["wpa"] is not None and r["wpa"] < target["wpa"])
     before = lower["wp_before"]

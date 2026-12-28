@@ -623,6 +623,7 @@ def test_current_rank_requires_a_stable_serving_cut(monkeypatch, tmp_path):
     survey["wpa"]["missing"] += 1
     conditional = _conditional(survey, plays, after)["wpa"]
     assert conditional["remaining_missing"] == 1 and conditional["restored"] == 6
+    assert conditional["worst_rank_if_missing_lower"] == conditional["conditional"] + 1
     plays[0]["awayScore"] += 1
     with pytest.raises(ContractError, match="serving controls differ"):
         _served(before, after, expected)

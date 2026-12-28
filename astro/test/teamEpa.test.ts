@@ -55,9 +55,35 @@ test('missing or duplicate boxes are gaps and duplicate finals reject the schedu
     expect(() => teamTimeline([...cfb.schedule, cfb.schedule[0]], cfb.boxes, 333, from, to)).toThrow('duplicate');
 });
 
+test('uncovered historical finals retain the team and explain gaps without filling missing stats', () => {
+    const complete = teamTimeline(nfl.schedule, nfl.boxes, 12, from, to);
+    const uncovered = teamTimeline(nfl.schedule, [], 12, from, to);
+    expect(uncovered.name).toBe(complete.name);
+    expect(uncovered.teams).toEqual([[12, complete.name]]);
+    expect(uncovered.games).toEqual([]);
+    expect(uncovered.missing.map(g => g.reason)).toEqual(Array(17).fill('No team boxes'));
+
+    const first = nfl.boxes[0];
+    const pair = nfl.boxes.filter(b => b.game_id === first.game_id);
+    for (const [boxes, reason] of [
+        [[first], 'Only one team box'],
+        [[first, first], 'Conflicting team boxes'],
+        [pair.map(b => ({ ...b, EPA_special_teams: NaN })), 'Incomplete EPA values'],
+    ] as const) {
+        const rows = [...boxes, ...nfl.boxes.filter(b => b.game_id !== first.game_id)];
+        const { games, missing, totals } = teamTimeline(nfl.schedule, rows, 12, from, to);
+        expect(missing).toMatchObject([{ id: first.game_id, reason }]);
+        expect(games).toHaveLength(16);
+        for (const key of metrics) {
+            expect(totals[key]).toBeCloseTo(complete.totals[key] - complete.games[0].values[key], 8);
+        }
+    }
+});
+
 test('requests span at most four available seasons', () => {
     const available = [2021, 2022, 2023, 2024, 2025];
     expect(seasonsForRange('2022-08-01', to, available)).toEqual([2022, 2023, 2024, 2025]);
+    expect(seasonsForRange('2022-08-01', to, [2022, 2024, 2025])).toEqual([]);
     for (const invalid of ['2021-12-01', '2025-02-29', '2028-01-01', 'invalid', '2026-03-01']) {
         expect(seasonsForRange(invalid, to, available)).toEqual([]);
     }

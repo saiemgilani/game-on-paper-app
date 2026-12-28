@@ -2,7 +2,10 @@
 // per-team sums, including every prefix, using the real game boxes and schedule.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
+
+const { values: { history } } = parseArgs({ options: { history: { type: 'boolean' } } });
 
 const token = process.env.SDV_AUTH_TOKEN;
 if (!token?.trim()) throw new Error('SDV_AUTH_TOKEN required');
@@ -29,13 +32,19 @@ async function rows(league, table, year, fields) {
 
 const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' });
 function verify(league, team, schedule, boxes, from, to, window) {
-    const expected = schedule.filter(g => g.completed && [2, 3].includes(g.season_type_id)
+    const finals = schedule.filter(g => g.completed === true && [2, 3].includes(g.season_type_id)
         && [g.home_id, g.away_id].includes(team) && date.format(new Date(g.start_date)) >= from && date.format(new Date(g.start_date)) <= to)
         .sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date) || a.game_id - b.game_id);
     const { games, totals, missing } = teamTimeline(schedule, boxes, team, from, to);
-    assert.deepEqual(missing, []);
-    const counts = league === 'cfb' ? [15, 1, 7] : [21, 1, 12];
-    assert.equal(expected.length, counts[['season', 'postseason', 'crossover'].indexOf(window)], 'Unexpected final count');
+    const counts = league === 'cfb' ? [15, 1, 7, 13] : [21, 1, 12, 17];
+    assert.equal(finals.length, counts[['season', 'postseason', 'crossover', 'history'].indexOf(window)], 'Unexpected final count');
+    // These two December captures lacked both boxes. Validate a repaired game
+    // like any other, but never accept a new omission or an incomplete pair.
+    const gap = league === 'cfb' ? 273210333 : 270906011;
+    const absent = window === 'history' && !boxes.some(row => row.game_id === gap);
+    if (window === 'history') assert.ok(finals.some(game => game.game_id === gap), 'Missing historical schedule control');
+    assert.deepEqual(missing.map(row => row.id), absent ? [gap] : []);
+    const expected = finals.filter(game => !absent || game.game_id !== gap);
     if (window === 'postseason') assert.ok(expected.every(g => g.season_type_id === 3));
     if (window === 'crossover') assert.equal(new Set(expected.map(g => g.year)).size, 2);
     assert.deepEqual(games.map(g => g.id), expected.map(g => g.game_id));
@@ -58,12 +67,14 @@ function verify(league, team, schedule, boxes, from, to, window) {
             if (i === expected.length - 1) assert.equal(totals[metric], sum);
         }
     }
-    console.log(JSON.stringify({ league, team, window, from, to, games: games.length, totals }));
+    const coverage = window === 'history' ? { finals: finals.length, excluded: missing.map(row => row.id) } : {};
+    console.log(JSON.stringify({ league, team, window, from, to, games: games.length, ...coverage, totals }));
+    if (missing.length) process.exitCode = 1;
 }
 
 for (const [league, team] of [['cfb', 333], ['nfl', 17]]) {
     const schedule = [], boxes = [];
-    for (const year of [2025, 2026]) {
+    for (const year of history ? [2007] : [2025, 2026]) {
         const [games, stats] = await Promise.all([
             rows(league, league === 'cfb' ? 'schedule' : 'espn_schedule', year,
                 'game_id,start_date,completed,season_type_id,home_id,home_team,away_id,away_team'),
@@ -72,6 +83,10 @@ for (const [league, team] of [['cfb', 333], ['nfl', 17]]) {
         ]);
         schedule.push(...games.map(g => ({ ...g, year })));
         boxes.push(...stats);
+    }
+    if (history) {
+        verify(league, league === 'cfb' ? 333 : 11, schedule, boxes, '2007-07-01', '2008-06-30', 'history');
+        continue;
     }
     verify(league, team, schedule, boxes, '2025-08-01', '2026-02-28', 'season');
     verify(league, team, schedule, boxes, ...(league === 'cfb' ? ['2025-12-29', '2026-01-04'] : ['2026-01-05', '2026-01-11']), 'postseason');

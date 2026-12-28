@@ -137,6 +137,9 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     if not valid_wpa(target) or not finite(target["EPA"]):
         raise ContractError("invalid target")
     report: Row = {"season": season, "game": game, "play": play, "passed": True}
+    # Each metric has a different threshold. The same play can appear in
+    # either tail or be scored for only one metric. Require one coherent row.
+    observed: dict[int, Row] = {}
     for metric in ("wpa", "EPA"):
         value = target[metric]
         # Bracket the scored query. A backfill can precede the revision marker.
@@ -153,9 +156,20 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
             raise ContractError("invalid missing-value response")
         if play in lower or play in missing or lower.keys() & missing.keys():
             raise ContractError("inconsistent reads")
+        for key, row in (lower | missing).items():
+            if type(row["game_id"]) is not int or row["game_id"] <= 0:
+                raise ContractError("invalid game in ranking")
+            if observed.setdefault(key, row) != row:
+                raise ContractError("WPA and EPA queries disagree on a play")
+        lowest = min(lower, key=lambda k: (lower[k][metric], k), default=play)
+        leader = lower.get(lowest, target)
         report[metric] = {
             "value": value, "rank_among_scored": len(lower) + 1,
-            "lowest_play": min(lower, key=lambda k: (lower[k][metric], k), default=play),
+            "lowest_play": lowest, "lowest_game": leader["game_id"], "lowest_value": leader[metric],
+            # Fingerprint the scored comparison set independently of page
+            # order, so equal counts cannot conceal a substituted play.
+            "lower_sha256": read_digest([{"game": row["game_id"], "play": key, metric: row[metric]}
+                                         for key, row in lower.items()]),
             # The rank can only worsen if every missing metric is filled
             # and the scored plays are otherwise unchanged.
             "worst_rank_if_missing_lower": len(lower) + 1 + len(missing),

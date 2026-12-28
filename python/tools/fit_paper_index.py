@@ -783,6 +783,20 @@ def gate_failures(prov: dict, gates: dict | None) -> list[str]:
     if prov["holdout_brier"] > prov["epa_only_brier"] + 1e-9:
         out.append(f"lost to EPA-only: {prov['holdout_brier']} vs {prov['epa_only_brier']}")
     paired = prov["epa_only_paired"]
+    if paired.get("n") != prov["holdout_games"] or paired.get("rule") != PAIRED_RULE:
+        out.append("EPA-only comparison must cover the same holdout under the current paired rule")
+    # NaN defeats both one-sided comparisons. Check the evidence itself
+    # before deciding whether the model outperforms its baseline.
+    bounds = paired["ci95"]
+    if (len(bounds) != 2 or not np.isfinite([prov["holdout_brier"], prov["epa_only_brier"],
+                                             paired["mean_delta"], paired["se"], *bounds]).all()
+            or bounds[0] > bounds[1] or paired["se"] < 0):
+        return [*out, "Invalid paired Brier evidence"]
+    # Oracle records independently round all three numbers to four
+    # decimals. Each term can contribute half a unit in the last place.
+    delta = prov["holdout_brier"] - prov["epa_only_brier"]
+    if abs(delta - paired["mean_delta"]) > 3 * 0.00005 + 1e-12:
+        out.append("Paired mean does not reconcile with the recorded Brier scores")
     if paired["mean_delta"] + 2 * paired["se"] > 0:
         out.append(
             f"EPA-only not beaten at 2 se: mean delta {paired['mean_delta']:.4f}, se {paired['se']:.4f}, "
