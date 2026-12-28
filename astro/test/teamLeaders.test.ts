@@ -4,6 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { selectElement } from '../src/utils/selectElement';
 import { setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
 import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
@@ -272,7 +273,7 @@ describe('render', () => {
         const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
         setupLeaderNavigation(root);
         const input = root.querySelector<HTMLInputElement>('[data-metric-filter] input')!;
-        const menu = root.querySelector<HTMLSelectElement>('#leader-metric')!;
+        const menu = selectElement(root, '#leader-metric')!;
         const destinations = () => Array.from(menu.options, o => o.value);
         const original = destinations();
         const selected = menu.value;

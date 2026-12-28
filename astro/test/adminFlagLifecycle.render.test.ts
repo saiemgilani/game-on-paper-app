@@ -3,6 +3,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer } from '@astrojs/svelte/container-renderer';
 import { expect, test } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { selectElement } from '../src/utils/selectElement';
 import Page from '../src/pages/admin/flag-lifecycle.astro';
 import { renderLocals } from './helpers/renderLocals';
 
@@ -32,8 +33,8 @@ test('only a named owner can filter the lifecycle view with preview enabled', as
     expect(main.querySelector('details a')?.getAttribute('href')).toBe('/admin/flags/admin-flag-lifecycle?admin_view=preview');
     const manual = new JSDOM(await (await render(allowed, '&view=manual&owner=typo')).text());
     const form = manual.window.document.querySelector('main[data-flag="admin-flag-lifecycle"] form')!;
-    expect(form.querySelector<HTMLSelectElement>('select[name=owner]')?.value).toBe('');
-    expect(form.querySelector<HTMLSelectElement>('select[name=view]')?.value).toBe('manual');
+    expect(selectElement(form, 'select[name=owner]')?.value).toBe('');
+    expect(selectElement(form, 'select[name=view]')?.value).toBe('manual');
     expect(form.querySelector('option[value=shared]')?.textContent).toContain('multiple callers');
     expect(manual.window.document.querySelector('main')?.textContent).toContain('Inspect each caller');
     const page = new JSDOM(await (await render(allowed, '&page=1&view=preview')).text());

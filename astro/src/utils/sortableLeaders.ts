@@ -148,7 +148,7 @@ function setupMetricFilter(root: HTMLElement) {
             const prompt = root.ownerDocument.createElement('option');
             prompt.textContent = count ? 'Choose a metric' : 'No metrics found';
             prompt.disabled = true;
-            menu.prepend(prompt);
+            menu.add(prompt, 0);
             menu.selectedIndex = 0;
         }
         menu.disabled = count === 0;
