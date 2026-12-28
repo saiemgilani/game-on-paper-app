@@ -177,6 +177,7 @@ describe('the page', () => {
 
     test('no second conference: the prompt, not a table; a Group conference across tiers says so', async () => {
         const html = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null });
+        expect(text(html)).toContain('Pick a second conference to set its 2025 beside this one.');
         expect(html).toContain('id="conference-hub-compare-empty"');
         const mixed = await render(ConferenceHubPage, { conference: 'Mountain West', view: view('Mountain West', 2026, 'SEC'), stamp: null });
         expect(mixed).toContain("Each rank is among its own tier's conferences.");
@@ -224,7 +225,26 @@ describe('the page', () => {
         expect(html).not.toContain('href="/conferences"');
         const both = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null }, undefined, { 'cfb-conference-hub': true, 'cfb-conference-ladder': true });
         expect(both).toContain('href="/conferences"');
-        expect(both).not.toContain('type="hidden"');
+        expect(both).not.toContain('name="flags"');
+    }, 30_000);
+
+    test("the season picker heads the page, the conference picker its Compare section; each form keeps the other's pick and the admin params", async () => {
+        const fields = (html: string, id: string) => {
+            const form = html.match(new RegExp(`<form[^>]*id="${id}"[\\s\\S]*?</form>`))![0];
+            return { action: form.match(/action="([^"]*)"/)![1], selects: [...form.matchAll(/<select name="([^"]+)" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]]), hidden: [...form.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]) };
+        };
+        const picked = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025, 'Big Ten'), stamp: null }, 'https://gameonpaper.com/preview/conference/sec?season=2025&vs=big-ten&flags=cfb-conference-hub:on');
+        const admin = ['flags', 'cfb-conference-hub:on'];
+        expect(fields(picked, 'conference-hub-controls')).toEqual({ action: '/preview/conference/sec', selects: [['season', 'Season']], hidden: [['vs', 'big-ten'], admin] });
+        expect(fields(picked, 'conference-hub-compare-controls')).toEqual({ action: '/preview/conference/sec#compare', selects: [['vs', 'Compare with']], hidden: [['season', '2025'], admin] });
+        const at = (s: string) => picked.indexOf(s);
+        expect(at('id="conference-hub-controls"')).toBeLessThan(at('id="conference-hub-kpis"'));
+        expect(at('id="compare"')).toBeLessThan(at('id="conference-hub-compare-controls"'));
+        expect(at('id="conference-hub-compare-controls"')).toBeLessThan(at('id="conference-hub-compare"'));
+        // no second conference: the season form has none to carry
+        const alone = await render(ConferenceHubPage, { conference: 'SEC', view: view('SEC', 2025), stamp: null });
+        expect(fields(alone, 'conference-hub-controls').hidden).toEqual([]);
+        expect(fields(alone, 'conference-hub-compare-controls').hidden).toEqual([['season', '2025']]);
     }, 30_000);
 
     test('the ladder links each conference to its hub only while the hub is on', async () => {
