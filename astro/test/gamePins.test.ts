@@ -151,7 +151,13 @@ test('a link to Pin games opens the picker once and the team filter never drops 
         search.dispatchEvent(new Event('input'));
         expect(root.querySelectorAll('label:not([hidden])')).toHaveLength(2);
         expect(check.checked).toBe(true);
+        window.history.replaceState({ kept: true }, '', '/nfl?season=2025#game-pins');
         picker.open = false;
+        picker.dispatchEvent(new Event('toggle'));
+        expect(window.location.hash).toBe('');
+        expect(window.location.pathname + window.location.search).toBe('/nfl?season=2025');
+        expect(window.history.state).toEqual({ kept: true });
+        window.history.replaceState(null, '', '#game-pins');
         window.dispatchEvent(new HashChangeEvent('hashchange'));
         expect(picker.open).toBe(true);
         expect(root.querySelectorAll('input[type="search"]')).toHaveLength(1);

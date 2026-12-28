@@ -152,6 +152,15 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         const openLinkedPicker = () => {
             if (doc.location.hash === '#game-pins') details.open = true;
         };
+        // Re-selecting the same fragment does not fire hashchange. Clear
+        // only this fragment on close, keeping the page and history state.
+        details.addEventListener('toggle', () => {
+            if (details.open || doc.location.hash !== '#game-pins') return;
+            const history = doc.defaultView?.history;
+            const page = new URL(doc.location.href);
+            page.hash = '';
+            history?.replaceState(history.state, '', page);
+        });
         doc.defaultView?.addEventListener('hashchange', openLinkedPicker);
         openLinkedPicker();
     }
