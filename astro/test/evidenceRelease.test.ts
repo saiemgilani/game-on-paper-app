@@ -20,6 +20,8 @@ test('served route counts distinguish absent, mixed and superseded reads without
     const result = routeCoverage({ flags: { first: card } }, { first: { routes: paths }, absent: { routes: [a] } }, 'current');
     expect(result.totals).toEqual({ matched: 1, different: 1, mixed: 1, missing: 2 });
     expect(result.affected.map((r: { flag: string }) => r.flag)).toEqual(['first', 'absent']);
+    expect(result.distinctAffectedRoutes).toBe(3);
+    expect(result.shared).toEqual([['first', 'absent']]);
     expect(JSON.stringify(result)).not.toContain(a);
 });
 const live = {

@@ -1,12 +1,25 @@
 // Read-only, anonymous delivery samples. No cache busting, preview cookies,
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
-import { allowResource, deliveryState, mobileSummary } from './lib/football-delivery.mjs';
+import { readFileSync } from 'node:fs';
+import { allowResource, cacheState, consumerState, deliveryState, mobileSummary } from './lib/football-delivery.mjs';
 
-const [expected, ...extra] = process.argv.slice(2);
+const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
-    console.error('Usage: node scripts/check-football-delivery.mjs <full-sha>-<deploy-run>');
+    console.error('Usage: node scripts/check-football-delivery.mjs <full-sha>-<deploy-run> [purge-batch.json]');
     process.exit(2);
+}
+if (purgeFile !== undefined) {
+    let batch;
+    try {
+        batch = JSON.parse(readFileSync(purgeFile, 'utf8').replace(/^\uFEFF/, ''));
+    } catch {
+        console.error('Expected a local JSON object from a purge-batch summary.');
+        process.exit(2);
+    }
+    const consumer = consumerState(batch, expected);
+    console.error('Purge consumer:', consumer);
+    if (consumer !== 'acknowledged') process.exitCode = 1;
 }
 const origin = 'https://gameonpaper.com';
 const routes = ['/game/401729745', '/nfl/year/2025/team/12'];
@@ -22,7 +35,9 @@ async function read(path) {
         });
         await page.addInitScript(() => {
             new PerformanceObserver(list => {
-                window.lastPaint = list.getEntries().at(-1)?.startTime;
+                const last = list.getEntries().at(-1);
+                window.lastPaint = last?.startTime;
+                window.paintType = last?.url ? 'image' : 'text';
             }).observe({ type: 'largest-contentful-paint', buffered: true });
         });
         const response = await page.goto(origin + path, { waitUntil: 'load', timeout: 30000 });
@@ -38,9 +53,10 @@ async function read(path) {
             })(),
             ttfb: Math.round(performance.getEntriesByType('navigation')[0].responseStart),
             lcp: Math.round(window.lastPaint) || null,
+            paintType: window.paintType ?? null,
             overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
         }));
-        return { status, ...timing };
+        return { status, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
     } catch { return { status: null }; }
     finally { await context.close(); }
 }

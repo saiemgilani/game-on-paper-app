@@ -76,6 +76,21 @@
             count + (count === 1 ? ' destination' : ' destinations');
     }
     input.addEventListener('input', () => select('Directory'));
+    // Let a keyboard user refine a query without closing the modal. With
+    // an empty query, Escape retains the dialog's native close behavior.
+    input.addEventListener('keydown', event => {
+        if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'Escape' && input.value) {
+            event.preventDefault();
+            input.value = '';
+            select('Directory');
+        } else if (event.key === 'ArrowDown') {
+            const first = directory.querySelector('[data-task]:not([hidden]) a:not([hidden])');
+            if (!first) return;
+            event.preventDefault();
+            first.focus();
+        }
+    });
     function open(button) {
         const task = button.dataset.open;
         const full = task === 'Directory';

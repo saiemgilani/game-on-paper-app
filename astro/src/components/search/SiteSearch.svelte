@@ -129,7 +129,7 @@
     // A tap or click on a result is a link, which Footer.astro keeps on /preview; Enter
     // navigates from script, so it keeps the surface itself.
     function go(href: string) {
-        if (href.endsWith('#game-pins')) closePanel(false); // a same-page tool may only update the hash
+        if (href.endsWith('#game-pins') || href.endsWith('#my-teams')) closePanel(false); // a same-page tool may only update the hash
         window.location.href = keepPreviewSurface(href, window.location.pathname);
     }
 

@@ -438,6 +438,18 @@ messages count toward acknowledgements. The oldest age covers only observed
 deliveries with valid timestamps. Compare retries and exhausted deliveries
 with queue metrics and read back a public page separately to verify freshness.
 
+For the same rollout, run `node scripts/check-football-delivery.mjs <full-sha>-<deploy-run> [purge-batch.json]`
+from `astro`. The optional private input is one summary object from the consumer log,
+without the log envelope, tags or records. Check its timestamp against the deployment
+first. Acknowledgement covers only that batch. A different consumer revision,
+exhaustion, retries or invalid counters keep the combined check open even if the
+pages match. A missing log leaves consumer delivery unverified. No live purge is sent.
+
+Keep the CFB and NFL samples separate. Inspect TTFB, response-to-paint, LCP type
+and the cache result. Mixed cache states have no pooled median. UNKNOWN records
+no recognized cache signal. Three matching visits are a spot check only. If a
+challenge intervenes, stop and ask the owner for a normal device trace.
+
 ## Verify disputed sources before a repair
 
 Run these offline from `astro` using a private qualification report.
@@ -450,7 +462,9 @@ node scripts/check-coach-coverage.mjs /private/qualification.json /private/coach
 - For held finals, the checklist also reconciles the schedule, winner impact and
   gamebook breakdowns when supplied. A conflicting book needs review even if
   the score change would preserve the winner. The checklist never changes a
-  stored result.
+  stored result. The tracker shows season counts and a reason beside each
+  held game. Reversed home and away labels describe the schedule only.
+  A missing final may reflect a delayed load. Neither establishes a winner.
 - For college coaches, export the plain producer summary for each league
   from one explicit-season run. Include one line per league in the form
   `mbb coach_seasons YYYY: K of N carded teams kept a coach`. The producer
@@ -460,9 +474,23 @@ node scripts/check-coach-coverage.mjs /private/qualification.json /private/coach
   the release identity and publication date separately. Exit 0 means matching
   counts, 1 means a discrepancy or missed floor, and 2 means insufficient
   evidence. Prior-year API team counts cannot establish this year's floor.
+  The sdv-db season-products timer targets 16:00 UTC daily. The script
+  processes NBA, WNBA, MBB and WBB in order for their live seasons. Check
+  the actual league completion times before promising a publication date.
 - For NFL props and coordinators, a stable unlisted route calls for publisher
   or catalog registration review. A listed 404 calls for a route visibility
   check. A changing usage control or target stamp invalidates the comparison.
+  Check the NFL props publisher against the odds and ESPN schedule inputs
+  for the proposed sdv-db `nfl_player_props` build. For coordinators, verify
+  `coaching-staffs-data/data/nfl/coordinator_seasons.parquet`, then its
+  first load and permitted audience. A catalog entry in source code does
+  not establish that a caller can read the table. Keep tier exclusions intact.
+- For the 2025 NBA split, check the historical `game_stints` build.
+  The four NBA loaders take start year 2024 for the 2025 play-by-play,
+  lineup, possession and schedule assets. The live-season run skips past
+  years. Reproduce game `0052400101` with `nba_stint_rows`, `nba_box_events`
+  and `game_player_box_splits` before checking the database partition.
+  Period one for player `1627747` has 414 seconds and two points.
 - When the captured NBA split is empty, the probe checks for other players
   in the same period, other periods or families in that game, then any game
   from the same season. A newer served season does not clear the missing

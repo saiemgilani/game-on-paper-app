@@ -211,7 +211,7 @@ const NOT_PLAYED = /CANCEL|FORFEIT|ABANDON|POSTPONE|SUSPEND/;
  * settled, whatever `completed` and the score say (resources/espn.ts ESPN_INVALID_GAME_STATUS_NAMES,
  * basketball/hub.ts NOT_NEXT).
  */
-export function finalScore(e: ESPNScheduleEvent): { home: number; away: number } | null {
+export function finalScore(e: ESPNScheduleEvent, league: PredictionLeague): { home: number; away: number } | null {
     const status: any = e.competitions?.[0]?.status ?? e.status;
     const name = String(status?.type?.name ?? '');
     if (status?.type?.completed !== true || !/^STATUS_FINAL/.test(name) || NOT_PLAYED.test(name)) return null;
@@ -222,5 +222,11 @@ export function finalScore(e: ESPNScheduleEvent): { home: number; away: number }
     const num = (v: unknown) => typeof v === 'number' ? v
         : typeof v === 'string' && /^(0|[1-9][0-9]*)$/.test(v) ? Number(v) : NaN;
     const hs = num(home?.score), as = num(away?.score);
-    return Number.isSafeInteger(hs) && hs >= 0 && Number.isSafeInteger(as) && as >= 0 ? { home: hs, away: as } : null;
+    if (!Number.isSafeInteger(hs) || hs < 0 || !Number.isSafeInteger(as) || as < 0) return null;
+    // The college scoreboard can change after the first final. A tie or a
+    // contradictory winner must wait for a later poll, before the one KV write.
+    if ((league === 'mbb' || league === 'wbb') && (hs === as
+        || (home.winner !== undefined && home.winner !== (hs > as))
+        || (away.winner !== undefined && away.winner !== (as > hs)))) return null;
+    return { home: hs, away: as };
 }

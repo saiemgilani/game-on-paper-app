@@ -1,0 +1,74 @@
+[
+  {
+    "id": "302450005",
+    "status": {
+      "type": {
+        "completed": true
+      }
+    },
+    "competitors": [
+      {
+        "team": {
+          "id": "5"
+        },
+        "homeAway": "home",
+        "score": "31"
+      },
+      {
+        "team": {
+          "id": "2226"
+        },
+        "homeAway": "away",
+        "score": "32"
+      }
+    ]
+  },
+  {
+    "id": "272580024",
+    "status": {
+      "type": {
+        "completed": true
+      }
+    },
+    "competitors": [
+      {
+        "team": {
+          "id": "24"
+        },
+        "homeAway": "home",
+        "score": "37"
+      },
+      {
+        "team": {
+          "id": "23"
+        },
+        "homeAway": "away",
+        "score": "0"
+      }
+    ]
+  },
+  {
+    "id": "401628333",
+    "status": {
+      "type": {
+        "completed": true
+      }
+    },
+    "competitors": [
+      {
+        "team": {
+          "id": "238"
+        },
+        "homeAway": "home",
+        "score": "34"
+      },
+      {
+        "team": {
+          "id": "259"
+        },
+        "homeAway": "away",
+        "score": "27"
+      }
+    ]
+  }
+]

@@ -4,8 +4,10 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { seasonBoardLink } from '../src/utils/seasonBoardLink';
 import { selectElement } from '../src/utils/selectElement';
 import { setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
+import { renderLocals } from './helpers/renderLocals';
 import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
@@ -152,6 +154,53 @@ describe('render', () => {
         expect(html).toContain('data-flag="team-leaders"');
         expect(html).not.toContain('team-leaders-total');
     }, 60_000);
+
+    test('an NFL season link retains its division and metric with real 2025 teams', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const link = seasonBoardLink('nfl', 2025, 'defensive', 'EPAplay_def', {
+            conference: { slug: 'nfc-west', name: 'NFC West', column: 'division' },
+        })!;
+        expect(link.path).toBe('/nfl/leaders/teams?season=2025&sort=EPAplay_def&conference=NFC%20West');
+        expect(link.columns.map(([key]) => key)).toContain('sr-pct');
+        const url = new URL(link.path, 'https://gameonpaper.com');
+        const props = parseTeamLeaders(url.searchParams, 'nfl');
+        const { window } = new JSDOM(await render('nfl', { ...props, rows }), { url: url.href });
+        const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+        setupLeaderTable(root);
+        // This capture contains four teams, two from the NFC West.
+        expect(rows).toHaveLength(4);
+        expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(2);
+        expect(root.querySelectorAll('tbody tr[data-group="NFC West"]:not([hidden])')).toHaveLength(2);
+        root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
+        expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(rows.length);
+        window.close();
+    }, 60_000);
+
+    test('only preview offers the season link, translating a hidden rate to its defensive column', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const url = 'https://gameonpaper.com/nfl/year/2025/teams/defensive?sort=EPAplay_def&conference=nfc-west&hide=sr-pct';
+        const legacy = (preview: boolean) => container.renderToString(Page, {
+            props: { season: 2025, category: 'defensive', metric: 'EPAplay_def', teamRows: { rows }, averageRows: [] },
+            request: new Request(url), locals: renderLocals({ league: 'nfl', preview, flagOverrides: { 'leaderboards-v2': true } }),
+        });
+        expect(await legacy(false)).not.toContain('id="lb-team-leaders"');
+        const html = await legacy(true);
+        const { window } = new JSDOM(html, { url, runScripts: 'outside-only' });
+        const link = window.document.querySelector<HTMLAnchorElement>('#lb-team-leaders')!;
+        window.eval(link.nextElementSibling!.textContent!);
+        const target = new URL(link.href);
+        expect(target.searchParams.get('conference')).toBe('NFC West');
+        expect(target.searchParams.get('hide')).toMatch(/def/);
+        window.close();
+    }, 60_000);
+
+    test('college tier, default and unsupported season links', () => {
+        expect(seasonBoardLink('cfb', 2025, 'differential', 'net_adj_epa', { tier: 'p4' })?.path)
+            .toBe('/leaders/teams?season=2025&conference=p4');
+        expect(seasonBoardLink('cfb', 2025, 'drive-efficiency', 'fei_net', {})).toBeNull();
+        expect(seasonBoardLink('cfb', 2025, 'offensive', 'constructor', {})).toBeNull();
+    });
 
     test('the canonical URL keeps the view, a total says what it favors, and a stat with no better side shows no season rank', async () => {
         const html = await render('cfb', { rows: fx.cfb_all_time, metric: 'plays_def' });

@@ -5,6 +5,7 @@ const aliases: Record<string, string> = {
     '/scoreboard': 'schedule scores live games',
     '/leaders/teams': 'team stats team leaderboard team rankings epa havoc',
     '/coaches/fourth-downs': '4th downs fourth down decisions conversion attempts',
+    '/leaders/special-teams': 'special teams kickers kicking field goals punters punting',
     '/coaches/pace': 'play calling coaching tendencies',
     '/teams/offensive': 'offense stats offensive epa rushing epa passing epa',
     '/teams/defensive': 'defense stats defensive epa epa allowed',

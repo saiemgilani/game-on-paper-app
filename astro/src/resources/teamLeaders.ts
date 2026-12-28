@@ -16,7 +16,7 @@ export function teamLeadersQuery(league: FootballLeague, metric: string, view: T
     const programs = view.kind === 'programs';
     const columns = programs ? [metric, playsColumn(metric)] : display.flatMap((m) => [m, ...(hasRank(m) ? [`${m}_rank`] : [])]);
     const q = new URLSearchParams({
-        select: [...new Set(['season', 'team_id', 'pos_team', 'conference', ...columns])].join(','),
+        select: [...new Set(['season', 'team_id', 'pos_team', 'conference', ...(league === 'nfl' && view.kind === 'season' ? ['division'] : []), ...columns])].join(','),
         order: programs ? 'season' : `${lowLeads(metric) ? '' : '-'}${metric}`,
         limit: String(programs ? PROGRAM_ROWS_LIMIT : view.kind === 'season' ? 200 : TEAM_LEADERS_LIMIT),
         // drops the rows without the stat, which a descending order would list first

@@ -190,9 +190,11 @@ class FootballGame:
 
         with self.optional("game story"):
             competition = ((processed_game.get("header") or {}).get("competitions") or [{}])[0]
-            completed = bool((competition.get("status") or {}).get("type", {}).get("completed"))
+            completed = (competition.get("status") or {}).get("type", {}).get("completed") is True
             with self.measure("game_story"):
-                story = game_story.football(getattr(game, "plays_frame", None), league, completed)
+                story = game_story.football(
+                    getattr(game, "plays_frame", None), league, completed, competition=competition
+                )
             if story:
                 processed_game["gameStory"] = story
 

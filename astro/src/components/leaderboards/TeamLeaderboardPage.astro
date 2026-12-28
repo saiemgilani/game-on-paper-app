@@ -3,9 +3,10 @@ import PrintExport from "../PrintExport.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveSpecialTeamsBoard, retrieveTeamSummaries, sdvIngestStamp, sdvPin, type SDVLeagueAverage } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverages";
+import { seasonBoardLink } from "../../utils/seasonBoardLink";
 import { boardChartAxes, builderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
-import { adminParams, SELECT_NAV } from "../../utils/adminView";
+import { adminParams, carryAdminParams, SELECT_NAV } from "../../utils/adminView";
 import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, LUCK, SITUATIONAL, SPECIAL_TEAMS, TURNOVER_LUCK, flaggedTeamCategories, readTeamRows, siteRankedColumns, type TeamBoardRead, type TeamRowsRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
 import { CFB_THIN_FUMBLE_SEASONS, teamCategoryFirstSeason } from "../../utils/constants";
@@ -109,6 +110,8 @@ const filterName = nflFilterOn ? (filter.conference ? `the ${filter.conference.n
     : filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
 // The separate NFL select replaces the filter. Only season, category and metric changes retain the active division.
 const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(slug)}`);
+const leaders = isFeatureEnabled("team-leaders", Astro.locals) && (league === "cfb" || league === "nfl")
+    ? seasonBoardLink(league, season, category, metric, filter) : null;
 const overrides = Astro.locals.adminAuthed === true ? new URLSearchParams(adminParams(Astro.url.search)).toString() : "";
 const nflConference = nflFilterOn ? filter.conference?.slug : undefined;
 const dropdownFilter = filterOn ? {
@@ -230,6 +233,28 @@ const breadcrumbs: PageBreadcrumb[] = [
                             </div>
                         </div>
                     </form>
+                )}
+                {leaders && (
+                    <div class="mb-3" data-flag="team-leaders">
+                        <a class="btn btn-sm btn-outline-secondary" id="lb-team-leaders" data-columns={JSON.stringify(leaders.columns)}
+                            href={keepPreviewSurface(carryAdminParams(leaders.path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Open in Team Leaders{plusMark(leaders.path, Astro.locals)}</a>
+                        <script is:inline>
+                            // The worker strips hide before SSR. Read it again after any picker changes.
+                            (() => {
+                                const link = document.getElementById("lb-team-leaders");
+                                const columns = new Map(JSON.parse(link.dataset.columns));
+                                const base = link.href;
+                                function syncColumns() {
+                                    const url = new URL(base);
+                                    const hide = new URLSearchParams(location.search).get("hide");
+                                    if (hide !== null) url.searchParams.set("hide", hide.split(".").map(key => columns.get(key) ?? key).join("."));
+                                    link.href = url.href;
+                                }
+                                syncColumns();
+                                for (const event of ["click", "auxclick", "contextmenu", "focus"]) link.addEventListener(event, syncColumns);
+                            })();
+                        </script>
+                    </div>
                 )}
                 {chartPath && (
                     <div class="mb-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">

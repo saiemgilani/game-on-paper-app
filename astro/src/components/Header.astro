@@ -18,6 +18,11 @@ import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusGoldVie
 const league: League = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const football = cfg.sport === 'football';
+const taskNavigation = isFeatureEnabled('task-navigation', Astro.locals);
+// Special teams stays out of the public menu until release. The preview
+// directory reuses the actual Header link, including the selected league.
+const specialTeams = taskNavigation ? isFeatureEnabled('special-teams-leaders', Astro.locals)
+    : isFeaturePublic('special-teams-leaders', Astro.locals);
 // every other league a viewer may switch to: a football viewer's public Header stays the cfb<->nfl
 // switch while a non-football league is in preview, and gains it once that league is public; in
 // preview mode (the cookie, or an admin's ?admin_view=preview) it lists every league whose flag is enabled,
@@ -91,7 +96,7 @@ const bball = football ? null : (() => {
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/rushing`)}>Rushing</a></li>
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/receiving`)}>Receiving</a></li>
                             {/* the current season, as the entries above: the board's All-Time view is a Plus page (utils/plus.ts), one season is free */}
-                            {isFeaturePublic("special-teams-leaders", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp(`/leaders/special-teams?season=${METRIC_YEAR}`), Astro.url.search)} id="nav-special-teams-leaders">Special Teams</a></li>)}
+                            {specialTeams && (<li><a class="dropdown-item" href={carryAdminParams(lp(`/leaders/special-teams?season=${METRIC_YEAR}`), Astro.url.search)} id="nav-special-teams-leaders">Special Teams</a></li>)}
                             {/* behind the 'all-time-leaderboards' flag (on): an admin ?flags=all-time-leaderboards:off drops the entry, and middleware 404s the boards */}
                             {isFeatureEnabled("all-time-leaderboards", Astro.locals) && (
                                 <li><a class="dropdown-item" href={lp("/all-time/players/passing")}>All-Time{pm("/all-time/players/passing")}</a></li>
@@ -277,7 +282,7 @@ const bball = football ? null : (() => {
                             </ul>
                         </div>
                     </form>
-                )}{isFeatureEnabled('task-navigation', Astro.locals) && <TaskNavigation league={league} onScoreboard={onScoreboard} />}
+                )}{taskNavigation && <TaskNavigation league={league} onScoreboard={onScoreboard} />}
             </div>
         </div>
     </nav>

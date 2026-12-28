@@ -54,7 +54,7 @@ export function setupLeaderTable(root: HTMLElement) {
         const term = search.value.trim().toLowerCase();
         let count = 0;
         for (const { row, name } of entries) {
-            row.hidden = !name.includes(term) || (!!conference?.value && row.dataset.conference !== conference.value);
+            row.hidden = !name.includes(term) || (!!conference?.value && row.dataset.conference !== conference.value && row.dataset.group !== conference.value);
             if (!row.hidden) count++;
         }
         if (clear) clear.hidden = !term && !conference?.value;

@@ -34,7 +34,9 @@ const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name
 }));
 const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const issues = publicationProblems(index, build, expected);
-console.log('Expected preview routes by served build', routeCoverage(index, expected, build).totals);
+const routes = routeCoverage(index, expected, build);
+console.log('Expected preview routes by served build', routes.totals);
+console.log('Distinct affected routes', routes.distinctAffectedRoutes, 'shared by multiple flags', routes.shared.length);
 if (live && !report) live.verify();
 const checkedAt = Date.now();
 const health = publicationHealth(index, build, checkedAt, completed);

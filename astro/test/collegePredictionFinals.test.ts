@@ -6,6 +6,9 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import PredictionTrackerRoute from '../src/components/routes/PredictionTrackerRoute.astro';
+import { finalScore } from '../src/utils/predictions';
+import { readFileSync } from 'node:fs';
+import type { ESPNScheduleEvent } from '../src/resources/espn';
 import { predictionLog } from '../src/utils/predictionLog';
 
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
@@ -51,11 +54,16 @@ test('a single complete schedule read confirms a matching final', async () => {
 });
 
 test('an absent, reversed or disputed final stays out of both metrics and the spread log without changing KV', async () => {
-    for (const data of [[], [{ ...game, home_id: 269, away_id: 130 }], [{ ...game, home_score: 83 }],
-        [{ ...game, season_type: 3 }], [{ ...game, status_type_name: 'STATUS_CANCELED' }]]) {
+    for (const [reason, data] of [
+        ['missing', []],
+        ['reversed', [{ ...game, home_id: 269, away_id: 130 }]],
+        ['score', [{ ...game, home_score: 83 }]],
+        ['unverified', [{ ...game, season_type: 3 }]],
+        ['unverified', [{ ...game, status_type_name: 'STATUS_CANCELED' }]],
+    ] as const) {
         schedule.mockResolvedValue({ data, count: data.length, next: null });
         const page = await read();
-        expect(page.review).toEqual({ held: new Set([record.gameId]), unavailable: false });
+        expect(page.review).toEqual({ held: new Map([[record.gameId, reason]]), unavailable: false });
         expect(page.records[0]).toMatchObject({ gameId: record.gameId, pHome: record.pHome, margin: record.margin });
         expect(page.records[0].final).toBeUndefined();
         expect(scorePredictions(page.records).scored).toBe(0);
@@ -77,6 +85,8 @@ test('the tracker shows a held projection without attributing the disputed score
     expect(html).toContain('1 final is unverified');
     expect(html).toContain('/mbb/game/401909524');
     expect(html).toContain('Unverified');
+    expect(html).toContain('Home and away reversed (1)');
+    expect(html).toContain('>Home and away reversed</span>');
     expect(html).not.toContain('MARQ 70, MICH 84');
     expect(html).not.toContain('id="prediction-empty"');
 }, 30_000);
@@ -86,14 +96,40 @@ test('schedule failures leave the original projection visible without an unverif
     for (const page of [{ ...valid, data: [{ ...game, season: 2026 }] }, { ...valid, next: 'more' },
         { ...valid, count: 2 }, { ...valid, count: 2, data: [game, game] }]) {
         schedule.mockResolvedValue(page);
-        expect((await read()).review).toEqual({ held: new Set([record.gameId]), unavailable: true });
+        expect((await read()).review).toEqual({ held: new Map([[record.gameId, 'unavailable']]), unavailable: true });
     }
     schedule.mockRejectedValue(new Error('timeout'));
-    expect((await read()).review).toEqual({ held: new Set([record.gameId]), unavailable: true });
+    expect((await read()).review).toEqual({ held: new Map([[record.gameId, 'unavailable']]), unavailable: true });
 });
 
 test('no schedule read for unsettled forecasts', async () => {
     await SESSION.put(key, '', { metadata: { ...record, final: undefined } });
     expect((await read()).review).toBeUndefined();
     expect(schedule).not.toHaveBeenCalled();
+});
+
+test('a tied college score cannot enter calibration even if both sources agree', async () => {
+    await SESSION.put(key, '', { metadata: { ...record, final: { ...record.final, away: 84 } } });
+    schedule.mockResolvedValue({ data: [{ ...game, away_score: 84 }], count: 1, next: null });
+    const page = await read();
+    expect(page.review?.held.get(record.gameId)).toBe('unverified');
+    expect(scorePredictions(page.records).scored).toBe(0);
+});
+
+test.each([
+    { league: 'mbb', date: '20250222', id: '401708406', home: 82, away: 70 },
+    { league: 'wbb', date: '20260207', id: '401825672', home: 80, away: 48 },
+] as const)('$league checks the captured scoreboard winner and rejects a tie independently', ({ league, date, id, home, away }) => {
+    const file = new URL('./fixtures/' + league + '/scoreboard-' + date + '-all.json', import.meta.url);
+    const events: ESPNScheduleEvent[] = JSON.parse(readFileSync(file, 'utf8')).content.sbData.events;
+    const event = events.find(e => e.id === id)!;
+    const competitors = event.competitions[0].competitors;
+    expect(competitors.map(c => c.winner)).toEqual([true, false]);
+    expect(finalScore(event, league)).toEqual({ home, away });
+    competitors[0].winner = false;
+    expect(finalScore(event, league)).toBeNull();
+    for (const competitor of competitors) Reflect.deleteProperty(competitor, 'winner');
+    expect(finalScore(event, league)).toEqual({ home, away });
+    competitors[0].score = competitors[1].score;
+    expect(finalScore(event, league)).toBeNull();
 });
