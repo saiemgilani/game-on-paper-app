@@ -1512,6 +1512,31 @@ describe("the football player page's Passing Direction panel (S2, owner 2026-12-
     });
 });
 
+describe("a football team's season page and its longer Similar Seasons list (ACC-2026-0688)", () => {
+    test('a subscriber\'s request reads the entitlement and skips the shared cache; everyone else gets the free page', async () => {
+        const { rendersForPlus } = await import('../src/utils/cacheKey');
+        const { plusViewer } = await import('../src/resources/pro');
+        const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
+        const own = async (path: string, email: string) => rendersForPlus(new Request(`https://gameonpaper.com${path}`, { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` } }), isPlus);
+        const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['similar-team-seasons']];
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['similar-team-seasons'] = 'on';
+        try {
+            for (const p of ['/year/2025/team/61', '/nfl/year/2025/team/12']) {
+                const fan = await run(p, { email: 'fan@example.com' });
+                expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
+                expect(fan.res.headers.get('Cache-Control'), p).toMatch(/no-store/);
+                expect((await run(p, { email: 'lapsed@example.com' })).locals.plus, p).toBeFalsy();
+                expect((await run(p)).res.status, p).toBe(200);
+                expect([await own(p, 'fan@example.com'), await own(p, 'lapsed@example.com')], p).toEqual([true, false]);
+            }
+            FLAGS['similar-team-seasons'] = 'off';
+            expect((await run('/year/2025/team/61', { email: 'fan@example.com' })).locals.plus, 'flag off: no read').toBeUndefined();
+            expect(await own('/year/2025/team/61', 'fan@example.com'), 'flag off').toBe(false);
+        } finally { FLAGS['gop-plus'] = plusState; FLAGS['similar-team-seasons'] = flag; }
+    });
+});
+
 describe("the college player page's Value block (S15, owner 2026-12-22: a Plus feature)", () => {
     test("alone on, it opens the entitlement read and the cache skip on college player pages, never the NFL's", async () => {
         const { rendersForPlus } = await import('../src/utils/cacheKey');

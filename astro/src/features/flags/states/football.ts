@@ -1057,7 +1057,7 @@ export const football = {
     'cfb-transfer-players': 'preview',
     // ACC-2026-0299: a team season page's five most similar past seasons, on 18 measures scaled within each season (utils/teamSimilarSeasons.ts;
     // college since 2008, the NFL since 1999). One read a league, cached a day. A longer list, with all 18, is Plus once Plus launched
-    // (ACC-2026-0688). Off: no read and no panel.
+    // (ACC-2026-0688): turn this on before 'gop-plus' and everyone gets it until then. Off: no read and no panel.
     'similar-team-seasons': 'preview',
     // ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé,
     // higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves
