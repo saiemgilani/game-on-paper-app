@@ -164,6 +164,25 @@ describe('POST /api/csp-report', () => {
             expect(warn).toHaveBeenCalledTimes(2);
         } finally { warn.mockRestore(); }
     });
+    test('a browser batch logs only its first useful violation using the legacy redaction rules', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const event = JSON.parse(readFileSync(new URL('./fixtures/csp-chromium-report.json', import.meta.url), 'utf8'))['csp-report'];
+            const body = { effectiveDirective: event['effective-directive'], blockedURL: event['blocked-uri'],
+                sourceFile: event['source-file'], lineNumber: event['line-number'], columnNumber: event['column-number'],
+                statusCode: event['status-code'], disposition: event.disposition, sample: 'private' };
+            const item = { type: 'csp-violation', url: event['document-uri'], body };
+            await post(JSON.stringify([null, { ...item, type: 'other' }, { ...item, body: {} },
+                { ...item, body: { ...body, sourceFile: 'chrome-extension://private' } }, item, item]));
+            expect(warn).toHaveBeenCalledTimes(1);
+            const line = warn.mock.calls[0][0] as string;
+            expect(line).not.toMatch(/trial|private|sample/);
+            expect(JSON.parse(line.slice('csp-report '.length))).toMatchObject({
+                'line-number': '1', 'effective-directive': 'script-src-elem', 'blocked-uri': 'inline',
+                page: event['document-uri'].split('?')[0],
+            });
+        } finally { warn.mockRestore(); }
+    });
     test('logs the directive and the page path, never the query string', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const res = await post(JSON.stringify({ 'csp-report': { 'document-uri': 'https://gameonpaper.com/pro/auth?token=secret',

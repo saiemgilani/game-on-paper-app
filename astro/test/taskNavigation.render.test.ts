@@ -117,7 +117,11 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     expect(press('Enter', true)).toBe(true);
     expect(press('Enter')).toBe(false);
     expect(doc.activeElement?.textContent).toContain('Team Leaders');
-    input.focus();
+    expect(doc.activeElement!.dispatchEvent(new win.KeyboardEvent('keydown', {
+        key: 'Escape', bubbles: true, cancelable: true,
+    }))).toBe(false);
+    expect(input.value).toBe('');
+    expect(doc.activeElement).toBe(input);
     input.value = 'Team Leaders';
     input.dispatchEvent(new win.Event('input'));
     expect(press('ArrowDown')).toBe(false);
@@ -243,6 +247,10 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     }
     expect(toolSearch(doc, league + ' EPA rushing')[0]?.href).toBe(season + '/teams/offensive');
     expect(toolSearch(doc, 'stats quarterbacks')[0]?.href).toBe(season + '/players/passing');
+    expect(toolSearch(doc, 'stats quarterb')[0]?.href).toBe(season + '/players/passing');
+    expect(toolSearch(doc, league + ' EPA rush')[0]?.href).toBe(season + '/teams/offensive');
+    expect(toolSearch(doc, 'stats qu')).toEqual([]);
+    expect(toolSearch(doc, 'quarterb stats')).toEqual([]);
     expect(toolSearch(doc, 'EPA rushing alien')).toEqual([]);
     expect(toolSearch(doc, league + ' rushing EPA')[0]?.href).toBe(season + '/teams/offensive');
     expect(toolSearch(doc, 'defensive epa')[0]?.href).toBe(season + '/teams/defensive');

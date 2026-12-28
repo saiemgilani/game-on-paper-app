@@ -33,7 +33,12 @@ export default async function taskNavigation(page, base) {
         await team.waitFor({ timeout: 6000 });
         if (!/^\/nfl\/leaders\/teams\?season=/.test(await team.getAttribute('href'))) throw Error('Wrong league for Team Leaders');
         await search.press('Escape');
+        await strip.locator('[data-open="Players"]').click();
+        await directory.waitFor();
         await page.setViewportSize({ width: 320, height: 640 });
+        await strip.locator('[data-open="Players"]').waitFor({ state: 'hidden' });
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#task-strip [data-open="Directory"]'));
         await strip.getByRole('button', { name: 'More' }).click();
         await page.keyboard.press('Control+k');
         if (!await directory.evaluate(el => el.contains(document.activeElement))) throw Error('Shortcut stole modal focus');
@@ -45,6 +50,9 @@ export default async function taskNavigation(page, base) {
             el.querySelector('#task-title').parentElement.getBoundingClientRect().bottom)) throw Error('Sticky bar obscures Players');
         await directory.getByRole('button', { name: 'All tasks', exact: true }).click();
         if (!await players.evaluate(el => el === document.activeElement)) throw Error('No focus return to Players');
+        await players.click();
+        await page.keyboard.press('Escape');
+        if (!await players.evaluate(el => el === document.activeElement)) throw Error('Escape lost the task shortcuts');
         const filter = directory.getByRole('searchbox');
         await filter.fill('zzz-no-such-page');
         if (await directory.locator('a:visible').count()) throw Error('Directory filter left unmatched links visible');

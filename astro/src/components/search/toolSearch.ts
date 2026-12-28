@@ -74,7 +74,11 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
         if (!direct) {
             if (tokens.length < 2) continue;
             const terms = (words + ' ' + extra).split(' ');
-            if (!tokens.every(token => terms.includes(token))) continue;
+            // While typing a reordered query, only its final word can be
+            // partial. Keep short abbreviations and earlier words exact.
+            const last = parts.at(-1)!;
+            if (!tokens.every(token => terms.includes(token) ||
+                (token === last && token.length >= 3 && terms.some(term => term.startsWith(token))))) continue;
         }
         if (direct) phrases.add(href);
         const task = link.closest<HTMLElement>('[data-task]')!.dataset.task;

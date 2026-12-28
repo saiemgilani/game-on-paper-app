@@ -123,14 +123,21 @@
     }
     input.addEventListener('input', () => select('Directory'));
     // Let a keyboard user refine a query without closing the modal. With
-    // an empty query, Escape retains the dialog's native close behavior.
+    // an empty query, Escape backs out of a phone jump or closes the dialog.
     directory.addEventListener('keydown', event => {
         if (filter.hidden || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const typing = event.target === input;
-        if (typing && event.key === 'Escape' && input.value) {
-            event.preventDefault();
-            input.value = '';
-            select('Directory');
+        if (event.key === 'Escape') {
+            if (input.value && (typing || event.target.closest('[data-task] a'))) {
+                event.preventDefault();
+                input.value = '';
+                select('Directory');
+                directory.scrollTop = 0;
+                input.focus();
+            } else if (!back.hidden && back.getClientRects().length) {
+                event.preventDefault();
+                back.click();
+            }
             return;
         }
         // The mobile Search key should reveal the match without guessing
@@ -151,7 +158,10 @@
     directory.addEventListener('close', () => {
         // Touch activation does not focus a button in every browser. Do
         // not steal focus from a newly opened dialog or page destination.
-        if (!directory.open && document.activeElement === document.body) trigger?.focus({ preventScroll: true });
+        if (directory.open || document.activeElement !== document.body) return;
+        // A change in zoom or orientation may hide the desktop opener.
+        const target = trigger?.getClientRects().length ? trigger : strip.querySelector('[data-open="Directory"]');
+        target?.focus({ preventScroll: true });
     });
     function open(button) {
         if (!directory.open) trigger = button;

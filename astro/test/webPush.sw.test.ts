@@ -9,7 +9,7 @@ import { expect, test, vi } from 'vitest';
 
 const ORIGIN = 'https://gameonpaper.com';
 
-function worker(open: { url: string; focus: () => Promise<unknown> }[] = []) {
+function worker(open: { url: string; frameType?: string; visibilityState?: string; focus: () => Promise<unknown> }[] = []) {
     const handlers: Record<string, (e: any) => void> = {};
     const shown: { title: string; options: any }[] = [];
     const opened: string[] = [];
@@ -83,6 +83,24 @@ test('a final alert reuses the game tab after a closed tab without changing its 
     expect(focus).toHaveBeenCalledOnce();
     expect(other).not.toHaveBeenCalled();
     expect(w.opened).toEqual([]);
+});
+
+test('a final prefers a visible game tab and never targets an embedded scoreboard', async () => {
+    const url = ORIGIN + '/nfl/game/401873094';
+    const nested = vi.fn(), hidden = vi.fn(), visible = vi.fn();
+    const w = worker([
+        { url, frameType: 'nested', visibilityState: 'visible', focus: nested },
+        { url, visibilityState: 'hidden', focus: hidden },
+        { url, visibilityState: 'visible', focus: visible },
+    ]);
+    const notification = { close: vi.fn(), tag: 'final-nfl-401873094' };
+    await w.dispatch('notificationclick', { notification });
+    expect(visible).toHaveBeenCalledOnce();
+    expect(hidden).not.toHaveBeenCalled();
+    const embedded = worker([{ url, frameType: 'nested', focus: nested }]);
+    await embedded.dispatch('notificationclick', { notification });
+    expect(nested).not.toHaveBeenCalled();
+    expect(embedded.opened).toEqual([url]);
 });
 
 test('a closed tab falls back to a new window and follow links stay on public pages', async () => {

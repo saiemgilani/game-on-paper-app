@@ -360,6 +360,26 @@ describe('the page\'s script, with a broadcast delay', () => {
         expect(header()).toContain('B 7');
     });
 
+    test('restoring from history rechecks connectivity if the network change was missed', () => {
+        const { doc, stop, push, header } = start(15);
+        const view = doc.defaultView!;
+        const initial = Quiet.last;
+        push(7);
+        view.dispatchEvent(new view.Event('offline'));
+        view.dispatchEvent(new view.Event('pagehide'));
+        Object.defineProperty(view.navigator, 'onLine', { configurable: true, value: false });
+        view.dispatchEvent(new view.Event('pageshow'));
+        expect(Quiet.last).toBe(initial);
+        view.dispatchEvent(new view.Event('pagehide'));
+        Object.defineProperty(view.navigator, 'onLine', { configurable: true, value: true });
+        view.dispatchEvent(new view.Event('pageshow'));
+        expect(Quiet.last).not.toBe(initial);
+        push(3);
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toContain('B 7');
+        stop();
+    });
+
     test('a phone returning online while the page is away waits for history restore', () => {
         const { doc, stop } = start(null);
         const view = doc.defaultView!;
