@@ -116,12 +116,13 @@ async function lookup(name, req, options) {
  * the copy (a final stays final, and a failed read can answer 200, the "Game Not Found" page).
  */
 function record(event, req, res) {
+    // Even a redirected 404 says nothing about the original URL.
+    if (res.redirected) return;
     if (res.status === 404 || res.status === 410) {
         event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.delete(req, { ignoreVary: true })).catch(() => undefined));
         return;
     }
-    // A redirect can end at a different final. Never keep that response under the original URL.
-    if (res.status !== 200 || res.redirected || res.headers.get(OFFLINE_HEADER) !== 'final'
+    if (res.status !== 200 || res.headers.get(OFFLINE_HEADER) !== 'final'
         || !/^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '')
         || /(?:^|,)\s*(private|no-store)\b/i.test(res.headers.get('cache-control') ?? '')) return;
     keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);

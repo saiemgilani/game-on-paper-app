@@ -139,9 +139,9 @@ describe('public/sw.js', () => {
         const path = '/game/401856682';
         w.net.mockImplementationOnce(async () => finalPage('settled'));
         await w.get(path, nav);
-        for (const reason of ['private, max-age=600', 'max-age=0, no-store', 'redirect', 'json']) {
-            const response = finalPage('other');
-            if (reason === 'redirect') Object.defineProperty(response, 'redirected', { value: true });
+        for (const reason of ['private, max-age=600', 'max-age=0, no-store', 'redirect', 'redirect-404', 'json']) {
+            const response = reason === 'redirect-404' ? new Response('other', { status: 404 }) : finalPage('other');
+            if (reason.startsWith('redirect')) Object.defineProperty(response, 'redirected', { value: true });
             else if (reason === 'json') response.headers.set('content-type', 'application/json');
             else response.headers.set('cache-control', reason);
             w.net.mockImplementationOnce(async () => response);
