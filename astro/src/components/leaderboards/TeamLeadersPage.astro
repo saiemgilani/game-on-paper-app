@@ -16,13 +16,14 @@ import type { TeamLeadersLoad } from "../../routes/teamLeaders";
 import { carryAdminParams, SELECT_NAV } from "../../utils/adminView";
 import { METRIC_YEAR } from "../../utils/constants";
 import { keepPreviewSurface } from "../../utils/preview";
+import { tierLabel, tierOf, TIERS } from "../../utils/conferenceFilter";
 import { metricTitle } from "../../utils/chartBuilder";
 import { LEAGUES, leaguePath, smallTeamLogo } from "../../utils/league";
 import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } from "../../utils/misc";
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import {
-    formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, teamLeaderColumns, advancedTeamMetrics, TEAM_LEADERS_LIMIT,
+    TEAM_LEADERS_DEFAULT, formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, teamLeaderColumns, advancedTeamMetrics, TEAM_LEADERS_LIMIT,
     TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
 } from "../../utils/teamLeaders";
 import "../../styles/bootstrap-icons-subset.css";
@@ -68,6 +69,11 @@ const programs = view.kind === "programs" && rows ? rankPrograms(rows, metric) :
 const teams = view.kind === "programs" ? null : rows;
 const ranks = allTimeRanks((programs ?? teams ?? []).map((r) => Number("value" in r ? r.value : r[metric])));
 const columns = teamLeaderColumns(metric, advanced);
+const seasonYear = view.kind === "season" ? view.season : null;
+const seasonGroups = !seasonYear ? [] : league === "cfb"
+    ? TIERS.map(tier => ({ value: tier, label: tierLabel(tier, seasonYear) }))
+    : [...new Set(teams?.map(t => t.division).filter((d): d is string => typeof d === "string" && !!d))].sort()
+        .map(value => ({ value, label: value }));
 // a season's ramp runs over its own teams; a pooled board's rows come from many seasons, so over the league's team count
 const rampSize = view.kind === "season" ? (teams?.length ?? 0) : teamCount;
 const shade = (m: string, rank: unknown, size = rampSize) =>
@@ -102,6 +108,9 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 <PhoneFold>
                 {allTime && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">The top {TEAM_LEADERS_LIMIT} team-seasons by {title}. A season needs at least {TEAM_LEADERS_MIN_PLAYS} plays. Cells are shaded by the team's rank within its own season.</p>}
                 {view.kind === "season" && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Every {pool} team by {title}. Cells are shaded by {pool} rank.</p>}
+                {metric === TEAM_LEADERS_DEFAULT && view.kind !== "programs" && (
+                    <p class="m-0 mb-2 text-muted text-small">Net adjusted EPA per play is offense minus defense after adjusting for opponents. Higher is better. Compare each unit’s adjusted rating with its raw EPA per play and play count.</p>
+                )}
                 {view.kind === "programs" && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}{isPerSeason(metric) ? '' : ', weighted by plays'}, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
                 {view.kind !== "season" && isTotal(metric) && <p data-intro={compactNote(Astro.locals)} class="m-0 mb-2 text-muted text-small" id="team-leaders-total">{title} is a season total, so a longer season can rank higher.</p>}
                 </PhoneFold>
@@ -126,7 +135,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                         <span class="small text-muted" role="status"></span>
                     </div>
                     <div class="col-auto">
-                        <select id="leader-metric" data-leader-view="metric" class="form-select" aria-label="Metric" onchange={SELECT_NAV}>
+                        <select id="leader-metric" data-leader-view="metric" class="form-select" aria-label="Rank teams by metric" onchange={SELECT_NAV}>
                             {teamLeaderMetrics(view, advanced).map((f) => (
                                 <optgroup label={f.family}>
                                     {f.metrics.map((m) => <option value={destination(m.key, view)} selected={m.key === metric}>{m.label}</option>)}
@@ -143,6 +152,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
             <Fragment>
             <DarkModeLogos teamIds={logoIds} league={league} />
             <SortableLeaders id="team-leaders" label="Team leaders" headers={headers} metric={metric}
+                groups={seasonGroups}
                 conferences={(programs ?? teams ?? []).slice(0, shown).map(r => r.conference)}>
                 <ColumnPicker slot="columns" board="team-leaders" lock={[allTime ? 4 : 3]} />
                 {programs?.slice(0, shown).map((p, i) => (
@@ -157,7 +167,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                     </tr>
                 ))}
                 {teams?.slice(0, shown).map((t, i) => (
-                    <tr data-conference={t.conference}>
+                    <tr data-conference={t.conference} data-group={view.kind !== "season" ? undefined : league === "cfb" ? tierOf(t, t.season) : t.division}>
                         <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                         {allTime && <td data-value={t.season} class="text-center numeral">{t.season}</td>}
                         <td data-team data-sticky class="text-left"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={smallTeamLogo(league, t.team_id)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>

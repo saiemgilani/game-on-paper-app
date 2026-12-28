@@ -208,9 +208,24 @@ function describe(feature: Feature, surface: Selection['surface']) {
     return { label, tiers, exceptions };
 }
 
+// Keep these probes offline. They exercise the actual guest gates on three steps of
+// a visit without adding arbitrary URLs to the admin renderer.
+function guestExamples(): Feature[] {
+    return PLUS_EXPORT_LEAGUES.flatMap((scope): Feature[] => {
+        const football = scope === 'cfb' || scope === 'nfl';
+        const prefix = scope === 'cfb' ? '' : '/' + scope;
+        const flags = scope === 'cfb' ? [] : [scope];
+        const example = (name: string, path: string): Feature => ({ name, scope, flags, path: prefix + path, matrixOnly: true });
+        return football ? [example('Compare season teams', '/year/2025/teams')] : [
+            example('Scoreboard', '/scoreboard'), example('Compare team shooting', '/teams'),
+            ...(scope === 'nba' ? [] : [example('Game', '/game/' + games[scope])]),
+        ];
+    });
+}
+
 export function planCatalog() {
     const routes = samples.map(route);
-    const features = [...routes, ...metricExamples(routes), ...panels(), ...forecastsAndMarkets(), ...subscriberTools(routes)];
+    const features = [...routes, ...guestExamples(), ...metricExamples(routes), ...panels(), ...forecastsAndMarkets(), ...subscriberTools(routes)];
     const rows = features.map(feature => {
         const { scope, path, name, flags, note } = feature;
         const gates = new Set<string>();
@@ -262,15 +277,36 @@ export function planCatalog() {
         return [{ scope: row.scope, name: row.name, kind: row.kind, path: row.path,
             guest: proposed, full: row.launch.label, gates: row.gates }];
     });
-    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges };
+    const guestBaseline = PLUS_EXPORT_LEAGUES.map(scope => {
+        const football = scope === 'cfb' || scope === 'nfl';
+        const prefix = scope === 'cfb' ? '' : '/' + scope;
+        const paths = [football ? prefix || '/' : prefix + '/scoreboard', prefix + '/game/' + games[scope],
+            prefix + (football ? '/year/2025/teams' : '/teams')];
+        const steps = paths.map(path => {
+            const row = rows.find(r => r.scope === scope && r.kind !== 'panel' && r.path === path);
+            if (!row) throw new Error('Missing guest example: ' + path);
+            const guest = (surface: Selection['surface']) => row[surface].tiers.find(t => t.tier === 'guest')!.access;
+            return { path, public: guest('public'), preview: guest('preview'), launch: guest('launch') };
+        });
+        const text = steps.every(step => step.launch === 'Open')
+            ? 'Follow scores, open a game and compare ' + (football ? 'season team rankings.' : 'team shooting lines.')
+            : 'Review guest access before describing this plan.';
+        return { scope, steps, text };
+    });
+    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline };
 }
 
-export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges }: ReturnType<typeof planCatalog>) {
+export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline }: ReturnType<typeof planCatalog>) {
     const lines = [
         '# Access and plan review', '',
         'Full access for each example. Off means the feature is unavailable on that surface. Launch simulates Plus with preview flags still enabled.',
         'These are policy checks, not sales, data availability or rights clearance. Free applies only to the named view or panel.',
         'Guest teaser means limited access. See --json for each audience and individual add-on exceptions.', '',
+        '## Draft free descriptions by league', '',
+        'Each step shows public, preview and modeled launch access. Check the game timeline and scoring changes with real games before signoff.', '',
+        '| League | At launch | Scores | Game | Compare teams |', '|---|---|---|---|---|',
+        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, ...r.steps.map(s =>
+            '`' + s.path + '` ' + surfaces.map(surface => s[surface]).join(' / '))].join(' | ') + ' |'), '',
         '## Draft Plus descriptions by league', '', 'Modeled launch only. Review exceptions and prerequisites below.', '',
         ...descriptions.map(d => '- ' + d.text), '',
         '## Full guest access at risk', '',

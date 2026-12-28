@@ -167,3 +167,24 @@ test('the catalog matches rendered college WAR for a real season and never sells
         }
     }
 }, 30_000);
+
+test('a guest can reach scores, a game and comparable teams in all six modeled plans', () => {
+    expect(report.guestBaseline.map(r => r.scope)).toEqual(PLUS_EXPORT_LEAGUES);
+    for (const { steps, text } of report.guestBaseline) {
+        expect(steps.map(s => s.launch)).toEqual(['Open', 'Open', 'Open']);
+        expect(steps[1].path).toMatch(/\/game\/\d+$/);
+        expect(markdown(report)).toContain(text);
+    }
+});
+
+test.each(['cfb', 'nfl'])('%s direct board links and either chart axis agree on guest depth', league => {
+    const prefix = league === 'cfb' ? '' : '/nfl';
+    for (const stat of ['havoc_off', 'line_yards_off_rush']) {
+        const board = report.rows.find(r => r.scope === league && r.path.endsWith('&sort=' + stat))!;
+        for (const axis of ['x', 'y']) {
+            const path = prefix + '/charts/builder?season=2025&' + axis + '=' + stat;
+            const access = inspect({ name: 'Chart', path, flags: board.flags }, { tier: 'guest', surface: 'launch', addons: [] }).access;
+            expect(access).toBe(board.launch.tiers.find(t => t.tier === 'guest')!.access);
+        }
+    }
+});
