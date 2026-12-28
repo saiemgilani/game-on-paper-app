@@ -249,7 +249,24 @@ const breadcrumbs: PageBreadcrumb[] = [
                                     const hide = new URLSearchParams(location.search).get("hide");
                                     // An explicit empty list overrides the destination's saved layout for this visit.
                                     const keys = (hide ?? "").split(".").filter(key => columns.has(key));
-                                    url.searchParams.set("hide", keys.map(key => columns.get(key)).join("."));
+                                    const hidden = keys.map(key => columns.get(key));
+                                    if (location.hash.startsWith("#leaders?")) {
+                                        const state = new URLSearchParams(location.hash.slice("#leaders?".length));
+                                        // Restore only columns absent from this board. Its own updated layout wins.
+                                        const mapped = new Set(columns.values());
+                                        for (const key of (state.get("hide") ?? "").split(".").slice(0, 12)) {
+                                            if (/^[a-z0-9-]{1,100}$/.test(key) && !mapped.has(key)) hidden.push(key);
+                                        }
+                                        const query = state.get("q")?.trim().slice(0, 80);
+                                        if (query) url.searchParams.set("q", query);
+                                        const sort = state.get("lsort");
+                                        const dir = state.get("ldir");
+                                        if (/^[a-zA-Z0-9_]{1,64}$/.test(sort ?? "") && (dir === "asc" || dir === "desc")) {
+                                            url.searchParams.set("lsort", sort);
+                                            url.searchParams.set("ldir", dir);
+                                        }
+                                    }
+                                    url.searchParams.set("hide", hidden.join("."));
                                     link.href = url.href;
                                 }
                                 syncColumns();

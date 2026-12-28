@@ -31,13 +31,16 @@ const metrics = new Set(TEAM_LEADER_METRICS.flatMap(f => f.metrics.map(m => m.ke
 // A rank selects its underlying measure. The unsplit opportunity rate is the rushing column.
 const canonicalMetric = (key: string) => key.replace(/_rank$/, '').replace(/^opportunity_rate_(off|def)$/, '$&_rush');
 
-// Plot the actual ranking metric with a visible companion. A free focal metric
-// must never point to a paid chart, even when a subscriber shares the link.
+// Only offer axes the viewer can use with the focal metric. A free focal
+// metric must still produce a free chart when a subscriber shares the link.
+export function seasonChartCompanions([x, ...rest]: string[]): string[] {
+    if (!builderTeamAxis(x, '')) return [];
+    return rest.filter(key => key !== x && builderTeamAxis(key, '') && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
+}
+
 export function seasonLeaderChart(league: FootballLeague, season: number, columns: string[]) {
-    const [x, ...rest] = columns;
-    if (!builderTeamAxis(x, '')) return null;
-    const y = rest.find(key => builderTeamAxis(key, '') && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
-    return y ? builderUrl(league, { season, x, y }) : null;
+    const [y] = seasonChartCompanions(columns);
+    return y ? builderUrl(league, { season, x: columns[0], y }) : null;
 }
 
 export function advancedTeamMetrics(locals: App.Locals): boolean {
@@ -71,7 +74,10 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
         else if (metric === 'EPAplay_def') keys = 'success havoc explosive plays';
         else if (/stuffed|opportunity|line_yards/.test(base)) keys = 'play_stuffed success EPAplay explosive plays line_yards opportunity_rate';
         else if (/^(third_down|late_down|red_zone)/.test(base)) keys = 'third_down_success third_down_distance late_down_success red_zone_success success EPAplay plays';
-        else if (/drive|start_position|pts_per|available|gained/.test(base)) keys = 'EPAdrive yardsdrive playsdrive drives pts_per_opp start_position available_yards_pct';
+        else if (/^(drives|drivesgame)$/.test(base)) keys = 'drives drivesgame EPAdrive yardsdrive playsdrive plays playsgame';
+        else if (/^(total_available_yards|total_gained_yards|available_yards_pct)$/.test(base))
+            keys = 'total_gained_yards total_available_yards available_yards_pct drives yardsdrive EPAdrive start_position';
+        else if (/drive|start_position|pts_per/.test(base)) keys = 'EPAdrive yardsdrive playsdrive drives pts_per_opp start_position available_yards_pct';
         else if (/turnover|havoc/.test(base)) keys = 'havoc turnovers play_stuffed EPAplay success explosive plays';
         else if (/^(TEPA|EPAgame)$/.test(base)) keys = 'TEPA EPAgame EPAplay plays playsgame success explosive';
         else if (/^(yards|yardsgame)$/.test(base)) keys = 'yards yardsgame yardsplay plays playsgame EPAplay success';

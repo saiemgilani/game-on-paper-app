@@ -24,7 +24,7 @@ import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } f
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import {
-    TEAM_LEADERS_DEFAULT, formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, seasonLeaderChart, teamLeaderColumns, advancedTeamMetrics, TEAM_LEADERS_LIMIT,
+    TEAM_LEADERS_DEFAULT, formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, seasonChartCompanions, seasonLeaderChart, teamLeaderColumns, advancedTeamMetrics, TEAM_LEADERS_LIMIT,
     TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
 } from "../../utils/teamLeaders";
 import "../../styles/bootstrap-icons-subset.css";
@@ -75,6 +75,7 @@ const ranks = allTimeRanks((programs ?? teams ?? []).map((r) => Number("value" i
 const columns = teamLeaderColumns(metric, advanced);
 const seasonYear = view.kind === "season" ? view.season : null;
 const chart = seasonYear ? seasonLeaderChart(league, seasonYear, columns) : null;
+const chartAxes = chart ? seasonChartCompanions(columns) : [];
 const original = seasonYear ? originalSeasonBoard(league, seasonYear, metric) : null;
 const seasonGroups = !seasonYear ? [] : league === "cfb"
     ? TIERS.map(tier => ({ value: tier, label: tierLabel(tier, seasonYear) }))
@@ -146,7 +147,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                         <select id="leader-metric" data-leader-view="metric" class="form-select" aria-label="Rank teams by metric" onchange={SELECT_NAV}>
                             {families.map((f) => (
                                 <optgroup label={f.family}>
-                                    {f.metrics.map((m) => <option value={destination(m.key, view)} selected={m.key === metric}>{m.label}</option>)}
+                                    {f.metrics.map((m) => <option data-metric={m.key === TEAM_LEADERS_DEFAULT ? "" : m.key} value={destination(m.key, view)} selected={m.key === metric}>{m.label}</option>)}
                                 </optgroup>
                             ))}
                         </select>
@@ -158,7 +159,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
         {rows !== null && ranks.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="team-leaders-empty">No teams on this board yet.</p>}
         {ranks.length > 0 && (
             <Fragment>
-            <div class="d-print-none d-flex flex-wrap gap-2 align-items-center mb-2">
+            <div class="leader-actions d-print-none d-flex flex-wrap gap-2 align-items-center mb-2">
                 {shortcuts.length > 0 && (
                     <nav aria-label="Season ranking shortcuts" class="d-flex flex-wrap gap-1 align-items-center">
                         <span class="small me-1">Rank by</span>
@@ -170,8 +171,8 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                     </nav>
                 )}
                 {chart && (
-                    <a class="btn btn-sm btn-outline-secondary" data-chart-board
-                        href={keepPreviewSurface(carryAdminParams(chart, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Chart this metric{plusMark(chart, Astro.locals)}</a>
+                    <a class="btn btn-sm btn-outline-secondary" data-chart-board data-axes={JSON.stringify(chartAxes)} title={`Chart ${title} for all ${pool} teams in ${seasonYear}`}
+                        href={keepPreviewSurface(carryAdminParams(chart, Astro.url.search), Astro.originPathname ?? Astro.url.pathname)}>Chart <span class="visually-hidden">{title} </span>vs <span data-chart-axis>{metricTitle(chartAxes[0], true)}</span>{plusMark(chart, Astro.locals)}</a>
                 )}
                 {original && (
                     <a class="btn btn-sm btn-outline-secondary" data-original-board data-columns={JSON.stringify(original.columns)}
@@ -180,7 +181,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
                 )}
                 <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-copy-board hidden>Copy board link</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-save-board hidden>Save on this device</button>
-                <a class="btn btn-sm btn-outline-secondary" data-open-board hidden>Open saved board</a>
+                <a class="btn btn-sm btn-outline-secondary" data-open-board hidden>Open saved board<span data-saved-name></span></a>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-remove-board hidden>Remove saved board</button>
                 <span class="small text-muted" role="status" data-copy-status></span>
                 <input type="text" class="form-control" readonly hidden aria-label="Board link" data-board-link />
@@ -221,3 +222,9 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
     import { setupLeaderNavigation } from "../../utils/sortableLeaders";
     document.querySelectorAll<HTMLElement>('[data-flag="team-leaders"]').forEach(setupLeaderNavigation);
 </script>
+
+<style>
+    @media (max-width: 767px) {
+        .leader-actions .btn { min-height: 2.75rem; align-content: center; }
+    }
+</style>
