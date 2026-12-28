@@ -262,7 +262,7 @@ export const basketball = {
         leagues: COLLEGE, routes: ['/mbb/players/5041935?season=2026', '/wbb/players/5239592?season=2026'], reads: games(['player_season_total_ranks'], COLLEGE), prs: [1185],
     },
     'bball-roster-moves': {
-        leagues: COLLEGE, routes: ['/mbb/team/150?season=2026', '/wbb/team/41?season=2026'], reads: games(['roster_moves'], COLLEGE), prs: [1185],
+        leagues: COLLEGE, routes: ['/mbb/team/150?season=2027', '/wbb/team/41?season=2027'], reads: games(['roster_moves'], COLLEGE), prs: [1185],
     },
     'bball-lineup-sum': {
         leagues: PRO, routes: ['/nba/lineups/find?team=1610612738&season=2026', '/nba/team/1610612738?season=2026', '/nba/leaderboards?board=lineups&season=2026', '/wnba/leaderboards?board=lineups&season=2026'],

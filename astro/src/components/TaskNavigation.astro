@@ -74,4 +74,5 @@ const saved = myTeams || pins || account;
     </dialog>
 </div>
 <link rel="stylesheet" href={assetUrl('/assets/css/task-navigation.css')} />
-<script is:inline defer src={assetUrl('/assets/js/task-navigation.js')}></script>
+{/* Not deferred: the script needs only the Header above it, and run any later it moves a page already drawn (a 0.2 layout shift on a phone). */}
+<script is:inline src={assetUrl('/assets/js/task-navigation.js')}></script>
