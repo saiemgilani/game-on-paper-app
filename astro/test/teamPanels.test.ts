@@ -91,6 +91,8 @@ describe('possessionBreakdown', () => {
             expect(offense.ft.value).toBeCloseTo(own.fta! / own.fga!, 12);
             expect(offense.tov.value).toBeCloseTo(own.tov! / own.poss, 12);
             expect(defense.efg.value).toBeCloseTo((own.opp_fgm! + 0.5 * own.opp_fg3m!) / own.opp_fga!, 12);
+            expect(defense.fg3a.value).toBeCloseTo(own.opp_fg3a! / own.opp_fga!, 12);
+            expect(defense.ft.value).toBeCloseTo(own.opp_fta! / own.opp_fga!, 12);
             expect(defense.tov.value).toBeCloseTo(own.opp_tov! / own.opp_poss, 12);
             // points = twice eFG% times FGA, plus made free throws, which are never more than the attempts
             const made = own.pts - 2 * offense.efg.value! * own.fga!;
@@ -102,10 +104,25 @@ describe('possessionBreakdown', () => {
         const first = (end: 'offense' | 'defense', key: 'efg' | 'ft' | 'tov') => teams.map((id) => possessionBreakdown(NBA, id)!.lines[1].rates![end][key]).find((r) => r.rank === 1)!.value;
         const all = (f: (r: Row) => number) => NBA.filter((r) => r.split === 'half_court').map(f);
         expect(first('offense', 'efg')).toBe(Math.max(...all((r) => (r.fgm! + 0.5 * r.fg3m!) / r.fga!)));
+        expect(first('offense', 'ft')).toBe(Math.max(...all((r) => r.fta! / r.fga!)));
         expect(first('offense', 'tov')).toBe(Math.min(...all((r) => r.tov! / r.poss)));
         expect(first('defense', 'efg')).toBe(Math.min(...all((r) => (r.opp_fgm! + 0.5 * r.opp_fg3m!) / r.opp_fga!)));
         expect(first('defense', 'ft')).toBe(Math.min(...all((r) => r.opp_fta! / r.opp_fga!)));
         expect(first('defense', 'tov')).toBe(Math.max(...all((r) => r.opp_tov! / r.opp_poss)));
+        // tied teams share a rank
+        const twin = NBA.concat(NBA.filter((r) => r.team_id === teams[0]).map((r) => ({ ...r, team_id: -1 })));
+        expect(possessionBreakdown(twin, -1)!.lines.map((l) => l.rates)).toEqual(possessionBreakdown(twin, teams[0])!.lines.map((l) => l.rates));
+        expect(possessionBreakdown(twin, -1)!.lines[1].rates!.offense.efg.rank).toBe(possessionBreakdown(NBA, teams[0])!.lines[1].rates!.offense.efg.rank);
+    });
+    test('no attempt is a dash, and a team without counts is left out of the ranks', () => {
+        const id = teams[0];
+        const none = NBA.map((r) => (r.team_id === id && r.split === 'transition' ? { ...r, fga: 0, fgm: 0, fg3a: 0, fg3m: 0 } : r));
+        expect(possessionBreakdown(none, id)!.lines[2].rates!.offense.efg).toEqual({ value: null, rank: null });
+        const best = teams.find((t) => possessionBreakdown(NBA, t)!.lines[0].rates!.offense.efg.rank === 1)!;
+        const second = teams.find((t) => possessionBreakdown(NBA, t)!.lines[0].rates!.offense.efg.rank === 2)!;
+        const uncounted = NBA.map((r) => (r.team_id === best ? { ...r, fga: null } : r));
+        expect(possessionBreakdown(uncounted, second)!.lines[0].rates!.offense.efg.rank).toBe(1);
+        expect(possessionBreakdown(uncounted, best)!.lines[0].rates).toBeUndefined();
     });
     test("a rate the situation's definition sets is left out: a second chance's shots, transition's turnovers, the pros' transition free throws", () => {
         const shown = (rows: Row[], id: number, pro: boolean) => Object.fromEntries(possessionBreakdown(rows, id, pro)!.lines.map((l) =>

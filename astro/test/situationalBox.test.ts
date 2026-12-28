@@ -221,7 +221,7 @@ describe('the page', () => {
         const at = (s: 'home' | 'away', family: string, split: string) => g[s].situational!.find((r) => r.family === family && r.split === split)!;
         const labels: [string, string, string][] = [['All possessions', 'all', 'all'], ['Transition', 'play_type', 'transition'], ['Half-court', 'play_type', 'half_court'], ['Second chance', 'chance', 'second_chance'], ['First chance', 'chance', 'first_chance']];
         for (const [label, family, split] of labels) {
-            // college publishes no chance family: those rows are left out, never dashed
+            // the college game has no chance family (built before college had one): those rows are left out, never dashed
             if (!at('home', family, split)) { expect(hasRow(html, label)).toBe(false); continue; }
             const r = row(html, label);
             for (const s of SIDES) { const x = at(s, family, split); expect(r).toContain(`>${x.poss}<`); expect(r).toContain(`>${x.pts}<`); expect(r).toContain(`>${x.off_rtg!.toFixed(1)}<`); }

@@ -14,6 +14,7 @@ let answer: (table: string) => unknown[] = () => [];
 vi.mock('../../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/sdv')>()),
     retrieveRowsFrom: async (source: { schema?: string }, table: string, params: Record<string, string>) => { reads.push([source, table, params]); return answer(table); },
+    retrieveRows: async (schema: string, table: string, params: Record<string, string>) => { reads.push([{ schema }, table, params]); return answer(table).filter((r: any) => table !== 'situational_team' || r.family === params.family); },
 }));
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
@@ -69,4 +70,15 @@ describe.each([
         expect(r[key]).toBeNull();
         expect(cached).toBe(false);
     });
+});
+
+// ACC-2026-0505: college keeps a quick foul drawn in transition, so its free throw rate shows there; the pros' does not
+test("'bball-possession-breakdown': the college rates, transition's free throws with them", async () => {
+    const splits = fixture('situations-league-2026.json.gz');
+    answer = (t) => (t === 'situational_team' ? splits.mbb.map((r: unknown[]) => Object.fromEntries(splits.columns.map((c: string, i: number) => [c, r[i]]))) : []);
+    const { r } = await load('team', bballOnly('bball-possession-breakdown'));
+    expect(reads.filter(([, t]) => t === 'situational_team').map(([s, , q]) => [s.schema, q.family])).toEqual([['mbb', 'all'], ['mbb', 'play_type'], ['mbb', 'chance']]);
+    const transition = r.breakdown.lines.find((l: any) => l.key === 'transition').rates.offense;
+    expect(transition.ft.value).toBeGreaterThan(0.2);
+    expect(transition.tov).toEqual({ value: null, rank: null });
 });

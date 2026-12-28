@@ -117,7 +117,7 @@ const flowRows: Flow[] = [
 const transitionWindow = PRO_LEAGUES.includes(league) ? 8 : 10;
 const college = !PRO_LEAGUES.includes(league);
 const sitCols = priced ? 5 : 4, zoneCols = priced ? 5 : 3;
-// Q23: neither row, so the producer's per-game situational splits (both sides need the split; college has no chance family)
+// Q23: neither row, so the producer's per-game situational splits (both sides need the split; a college game built before December 2026 has no chance family)
 const R = { away: game.away.situational, home: game.home.situational };
 const SITUATIONAL = [['all', 'all', 'All possessions'], ['play_type', 'transition', 'Transition'], ['play_type', 'half_court', 'Half-court'],
     ['chance', 'second_chance', 'Second chance'], ['chance', 'first_chance', 'First chance']] as const;

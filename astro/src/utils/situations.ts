@@ -32,7 +32,7 @@ const ORD = ['1st', '2nd', '3rd', '4th'];
 
 /**
  * The control's options: All, Clutch, the season's periods and overtime, Leading, Tied, Trailing, Home, Away, Transition,
- * Half court, Second chance (the pros only: college publishes no chance rows), Garbage time out, vs top N (the producer's
+ * Half court, Second chance (the pros only: college's player and five-man tables have no chance rows), Garbage time out, vs top N (the producer's
  * family / split names, sdv-db docs/api.md BB-D21).
  */
 export function situationsFor(league: BasketballLeague, season: number): Situation[] {

@@ -174,7 +174,7 @@ describe('the control', () => {
         expect(keys(situationsFor('wnba', 2006)).filter((k) => /^p\d$/.test(k))).toEqual(['p1', 'p2', 'p3', 'p4']);
         expect(situationsFor('wnba', 2026).at(-1)!.label).toBe('vs top 4');
         expect(keys(situationsFor('wbb', 2015)).filter((k) => /^p\d$/.test(k))).toEqual(['p1', 'p2']);
-        // Second chance is the pros' only: college publishes no chance rows (the MBB fixture has none)
+        // Second chance is the pros' only: college's player and five-man tables have no chance rows (nor has the MBB fixture's team table, built before it had them)
         expect(MBB.team.some((r) => r.family === 'chance')).toBe(false);
         expect(keys(situationsFor('wnba', 2025))).toContain('second_chance');
         for (const l of ['mbb', 'wbb'] as const) expect(keys(situationsFor(l, 2026))).not.toContain('second_chance');
