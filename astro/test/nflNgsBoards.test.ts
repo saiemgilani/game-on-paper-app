@@ -4,7 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { checkEveryColumn } from './helpers/columnPicker';
-import { ngsBoardCheck } from '../src/resources/ngs';
+import { ngsBoardCheck, ngsTTL } from '../src/resources/ngs';
 import { NGS_BOARDS, formatNgs, ngsBoard, ngsBoardPath, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel } from '../src/utils/ngs';
 
 // The NFL Next Gen Stats boards ('nfl-ngs', ACC-2026-0181), from real 2025 rows: test/fixtures/nfl-ngs-2025.json
@@ -74,6 +74,15 @@ describe('the NGS boards (pure)', () => {
         expect(free({ ...season, count: season.count + 1 })).toBe(false);
         expect(free({ ...season, data: [...season.data.slice(1), weekly.data.at(-1)!] })).toBe(false);
         expect(free(page(fx.receiving_week3, 0))).toBe(false);
+    });
+
+    test('both the board and the week selector retry when only preseason games have arrived', () => {
+        const pre = fx.receiving_week3.filter((r: { season_type: string }) => r.season_type === 'PRE');
+        expect(pre.length).toBeGreaterThan(0);
+        expect(ngsTTL({ data: [] })).toBe(60);
+        expect(ngsTTL({ data: pre })).toBe(60);
+        expect(ngsTTL({ data: fx.receiving_week3 })).toBe(21600);
+        expect(ngsTTL({ data: fx.receiving })).toBe(21600);
     });
 
     test('every board column is a column of its Data API rows', () => {

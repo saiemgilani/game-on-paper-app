@@ -736,10 +736,15 @@ describe('POST /api/season-read', () => {
     });
 
     test('bad content after valid usage fails safely and keeps the recorded call', async () => {
-        h.said = [{ ...message(READ), content: null }];
-        for (let i = 0; i < 2; i++) expect((await post(QUESTION)).body).toEqual({ href: null, reason: 'failed' });
-        expect(h.sent).toHaveLength(1);
-        expect(spend().calls).toBe(1);
+        const answer = message(READ);
+        const cases = [null, [...answer.content, null], [...answer.content, { type: 'text' }], [...answer.content, { type: 'text', text: 2 }]];
+        for (const [i, content] of cases.entries()) {
+            h.said = [{ ...answer, content }];
+            const question = { ...QUESTION, ask: QUESTION.ask + ' ' + i };
+            for (let j = 0; j < 2; j++) expect((await post(question)).body).toEqual({ href: null, reason: 'failed' });
+        }
+        expect(h.sent).toHaveLength(cases.length);
+        expect(spend().calls).toBe(cases.length);
         expect(spend().usd).toBeGreaterThan(0);
     });
 

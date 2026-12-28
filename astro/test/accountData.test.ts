@@ -110,7 +110,8 @@ const seedTwo = async () => {
         const a = e.startsWith('a');
         await kv.put(`bill:subs:${e}`, JSON.stringify(a ? { sub_p: { label: 'Ada-view', at: 1 } } : { sub_b: { label: 'Bea-view', at: 1 } }));
         const h = await sha256Hex(e);
-        await memEnv.PRO_BUCKET.put(`quota/dl/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: a ? 7 : 4 }));
+        const day = new Date().toISOString().slice(0, 10);
+        await memEnv.PRO_BUCKET.put(`quota/dl/${h}.json`, JSON.stringify({ day, n: a ? 7 : 4, month: day.slice(0, 7), pdf: 0 }));
         await memEnv.PRO_BUCKET.put(`quota/plus/${h}.json`, JSON.stringify({ day: new Date().toISOString().slice(0, 10), n: a ? 2 : 5 }));
         await memEnv.PRO_BUCKET.put(`auth/chgn/${h}/${new Date().toISOString().slice(0, 10)}/0.json`, '{}');
     }

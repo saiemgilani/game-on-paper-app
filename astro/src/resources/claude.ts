@@ -137,7 +137,12 @@ async function requestClaude({ model, system, user, schema, startBy }: ClaudeReq
     const usd = await record(((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * price.in + (u.cache_read_input_tokens ?? 0) * price.read + u.output_tokens * price.out) / 1_000_000);
     // a refusal or an answer cut short is billed all the same
     if (message.stop_reason !== 'end_turn') return { ok: false, reason: 'failed', detail: `stopped: ${message.stop_reason}`, usd };
-    if (!Array.isArray(message.content)) return { ok: false, reason: 'failed', detail: 'invalid content', usd };
-    const text = message.content.flatMap((b) => (b?.type === 'text' && typeof b.text === 'string' ? [b.text] : [])).join('');
+    if (!Array.isArray(message.content) || !message.content.every(b =>
+        (b?.type === 'text' && typeof b.text === 'string')
+        || (b?.type === 'thinking' && typeof b.thinking === 'string')
+        || (b?.type === 'redacted_thinking' && typeof b.data === 'string'))) {
+        return { ok: false, reason: 'failed', detail: 'invalid content', usd };
+    }
+    const text = message.content.map(b => b.type === 'text' ? b.text : '').join('');
     try { return { ok: true, json: JSON.parse(text), usd, model }; } catch { return { ok: false, reason: 'failed', detail: 'not JSON', usd }; }
 }

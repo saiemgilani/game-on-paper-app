@@ -20,7 +20,7 @@ import {
     describeFilters, digestEntrants, digestText, filterBoard, formatOdds, formatProDelta, formatProMetric,
     formatUsd, mintProCookie, parseBoardFilters, PRO_COOKIE, PRO_TOKEN_TTL_S, proAllows, sortBoard, verifyProCookie, type BoardEntrant,
 } from '../src/utils/pro';
-import { claimDownload, claimLoginSend, createLoginToken, isProKey, latestBoard, matchTeams, proObject, redeemLoginSession, redeemLoginToken, runProDigest, sweepLoginMarkers } from '../src/resources/pro';
+import { claimDownload, claimLoginSend, createLoginToken, isProKey, latestBoard, matchTeams, proObject, readDownloadUsage, redeemLoginSession, redeemLoginToken, runProDigest, sweepLoginMarkers } from '../src/resources/pro';
 import { PRO_AUTH_RETRY_S, ROLE_KINDS } from '../src/utils/pro';
 
 const board: { entrants: BoardEntrant[] } = JSON.parse(readFileSync(new URL('./fixtures/pro/2026/portal/board.json', import.meta.url)).toString());
@@ -875,6 +875,28 @@ describe('tiers and add-ons (spec v2 section 3)', () => {
         expect(await claimDownload(coach, 'pro/2026/players/1.pdf', tomorrow)).toBe(true);  // not stuck for good
         err.mockRestore();
     }, 30_000);
+
+    test('malformed JSON counters are unknown to the account and consume no renewed allowance', async () => {
+        const viewer = { ...analyst, email: 'fan@example.com' } as any;
+        const file = 'pro/2026/players/1.pdf';
+        const today = new Date();
+        expect(await claimDownload(viewer, file, today)).toBe(true);
+        const [key] = [...PRO_BUCKET.m.keys()];
+        const stored = await PRO_BUCKET.get(key);
+        expect(stored?.key).toBe(key);
+        expect(stored?.size).toBeGreaterThan(0);
+        const receipt = await stored!.json();
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            for (const patch of [{ n: -1 }, { n: '2' }, { n: undefined }, { pdf: null }, { pdf: 0.5 }, { pdf: undefined },
+                { day: '2026-02-31' }, { month: 'invalid' }]) {
+                await PRO_BUCKET.put(key, JSON.stringify({ ...receipt, ...patch }));
+                await expect(readDownloadUsage(viewer.email, today)).rejects.toThrow('invalid download counter');
+                expect(await claimDownload(viewer, file, today)).toBe(false);
+                expect(await readDownloadUsage(viewer.email, today)).toEqual({ today: 150, pdfs: 10 });
+            }
+        } finally { err.mockRestore(); }
+    });
 
     test('parallel downloads cannot overshoot the daily cap', async () => {
         const coach = { ...live, email: 'coach@example.edu' } as any;
