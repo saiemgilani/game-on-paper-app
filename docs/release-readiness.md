@@ -36,6 +36,18 @@ For anonymous football delivery checks, keep the three samples on one build
 and cache state. Incomplete first-screen fonts or visible images invalidate
 the median. Inspect the failed resources before repeating the measurement.
 
+The optional purge receipt accompanies each route as a separate consumer
+summary. Check the consumer build, retry counts and oldest message age
+before comparing page samples. Acknowledgement cannot prove freshness.
+The mobile probe also reports the largest layout shift window during
+each visit. A missing observation leaves median CLS unavailable even
+when all three paint times are valid. This short sample does not cover
+the full page lifetime.
+
+A missing flag card, an omitted route on an existing card and a missing
+version on a listed route require different follow-up. The publication
+check counts these separately without emitting any remote paths.
+
 ## Owner checks
 
 Use the verification list in the evidence summary to group private screenshots,
@@ -206,7 +218,11 @@ with `league` (mbb or wbb), `gameId`, `teams` (two objects with `id` and integer
 ESPN IDs. When the school publishes a line score, include an optional
 `periods` array for each team, starting with two halves for MBB or four
 quarters for WBB. Both arrays must include every overtime, match the final
-scores and show a tie before each overtime. See the two public examples in
+scores and show a tie before each overtime. To include the opposing school's
+result, add a `confirmation` object with its own `source` and two `teams`
+entries containing `id` and `score`. A disagreement stops processing before
+any reads. The operator verifies that the references are independent.
+See the two public examples in
 `astro/test/fixtures/college-gamebooks.json`. Their identity and dates do
 not establish that either game is in the private sample. Each league needs its own requested window. Duplicate games,
 ambiguous teams, ties and contradictory winners fail before any reads.

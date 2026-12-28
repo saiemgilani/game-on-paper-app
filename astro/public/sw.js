@@ -110,6 +110,10 @@ async function lookup(name, req, options) {
     }
 }
 
+function privateResponse(res) {
+    return /(?:^|,)\s*(private|no-store)\b/i.test(res.headers.get('cache-control') ?? '');
+}
+
 /**
  * What a page's answer means for its copy, called before the body is read (the clone). A marked final is kept or
  * replaced. A page that is gone (404, 410) drops it. Anything else leaves it: an unmarked answer is not a verdict on
@@ -124,7 +128,7 @@ function record(event, req, res) {
     }
     if (res.status !== 200 || res.headers.get(OFFLINE_HEADER) !== 'final'
         || !/^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '')
-        || /(?:^|,)\s*(private|no-store)\b/i.test(res.headers.get('cache-control') ?? '')) return;
+        || privateResponse(res)) return;
     keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);
 }
 
@@ -146,11 +150,26 @@ async function page(req, event) {
     return res;
 }
 
+// An edge challenge can be a 200 document even for a hashed script.
+// Check existing entries too so older workers' mistakes heal on the next
+// valid response without clearing the user's offline finals.
+function reusableAsset(res) {
+    return res?.status === 200 && !res.redirected
+        && !/^(?:text\/html|application\/xhtml\+xml)\s*(?:;|$)/i.test(res.headers.get('content-type') ?? '')
+        && !privateResponse(res);
+}
+
 async function cacheFirst(req, event) {
+    // assetUrl.ts can supply a one-hour substitute for a missing old
+    // CSS/JS hash. Cache Storage does not enforce its expiry. Leave
+    // substitutes in the HTTP cache, both on upgrade and on new reads.
+    const versioned = new URL(req.url).pathname.startsWith('/assets/');
+    const permanent = res => reusableAsset(res) && (!versioned ||
+        /(?:^|,)\s*immutable\s*(?:,|$)/i.test(res.headers.get('cache-control') ?? ''));
     const kept = await lookup(STATIC_CACHE, req);
-    if (kept) return kept;
+    if (permanent(kept)) return kept;
     const res = await fetch(req);
-    if (res.ok) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
+    if (permanent(res)) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
     return res;
 }
 
@@ -174,10 +193,10 @@ async function refreshIcon(event) {
 async function refreshBehind(req, event) {
     const kept = await lookup(STATIC_CACHE, req);
     const fresh = fetch(req).then((res) => {
-        if (res.ok) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
+        if (reusableAsset(res)) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
         return res;
     });
-    if (kept) { event.waitUntil(fresh.catch(() => undefined)); return kept; }
+    if (reusableAsset(kept)) { event.waitUntil(fresh.catch(() => undefined)); return kept; }
     return fresh;
 }
 

@@ -95,6 +95,16 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     expect(up(false)).toBe(false);
     expect(doc.activeElement).toBe(input);
     expect(input.value).toBe('Team Leaders');
+    input.value = 'team';
+    input.dispatchEvent(new win.Event('input'));
+    const matches = doc.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])');
+    expect(matches.length).toBeGreaterThan(1);
+    press('ArrowDown');
+    expect(doc.activeElement).toBe(matches[0]);
+    doc.activeElement!.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(doc.activeElement).toBe(matches[1]);
+    up(false);
+    expect(doc.activeElement).toBe(matches[0]);
 });
 
 test('public, disabled and unsupported clients keep the existing Header', async () => {
@@ -195,6 +205,9 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     for (const phrase of ['4th down', 'fourth downs']) {
         expect(toolSearch(doc, league + ' ' + phrase)[0]?.href).toBe(season + '/coaches/fourth-downs');
     }
+    expect(toolSearch(doc, league + ' EPA rushing')[0]?.href).toBe(season + '/teams/offensive');
+    expect(toolSearch(doc, 'stats quarterbacks')[0]?.href).toBe(season + '/players/passing');
+    expect(toolSearch(doc, 'EPA rushing alien')).toEqual([]);
     expect(toolSearch(doc, league + ' rushing EPA')[0]?.href).toBe(season + '/teams/offensive');
     expect(toolSearch(doc, 'defensive epa')[0]?.href).toBe(season + '/teams/defensive');
     expect(toolSearch(doc, 'lineup rankings')).toEqual([]);

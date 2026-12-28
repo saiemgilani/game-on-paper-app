@@ -58,7 +58,7 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
             'success_margin' + split, 'net_adj_epa', 'plays_off' + split, 'plays_def' + split];
     } else {
         let keys = 'EPAplay success explosive yardsplay plays early_down_EPA nonExplosiveEpaPerPlay';
-        if (metric === 'EPAplay_off') keys = 'success plays early_down_EPA nonExplosiveEpaPerPlay available_yards_pct havoc';
+        if (metric === 'EPAplay_off') keys = 'success havoc plays early_down_EPA nonExplosiveEpaPerPlay available_yards_pct';
         else if (metric === 'EPAplay_def') keys = 'success havoc explosive plays';
         else if (/stuffed|opportunity|line_yards/.test(base)) keys = 'play_stuffed success EPAplay explosive plays line_yards opportunity_rate';
         else if (/^(third_down|late_down|red_zone)/.test(base)) keys = 'third_down_success third_down_distance late_down_success red_zone_success success EPAplay plays';
@@ -69,9 +69,10 @@ export function teamLeaderColumns(metric: string, advanced: boolean): string[] {
         else if (/rate|game|^plays$/.test(base)) keys = 'plays playsgame passrate EPAplay yardsplay success yards';
         others = group(keys);
         if (others.filter(k => metrics.has(k)).length < 4) others.push(...group('EPAplay success yardsplay explosive plays'), 'net_adj_epa');
-        if (metric === 'EPAplay_def') others.splice(1, 0, 'adj_def_epa');
+        // Pair raw and adjusted EPA on both unit boards. Keep every existing subscriber comparison.
+        if (metric === 'EPAplay_def' || metric === 'EPAplay_off') others.unshift('adj_' + side + '_epa');
     }
-    return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, 7);
+    return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, metric === 'EPAplay_off' ? 8 : 7);
 }
 
 /** A season's running total rather than a rate: it grows with the games played. Turnovers are per game. */

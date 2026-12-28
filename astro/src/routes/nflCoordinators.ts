@@ -9,6 +9,7 @@ import {
     SIDES, SORTS, coordinatorCareers, coordinatorHistory, coordinatorSeasons, seasonUnits,
     type CoordinatorCareer, type CoordinatorRow, type CoordinatorSort, type Side, type Unit,
 } from '../utils/nflCoordinators';
+import { LEAGUES } from '../utils/league';
 import { playerSectionLocked } from '../utils/plus';
 import { setCache, uncacheable } from './basketball/cache';
 
@@ -22,6 +23,7 @@ export interface CoordinatorsProps {
     side: Side; sort: CoordinatorSort; seasons: number[]; locked: boolean;
     /** null: the read failed */
     board: CoordinatorBoard | null;
+    missingSeason?: number;
 }
 
 const PAID = { talent: null, talent_rank: null, expected: null, above_expected: null } as const;
@@ -34,8 +36,8 @@ export async function prepareCoordinators(Astro: AstroGlobal): Promise<Coordinat
     let rows: CoordinatorRow[];
     try {
         rows = await retrieveCoordinators();
-    } catch (e) {
-        console.error(`ERROR while reading the NFL coordinators: ${e}`);
+    } catch {
+        console.error('ERROR while reading the NFL coordinators');
         uncacheable(Astro);
         Astro.response.status = 503;
         Astro.response.headers.set('Retry-After', '60');
@@ -48,9 +50,22 @@ export async function prepareCoordinators(Astro: AstroGlobal): Promise<Coordinat
         setCache(Astro, HOLD);
         return { ...view, board: { kind: 'coach', ...one, rows: locked ? one.rows.map(withoutPaid) : one.rows } };
     }
-    setCache(Astro, HOLD);
-    if (q.get('view') === 'all') return { ...view, board: { kind: 'all', people: locked ? [] : coordinatorCareers(rows, side) } };
-    const season = seasons.find((s) => String(s) === q.get('season')) ?? seasons[0];
+    if (q.get('view') === 'all') {
+        setCache(Astro, HOLD);
+        return { ...view, board: { kind: 'all', people: locked ? [] : coordinatorCareers(rows, side) } };
+    }
+    // A valid season can be missing during publication. Do not substitute
+    // the latest season or cache an empty side as a completed ranking.
+    const requested = q.get('season');
+    const season = seasons.find(s => String(s) === requested)
+        ?? LEAGUES.nfl.seasons.find(s => String(s) === requested) ?? seasons[0];
     const units = seasonUnits(rows, season, side, sort);
+    if (!units.length) {
+        uncacheable(Astro);
+        Astro.response.status = 503;
+        Astro.response.headers.set('Retry-After', '60');
+        return { ...view, board: null, missingSeason: season };
+    }
+    setCache(Astro, HOLD);
     return { ...view, board: { kind: 'season', season, units: locked ? units.map((u) => ({ row: withoutPaid(u.row), people: u.people.map(withoutPaid) })) : units } };
 }

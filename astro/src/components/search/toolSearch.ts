@@ -49,8 +49,10 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
     if (prefix && prefix !== league) return [];
     const query = prefix ? term.slice(prefix.length).trim() : term;
     if (query.length < 3) return [];
+    const tokens = [...new Set(query.split(' '))];
 
     const found = new Map<string, ToolHit>();
+    const phrases = new Set<string>();
     for (const link of root.querySelectorAll<HTMLAnchorElement>('#task-sections a[href]')) {
         const href = link.getAttribute('href')!;
         if (!/^\/[^/\\]/.test(href) && href !== '/') continue;
@@ -66,11 +68,19 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
         const key = path === '/leaderboards' ? path + '?board=' + new URLSearchParams(link.search).get('board')
             : path.replace(/^\/year\/\d{4}\//, '/');
         const extra = aliases[link.hash || key] ?? '';
-        if (![words, extra].some(text => (' ' + text).includes(' ' + query))) continue;
+        // People also type “EPA rushing” or “stats quarterbacks”. Allow
+        // reordered whole words, but keep exact phrases ahead of them.
+        const direct = [words, extra].some(text => (' ' + text).includes(' ' + query));
+        if (!direct) {
+            if (tokens.length < 2) continue;
+            const terms = (words + ' ' + extra).split(' ');
+            if (!tokens.every(token => terms.includes(token))) continue;
+        }
+        if (direct) phrases.add(href);
         const task = link.closest<HTMLElement>('[data-task]')!.dataset.task;
         found.set(href, { type: 'tool', id: href, href, label, sublabel: root.dataset.league + ' · ' + task });
     }
     // A named tool wins over an alias, then retain directory order.
-    const priority = (hit: ToolHit) => normalize(hit.label).startsWith(query) ? 0 : 1;
+    const priority = (hit: ToolHit) => normalize(hit.label).startsWith(query) ? 0 : phrases.has(hit.href) ? 1 : 2;
     return [...found.values()].sort((a, b) => priority(a) - priority(b)).slice(0, 3);
 }

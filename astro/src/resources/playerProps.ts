@@ -4,6 +4,7 @@
  * upstream, so it is never read. The ESPN-keyed schema (`gamesSource`, `nba` not `nba_stats`). Strict: an outage is never a game with no lines.
  */
 import { NFL_PROP_COLUMNS, PROP_VALUES, nflGameProps } from './sdv/footballChecks';
+import { publicationTTL } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
@@ -40,5 +41,5 @@ export async function retrievePlayerProps(league: BasketballLeague, season: numb
 export async function retrieveNflPlayerProps(season: number, espnGameId: string): Promise<PropRow[]> {
     return retrieveRowsFrom<PropRow>(leagueSource('nfl'), 'player_props', {
         season: String(season), game_id: espnGameId, select: NFL_PROP_COLUMNS.join(','), limit: LIMIT,
-    }, TTL, true, NBA_READ_TIMEOUT_MS, nflGameProps(season, espnGameId, Number(LIMIT)));
+    }, publicationTTL(TTL), true, NBA_READ_TIMEOUT_MS, nflGameProps(season, espnGameId, Number(LIMIT)));
 }

@@ -155,7 +155,7 @@ export const basketballStoryHeader = (g: { home: { team: { id: number | string }
 // The summary and periods are separate warehouse reads. During a rebuild
 // they can describe different cuts. Let the caller try the processor if
 // the advertised stopping point cannot be reconciled to the actual plays.
-function coherentPartial(s: StorySummary, periods: StoryPeriod[]): boolean {
+export function coherentPartial(s: StorySummary, periods: StoryPeriod[]): boolean {
     if (!periods.length || periods.length !== s.n_periods || periods.length >= FOOTBALL_REGULATION
         || s.overtime || s.periods_agree) return false;
     let home = 0, away = 0;
@@ -245,6 +245,11 @@ export function storyFromRows(rows: GameStoryRows): GameStory | null {
         // a row built before sportsdataverse-py had the column (or one the API does not serve yet) has no key
         ...(s.pbp_partial == null ? {} : { pbp_partial: bool(s.pbp_partial) }),
     } as StorySummary;
+    // Separate table reads can straddle a rebuild. A stale moment, player or
+    // edge belonging to another game must never accompany this final.
+    for (const frame of [rows.edges, rows.moment, rows.periods, rows.runs, rows.performers]) {
+        if (frame.some(row => Object.hasOwn(row, 'game_id') && String(row.game_id) !== String(s.game_id))) return null;
+    }
     const periods = [...rows.periods].sort(byNum('period')).map((p) => ({ ...p, is_overtime: bool(p.is_overtime) }) as StoryPeriod);
     return {
         summary,

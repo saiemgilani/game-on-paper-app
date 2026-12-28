@@ -21,7 +21,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { nflTeamName, teamAbbr } from '../../utils/teams';
 
 type Props = CoordinatorsProps;
-const { side, sort, seasons, locked, board } = Astro.props;
+const { side, sort, seasons, locked, board, missingSeason } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('nfl', 'coordinator_seasons')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -29,7 +29,7 @@ const { label } = SIDES.find((s) => s.key === side)!;
 const season = board?.kind === 'season' ? board.season : null, all = board?.kind === 'all';
 /** This view with some of its picks changed; a default pick stays out of the address. */
 const url = (change: { side?: Side; season?: number | 'all' | null; sort?: CoordinatorSort }) => {
-    const v = { side, season: all ? 'all' as const : season, sort, ...change };
+    const v = { side, season: all ? 'all' as const : missingSeason ?? season, sort, ...change };
     return coordinatorsPath({ side: v.side, season: v.season === seasons[0] ? null : v.season, sort: v.sort === (locked ? 'rating' : 'above') || v.season === 'all' ? null : v.sort });
 };
 const epa = (n: number | null) => (n === null ? '—' : formatNumber(n, 2, 2));
@@ -64,8 +64,9 @@ const note = [
                 </select>
                 <select id="coordinators-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                     {board?.kind === 'coach' && <option selected disabled>Pick a season</option>}
+                    {missingSeason && <option selected disabled>{missingSeason} unavailable</option>}
                     <option value={url({ season: 'all' })} selected={all}>All seasons</option>
-                    {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                    {seasons.filter(s => s !== missingSeason).map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
                 </select>
                 {season !== null && (
                     <select id="coordinators-sort" class="form-select form-select-sm w-auto" aria-label="Order" onchange={SELECT_NAV}>
@@ -76,7 +77,9 @@ const note = [
                 )}
             </div>
         )}
-        {board === null && <p class="text-muted" id="coordinators-unavailable">The coordinators are temporarily unavailable. Please try again shortly.</p>}
+        {board === null && <p class="text-muted" id="coordinators-unavailable">{missingSeason
+            ? `No ${missingSeason} ${side} rankings are available. Choose another season or try again shortly.`
+            : 'The coordinators are temporarily unavailable. Please try again shortly.'}</p>}
         {board?.kind === 'season' && (
             <div class="table-responsive" tabindex="0" role="region" aria-label={title}>
                 <table class="table table-sm table-fix-first-col align-middle mb-2" id="coordinators-table">

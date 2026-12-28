@@ -52,6 +52,13 @@ export default async function taskNavigation(page, base) {
         if (!await filter.evaluate(el => el === document.activeElement)) throw Error('No focus return to directory filter');
         await filter.fill('team');
         await directory.locator('a[href="/nfl/teams"]').waitFor();
+        await filter.press('ArrowDown');
+        await page.keyboard.press('ArrowDown');
+        const second = directory.locator('[data-task] a:visible').nth(1);
+        if (!await second.evaluate(el => el === document.activeElement)) throw Error('Directory skipped a matching link');
+        await page.keyboard.press('ArrowUp');
+        await page.keyboard.press('ArrowUp');
+        if (!await filter.evaluate(el => el === document.activeElement)) throw Error('Directory lost the search field');
         await filter.clear();
         if (await directory.evaluate(el => el.scrollWidth > el.clientWidth)) throw Error('Directory clips on mobile');
         await directory.getByRole('button', { name: 'Close' }).click();

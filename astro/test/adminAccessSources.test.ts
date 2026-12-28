@@ -79,7 +79,8 @@ test('reports only cap readability, including when the renderer would refuse pri
 });
 
 test('the cap inspection distinguishes release, asset and schema failures', async () => {
-    for (const [failure, check] of [['release-read', 'release access'], ['asset-lookup', 'asset listing'],
+    for (const [failure, check] of [['release-denied', 'denied'], ['release-limited', 'rate limit'],
+        ['release-not-found', 'visibility'], ['release-read', 'release access'], ['asset-lookup', 'asset listing'],
         ['asset-read', 'asset download'], ['invalid-file', 'file format']]) {
         read.mockResolvedValueOnce({ ok: false, reason: 'unavailable', failure });
         const result = await accessSources();
@@ -165,6 +166,7 @@ test('book counts are only a diagnostic and all sample lines must pass', async (
     const row = { athlete_id: 4685720, team_id: 29, player_name: 'Bryce Young', stat: 'pass_yds', line: 215.5, n_books: 5 };
     for (const [rows, state] of [
         [[], 'empty'], [[row], 'multiple'], [[row, row], 'invalid'],
+        [[row, { ...row, stat: 'pass_tds', team_id: nflSample.home === row.team_id ? nflSample.away : nflSample.home }], 'unmapped'],
         [[{ ...row, athlete_id: null }], 'unmapped'], [[{ ...row, team_id: 5 }], 'unmapped'],
         [[{ ...row, line: null }], 'invalid'], [[{ ...row, stat: 'points' }], 'invalid'],
         [[{ ...row, n_books: null }], 'unconfirmed'], [[row, { ...row, stat: 'pass_tds', n_books: 1 }], 'unconfirmed'],

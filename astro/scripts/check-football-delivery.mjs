@@ -2,13 +2,14 @@
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
 import { readFileSync } from 'node:fs';
-import { allowResource, cacheState, consumerState, deliveryState, firstScreenReady, mobileSummary } from './lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary } from './lib/football-delivery.mjs';
 
 const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
     console.error('Usage: node scripts/check-football-delivery.mjs <full-sha>-<deploy-run> [purge-batch.json]');
     process.exit(2);
 }
+let consumer;
 if (purgeFile !== undefined) {
     let batch;
     try {
@@ -17,9 +18,9 @@ if (purgeFile !== undefined) {
         console.error('Expected a local JSON object from a purge-batch summary.');
         process.exit(2);
     }
-    const consumer = consumerState(batch, expected);
-    console.error('Purge consumer:', consumer);
-    if (consumer !== 'acknowledged') process.exitCode = 1;
+    consumer = consumerSummary(batch, expected);
+    console.error('Purge consumer:', consumer.state);
+    if (consumer.state !== 'acknowledged') process.exitCode = 1;
 }
 const origin = 'https://gameonpaper.com';
 const routes = ['/game/401729745', '/nfl/year/2025/team/12'];
@@ -34,6 +35,14 @@ async function read(path) {
             return allowResource(req, origin + path) ? route.continue() : route.abort();
         });
         await page.addInitScript(() => {
+            if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
+                window.shifts = [];
+                new PerformanceObserver(list => {
+                    for (const { value, startTime, hadRecentInput } of list.getEntries()) {
+                        window.shifts.push({ value, startTime, hadRecentInput });
+                    }
+                }).observe({ type: 'layout-shift', buffered: true });
+            }
             new PerformanceObserver(list => {
                 const last = list.getEntries().at(-1);
                 window.lastPaint = last?.startTime;
@@ -50,7 +59,8 @@ async function read(path) {
         }
         await page.waitForTimeout(1500);
         const visualReady = await page.evaluate(firstScreenReady);
-        const timing = await page.evaluate(() => ({
+        const { shifts, ...timing } = await page.evaluate(() => ({
+            shifts: window.shifts,
             canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
             version: (() => {
                 const versions = [...document.querySelectorAll('.container-fluid.border-top .text-muted > p')]
@@ -62,7 +72,8 @@ async function read(path) {
             paintType: window.paintType ?? null,
             overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
         }));
-        return { status, visualReady, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
+        const cls = shifts ? layoutShiftScore(shifts) : null;
+        return { status, visualReady, cls, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
     } catch { return { status: null }; }
     finally { await context.close(); }
 }
@@ -78,7 +89,7 @@ try {
     }
     for (const [path, samples] of readings) {
         const summary = mobileSummary(samples, expected);
-        console.log(JSON.stringify({ path, expected, samples, ...summary }));
+        console.log(JSON.stringify({ path, expected, consumer, samples, ...summary }));
         if (!summary.complete) process.exitCode = 1;
     }
 } finally { await browser.close(); }

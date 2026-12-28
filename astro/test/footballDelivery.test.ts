@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allowResource, cacheState, consumerState, deliveryState, firstScreenReady, mobileSummary } from '../scripts/lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
 const sample = { status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
@@ -48,6 +48,11 @@ describe('anonymous delivery evidence', () => {
     it('separates purge acknowledgement from page delivery and failed retries', () => {
         const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0 };
         expect(consumerState(batch, build)).toBe('acknowledged');
+        const receipt = consumerSummary({ ...batch, oldestSeconds: 75, request: 'private' }, build);
+        expect(receipt).toEqual({ state: 'acknowledged', acknowledged: 2, recovered: 1,
+            retrying: 0, exhausted: 0, oldestSeconds: 75 });
+        expect(consumerSummary({ ...batch, recovered: 3 }, build)).toEqual({ state: 'unverified' });
+        expect(consumerSummary({ ...batch, oldestSeconds: 'private' }, build).oldestSeconds).toBeNull();
         expect(consumerState(batch, build + '1')).toBe('different-build');
         expect(consumerState({ ...batch, retrying: 1 }, build)).toBe('retrying');
         expect(consumerState({ ...batch, retrying: 1, exhausted: 1 }, build)).toBe('exhausted');
@@ -62,6 +67,16 @@ describe('anonymous delivery evidence', () => {
         expect(cacheState('unknown/private')).toBe('UNKNOWN');
         expect(mobileSummary(['HIT', 'MISS', 'HIT'].map(cache => ({ ...sample, cache })), build))
             .toMatchObject({ complete: false, mixedCache: true });
+    });
+
+    it('reports the worst shift window and never fills in unsupported readings as zero', () => {
+        const shift = (startTime: number, value = 0.01, hadRecentInput = false) => ({ startTime, value, hadRecentInput });
+        const entries = [0, 900, 1800, 2700, 3600, 4500, 5000].map(t => shift(t));
+        expect(layoutShiftScore(entries)).toBeCloseTo(0.06);
+        expect(layoutShiftScore([shift(100, 0.1), shift(500, 0.5, true), shift(1100, 0.2)])).toBe(0.2);
+        const readings = [0, 0.01, 0.7].map(cls => ({ ...sample, cls }));
+        expect(mobileSummary(readings, build).medianCls).toBe(0.01);
+        expect(mobileSummary([sample, ...readings.slice(1)], build).medianCls).toBeNull();
     });
 
     it('computes response-to-paint within each visit before taking the median', () => {

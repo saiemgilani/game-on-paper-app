@@ -182,6 +182,18 @@ describe('render', () => {
         const { window } = new JSDOM(await render('nfl', { ...props, rows }), { url: url.href });
         const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
         setupLeaderTable(root);
+        setupLeaderNavigation(root.closest<HTMLElement>('[data-flag="team-leaders"]')!);
+        const hidden = link.columns.find(([key]) => key === 'sr-pct')![1];
+        window.history.replaceState(null, '', url.href + '&hide=' + hidden);
+        const picker = selectElement(root, '[data-sort-column]')!;
+        picker.value = 'plays_def';
+        picker.dispatchEvent(new window.Event('change'));
+        expect(root.querySelector('[aria-sort]')?.getAttribute('data-order')).toBe('plays_def');
+        root.querySelector<HTMLButtonElement>('[data-sort-reverse]')!.click();
+        expect(root.querySelector('[aria-sort]')?.getAttribute('aria-sort')).toBe('ascending');
+        const original = window.document.querySelector<HTMLAnchorElement>('[data-original-board]')!;
+        original.focus();
+        expect(original.href).toBe('https://gameonpaper.com/nfl/year/2025/teams/defensive?sort=EPAplay_def&conference=nfc-west&hide=sr-pct');
         // This capture contains four teams, two from the NFC West.
         expect(rows).toHaveLength(4);
         expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(2);

@@ -21,6 +21,34 @@ export function consumerState(batch, expected) {
     return 'acknowledged';
 }
 
+// Preserve only the queue's bounded set of fields, never the object or
+// any request identifiers. An acknowledgement and a page read are
+// independent observations, even on the same deployment.
+export function consumerSummary(batch, expected) {
+    const state = consumerState(batch, expected);
+    if (state === 'unverified') return { state };
+    const { acknowledged, recovered, retrying, exhausted, oldestSeconds } = batch;
+    return { state, acknowledged, recovered, retrying, exhausted,
+        oldestSeconds: Number.isSafeInteger(oldestSeconds) && oldestSeconds >= 0 ? oldestSeconds : null };
+}
+
+// Layout shifts within one second of each other count together for up
+// to five seconds. Input-driven shifts do not extend a window.
+export function layoutShiftScore(entries) {
+    let start = -Infinity, previous = -Infinity, sum = 0, highest = 0;
+    for (const { startTime, value, hadRecentInput } of entries) {
+        if (hadRecentInput) continue;
+        if (startTime - previous >= 1000 || startTime - start >= 5000) {
+            start = startTime;
+            sum = 0;
+        }
+        previous = startTime;
+        sum += value;
+        highest = Math.max(highest, sum);
+    }
+    return highest;
+}
+
 // Preserve the cache signal, never the raw headers or page text.
 export function cacheState(header) {
     const state = header?.toUpperCase();
@@ -62,7 +90,10 @@ export function mobileSummary(samples, expected) {
     const median = values => values.toSorted((a, b) => a - b)[1];
     // Subtract on the same navigation. The median TTFB and median LCP
     // need not be from the same sample.
-    return { states, complete: true, medianLcpMs: median(samples.map(row => row.lcp)),
+    const validCls = samples.every(row => Number.isFinite(row.cls) && row.cls >= 0);
+    return { states, complete: true,
+        medianCls: validCls ? median(samples.map(row => row.cls)) : null,
+        medianLcpMs: median(samples.map(row => row.lcp)),
         medianTtfbMs: median(samples.map(row => row.ttfb)),
         medianAfterResponseMs: median(samples.map(row => row.lcp - row.ttfb)) };
 }

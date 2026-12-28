@@ -213,6 +213,29 @@ describe('readCapFile: the private release asset', () => {
         expect((await readCapFile(1_000 + 60_000)).ok).toBe(true);
         expect(fetchMock).toHaveBeenCalled();
     });
+    test('owner diagnostics separate HTTP failures without exposing the response or changing the public read', async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        for (const [status, remaining, failure] of [
+            [401, '1', 'release-denied'], [403, '1', 'release-denied'], [403, '0', 'release-limited'],
+            [429, '1', 'release-limited'], [404, '1', 'release-not-found'], [503, '1', 'release-read'],
+        ] as const) {
+            resetCapMemo();
+            const { fetchMock } = github(file());
+            fetchMock.mockResolvedValueOnce(new Response('private body', { status, headers: { 'x-ratelimit-remaining': remaining } }));
+            expect(await inspectCapFile(100)).toEqual({ ok: false, reason: 'unavailable', failure });
+            expect(await readCapFile(101)).toEqual({ ok: false, reason: 'unavailable' });
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        }
+        expect(JSON.stringify(err.mock.calls)).not.toContain('private body');
+    });
+    test('ambiguous asset listings never trigger a download', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { fetchMock } = github(file());
+        const asset = { name: 'gop_team_cap.json', url: ASSET_URL };
+        fetchMock.mockResolvedValueOnce(Response.json({ assets: [asset, asset] }));
+        expect(await inspectCapFile(100)).toMatchObject({ failure: 'asset-lookup' });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
     test.each(['release-read', 'asset-read'])('interrupted body stays in %s', async stage => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const { fetchMock } = github(file());

@@ -77,7 +77,14 @@ def test_nfl_passing_coverage_includes_both_sides_and_keeps_the_pro_bowl_separat
     schedule = schedules()["nfl2013sched"]
     monkeypatch.setattr(football_release, "season_rows", lambda *args: schedule)
     rows = capture()["passing"]
-    report = football_release.passing_archive(pl.DataFrame(rows).with_columns(pl.lit("passing").alias("category")))
+    archive = pl.DataFrame(rows).with_columns(pl.lit("passing").alias("category"))
+    page = {"data": archive.to_dicts(), "count": len(rows), "next": None}
+    monkeypatch.setattr(football_release, "api", lambda path: page if "nfl/espn_player_box?" in path else None)
+    report = football_release.passing_archive(archive)
+    assert report["served"] == passing_report(rows)
+    page["next"] = "truncated"
+    with pytest.raises(football_release.ContractError, match="incomplete served"):
+        football_release.passing_archive(archive)
     assert report["schedule"] == {"finals": 267, "missing_sides": [],
                                   "extra_sides": [(340126035, 3, 35), (340126035, 3, 36)], "passed": True}
     assert not report["passed"]
@@ -130,6 +137,38 @@ def test_full_history_includes_disagreements_beyond_the_original_control_pair(mo
     assert set(report["games"].values()) == {"matched", "repair-release"}
     if league == "nfl":
         assert report["failures"]["check-serving-values"] == [270909013]
+        assert report["conflicts"] == [{"game": 270909013, "team": 13, "field": "EPA_rushing_overall",
+                                        "released": -2.483504340283689, "served": -0.9730574989208254,
+                                        "sign_flip": False}]
     schedule.pop()
     with pytest.raises(football_release.ContractError, match="schedule changed"):
         football_release.finals(league, 2007)
+
+
+def test_original_espn_labels_restore_all_unnamed_lines():
+    controls = json.loads(gzip.decompress(FIXTURE.with_name("nfl_archive_controls.json.gz").read_bytes()))
+    missing = {(r["game_id"], r["team_id"], r["athlete_id"]): r for r in capture()["passing"] if r[PASSING[0]] is None}
+    for line in controls["passing"]:
+        row = missing.pop((line["game_id"], line["team_id"], line["athlete_id"]))
+        assert len(line["keys"]) == 8 and line["keys"][-2:] == ["adjQBR", "QBRating"]
+        assert line["labels"] == ["C/ATT", "YDS", "AVG", "TD", "INT", "SACKS", "RTG"]
+        assert line["stats"] == [row[f"stat_{i}"] for i in range(1, 8)]
+    assert not missing
+
+
+def test_2007_play_credits_reproduce_both_versions_of_all_38_conflicts():
+    controls = json.loads(gzip.decompress(FIXTURE.with_name("nfl_archive_controls.json.gz").read_bytes()))
+    conflicts = controls["epa"]
+    assert len(conflicts) == 38 and len({r[0] for r in conflicts}) == 36
+    assert sum(r[3] * r[4] < 0 for r in conflicts) == 6
+    flags = [any(p[1] != p[2] for p in row[5]) for row in conflicts]
+    values = [any(not football_release.same(p[3], p[4]) for p in row[5]) for row in conflicts]
+    assert sum(flags) == 36 and sum(values) == 3
+    assert all(a or b for a, b in zip(flags, values, strict=True))
+    for game, team, field, released, served, plays in conflicts:
+        assert len({r[0] for r in plays}) == len(plays)
+        assert football_release.same(released, sum(r[3] for r in plays if r[1])), (game, team, field)
+        assert football_release.same(served, sum(r[4] for r in plays if r[2])), (game, team, field)
+        assert not football_release.same(released, served)
+    assert len(controls["unpriced"]) == 28
+    assert all(r["game_id"] == 270906011 and r["EPA"] is None for r in controls["unpriced"])

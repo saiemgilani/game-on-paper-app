@@ -272,3 +272,16 @@ On a partial football story the game page checks that the quarters
 cover the stated interval and add up to their running totals. A quarter
 can carry a scoring correction. If the marker or the period rows are
 inconsistent, the page tries the processor story.
+
+The replay lists `rank_crossings` for each metric. Each play that crosses
+the unrounded target contributes one position in either direction.
+Those movements must reconcile the pre-repair scored rank to the full
+replay. On December 27, only Ohio's tying field goal (401866418846)
+moved Indiana's WPA rank, from 46 to 45. The six restored probabilities
+added comparisons without crossing the threshold. No play crossed the
+EPA threshold. `cfb_2026_ohio.parquet` projects all 186 original plays
+from that pinned file using the control columns.
+
+The game story checks now cover all 42 partial feeds, seven early
+finals and one overtime game in the historical capture. The page falls
+back to the processor if the API mixes game IDs across story tables.

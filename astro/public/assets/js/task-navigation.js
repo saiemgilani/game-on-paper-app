@@ -78,28 +78,25 @@
     input.addEventListener('input', () => select('Directory'));
     // Let a keyboard user refine a query without closing the modal. With
     // an empty query, Escape retains the dialog's native close behavior.
-    const firstMatch = () => directory.querySelector('[data-task]:not([hidden]) a:not([hidden])');
-    input.addEventListener('keydown', event => {
-        if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        if (event.key === 'Escape' && input.value) {
+    directory.addEventListener('keydown', event => {
+        if (filter.hidden || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const typing = event.target === input;
+        if (typing && event.key === 'Escape' && input.value) {
             event.preventDefault();
             input.value = '';
             select('Directory');
-        } else if (event.key === 'ArrowDown') {
-            const first = firstMatch();
-            if (!first) return;
-            event.preventDefault();
-            first.focus();
+            return;
         }
-    });
-    // A keyboard user can return to the filter even when the list is
-    // scrolled. Never capture arrows on the compact task menus.
-    directory.addEventListener('keydown', event => {
-        if (filter.hidden || event.key !== 'ArrowUp' || event.isComposing ||
-            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== firstMatch()) return;
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const matches = [...directory.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])')];
+        const index = typing ? -1 : matches.indexOf(event.target);
+        if (!typing && index < 0) return;
+        const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+        const target = next === -1 ? input : matches[next];
+        if (!target) return;
         event.preventDefault();
-        directory.scrollTop = 0;
-        input.focus();
+        if (target === input) directory.scrollTop = 0;
+        target.focus();
     });
     function open(button) {
         const task = button.dataset.open;

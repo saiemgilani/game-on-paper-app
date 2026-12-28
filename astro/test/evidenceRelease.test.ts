@@ -19,11 +19,20 @@ test('served route counts distinguish absent, mixed and superseded reads without
     const card = { routes: paths, servedVersions: { [a]: ['old'], [b]: ['old', 'current'], [c]: ['current'] } };
     const result = routeCoverage({ flags: { first: card } }, { first: { routes: paths }, absent: { routes: [a] } }, 'current');
     expect(result.totals).toEqual({ matched: 1, different: 1, mixed: 1, missing: 2 });
+    expect(result.missing).toEqual({ card: 1, route: 0, version: 1 });
     expect(result.affected.map((r: { flag: string }) => r.flag)).toEqual(['first', 'absent']);
     expect(result.distinctAffectedRoutes).toBe(3);
     expect(result.shared).toEqual([['first', 'absent']]);
     expect(JSON.stringify(result)).not.toContain(a);
 });
+test('an old card lacking a route is distinct from an incomplete measurement', () => {
+    const routes = [...new Set(Object.values(FLAG_EVIDENCE).flatMap(m => m.routes))].slice(0, 2);
+    const flags = { old: { routes: [routes[0]], servedVersions: { [routes[0]]: [] } } };
+    const result = routeCoverage({ flags }, { old: { routes } }, 'current');
+    expect(result.missing).toEqual({ card: 0, route: 1, version: 1 });
+    expect(result.totals.missing).toBe(2);
+});
+
 test('preserves each anchor gate but counts each affected document and flag once', () => {
     const path = '/game/401729745';
     const result = routeCoverage({}, {

@@ -98,7 +98,16 @@ def passing_archive(release: pl.DataFrame) -> Row:
     lines = release.filter(pl.col("category") == "passing").select(IDENTITY + PASSING).to_dicts()
     report = passing_report(lines)
     coverage = passing_coverage(lines, finals("nfl", 2013))
-    return {**report, "schedule": coverage, "passed": report["passed"] and coverage["passed"]}
+    # NFL player_box is a different endpoint. Only espn_player_box uses
+    # the same identifiers and stat fields as this archive.
+    page = api("nfl/espn_player_box?season=2013&category=passing&limit=1000")
+    data = page["data"]
+    if (not isinstance(data, list) or len(data) >= 1000 or page["count"] != len(data)
+            or page["next"] is not None or any(r["category"] != "passing" or r["season"] != 2013 for r in data)):
+        raise ContractError("incomplete served passing archive")
+    served = passing_report(data)
+    return {**report, "schedule": coverage, "served": served,
+            "passed": report["passed"] and coverage["passed"] and served["passed"]}
 
 
 def history_report(league: str, release: pl.DataFrame) -> Row:
@@ -117,10 +126,23 @@ def history_report(league: str, release: pl.DataFrame) -> Row:
     served = groups(season_rows(league, "adv_team", 2007, ",".join(BOX)))
     states = {game: pair_state(game, teams, pairs[game], served[game]) for game, teams in games.items()}
     failures: dict[str, list[int]] = defaultdict(list)
+    conflicts = []
     for game, state in sorted(states.items()):
         if state != "matched":
             failures[state].append(game)
-    return {"rows": release.height, "games": {game: states[game] for game in HISTORY[league]},
+        if state == "check-serving-values":
+            # Both pairs already passed the exact team and finite value
+            # checks. Preserve the direction for independent play replay.
+            by_team = index(served[game], "pos_team_id")
+            for row in sorted(pairs[game], key=lambda r: r["pos_team_id"]):
+                team = row["pos_team_id"]
+                for field in EPA:
+                    source, actual = row[field], by_team[team][field]
+                    if not same(source, actual):
+                        conflicts.append({"game": game, "team": team, "field": field,
+                                          "released": source, "served": actual,
+                                          "sign_flip": source * actual < 0})
+    return {"conflicts": conflicts, "rows": release.height, "games": {game: states[game] for game in HISTORY[league]},
             "finals": len(games), "failures": failures, "passed": not failures}
 
 
