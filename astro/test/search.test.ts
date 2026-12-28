@@ -293,11 +293,27 @@ describe('GET /api/search', () => {
         expect(seen).toHaveLength(1);
     });
 
+    test('task navigation can distinguish a failed upstream from a real empty result and retry', async () => {
+        const locals = { preview: true, flagOverrides: { 'task-navigation': true } };
+        respond = () => Response.json({ detail: 'private' }, { status: 503 });
+        const first = await call('q=alab', locals);
+        expect(first.headers.get('X-GOP-Search')).toBe('unavailable');
+        expect(first.headers.get('cache-control')).toBe('no-store');
+        expect(await first.text()).toBe('[]');
+        expect(kv.size).toBe(0);
+        respond = () => Response.json([]);
+        const retry = await call('q=alab', locals);
+        expect(retry.headers.has('X-GOP-Search')).toBe(false);
+        expect(await retry.text()).toBe('[]');
+        expect(seen).toHaveLength(2);
+    });
+
     test('an upstream failure is [], not cached, and its message never reaches the client', async () => {
         respond = () => Response.json({ detail: 'search timed out; narrow the query' }, { status: 503 });
         const res = await call('q=alab&league=cfb');
         expect(res.status).toBe(200);
         expect(await res.text()).toBe('[]');
+        expect(res.headers.has('X-GOP-Search')).toBe(false);
         expect(kv.size).toBe(0);
         respond = () => Response.json(ALAB);
         expect(await (await call('q=alab&league=cfb')).json()).toHaveLength(8);

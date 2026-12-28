@@ -32,12 +32,16 @@ export const GET: APIRoute = async ({ url, locals }) => {
     const basketball = BASKETBALL_LEAGUES.find((l) => l === league && isFeatureEnabled(l, locals));
     if (!q || !(league === 'cfb' || (league === 'nfl' && nfl) || basketball)) return jsonResponse([], NO_STORE);
     const rows = await upstream(q, league);
+    // Keep the array contract. Only the task search preview distinguishes
+    // a failed lookup from an empty result, without upstream details.
+    if (rows === null) return jsonResponse([], isFeatureEnabled('task-navigation', locals)
+        ? { ...NO_STORE, 'X-GOP-Search': 'unavailable' } : NO_STORE);
     // ?type= narrows the hits to one type before the cap
     const only = url.searchParams.get('type') ?? undefined;
     return jsonResponse(rankHits(rows, { players: isFeatureEnabled('player-pages', locals), nfl, basketball, only }), NO_STORE);
 };
 
-async function upstream(q: string, league: string): Promise<SearchRow[]> {
+async function upstream(q: string, league: string): Promise<SearchRow[] | null> {
     const key = `search:${league}:${q.toLowerCase()}`;
     try {
         // a KV failure is a cache miss, not an empty answer
@@ -54,6 +58,6 @@ async function upstream(q: string, league: string): Promise<SearchRow[]> {
         return rows;
     } catch (e) {
         console.warn(`site search: upstream failed for ${league}: ${e}`);
-        return [];
+        return null;
     }
 }

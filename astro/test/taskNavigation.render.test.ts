@@ -106,6 +106,52 @@ test.each(Object.keys(LEAGUES) as League[])('%s tools search only the current di
     }
 });
 
+test.each(Object.keys(LEAGUES) as League[])('%s prefix is scoped to this directory', async league => {
+    const { doc, enhance } = await render(league, { 'game-finder': true });
+    enhance();
+    const plain = toolSearch(doc, 'game finder');
+    expect(plain.length).toBe(1);
+    for (const key of Object.keys(LEAGUES)) {
+        expect(toolSearch(doc, key.toUpperCase() + ': Game finder')).toEqual(key === league ? plain : []);
+    }
+    expect(toolSearch(doc, league)).toEqual([]);
+    expect(toolSearch(doc, league + 'x game finder')).toEqual([]);
+});
+
+test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked season', async league => {
+    const { doc, enhance } = await render(league, { coaches: true });
+    enhance();
+    const season = LEAGUES[league].urlPrefix + '/year/' + METRIC_YEAR;
+    for (const phrase of ['4th down', 'fourth downs']) {
+        expect(toolSearch(doc, league + ' ' + phrase)[0]?.href).toBe(season + '/coaches/fourth-downs');
+    }
+    expect(toolSearch(doc, league + ' rushing EPA')[0]?.href).toBe(season + '/teams/offensive');
+    expect(toolSearch(doc, 'defensive epa')[0]?.href).toBe(season + '/teams/defensive');
+    expect(toolSearch(doc, 'lineup rankings')).toEqual([]);
+});
+
+test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s basketball search respects per-board availability', async league => {
+    const { doc, enhance } = await render(league, { 'bball-war-boards': true, 'bball-lineup-finder': true });
+    enhance();
+    for (const [phrase, board] of [['lineup rankings', 'lineups'], ['war', 'value'], ['poe', 'poe'], ['adjusted plus minus', 'impact']]) {
+        expect(toolSearch(doc, league + ' ' + phrase).map(hit => hit.href)).toEqual(['/' + league + '/leaderboards?board=' + board]);
+    }
+    expect(toolSearch(doc, league + ' lineup finder')[0]?.href).toBe('/' + league + '/lineups/find');
+    expect(toolSearch(doc, 'build lineup').length).toBe(league === 'nba' ? 1 : 0);
+    expect(toolSearch(doc, '4th downs')).toEqual([]);
+});
+
+test('disabled boards cannot be surfaced by an alias or cross-league link', async () => {
+    const { doc, enhance } = await render('nba', { 'bball-war-boards': false, 'bball-lineup-finder': false });
+    enhance();
+    for (const phrase of ['nba player value', 'poe', 'lineup search']) expect(toolSearch(doc, phrase)).toEqual([]);
+    const crossLeague = doc.createElement('a');
+    crossLeague.href = '/wnba/leaderboards?board=value';
+    crossLeague.textContent = 'Player value';
+    doc.querySelector('[data-task="Leaders"]')!.appendChild(crossLeague);
+    expect(toolSearch(doc, 'nba player value')).toEqual([]);
+});
+
 test('tools never revive hidden views or follow links outside the directory', async () => {
     const { doc, enhance } = await render('nfl', { 'scoreboard-pins': false, 'game-finder': false, 'team-leaders': false });
     enhance();
