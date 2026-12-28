@@ -90,10 +90,18 @@ def test_matching_capture_and_release_required(monkeypatch):
         monkeypatch.setattr(refit, "fetch_release_assets", lambda league: next(manifests))
         report = refit.preflight(2025, identity, CAPTURE, inventory)
         assert not report["ready_for_review"] and report["blockers"] == ["Season release changed during preflight"]
-    for train, holdout in ((range(2016, 2025), (2024, 2025)), (range(2016, 2024), (2025, 2026)),
+    for train, holdout in ((range(2023, 2015, -1), (2024, 2025)), (range(2016, 2024, 2), (2024, 2025)),
+                           (range(2016, 2025), (2024, 2025)), (range(2016, 2024), (2025, 2026)),
                            (range(2016, 2024), (2025, 2025)), (range(2016, 2024), (2026, 2025))):
         monkeypatch.setitem(SPLITS, "cfb", (train, holdout))
         assert not check(*args, identity, CAPTURE, inventory)["ready_for_review"]
+
+
+def test_direct_trainer_cannot_skip_split_validation(monkeypatch):
+    monkeypatch.setattr(trainer, "LEAGUE", "cfb")
+    monkeypatch.setattr(trainer, "HOLDOUT_SEASONS", (2025, 2024))
+    with pytest.raises(SystemExit, match="trainer split"):
+        trainer.verify_refit_input(None)
 
 
 def test_trainer_checks_the_same_local_bytes_and_keys_the_remote_cache_by_digest(monkeypatch, tmp_path):

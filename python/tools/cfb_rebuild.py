@@ -240,6 +240,14 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
     keys = ["game_id", "id"]
     if release.select(keys).is_duplicated().any():
         raise ContractError("duplicate game/play in proposed repair")
+    # A new game can move the target rank without touching a frozen play.
+    # Reject repeated order numbers or changing teams even on those additions.
+    order = release["game_play_number"]
+    if (not order.dtype.is_integer() or order.null_count() or (order <= 0).any()
+            or release.select("game_id", "game_play_number").is_duplicated().any()):
+        raise ContractError("invalid game play order in proposed repair")
+    if release.select("game_id", "homeTeamId", "awayTeamId").n_unique() != release["game_id"].n_unique():
+        raise ContractError("team identity changes in proposed repair")
     missing = baseline.select(keys).join(release.select(keys), on=keys, how="anti")
     if missing.height:
         raise ContractError(f"repair lost {missing.height} frozen plays")
@@ -263,7 +271,13 @@ def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFram
     raw = stream.getvalue()
     digest = hashlib.sha256(raw).hexdigest()
     checks = [_verify_repair(raw, digest, baseline, replay) for baseline in (original, extended)]
+    added = projected.join(original.select("game_id").unique(), on="game_id", how="anti")
+    rankings = checks[-1]["release_rankings"]
+    crossings = {field: added.filter(pl.col(field) < rankings[field]["target"])
+                 .select("game_id", "id", field).sort([field, "game_id", "id"]).to_dicts()
+                 for field in ("wpa", "EPA")}
     return {"scenario_only": True, "projection_rows": projected.height,
+            "additional_games": added["game_id"].n_unique(), "additional_losses_above_target": crossings,
             "additional_plays": [check["additional_plays"] for check in checks],
             "rankings": checks[-1]["release_rankings"], "passed": True}
 

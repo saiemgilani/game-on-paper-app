@@ -138,3 +138,25 @@ the plays contributing to either sum. Each play lists ID, both credit
 flags and both values (archive then served). Use scrimmage plays for
 offense, with the corresponding pass or rush flag for each split, and
 `sp` with `EPA_sp` for special teams.
+
+## Independent replay on December 27
+
+The optional --nflverse WEEKLY_2013 PBP_2007 arguments to
+tools.nfl_archive_replay require the pinned nflverse-data release files
+stats_player/stats_player_week_2013.parquet and pbp/play_by_play_2007.parquet.
+The fixtures nfl_2013_passing and nfl_2007_opener contain just the compared
+fields. nfl_2013_game_ids comes from the ESPN player archive. The 619 mapped
+passing lines match by game, including counts of duplicate stat lines, over
+completions, attempts, yards, touchdowns and interceptions. Six Pro Bowl
+lines lack a mapping. This provides no independent player or rating check.
+
+For game 270906011, ESPN core has 29 first-quarter rows and the archive
+has 28. The nflverse game 2007_01_NO_IND has 178 rows through a 41–10
+final. The first touchdown between plays 616 and 658 is 638 in ESPN and
+3525 in nflverse. Preserve source order. The comparison writes a local
+crosswalk with 150 unpaired rows and no EPA. Reprocessing needs the model
+owner to reconcile the source and credit rules before filling either box.
+
+The Paper Index trainer and preflight now use the same chronological
+split check, including a continuous training range as reported in the
+fit metadata. The 2026 refit remains on hold.

@@ -79,6 +79,65 @@ def story_check(game: int, frames: dict[str, list[Row]]) -> Row:
     return {"game_id": game, "different_frames": mismatches, "passed": not mismatches}
 
 
+def drive_differences(raw: pl.DataFrame, season: pl.DataFrame) -> list[Row]:
+    """Compare each field without allowing agreement between producers to override either pin."""
+    differences = []
+    for game in SEASONS:
+        left, right = (
+            data.filter(pl.col("game_id") == game).sort("id") for data in (raw, season)
+        )
+        if not left["id"].equals(right["id"]) or left["id"].n_unique() != left.height:
+            differences.append({"game_id": game, "different_play_ids": True})
+            continue
+        counts = {
+            key: int(left[key].ne_missing(right[key]).sum()) for key in DRIVE_COLUMNS
+        }
+        if any(counts.values()):
+            differences.append(
+                {"game_id": game, "changes": {k: v for k, v in counts.items() if v}}
+            )
+    return differences
+
+
+# Game, play ID, WPA and EPA from each December 14 season file. The API
+# represents long play IDs as strings. Never pass them through a float.
+PLAY_SHA256 = {
+    272580024: "1afaa05ea00c106da7387e76fc5010f737941e54313097d5a3113f71b1c5d498",
+    302450005: "47f9cf291b3ba06d85a166b65add8461a6fd72ae2f2c14ef751c9a7434498b21",
+    401628333: "19c8a7142c14285954b305d1befcca46807ca20d17c9f63afb4e5b0224e1809d",
+}
+
+
+def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> Row:
+    report = story_check(game, frames)
+    data = [
+        {"game_id": p["game_id"], "id": str(p["id"]), "wpa": p["wpa"], "EPA": p["EPA"]}
+        for p in plays
+    ]
+    report["play_revision_matches"] = read_digest(data) == PLAY_SHA256[game]
+    # Express the starting offense's WPA from the home perspective, as in the story.
+    moments = frames.get("moment", [])
+    moment = moments[0] if len(moments) == 1 else {}
+    values = [
+        p["wpa"] if p["pos_team_id"] == p["homeTeamId"] else -p["wpa"]
+        for p in plays
+        if str(p["id"]) == str(moment.get("play_id"))
+        and type(p["wpa"]) in (int, float)
+        and p["pos_team_id"] in (p["homeTeamId"], p["awayTeamId"])
+    ]
+    report["moment_matches_play"] = (
+        len(values) == 1
+        and type(moment.get("wpa")) in (int, float)
+        and values[0] == moment["wpa"]
+    )
+    report["passed"] = (
+        report["passed"]
+        and report["play_revision_matches"]
+        and report["moment_matches_play"]
+    )
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="mode", required=True)
@@ -92,21 +151,26 @@ def main() -> int:
     if args.mode == "drives":
         if args.raw.samefile(args.season):
             parser.error("provide separate raw and season exports")
+        raw, season_data = (
+            pl.read_parquet(path, columns=DRIVE_COLUMNS)
+            for path in (args.raw, args.season)
+        )
         reports = [
-            {
-                "producer": name,
-                **drive_check(pl.read_parquet(path, columns=DRIVE_COLUMNS)),
-            }
-            for name, path in (("raw", args.raw), ("season", args.season))
+            {"producer": "raw", **drive_check(raw)},
+            {"producer": "season", **drive_check(season_data)},
         ]
+        reports[0]["differences_from_season"] = drive_differences(raw, season_data)
     else:
         reports = [
-            story_check(
+            served_check(
                 game,
                 {
                     name: rows(f"game_story_{name}?season={season}&game_id={game}")
                     for name in STORY_SHA256[game]
                 },
+                rows(
+                    f"pbp?season={season}&game_id={game}&select=game_id,id,wpa,EPA,pos_team_id,homeTeamId,awayTeamId"
+                ),
             )
             for game, season in SEASONS.items()
         ]

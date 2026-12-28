@@ -283,13 +283,24 @@ def season_input(season: int) -> dict:
     return ident
 
 
+def valid_refit_split(train, holdout, season: int) -> bool:
+    """The trainer uses the first holdout as its cutoff and labels training as a continuous range."""
+    return bool(train and holdout and holdout[-1] == season
+                and all(type(year) is int for year in (*train, *holdout))
+                and all(b == a + 1 for a, b in zip(train, train[1:]))
+                and tuple(sorted(set(holdout))) == tuple(holdout)
+                and train[-1] < holdout[0])
+
+
 def verify_refit_input(reviewed: str | None) -> None:
     """Bind the newest CFB holdout to the digest approved at preflight before any cache lookup."""
     if LEAGUE != "cfb":
         if reviewed is not None:
             raise SystemExit("--reviewed-sha256 only applies to CFB")
         return
-    season = max(HOLDOUT_SEASONS)
+    if not HOLDOUT_SEASONS or not valid_refit_split(TRAIN_SEASONS, HOLDOUT_SEASONS, HOLDOUT_SEASONS[-1]):
+        raise SystemExit("Review the trainer split before fitting this season")
+    season = HOLDOUT_SEASONS[-1]
     if reviewed is None and season < 2026:
         return  # Preserve reproduction of the pre-2026 fit.
     if not reviewed or reviewed != "sha256:" + season_input(season)["sha256"]:
