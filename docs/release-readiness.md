@@ -42,7 +42,14 @@ before comparing page samples. Acknowledgement cannot prove freshness.
 The mobile probe also reports the largest layout shift window during
 each visit. A missing observation leaves median CLS unavailable even
 when all three paint times are valid. This short sample does not cover
-the full page lifetime.
+the full page lifetime. The report identifies the page area of the paint and
+the affected areas of the largest individual shift. An affected element can
+be a bystander. Inspect the trace before attributing cause. Missing cache
+status suppresses medians even when all three reads lack the header.
+
+When a receipt is provided, `pageVsConsumer` compares observed page
+versions with the consumer build. A match can mean both are stale. Check
+the target deployment, queue result and page readings separately.
 
 A missing flag card, an omitted route on an existing card and a missing
 version on a listed route require different follow-up. The publication

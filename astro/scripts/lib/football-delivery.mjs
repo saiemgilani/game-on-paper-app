@@ -32,6 +32,15 @@ export function consumerSummary(batch, expected) {
         oldestSeconds: Number.isSafeInteger(oldestSeconds) && oldestSeconds >= 0 ? oldestSeconds : null };
 }
 
+// The receipt and the page can agree with each other while BOTH are stale.
+// Compare full deployment IDs independently of the target-build verdict.
+export function receiptComparison(batch, samples, expected) {
+    if (!samples.length || consumerState(batch, expected) === 'unverified') return 'unverified';
+    const states = samples.map(sample => deliveryState(sample, batch.consumerBuild));
+    if (states.includes('unverified')) return 'unverified';
+    return states.includes('different-build') ? 'different-consumer' : 'same-consumer';
+}
+
 // Layout shifts within one second of each other count together for up
 // to five seconds. Input-driven shifts do not extend a window.
 export function layoutShiftScore(entries) {
@@ -51,7 +60,7 @@ export function layoutShiftScore(entries) {
 
 // Preserve the cache signal, never the raw headers or page text.
 export function cacheState(header) {
-    const state = header?.toUpperCase();
+    const state = typeof header === 'string' ? header.toUpperCase() : '';
     return ['HIT', 'MISS', 'STALE', 'REVALIDATED', 'EXPIRED', 'UPDATING', 'BYPASS', 'DYNAMIC'].includes(state)
         ? state : 'UNKNOWN';
 }
@@ -86,7 +95,9 @@ export function mobileSummary(samples, expected) {
     if (samples.length !== 3 || states.some(s => s !== 'matched')) return { states, complete: false };
     // Pooling cold and warm responses hides whether the origin or the
     // renderer is slow. Keep each raw visit but withhold a mixed median.
-    if (new Set(samples.map(row => row.cache)).size > 1) return { states, complete: false, mixedCache: true };
+    const caches = new Set(samples.map(row => cacheState(row.cache)));
+    if (caches.has('UNKNOWN')) return { states, complete: false, unknownCache: true };
+    if (caches.size > 1) return { states, complete: false, mixedCache: true };
     const median = values => values.toSorted((a, b) => a - b)[1];
     // Subtract on the same navigation. The median TTFB and median LCP
     // need not be from the same sample.

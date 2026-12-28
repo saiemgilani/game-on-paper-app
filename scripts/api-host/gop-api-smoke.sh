@@ -20,9 +20,16 @@
 set -uo pipefail
 
 recovery=0
+expected_sdk=
 VERIFY=
-if [ "$#" -eq 1 ] && [ "$1" = --recovery ]; then recovery=1
-elif [ "$#" -ne 0 ]; then echo "usage: gop-api-smoke.sh [--recovery]" >&2; exit 2; fi
+if [ "$#" -gt 0 ]; then
+    if [[ $1 != --recovery || $# -gt 2 || ( $# == 2 && ! ${2:-} =~ ^[0-9a-f]{40}$ ) ]]; then
+        echo "usage: gop-api-smoke.sh [--recovery [expected-sdk-sha]]" >&2
+        exit 2
+    fi
+    recovery=1
+    expected_sdk=${2:-}
+fi
 
 DIR=${GOP_API_DIR:-/home/gop-api}
 SLOT_FILE=${GOP_API_SLOT_FILE:-/var/lib/gop-api/active-slot}
@@ -60,13 +67,13 @@ SKIPS=0
 # Recovery requires affirmative evidence. Read JSON from disk, never from
 # the SSH input stream, and never log the response body or a parser error.
 verify_recovery() {
-    python3 - "$TMP" "$1" "$GAME_ID" <<'PY' 2>/dev/null
+    python3 - "$TMP" "$1" "$GAME_ID" "$expected_sdk" <<'PY' 2>/dev/null
 import json
 import pathlib
 import re
 import sys
 
-folder, kind, game = sys.argv[1:]
+folder, kind, game, expected = sys.argv[1:]
 root = pathlib.Path(folder)
 body = json.loads((root / "body").read_bytes())
 if kind == "final":
@@ -74,12 +81,17 @@ if kind == "final":
     event = header["competitions"][0]
     ok = (str(header["id"]) == game and str(event["id"]) == game
           and event["status"]["type"]["completed"] is True
+          and event["status"]["type"].get("state", "post") == "post"
           and isinstance(body["plays"], list) and body["plays"]
           and isinstance(body["plays"][0], dict) and body["plays"][0]
           and isinstance(body["advBoxScore"], dict) and body["advBoxScore"])
 else:
     sha = body["sportsdataverse"]["sha"]
     ok = body["status"] == "ok" and re.fullmatch("[0-9a-f]{40}", sha)
+    # Both pools can agree on the same stale installation.
+    if ok and expected and sha != expected:
+        print("pool SDK differs from the expected release")
+        sys.exit(1)
     if ok and kind == "heavy":
         (root / "heavy").write_text(sha)
     elif ok:

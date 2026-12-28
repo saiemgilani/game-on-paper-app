@@ -2,16 +2,15 @@
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
 import { readFileSync } from 'node:fs';
-import { allowResource, cacheState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary } from './lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, mobileSummary, receiptComparison } from './lib/football-delivery.mjs';
 
 const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
     console.error('Usage: node scripts/check-football-delivery.mjs <full-sha>-<deploy-run> [purge-batch.json]');
     process.exit(2);
 }
-let consumer;
+let consumer, batch;
 if (purgeFile !== undefined) {
-    let batch;
     try {
         batch = JSON.parse(readFileSync(purgeFile, 'utf8').replace(/^\uFEFF/, ''));
     } catch {
@@ -35,17 +34,31 @@ async function read(path) {
             return allowResource(req, origin + path) ? route.continue() : route.abort();
         });
         await page.addInitScript(() => {
+            // Never record text, selectors, URLs or arbitrary class names.
+            const area = node => {
+                const el = node?.nodeType === 1 ? node : node?.parentElement;
+                if (!el) return 'unknown';
+                for (const tag of ['nav', 'header', 'table', 'footer', 'main']) {
+                    if (el.closest(tag)) return tag;
+                }
+                return 'other';
+            };
             if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
                 window.shifts = [];
                 new PerformanceObserver(list => {
-                    for (const { value, startTime, hadRecentInput } of list.getEntries()) {
+                    for (const { value, startTime, hadRecentInput, sources } of list.getEntries()) {
                         window.shifts.push({ value, startTime, hadRecentInput });
+                        if (!hadRecentInput && value > (window.largestShift?.value ?? 0)) {
+                            window.largestShift = { value, atMs: Math.round(startTime),
+                                areas: [...new Set((sources ?? []).map(source => area(source.node)))] };
+                        }
                     }
                 }).observe({ type: 'layout-shift', buffered: true });
             }
             new PerformanceObserver(list => {
                 const last = list.getEntries().at(-1);
                 window.lastPaint = last?.startTime;
+                window.paintArea = area(last?.element);
                 window.paintType = last?.url ? 'image' : 'text';
             }).observe({ type: 'largest-contentful-paint', buffered: true });
         });
@@ -70,6 +83,8 @@ async function read(path) {
             ttfb: Math.round(performance.getEntriesByType('navigation')[0].responseStart),
             lcp: Math.round(window.lastPaint) || null,
             paintType: window.paintType ?? null,
+            paintArea: window.paintArea ?? null,
+            largestShift: window.largestShift ?? null,
             overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
         }));
         const cls = shifts ? layoutShiftScore(shifts) : null;
@@ -89,7 +104,8 @@ try {
     }
     for (const [path, samples] of readings) {
         const summary = mobileSummary(samples, expected);
-        console.log(JSON.stringify({ path, expected, consumer, samples, ...summary }));
+        const pageVsConsumer = consumer ? receiptComparison(batch, samples, expected) : undefined;
+        console.log(JSON.stringify({ path, expected, consumer, pageVsConsumer, samples, ...summary }));
         if (!summary.complete) process.exitCode = 1;
     }
 } finally { await browser.close(); }

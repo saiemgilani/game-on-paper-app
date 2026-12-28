@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { workflowBash, workflowEnv } from './helpers/workflowBash';
 import { describe, expect, test, vi } from 'vitest';
@@ -47,6 +49,18 @@ describe('GitHub deployment reads', () => {
     });
 });
 
+// The workflow archives scripts alone when validating a rolled-back revision.
+test('the publication verifier loads without application source files', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'gop-publication-'));
+    try {
+        cpSync(new URL('../scripts/lib/', import.meta.url), join(cwd, 'lib'), { recursive: true });
+        const run = spawnSync(process.execPath, ['--input-type=module', '-e', "import './lib/evidence-deployment.mjs'"], { cwd, encoding: 'utf8' });
+        expect(run.status, run.stderr).toBe(0);
+    } finally {
+        rmSync(cwd, { recursive: true, force: true });
+    }
+});
+
 describe('published production evidence', () => {
     test('groups overlapping repairs by local flag and redacts unexpected remote names', () => {
         const changed = { ...card, manifestDigest: '', commit: 'old', routes: [...routes, null] };
@@ -63,10 +77,12 @@ describe('published production evidence', () => {
     test('matches every route, including an extra live route when verified', () => {
         expect(publicationProblems(index, build, expected)).toEqual([]);
         const live = '/nba/game/401910160';
-        const extra = { ...card, routes: [...routes, live], servedVersions: { ...servedVersions, [live]: [build] } };
+        const extra = { ...card, routes: [live, ...routes], servedVersions: { ...servedVersions, [live]: [build] } };
         expect(publicationProblems({ ...index, flags: { [name]: extra } }, build, expected)).toEqual([name]);
         const strip = 'bball-latest-strip';
         const stripExpected = { [strip]: expected[name] };
+        const appended = { ...extra, routes: [...routes, live] };
+        expect(publicationProblems({ ...index, flags: { [strip]: appended } }, build, stripExpected)).toEqual([strip]);
         expect(publicationProblems({ ...index, flags: { [strip]: extra } }, build, stripExpected)).toEqual([]);
         for (const route of ['/unrelated', '//example.invalid/other', '/nba/game/short', routes[0]]) {
             const wrong = { ...card, routes: [route, ...routes], servedVersions: { ...servedVersions, [route]: [build] } };
