@@ -82,7 +82,7 @@ if kind == "final":
     # The summary and processed plays are separate inputs. A valid
     # header alone cannot attest to the payload from the serving pool.
     ok = (str(header["id"]) == game and str(event["id"]) == game
-          and str(body.get("gameId", game)) == game
+          and str(body.get("gameId")) == game
           and event["status"]["type"]["completed"] is True
           and event["status"]["type"].get("state", "post") == "post"
           and isinstance(body["plays"], list) and body["plays"]

@@ -554,7 +554,7 @@ ok "smoke: green slot is checked on 3010/3011"
 
 # Recovery must not accept another game, a partial transfer or an unverified SDK.
 healthy='{"status":"ok","sportsdataverse":{"sha":"0123456789abcdef0123456789abcdef01234567"}}'
-final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}}}]},"plays":[{"id":"1","game_id":401856682},{"id":"2","game_id":401856682}],"advBoxScore":{"drives":[]}}'
+final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}}}]},"gameId":401856682,"plays":[{"id":"1","game_id":401856682},{"id":"2","game_id":401856682}],"advBoxScore":{"drives":[]}}'
 recovery() { STUB_BODY=$healthy STUB_PROCESS_BODY=$1 smoke --recovery "${@:2}"; }
 recovery "$final" || fail "recovery: full final failed"
 grep -q '^both pools report sportsdataverse-py ' "$T/out" || fail "recovery: no pool comparison"
@@ -570,7 +570,8 @@ recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
 # Check the trailing play too. The header and first play still match.
 recovery "${final%401856682*}401856683${final##*401856682}" && fail "recovery: mixed game plays passed"
 recovery "${final/game_id/unverified}" && fail "recovery: unverified play passed"
-recovery "${final/\{/\{\"gameId\":401856683,}" && fail "recovery: wrong processor game passed"
+recovery "${final/gameId/unverified}" && fail "recovery: missing processor game passed"
+recovery "${final/gameId\":401856682/gameId\":401856683}" && fail "recovery: wrong processor game passed"
 # Only replace the second ID. A correct header must not hide the wrong competition.
 wrong_competition=${final/401856682\",\"status/401856683\",\"status}
 recovery "$wrong_competition" && fail "recovery: wrong competition passed"

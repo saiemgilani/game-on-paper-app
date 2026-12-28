@@ -149,9 +149,9 @@ describe('the NFL props view', () => {
         expect(box.away.players.find(p => p.athlete_id === YOUNG)?.stats.pass_yds).toBeNull();
         expect(box.home.players.find(p => p.athlete_id === MAYFIELD)?.stats.pass_yds).toBe(322);
     });
-    test('a missing stat table leaves those lines open without dropping other results', () => {
+    test.each([{ receiver: undefined }, { receiver: {} }, { receiver: [null] }])('unusable receiving data (%j) leaves passing intact', ({ receiver }) => {
         const game = structuredClone(games.nfl);
-        delete game.advBoxScore.receiver;
+        game.advBoxScore.receiver = receiver;
         const box = nflPropsBox(game, TB, CAR, true);
         const young = box.away.players.find(p => p.athlete_id === YOUNG)!;
         expect(NFL_PROPS_OPTIONS.actual!(young, 'rec_yds')).toBeNull();

@@ -238,7 +238,7 @@ function guestExamples(): Feature[] {
     });
 }
 
-// Only the three complete 2025 college captures can quantify the proposed cut.
+// Use the complete 2025 and 2026 college boards to quantify the proposed cut.
 // The career samples stop at five rows and cannot establish a denominator.
 function capturedGuestBoards(season: number) {
     const read = (name: string) => JSON.parse(gunzipSync(readFileSync(

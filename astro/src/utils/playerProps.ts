@@ -217,21 +217,26 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
         players.set(key, p);
     };
     const box = game.advBoxScore;
-    for (const r of box?.pass ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
-    for (const r of box?.rush ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
-    for (const r of box?.receiver ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
+    // Missing and malformed categories cannot establish zero participation.
+    // Validate each category separately so others can still be graded.
+    const table = <T,>(rows: T[] | null | undefined) =>
+        Array.isArray(rows) && rows.every(r => r && typeof r === 'object' && !Array.isArray(r)) ? rows : null;
+    const passing = table(box?.pass);
+    const rushing = table(box?.rush);
+    const receiving = table(box?.receiver);
+    for (const r of passing ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
+    for (const r of rushing ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
+    for (const r of receiving ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
     // A candidate with an unambiguous row elsewhere would otherwise
     // settle the disputed counts as zero or as an incomplete sum.
     for (const [key, stats] of ambiguous) {
         const player = players.get(key);
         if (player) for (const stat of stats) player.stats[stat] = null;
     }
-    // An omitted stat table is different from a player having no entry in a
-    // published table. Keep unaffected results when only one feed is missing.
     for (const player of players.values()) {
-        if (!Array.isArray(box?.pass)) player.stats.pass_yds = player.stats.pass_tds = null;
-        if (!Array.isArray(box?.rush)) player.stats.rush_yds = null;
-        if (!Array.isArray(box?.receiver)) player.stats.receptions = player.stats.rec_yds = null;
+        if (!passing) player.stats.pass_yds = player.stats.pass_tds = null;
+        if (!rushing) player.stats.rush_yds = null;
+        if (!receiving) player.stats.receptions = player.stats.rec_yds = null;
     }
     const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
     return { status: { completed }, home: side(homeId), away: side(awayId) };
