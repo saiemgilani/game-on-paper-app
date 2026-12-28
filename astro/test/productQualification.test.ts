@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
 import { assetState, coachAction, coachPublication, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { coachCoverage } from '../scripts/lib/coach-coverage.mjs';
 import { collegeHolds } from '../scripts/lib/college-holds.mjs';
 import { gamebookIndex } from '../scripts/lib/gamebook-review.mjs';
 import capturedFinals from './fixtures/college-neutral-finals.json';
@@ -468,6 +469,10 @@ describe('independent final inventory', () => {
         expect(JSON.stringify(reviewSet)).not.toContain(gameId);
         expect(reviewSet.collegePage).toEqual(result.collegePage);
         const checklist = (predictions: unknown[]) => collegeHolds({ predictions }).find(r => r.league === league);
+        expect(checklist([verified])).toMatchObject({ state: 'held', gamebooks: { agreed: 1, conflicting: 0, missing: 0, unresolved: 0 } });
+        expect(checklist([{ ...verified, heldReview: { ...verified.heldReview, booksByAction: {} } }])?.state).toBe('unavailable');
+        for (const patch of [{ scheduleReview: null }, { settlements: { changedWinner: 1, sameWinner: 0, storedTie: 0 } }])
+            expect(checklist([{ ...reviewSet, heldReview: { ...reviewSet.heldReview, ...patch } }])?.state).toBe('unavailable');
         expect(checklist([reviewSet])).toMatchObject({ state: 'held', held: 1,
             steps: [{ action: 'review-reversed-score', count: 1 }] });
         expect(JSON.stringify(checklist([reviewSet]))).not.toContain(gameId);
@@ -546,7 +551,7 @@ describe('independent final inventory', () => {
         const held = await review(stale);
         expect(held.heldReview).toMatchObject({ scheduleReview: { beforeTip: 1, absent: 0, conflicting: 0 } });
         expect(collegeHolds({ predictions: [held] })).toMatchObject([
-            { league: 'mbb', state: 'held', steps: [{ action: 'await-schedule', count: 1 }] },
+            { league: 'mbb', state: 'held', schedule: { beforeTip: 1, missing: 0, conflicting: 0 }, steps: [{ action: 'await-schedule', count: 1 }] },
             { league: 'wbb', state: 'unavailable' },
         ]);
         const absent = await review(missing);
@@ -726,6 +731,25 @@ test.each(endMarkers)('an explicit $league final distinguishes an in-game load f
         clock.mockRestore();
         vi.unstubAllGlobals();
     }
+});
+
+test('coach floor uses the producer card count and never equates an earlier log with current publication', () => {
+    // The observed 2027 feeds are empty. Threshold mutations only exercise the parser.
+    const row = { league: 'mbb', season: 2027, state: 'missing', control: false,
+        regular: { coach_seasons: 'missing', firstCompleted: '2026-11-01', ncaa_rapm: 'present' },
+        coaches: { http: 200, rows: 0 } };
+    const report = { college: [row] };
+    const line = 'mbb coach_seasons 2027: 346 of 364 carded teams kept a coach';
+    expect(coachCoverage(report, line)).toMatchObject([{ state: 'mismatch', kept: 346, carded: 364, served: 0, minimum: 346 },
+        { state: 'unavailable' }]);
+    expect(coachCoverage(report, line.replace('346', '345'))[0].state).toBe('below-floor');
+    for (const log of [line.replace('2027', '2026'), line.replace('346', '365'), line + '\n' + line, line + ' private']) {
+        expect(coachCoverage(report, log)[0].state).toBe('unavailable');
+    }
+    const good = { ...row, state: 'present', regular: { ...row.regular, coach_seasons: 'present' }, coaches: { http: 200, rows: 346 } };
+    const results = coachCoverage({ college: [good] }, 'private\n' + line);
+    expect(results[0].state).toBe('counts-agree');
+    expect(JSON.stringify(results)).not.toContain('private');
 });
 
 test('only identifies a coach-only gap with a working prior-season control', () => {

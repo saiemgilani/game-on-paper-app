@@ -83,8 +83,10 @@ test('props diagnostics separate a missing publisher check from an unserved list
     };
     expect(await review(meta)).toMatchObject({ listing: 'unlisted', nextCheck: 'confirm-publisher', publisher: 'unverified' });
     expect(await review(listed)).toMatchObject({ listing: 'listed', nextCheck: 'route-visibility' });
+    expect(await review(meta, { 'nfl.usage_players': '2026-12-28T00:01:00Z' }))
+        .toMatchObject({ listing: 'changed', state: 'unavailable' });
     expect(await review(meta, listed)).toMatchObject({ listing: 'changed', state: 'unavailable' });
-    for (const data of [{}, { ...meta, 'nfl.player_props': 'bad' }]) {
+    for (const data of [{}, { ...meta, 'nfl.player_props': 'bad' }, { 'nfl.usage_players': '0' }]) {
         expect(await review(data)).toMatchObject({ listing: 'unknown', nextCheck: 'catalog-and-visibility' });
     }
 });

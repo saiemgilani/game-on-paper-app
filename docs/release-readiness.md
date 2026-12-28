@@ -437,3 +437,37 @@ The Worker logs one `purge-batch` summary per delivered purge batch. Recovered
 messages count toward acknowledgements. The oldest age covers only observed
 deliveries with valid timestamps. Compare retries and exhausted deliveries
 with queue metrics and read back a public page separately to verify freshness.
+
+## Verify disputed sources before a repair
+
+Run these offline from `astro` using a private qualification report.
+
+```sh
+node scripts/check-college-holds.mjs /private/qualification.json
+node scripts/check-coach-coverage.mjs /private/qualification.json /private/coach-run.log
+```
+
+- For held finals, the checklist also reconciles the schedule, winner impact and
+  gamebook breakdowns when supplied. A conflicting book needs review even if
+  the score change would preserve the winner. The checklist never changes a
+  stored result.
+- For college coaches, export the plain producer summary for each league
+  from one explicit-season run. Include one line per league in the form
+  `mbb coach_seasons YYYY: K of N carded teams kept a coach`. The producer
+  needs source cards for that season and the preceding one. The 95% floor
+  uses that run's carded denominator. The producer emits the counts before
+  enforcing its gate, so compare the kept count with served rows and confirm
+  the release identity and publication date separately. Exit 0 means matching
+  counts, 1 means a discrepancy or missed floor, and 2 means insufficient
+  evidence. Prior-year API team counts cannot establish this year's floor.
+- For NFL props and coordinators, a stable unlisted route calls for publisher
+  or catalog registration review. A listed 404 calls for a route visibility
+  check. A changing usage control or target stamp invalidates the comparison.
+- When the captured NBA split is empty, the probe checks for other players
+  in the same period, other periods or families in that game, then any game
+  from the same season. A newer served season does not clear the missing
+  play-in control. Check the Finals filter independently.
+- The owner-only source panel identifies release access, asset lookup,
+  download or file validation failures even when a cached cap sheet still
+  renders. It does not fetch extra private reports. Check the redacted
+  inputs and the authorized page separately to verify WAR rendering.

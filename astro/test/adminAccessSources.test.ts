@@ -11,7 +11,7 @@ import { GET } from '../src/pages/admin/api/access-sources';
 const { head, read, props } = vi.hoisted(() => ({ head: vi.fn(), read: vi.fn(), props: vi.fn() }));
 vi.mock('../src/resources/playerProps', () => ({ retrieveNflPlayerProps: props }));
 vi.mock('cloudflare:workers', () => ({ env: { PRO_BUCKET: { head } } }));
-vi.mock('../src/resources/nbaCap', () => ({ readCapFile: read }));
+vi.mock('../src/resources/nbaCap', () => ({ inspectCapFile: read }));
 vi.mock('../src/resources/pro', () => ({ PRO_MBB_SEASON: 2027 }));
 
 const owner = { adminAuthed: true, adminUser: { user: 'test', role: 'owner' }, flagOverrides: { 'admin-access': true } };
@@ -76,6 +76,16 @@ test('reports only cap readability, including when the renderer would refuse pri
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'stale' });
     read.mockResolvedValueOnce({ ok: true, file: { ...file, admin_only_fields: ['unrecognized'] } });
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'unsupported' });
+});
+
+test('the cap inspection distinguishes release, asset and schema failures', async () => {
+    for (const [failure, check] of [['release-read', 'release access'], ['asset-lookup', 'asset listing'],
+        ['asset-read', 'asset download'], ['invalid-file', 'file format']]) {
+        read.mockResolvedValueOnce({ ok: false, reason: 'unavailable', failure });
+        const result = await accessSources();
+        expect(result.netsCap).toBe('unavailable');
+        expect(sourceRows(result).find(row => row.name === 'Cap sheet refresh')?.status).toContain(check);
+    }
 });
 
 test('a readable Brooklyn sheet need not qualify for a subscriber value column', async () => {

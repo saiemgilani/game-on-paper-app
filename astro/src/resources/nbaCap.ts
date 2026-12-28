@@ -12,6 +12,9 @@ export const CAP_TTL_MS = 6 * 60 * 60 * 1000;
 
 export type CapRead = { ok: true; file: CapFile; stale?: true } | { ok: false; reason: 'unconfigured' | 'unavailable' };
 
+type Failure = 'release-read' | 'asset-lookup' | 'asset-read' | 'invalid-file';
+type CapInspection = CapRead & { failure?: Failure };
+let lastFailure: Failure | undefined;
 let memo: { at: number; file: CapFile } | null = null;
 /** When the last read failed: no retry for a minute, so an outage costs one GitHub round trip a minute per isolate, not one per view. */
 let failedAt = -Infinity;
@@ -20,39 +23,53 @@ const FETCH_MS = 5_000;
 /** How old a copy may get while reads fail; past it the page is the 404 again (and an admin's notice). */
 const STALE_MS = 24 * 60 * 60 * 1000;
 /** Tests only: forget the in-memory copy. */
-export const resetCapMemo = (): void => { memo = null; failedAt = -Infinity; inflight = null; };
+export const resetCapMemo = (): void => { memo = null; lastFailure = undefined; failedAt = -Infinity; inflight = null; };
 /** One re-read per isolate at a time: concurrent views wait on it, so an expiry is one GitHub round trip and an older read never lands after a newer one. */
-let inflight: Promise<CapRead> | null = null;
+let inflight: Promise<CapInspection> | null = null;
 
 
 /** The cap file, from memory while under 6 hours old, else from the release. A missing token or any failure is a reason, never a throw. */
 export async function readCapFile(now = Date.now()): Promise<CapRead> {
+    const { failure: _, ...result } = await inspectCapFile(now);
+    return result;
+}
+
+/** Owner diagnostics use the same read and retry budget. Never expose an exception or private URL. */
+export async function inspectCapFile(now = Date.now()): Promise<CapInspection> {
     if (memo && now - memo.at < CAP_TTL_MS) return { ok: true, file: memo.file };
     const token = getSecret('NBA_CAP_DATA_TOKEN');
     if (!token) return { ok: false, reason: 'unconfigured' };
-    const stale = (): CapRead => (memo && now - memo.at < STALE_MS ? { ok: true, file: memo.file, stale: true } : { ok: false, reason: 'unavailable' });
+    const stale = (): CapInspection => memo && now - memo.at < STALE_MS
+        ? { ok: true, file: memo.file, stale: true, failure: lastFailure }
+        : { ok: false, reason: 'unavailable', failure: lastFailure };
     if (now - failedAt < RETRY_MS) return stale();
     return (inflight ??= refresh(token, now, stale).finally(() => { inflight = null; }));
 }
 
-async function refresh(token: string, now: number, stale: () => CapRead): Promise<CapRead> {
+async function refresh(token: string, now: number, stale: () => CapInspection): Promise<CapInspection> {
     const auth = { Authorization: `Bearer ${token}`, 'User-Agent': 'game-on-paper', 'X-GitHub-Api-Version': '2022-11-28' };
+    let stage: Failure = 'release-read';
     try {
         const rel = await fetch(CAP_RELEASE_URL, { headers: { ...auth, Accept: 'application/vnd.github+json' }, redirect: 'error', signal: AbortSignal.timeout(FETCH_MS) });
         if (!rel.ok) throw new Error(`release answered ${rel.status}`);
+        stage = 'asset-lookup';
         const asset = ((await rel.json()) as { assets?: { name: string; url: string }[] }).assets?.find((a) => a.name === CAP_ASSET);
         if (!asset?.url?.startsWith('https://api.github.com/')) throw new Error(`no ${CAP_ASSET} on the release`);
         // The asset URL answers 302 to a signed storage URL; follow it by hand so the token never goes past GitHub's API.
+        stage = 'asset-read';
         let res = await fetch(asset.url, { headers: { ...auth, Accept: 'application/octet-stream' }, redirect: 'manual', signal: AbortSignal.timeout(FETCH_MS) });
         const to = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
         if (to) res = await fetch(to, { headers: { Accept: 'application/octet-stream', 'User-Agent': 'game-on-paper' }, signal: AbortSignal.timeout(FETCH_MS) });
         if (!res.ok) throw new Error(`asset answered ${res.status}`);
+        stage = 'invalid-file';
         const file = await res.json();
         if (!isCapFile(file)) throw new Error('asset is not a cap file');
+        lastFailure = undefined;
         memo = { at: now, file };
         return { ok: true, file };
-    } catch (e) {
-        console.error(`[nba-cap] ${e instanceof Error ? e.message : 'read failed'}`);
+    } catch {
+        lastFailure = stage;
+        console.error('[nba-cap] ' + stage);
         failedAt = now;
         // A stale copy beats a 404 while GitHub is down.
         return stale();

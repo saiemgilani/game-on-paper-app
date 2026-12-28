@@ -1,5 +1,6 @@
 // Read-only preview checks. Use the same public query and columns as the pages.
 // A server that ignores round can return a convincing 200 with all 87 rows.
+import { nflListing } from './nfl-listing.mjs';
 import { LOCATION_COLUMNS, validLocation } from '../../src/utils/travel.ts';
 import { NFL_PROP_COLUMNS } from '../../src/resources/sdv/footballChecks.ts';
 import { checkSample } from './evidence-samples.mjs';
@@ -43,6 +44,9 @@ export function sourceReview(row) {
             row.marker === 'missing' ? 'schema-projection' : 'season-coverage';
         else if (row.source === 'nfl/player_props' && row.listing === 'unlisted') nextCheck = 'confirm-publisher';
         else if (row.source === 'nfl/player_props' && row.listing === 'listed') nextCheck = 'route-visibility';
+        else if (row.source === 'nfl/coordinator_seasons' && row.listing === 'unlisted') nextCheck = 'confirm-registration';
+        else if (row.source === 'nfl/coordinator_seasons' && row.listing === 'listed' && row.http === 404) nextCheck = 'route-visibility';
+        else if (row.source === 'nba_stats/game_player_box_splits' && row.coverage) nextCheck = row.coverage;
         else if (row.source === 'nba/game_finder') nextCheck = 'round-parameter';
         else if (row.http === 200) nextCheck = 'season-coverage';
         else if (row.http === 404) {
@@ -85,29 +89,9 @@ export async function nflPropsSource(get) {
     return { source, season, state, http };
 }
 
-// Compare the same game to the serving catalog on both sides of the read.
-// A missing route does not identify the feed owner or establish distribution rights.
 export async function reviewNflProps(get) {
-    async function catalog() {
-        try {
-            const response = await get('meta');
-            const tables = response?.body?.datasets;
-            const stamp = key => typeof tables?.[key] === 'string' && Number.isFinite(Date.parse(tables[key]));
-            if (response?.status !== 200 || !stamp('nfl.usage_players')) return null;
-            if (!Object.hasOwn(tables, 'nfl.player_props')) return false;
-            return stamp('nfl.player_props') ? tables['nfl.player_props'] : null;
-        } catch { return null; }
-    }
-    const before = await catalog();
-    const sample = await nflPropsSource(get);
-    const after = await catalog();
-    const listing = before === null || after === null ? 'unknown' : before !== after ? 'changed'
-        : before === false ? 'unlisted' : 'listed';
-    const review = { ...sample, listing, publisher: 'unverified' };
-    if (listing === 'changed' || (sample.state === 'present' && listing !== 'listed')) {
-        return { ...review, state: 'unavailable' };
-    }
-    return review;
+    const review = await nflListing(get, 'nfl.player_props', () => nflPropsSource(get));
+    return { ...review, publisher: 'unverified' };
 }
 
 export async function previewSources(get) {

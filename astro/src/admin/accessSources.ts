@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { teamById } from '../nba/data/teams';
-import { readCapFile } from '../resources/nbaCap';
+import { inspectCapFile } from '../resources/nbaCap';
 import { retrieveNflPlayerProps } from '../resources/playerProps';
 import { InvalidPayload, SDVRequestError } from '../resources/sdv/response';
 import { NFL_PROP_STATS } from '../utils/playerProps';
@@ -31,21 +31,23 @@ async function mbb(rest: string) {
     return { current, previous };
 }
 
-type CapStatus = { netsCap: StoreState | 'unsupported' | 'stale'; netsValue?: 'eligible' | 'ineligible' };
+type Failure = NonNullable<Awaited<ReturnType<typeof inspectCapFile>>['failure']>;
+type CapStatus = { capFailure?: Failure; netsCap: StoreState | 'unsupported' | 'stale'; netsValue?: 'eligible' | 'ineligible' };
 
 async function capStatus(): Promise<CapStatus> {
     try {
-        const read = await readCapFile();
-        if (!read.ok) return { netsCap: read.reason };
-        if (unknownAdminFields(read.file).length) return { netsCap: 'unsupported' };
+        const read = await inspectCapFile();
+        const detail = read.failure ? { capFailure: read.failure } : {};
+        if (!read.ok) return { ...detail, netsCap: read.reason };
+        if (unknownAdminFields(read.file).length) return { ...detail, netsCap: 'unsupported' };
         const team = teamById(1610612751);
         const sheet = team && sheetFor(read.file, team.espn_id, team.tricode);
-        if (!sheet) return { netsCap: 'absent' };
+        if (!sheet) return { ...detail, netsCap: 'absent' };
         // This is the subscriber's input after redaction, never the owner's
         // unfiltered copy. Do not fetch WAR or claim the column rendered.
         const shown = stripAdminOnly(sheet, read.file.admin_only_fields);
         return {
-            netsCap: read.stale ? 'stale' : 'present',
+            ...detail, netsCap: read.stale ? 'stale' : 'present',
             netsValue: capValueAllowed(shown) ? 'eligible' : 'ineligible',
         };
     } catch {
@@ -89,8 +91,10 @@ export async function accessSources() {
     return { ...cap, odds, nflProps, mbb: { season: PRO_MBB_SEASON, player, roster } };
 }
 
-type State = CapStatus['netsCap'] | NonNullable<CapStatus['netsValue']> | PropsState;
+type State = Failure | CapStatus['netsCap'] | NonNullable<CapStatus['netsValue']> | PropsState;
 const labels: Record<State, string> = {
+    'release-read': 'Check release access and availability', 'asset-lookup': 'Check the release asset listing',
+    'asset-read': 'Check the asset download', 'invalid-file': 'Check file format and required fields',
     eligible: 'Inputs available after redaction', ineligible: 'Required inputs missing after redaction',
     present: 'Present', absent: 'Missing', unconfigured: 'Not configured',
     stale: 'Fallback copy', 'not-found': 'Not found (404)', denied: 'Access denied', invalid: 'Invalid lines',
@@ -102,6 +106,7 @@ export function sourceRows(result: Awaited<ReturnType<typeof accessSources>>) {
     const { netsCap, odds, nflProps, mbb } = result;
     return [
         { name: 'Brooklyn cap sheet', status: labels[netsCap] },
+        ...(result.capFailure ? [{ name: 'Cap sheet refresh', status: labels[result.capFailure] }] : []),
         ...(result.netsValue ? [{ name: 'Brooklyn cap value · subscriber inputs', status: labels[result.netsValue] }] : []),
         { name: 'Odds report', status: labels[odds] },
         { name: `NFL props · ${nflSample.game}`, status: labels[nflProps] },
