@@ -140,6 +140,7 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
     # Each metric has a different threshold. The same play can appear in
     # either tail or be scored for only one metric. Require one coherent row.
     observed: dict[int, Row] = {}
+    returned: dict[str, set[int]] = {}
     for metric in ("wpa", "EPA"):
         value = target[metric]
         # Bracket the scored query. A backfill can precede the revision marker.
@@ -156,6 +157,7 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
             raise ContractError("invalid missing-value response")
         if play in lower or play in missing or lower.keys() & missing.keys():
             raise ContractError("inconsistent reads")
+        returned[metric] = set(lower) | set(missing)
         for key, row in (lower | missing).items():
             if type(row["game_id"]) is not int or row["game_id"] <= 0:
                 raise ContractError("invalid game in ranking")
@@ -178,10 +180,17 @@ def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
             "missing_plays": [{"game": r["game_id"], "play": key,
                                "missing_fields": [col for col in ("wp_before", "wp_after", "wpa", "EPA")
                                                   if not finite(r[col])]} for key, r in sorted(missing.items())],
+            "missing_sha256": read_digest(list(missing.values())),
             "missing": len(missing), "affected_games": sorted({r["game_id"] for r in missing.values()}),
         }
         if missing:
             report["passed"] = False
+    # If a play was returned for one metric, we also know whether it
+    # qualifies for the other. Detect a dropped row even on a stable feed.
+    for metric, keys in returned.items():
+        for key, row in observed.items():
+            if key not in keys and (not finite(row[metric]) or row[metric] < target[metric]):
+                raise ContractError("comparison query omitted a known play")
     return report
 
 
@@ -229,6 +238,27 @@ def period_fields(data: dict[int, Row]) -> Row:
                 invalid[field] += 1
     return {"rows": len(data), "absent": absent, "invalid": invalid,
             "passed": bool(data) and not any(absent.values()) and not any(invalid.values())}
+
+
+def control_repairs(expected: set[int], finals: dict[int, Row], data: dict[int, Row],
+                    conflicts: set[int]) -> dict[str, list[int]]:
+    """Group failed pinned games by the first comparison an owner should make."""
+    repairs: dict[str, list[int]] = {}
+    for game in sorted(expected):
+        if game not in finals:
+            action = "check-final"
+        elif game not in data:
+            action = "check-source-and-summary"
+        elif game in conflicts:
+            action = "check-teams-and-scores"
+        elif any(key not in data[game] for key in ("pbp_partial", "periods_agree", "n_periods", "overtime")):
+            action = "check-served-schema"
+        elif not matches_control(game, data[game]):
+            action = "check-period-values"
+        else:
+            continue
+        repairs.setdefault(action, []).append(game)
+    return repairs
 
 
 def story_repairs(gaps: list[int], samples: list[Row]) -> dict[str, list[int]]:
@@ -314,6 +344,7 @@ def stories(season: int, read: Callable = rows, *, remaining_gaps: int | None = 
             controls_ok = False
         samples.append(sample)
     return {"season": season, "finals": len(finals), "without_story": gaps,
+            "control_repairs": control_repairs(expected_ids, finals, data, set(team_conflicts + conflicts)),
             "fbs_story_repairs": story_repairs(fbs_gaps, samples),
             "missing_story_sample": absent[:10], "missing_control_finals": missing_finals,
             "fbs_participant": {"finals": len(fbs), "without_story": len(fbs_gaps),

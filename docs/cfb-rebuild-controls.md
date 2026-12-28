@@ -219,3 +219,17 @@ and includes the two 2025 feed controls. A missing, duplicate or re-keyed
 game appears in `season_conflicts` with the expected and observed seasons.
 The additional reads change the coverage digest. Capture and independently
 verify a fresh cut before supplying `CFB_COVERAGE_SHA256`.
+
+## Read the per-game repair list
+
+The coverage report groups pinned controls under `control_repairs` by
+the first unmet check. Check final schedule status and story presence
+before comparing teams, scores, projected fields and period values.
+A missing row cannot establish whether its marker would have been valid.
+Use the separate source sample and period field checks for the next step.
+
+The ranking report fingerprints missing rows as well as each scored tail.
+If one query returns a play that qualifies for the other metric, the
+second result must account for it too. This detects a stable omission
+across the two queries. It cannot discover a play omitted by both.
+Keep the full play-inventory controls and the missing-value rank bounds.

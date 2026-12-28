@@ -170,12 +170,15 @@ def test_served_period_fields_distinguish_absent_rows_columns_and_invalid_values
 
     result = stories(2024, read)
     assert not result["passed"] and result["missing_control_stories"] == []
+    assert result["control_repairs"] == {"check-served-schema": [game]}
     assert result["period_fields"]["absent"]["pbp_partial"] == 1
     assert result["period_fields"]["invalid"]["pbp_partial"] == 0
     story["pbp_partial"] = None
+    assert stories(2024, read)["control_repairs"] == {"check-period-values": [game]}
     assert stories(2024, read)["period_fields"]["invalid"]["pbp_partial"] == 1
     empty = stories(2024, lambda path: finals if path.startswith("schedule?") else [])
     assert empty["missing_control_stories"] == [401628324, game, 401634301]
+    assert empty["control_repairs"] == {"check-source-and-summary": empty["missing_control_stories"]}
     assert not empty["period_fields"]["passed"] and not any(empty["period_fields"]["absent"].values())
 
 

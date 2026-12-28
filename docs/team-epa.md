@@ -91,3 +91,16 @@ The release check requires unique, chronological holdouts ending in the requeste
 season. Before applying performance gates, the trainer verifies that paired scores
 use matching sample sizes and rules, have finite values and ordered intervals,
 and reconcile to the Brier difference within the reported rounding precision.
+
+## Locate a historical gap
+
+Run `python -m tools.football_release` from `python/` with
+`SDV_AUTH_TOKEN`. For the 2007 controls the script downloads the public
+`adv_team_2007.parquet` releases under `espn_cfb_adv_team` and
+`espn_nfl_adv_team`, verifies their digests and compares both teams with
+the Data API. It checks games 273210333 and 270906011 plus the healthy
+controls 272440333 and 270916010. A missing pair in both places calls
+for producer review. A complete pair only in the release calls for
+checking ingestion and the serving projection. After both pairs match,
+repeat `node scripts/check-team-epa.mjs --history` from `astro/` to
+verify schedule inclusion and the cumulative totals independently.
