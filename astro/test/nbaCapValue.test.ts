@@ -145,7 +145,7 @@ describe('the route', () => {
         const r: any = await prepareNbaTeamCap(astro({ preview: true, plus: PLUS }));
         expect(r.sheet.team.abbr).toBe('BKN');
         expect(r.value).toBeNull();
-        expect(log).toHaveBeenCalled();
+        expect(log.mock.calls).toEqual([['nba cap value: the read failed']]);
     });
 });
 

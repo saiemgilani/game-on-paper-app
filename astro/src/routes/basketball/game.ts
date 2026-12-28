@@ -27,6 +27,7 @@ import { basketballStoryHeader, storyMatchesHeader, storyView } from '../../util
 import { hasEpv, retrieveEpvBox, type EpvBoxReads } from '../../resources/epvBox';
 import { RATED_PRIOR_TTL, retrieveRatedPrior, type RatedPrior } from '../../resources/pregameProjection';
 import { retrieveGarbageTime, type GarbageReads } from '../../resources/garbageTime';
+import { PUBLICATION_RETRY_SECONDS } from '../../resources/sdv/publication';
 import { retrieveBoxSplits } from '../../resources/boxSplits';
 import { pickFrom, type BoxSplitPick, type BoxSplitRow } from '../../utils/boxSplits';
 import { hasGameReport, retrieveGameItg, type GameItg } from '../../resources/insideTheGame';
@@ -309,12 +310,16 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     // the panels are decorative: a failed read renders the rest of the page, never cached; a final the nightly products have
     // not reached yet is held for the season pages' window, not the Data API final's year
     if (impact === null || impact?.inGame === null || flow === null || epv === null || garbage === null || season === null || shooting === null || stints === null || shift === null || averages === null || expected === null || counted === null || playerSeason === null || playerProps === null || story === null || itg === null || twoForOne === null || boxSplits === null) uncacheable(Astro);
+    // A successful empty split read retries in a minute. The document
+    // must not hide that retry behind a final or season cache window.
+    else if (boxSplits?.length === 0)
+        setCache(Astro, { maxAge: PUBLICATION_RETRY_SECONDS, swr: 0, tags: [league] });
     // season averages move with every game (and arrive after it): a final that reads them follows the nightly ingest too
     // a season with no league curve yet (fgPct null: no total row) draws no signature: held for the season window too; so is a
     // recent final with no stints yet (the nightly build), not an old one (stints start with recent seasons: never coming)
     // (BB-G37's units can land a night after the impact rows: no units yet is the season window too)
     // (BB-G62: nearly every game has a flagged possession, so none means its log's 2-for-1 columns are not loaded yet)
-    else if (r.game.source === 'data_api' && (impact?.players.length === 0 || impact?.inGame?.units.length === 0 || (flow && !flow.home && !flow.away) || season !== undefined || shooting?.fgPct === null || (((stints && Object.keys(stints).length === 0) || shift?.stints.length === 0) && recentFinal(r.game)) || averages !== undefined || (expected && (!expected.home || !expected.away)) || (counted && !counted.home.length) || (epv && (epv.players.length === 0 || epv.team.length < 2 || epv.plays.length === 0)) || playerSeason !== undefined || playerProps?.length === 0 || (storyRow === false && recentFinal(r.game)) || (itg && itg.shots.length === 0 && recentFinal(r.game)) || twoForOne?.rows.length === 0 || boxSplits?.length === 0)) setCache(Astro, seasonCache(league));
+    else if (r.game.source === 'data_api' && (impact?.players.length === 0 || impact?.inGame?.units.length === 0 || (flow && !flow.home && !flow.away) || season !== undefined || shooting?.fgPct === null || (((stints && Object.keys(stints).length === 0) || shift?.stints.length === 0) && recentFinal(r.game)) || averages !== undefined || (expected && (!expected.home || !expected.away)) || (counted && !counted.home.length) || (epv && (epv.players.length === 0 || epv.team.length < 2 || epv.plays.length === 0)) || playerSeason !== undefined || playerProps?.length === 0 || (storyRow === false && recentFinal(r.game)) || (itg && itg.shots.length === 0 && recentFinal(r.game)) || twoForOne?.rows.length === 0)) setCache(Astro, seasonCache(league));
     // the rows ride on the sides, where a processor game already has them
     // a final with no splits: each side's situational rows (Q23), from the grid's read or its own
     const sit = r.game.home.splits || r.game.away.splits ? undefined : (season?.game ?? counted ?? undefined);

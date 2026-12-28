@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { coordinatorTTL } from '../src/resources/nflCoordinators';
 import { coordinatorCheck } from '../src/resources/sdv/coachChecks';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -93,6 +94,16 @@ describe('a season', () => {
             expect(text).toContain('No 2024 defense rankings are available');
             expect(text).not.toContain('2026 NFL Defensive Coordinators');
         }
+    });
+    test('a single missing unit shortens both caches and keeps the other units available', async () => {
+        const ttl = () => coordinatorTTL({ data: feed.rows as Parameters<typeof coordinatorTTL>[0]['data'] });
+        expect(ttl()).toBe(86400);
+        const unit = ROWS.find(r => r.season === 2024 && r.side === 'offense')!;
+        feed.rows = ROWS.filter(r => r.season !== unit.season || r.side !== unit.side || r.team_id !== unit.team_id);
+        expect(ttl()).toBe(60);
+        const { astro, cache } = request('/nfl/coordinators?season=2024&side=defense');
+        expect((await prepareCoordinators(astro))?.board).toMatchObject({ kind: 'season', season: 2024 });
+        expect(cache.at(-1)).toMatchObject({ maxAge: 60, swr: 0 });
     });
     test('switching sides from an unpublished offense keeps the requested season', async () => {
         feed.rows = ROWS.filter(r => r.season <= 2025 && (r.season !== 2024 || r.side === 'defense'));

@@ -344,7 +344,15 @@ test('coach reads keep partial seasons and reject duplicate, truncated and misda
             expect(check({ ...page, count: data.length + 1 })).toBe(false);
             expect(check({ ...page, data: [...data, data[0]], count: data.length + 1 })).toBe(false);
             expect(coachBoardCheck(season, data.length, bballCoachSelect(season === null))(page)).toBe(false);
-            if (season) expect(check({ ...page, count: 1, data: [{ ...data[0], season: season - 1 }] })).toBe(false);
+            const changed = (fields: Record<string, unknown>) => check({ ...page, count: 1, data: [{ ...data[0], ...fields }] });
+            expect(changed({ pbp_games: Number(data[0].games) + 1 })).toBe(false);
+            if (season) {
+                expect(changed({ season: season - 1 })).toBe(false);
+                expect(changed({ team: ' ' })).toBe(false);
+            } else {
+                expect(changed({ last_season: Number(data[0].first_season) - 1 })).toBe(false);
+                expect(changed({ seasons: Number(data[0].last_season) - Number(data[0].first_season) + 2 })).toBe(false);
+            }
         }
     }
 });

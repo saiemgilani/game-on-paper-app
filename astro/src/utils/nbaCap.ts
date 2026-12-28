@@ -1,6 +1,8 @@
 // The NBA team cap sheet ('nba-team-cap-sheet', ACC-0375): the gop_team_cap.json contract, the admin-only strip and
 // the page's formatting. The file is private: resources/nbaCap.ts reads it server-side, the route renders one team.
 
+import { franchiseOf, teamByEspnId } from '../nba/data/teams';
+
 export type CapStatus = 'under_cap' | 'under_minimum' | 'over_cap' | 'over_tax' | 'over_first_apron' | 'over_second_apron';
 
 interface CapLines {
@@ -124,8 +126,17 @@ export function stripAdminOnly(sheet: CapSheet, adminOnly: readonly string[]): C
 
 /** The team's sheet from the file, by ESPN team id, then abbreviation; null when the file has no such team. */
 export function sheetFor(file: CapFile, espnId: number, abbr: string): CapSheet | null {
-    const team = file.teams.find((t) => t.espn_team_id === espnId) ?? file.teams.find((t) => t.abbr === abbr);
-    return team ? { as_of_date: file.as_of_date, season: file.season, seasons: file.seasons, cap_lines: file.cap_lines, cap_rules_verified: file.cap_rules_verified, team } : null;
+    const byId = file.teams.find(t => t.espn_team_id === espnId);
+    const byAbbr = file.teams.find(t => t.abbr === abbr);
+    if (byId && byAbbr && byId !== byAbbr) return null;
+    const team = byId ?? byAbbr;
+    // Keep the fallback for an unmapped identifier, but never cross
+    // franchises. A partial file may omit the correct team's row entirely.
+    if (!team) return null;
+    const franchises = [teamByEspnId(espnId)?.team_id, franchiseOf(abbr),
+        teamByEspnId(team.espn_team_id)?.team_id, franchiseOf(team.abbr)];
+    if (new Set(franchises.filter(id => id !== undefined)).size > 1) return null;
+    return { as_of_date: file.as_of_date, season: file.season, seasons: file.seasons, cap_lines: file.cap_lines, cap_rules_verified: file.cap_rules_verified, team };
 }
 
 /** "$1,250,000"; a negative amount "($1,250,000)". */

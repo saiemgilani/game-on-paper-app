@@ -182,6 +182,17 @@ describe('prepareBasketballGame', () => {
         expect(r.boxSplits.asked).toBe(2);
         expect(r.boxSplits.rows).toHaveLength(FIX.nba.splits.length);
     });
+    test('an empty split partition keeps the final and retries the document without stale time', async () => {
+        api.splits = [];
+        const { astro, cache } = fakeAstro({ preview: true }, '?period=2');
+        const result = await go(astro) as any;
+        expect(result.boxSplits).toEqual({ rows: [], asked: 2 });
+        expect(cache.at(-1)).toMatchObject({ maxAge: 60, swr: 0 });
+        api.splits = FIX.nba.splits;
+        const next = fakeAstro({ preview: true }, '?period=2');
+        expect((await go(next.astro) as any).boxSplits.rows).toHaveLength(FIX.nba.splits.length);
+        expect(next.cache.at(-1)).not.toMatchObject({ maxAge: 60 });
+    });
     test('on, a failed read: the page renders and is not cached', async () => {
         api.fail = true;
         const { astro, cache } = fakeAstro({ preview: true }, '?period=2');

@@ -4,7 +4,8 @@
  * rating are Plus (utils/plus.ts CFB_BOARD_PLUS_FLAGS): a reader they are locked for gets rows without them.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveCoordinators } from '../resources/nflCoordinators';
+import { PUBLICATION_RETRY_SECONDS } from '../resources/sdv/publication';
+import { pairedUnits, retrieveCoordinators } from '../resources/nflCoordinators';
 import {
     SIDES, SORTS, coordinatorCareers, coordinatorHistory, coordinatorSeasons, seasonUnits,
     type CoordinatorCareer, type CoordinatorRow, type CoordinatorSort, type Side, type Unit,
@@ -43,15 +44,17 @@ export async function prepareCoordinators(Astro: AstroGlobal): Promise<Coordinat
         Astro.response.headers.set('Retry-After', '60');
         return { side, sort, seasons: [], locked, board: null };
     }
+    // Keep the published side usable while the companion unit is missing.
+    const hold = pairedUnits(rows) ? HOLD : { ...HOLD, maxAge: PUBLICATION_RETRY_SECONDS, swr: 0 };
     const seasons = coordinatorSeasons(rows), view = { side, sort, seasons, locked };
     if (q.get('coach')) {
         const one = coordinatorHistory(rows, q.get('coach'));
         if (!one) return undefined; // the page's 404
-        setCache(Astro, HOLD);
+        setCache(Astro, hold);
         return { ...view, board: { kind: 'coach', ...one, rows: locked ? one.rows.map(withoutPaid) : one.rows } };
     }
     if (q.get('view') === 'all') {
-        setCache(Astro, HOLD);
+        setCache(Astro, hold);
         return { ...view, board: { kind: 'all', people: locked ? [] : coordinatorCareers(rows, side) } };
     }
     // A valid season can be missing during publication. Do not substitute
@@ -66,6 +69,6 @@ export async function prepareCoordinators(Astro: AstroGlobal): Promise<Coordinat
         Astro.response.headers.set('Retry-After', '60');
         return { ...view, board: null, missingSeason: season };
     }
-    setCache(Astro, HOLD);
+    setCache(Astro, hold);
     return { ...view, board: { kind: 'season', season, units: locked ? units.map((u) => ({ row: withoutPaid(u.row), people: u.people.map(withoutPaid) })) : units } };
 }

@@ -15,8 +15,14 @@ export function coachBoardCheck(season: number | null, limit: number, select: st
         for (const r of data) {
             if (!fields.every(key => Object.hasOwn(r, key)) || !positive(r.coach_id) || !named(r.coach)
                 || !countOf(r.games) || !countOf(r.wins) || !countOf(r.losses) || r.wins + r.losses !== r.games) return false;
-            if (season !== null && (r.season !== season || !positive(r.team_id) || !countOf(r.team_games)
-                || r.games > r.team_games)) return false;
+            // College seasons can have a valid win/loss record without
+            // play-by-play. A career may also skip years between stops.
+            if (r.pbp_games !== null && (!countOf(r.pbp_games) || r.pbp_games > r.games)) return false;
+            if (season === null) {
+                if (!named(r.teams) || !positive(r.first_season) || !positive(r.last_season)
+                    || !positive(r.seasons) || r.seasons > r.last_season - r.first_season + 1) return false;
+            } else if (r.season !== season || !positive(r.team_id) || !named(r.team) || !countOf(r.team_games)
+                || r.games > r.team_games) return false;
             const key = season === null ? String(r.coach_id) : r.team_id + '/' + r.coach_id;
             if (seen.has(key)) return false;
             seen.add(key);
