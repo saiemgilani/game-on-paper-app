@@ -342,6 +342,28 @@ describe('the /plus gate', () => {
         }
     });
 
+    test('Team Leaders gates paid metrics, resolves subscribers on free seasons and keeps downloads private', async () => {
+        FLAGS['plus-teasers'] = 'preview';
+        for (const prefix of ['', '/nfl']) {
+            const free = prefix + '/leaders/teams?season=2025&sort=play_stuffed_off_rush';
+            const paid = prefix + '/leaders/teams?season=2025&sort=line_yards_off_rush';
+            expect((await run(free, { preview: true })).res.status).toBe(200);
+            for (const email of ['fan@example.com', 'coach@example.edu']) {
+                for (const path of [paid, free]) {
+                    const result = await run(path, { preview: true, email });
+                    expect(result.locals.plus?.email).toBe(email);
+                    expect(result.res.headers.get('Cache-Control')).toContain('no-store');
+                }
+            }
+            for (const email of [undefined, 'lapsed@example.com']) {
+                const result = await run(paid, { preview: true, email });
+                expect(result.res.status).toBe(302);
+                expect(result.locals.plusTeaser).toBeFalsy();
+                expect((await run('/plus/export/' + (prefix ? 'nfl' : 'cfb') + '/team-seasons.csv', { preview: true, email })).res.status).not.toBe(200);
+            }
+        }
+    });
+
     test('a public page pays no KV read and gets no locals.plus', async () => {
         expect((await run('/', { preview: true, email: 'fan@example.com' })).locals.plus).toBeUndefined();
     });

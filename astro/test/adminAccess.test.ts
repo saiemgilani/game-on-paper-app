@@ -88,11 +88,12 @@ test.each(audiences)('football board access for %s on all three surfaces with ev
                     const subscription = paid.includes(suffix) && !hidden;
                     expect(access, path).toBe(hidden ? 'Off' : subscription && tier === 'guest' ? 'Teaser' : 'Open');
                     expect(Boolean(locals.plusTeaser), path).toBe(subscription && tier === 'guest');
-                    expect(locals.plus?.tier, path).toBe(subscription && tier !== 'guest' ? tier : undefined);
+                    const personalized = tier !== 'guest' && !hidden && (subscription || suffix.startsWith('/leaders/teams'));
+                    expect(locals.plus?.tier, path).toBe(personalized ? tier : undefined);
                     expect(locals.pro, path).toBeNull();
                     if (!hidden) {
                         const url = new URL(path, 'https://gameonpaper.com');
-                        expect(isPerViewerRender({ locals }, url), path).toBe(subscription);
+                        expect(isPerViewerRender({ locals }, url), path).toBe(subscription || personalized);
                     }
                 }
             }

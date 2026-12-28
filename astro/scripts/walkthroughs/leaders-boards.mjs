@@ -14,9 +14,20 @@ export default async (page, base) => {
   };
   await page.waitForTimeout(2000);
   await pick('Metric', '/leaders/teams?sort=success_off_rush', /sort=success_off_rush/);
-  await pick('Season', '/leaders/teams?view=programs&sort=success_off_rush', /view=programs/);
+  await Promise.all([
+    page.waitForURL(/view=programs&sort=success_off_rush/, { timeout: 60_000 }),
+    page.getByRole('link', { name: /Program averages/ }).click(),
+  ]);
+  if ((await rows()) === 0) throw new Error('no rows in the program averages');
   await pick('Season', '/leaders/teams?season=2025&sort=success_off_rush', /season=2025/);
   if ((await full()) === 5) throw new Error('one season is free, yet it shows the Plus card');
+  const heading = page.locator('#team-leaders [data-order="EPAplay_off_rush"]');
+  await heading.getByRole('button').click();
+  if (await heading.getAttribute('aria-sort') !== 'descending' || new URL(page.url()).searchParams.get('sort') !== 'success_off_rush') {
+    throw new Error('sorting the rushing EPA column must keep the original success metric');
+  }
+  await heading.getByRole('button').press('Enter');
+  if (await heading.getAttribute('aria-sort') !== 'ascending') throw new Error('keyboard sort did not reverse rushing EPA');
   await page.mouse.wheel(0, 900);
   await page.waitForTimeout(1500);
   // Special Teams Leaders ('special-teams-leaders'): kicking, then punting

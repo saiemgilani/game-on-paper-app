@@ -803,7 +803,8 @@ export const football = {
     // every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs),
     // from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag
     // is public; in preview it is reached by URL. Off: both pages are the site's 404.
-    // All-time and programs are Plus once 'gop-plus' is on, one season is free (owner 2026-12-22; utils/plus.ts isAllTimeLeadersView).
+    // All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and
+    // companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).
     'team-leaders': 'preview',
     // ACC-2026-0450: the Special Teams Leaders boards, /leaders/special-teams and the /nfl twin: kicking, punting, kick and
     // punt returns (?view=), all-time or one season (?season=), from usage_st_* (utils/specialTeams.ts). Listed in the

@@ -3,6 +3,8 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { JSDOM } from 'jsdom';
+import { setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
 import { checkEveryColumn } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
@@ -131,7 +133,7 @@ describe('render', () => {
             request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/leaders/teams`), locals: { league: lg, preview: true, ...locals } as App.Locals,
         });
     }
-    const body = (html: string) => html.match(/<table[^>]*id="team-leaders"[\s\S]*?<\/table>/)?.[0].split('<tbody>')[1].split('<tr').slice(1) ?? [];
+    const body = (html: string) => html.match(/<table[^>]*id="team-leaders"[\s\S]*?<\/table>/)?.[0].split(/<tbody[^>]*>/)[1].split('<tr').slice(1) ?? [];
 
     test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
         await checkEveryColumn(await render('cfb', { rows: fx.cfb_all_time }), 'https://gameonpaper.com/leaders/teams', { locked: ['Net Adj EPA/Play'] });
@@ -177,7 +179,7 @@ describe('render', () => {
         expect(html).not.toContain('9005');
         // once Plus launched the menu marks the views it holds, and no season
         expect(html).toMatch(/>All-Time \(Plus\)</);
-        expect(html).toMatch(/>Programs \(Plus\)</);
+        expect(html).toMatch(/>Program averages \(Plus\)</);
         expect(html).toMatch(/>2025</);
         const short = await render('cfb', { rows: fx.cfb_all_time }, locals);
         expect(body(short)).toHaveLength(5);
@@ -192,6 +194,55 @@ describe('render', () => {
         expect(averaged).not.toContain('9005');
         expect(averaged).toContain('See every program with Game on Paper Plus');
     }, 60_000);
+
+    test.each(['cfb', 'nfl'] as const)('%s companion sorts keep the original ranks and URL, including filters', async league => {
+        const rows: TeamLeaderRow[] = fx[league + '_all_time'];
+        const url = 'https://gameonpaper.com' + (league === 'nfl' ? '/nfl' : '') + '/leaders/teams?hide=plays&lsort=bogus&ldir=asc';
+        const { window } = new JSDOM(await render(league, { rows }), { url });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderNavigation(root);
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        const th = root.querySelector<HTMLElement>('[data-order="adj_def_epa"]')!;
+        const button = th.querySelector('button')!;
+        const cells = () => Array.from(root.querySelectorAll('#team-leaders tbody tr'), row => row.children[0].textContent);
+        const ranks = rows.map((r, i) => ({ value: Number(r.adj_def_epa), rank: String(i + 1) }));
+        const ordered = (low: boolean) => ranks.toSorted((a, b) =>
+            low ? a.value - b.value : b.value - a.value).map(r => r.rank);
+        expect(root.querySelector('[aria-sort]')?.getAttribute('data-order')).toBe('net_adj_epa');
+        button.focus();
+        button.click();
+        expect(th.getAttribute('aria-sort')).toBe('ascending');
+        expect(cells()).toEqual(ordered(true));
+        expect(window.document.activeElement).toBe(button);
+        button.click();
+        expect(cells()).toEqual(ordered(false));
+        expect(root.querySelectorAll('[aria-sort]')).toHaveLength(1);
+        const search = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        search.value = rows[0].pos_team;
+        search.dispatchEvent(new window.Event('input'));
+        expect(root.querySelector('[data-leader-status]')?.textContent).toMatch(/descending/);
+        expect(root.querySelector('#team-leaders tbody tr[hidden]')).not.toBeNull();
+        const link = root.querySelector<HTMLAnchorElement>('a[data-leader-view]')!;
+        link.dispatchEvent(new window.Event('contextmenu'));
+        const params = new URL(link.href).searchParams;
+        expect(params.get('q')).toBe(search.value);
+        expect(params.get('hide')).toBe('plays');
+        expect(params.get('lsort')).toBe('adj_def_epa');
+        expect(params.get('ldir')).toBe('desc');
+        expect(params.has('sort')).toBe(false);
+        window.close();
+    });
+
+    test.each(['cfb', 'nfl'] as const)('%s paid companions and metric options are absent from the entire free board', async league => {
+        const props = { rows: fx[league + '_all_time'], metric: 'play_stuffed_off_rush', view: { kind: 'season', season: 2025 } };
+        const free = await render(league, props);
+        const paid = await render(league, props, { plus: { tier: 'plus' } });
+        for (const key of ['opportunity_rate_off_rush', 'line_yards_off_rush']) {
+            expect(free).not.toContain(key);
+            expect(paid).toContain(`data-order="${key}"`);
+        }
+        for (const key of ['havoc_off', 'havoc_def', 'play_stuffed_off_rush']) expect(free).toContain('sort=' + key);
+    });
 
     test('a failed read says so, and an empty one is not a failure', async () => {
         expect(await render('nfl', { rows: null })).toContain('id="team-leaders-unavailable"');

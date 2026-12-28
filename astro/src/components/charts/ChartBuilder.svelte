@@ -9,7 +9,7 @@
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
     import { draftAxes, plotUrl } from '../../utils/chartDraft';
-    import { chartFilterCaption, compareAxis, chartSummary, chartTitle, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
+    import { chartFilterCaption, compareAxis, chartSummary, chartTitle, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric, isPlusTeamMetric } from '../../utils/chartBuilder';
     import { CHART_TEXT, chartLabelLayout, dotColor, LABEL_PX, labelOrder, placeLabels, plottedMedians } from '../../utils/chartLayout';
     import { cleanField, cleanTextForTeam } from '../../utils/teamDisplay';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
@@ -19,8 +19,9 @@
     // copy only make sense for college football
     // `players` / `player` ('chart-builder-players', S4.2): the Teams / Players select, and player mode's data
     // `group` ('football-count-grouping', ACC-2026-0382): player mode's counts (Pass Yds, Dropbacks, ...) grouped by thousands
-    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false, group = false } = $props();
+    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false, sharedMetrics = false, group = false } = $props();
     // player mode: every title, format and flip below reads the category's columns instead of the team ones
+    const isPaidMetric = $derived(sharedMetrics ? isPlusTeamMetric : isPlusBuilderMetric);
     const cat = $derived(player?.category);
     const teamTitle = (m: string) => metricTitle(m, registry);
     // 'metric-registry': titles and the lower-is-better list from the metric registry; off, today's
@@ -48,7 +49,7 @@
     let formY = $derived(y);
     function onRandom() {
         // once 'gop-plus' is on, Random draws from the free stats only, for everyone: the page is one cached render
-        const [nx, ny] = randomAxes(plus && formEntity === 'team' ? metricKeys.filter((k) => !isPlusBuilderMetric(k)) : metricKeys);
+        const [nx, ny] = randomAxes(plus && formEntity === 'team' ? metricKeys.filter((k) => !isPaidMetric(k)) : metricKeys);
         formX = nx;
         formY = ny;
     }
@@ -607,7 +608,7 @@
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
                                 {#each Object.entries(metrics) as [metric, title]}
-                                    <option value={metric} selected={(metric == formX)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
+                                    <option value={metric} selected={(metric == formX)}>{title}{plus && isPaidMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>
                         {/each}
@@ -621,7 +622,7 @@
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
                                 {#each Object.entries(metrics) as [metric, title]}
-                                    <option value={metric} selected={(metric == formY)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
+                                    <option value={metric} selected={(metric == formY)}>{title}{plus && isPaidMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>
                         {/each}
@@ -669,7 +670,7 @@
         {#snippet metricOptions()}
             {#each metricFamilies as fam}
                 <optgroup label={fam.family}>
-                    {#each fam.metrics as m}<option value={m.key} title={m.title !== m.label ? m.label : undefined}>{m.title}{plus && formEntity === 'team' && isPlusBuilderMetric(m.key) ? ' (Plus)' : ''}</option>{/each}
+                    {#each fam.metrics as m}<option value={m.key} title={m.title !== m.label ? m.label : undefined}>{m.title}{plus && formEntity === 'team' && isPaidMetric(m.key) ? ' (Plus)' : ''}</option>{/each}
                 </optgroup>
             {/each}
         {/snippet}
