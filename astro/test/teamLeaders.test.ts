@@ -238,6 +238,36 @@ describe('render', () => {
         window.close();
     });
 
+    test('a delayed clipboard result cannot overwrite a changed board or a newer copy', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/leaders/teams' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const status = root.querySelector<HTMLElement>('[data-copy-status]')!;
+        const field = root.querySelector<HTMLInputElement>('[data-board-link]')!;
+        const button = root.querySelector<HTMLButtonElement>('[data-copy-board]')!;
+        const search = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        const first = Promise.withResolvers<void>();
+        const second = Promise.withResolvers<void>();
+        const writeText = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise).mockResolvedValue(undefined);
+        Object.defineProperty(window.navigator, 'clipboard', { value: { writeText } });
+        setupLeaderNavigation(root);
+        button.click();
+        search.value = 'Alabama';
+        search.dispatchEvent(new window.Event('input', { bubbles: true }));
+        first.resolve();
+        await Promise.resolve();
+        expect(status.textContent).toBe('');
+        button.click();
+        button.click();
+        await Promise.resolve();
+        expect(status.textContent).toBe('Board link copied');
+        second.reject(new Error('Permission denied'));
+        await Promise.resolve();
+        expect(status.textContent).toBe('Board link copied');
+        expect(field.hidden).toBe(true);
+        window.close();
+    });
+
     test('college tier, default and unsupported season links', () => {
         expect(seasonBoardLink('cfb', 2025, 'differential', 'net_adj_epa', { tier: 'p4' })?.path)
             .toBe('/leaders/teams?season=2025&conference=p4');

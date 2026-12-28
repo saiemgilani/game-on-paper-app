@@ -170,8 +170,13 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
     const active = root.querySelector<HTMLAnchorElement>('a[data-leader-view="view"][aria-current]');
     if (!button || !fallback || !status || !active) return;
     const base = new URL(active.href);
+    // A clipboard permission prompt can outlive this view or another copy.
+    let revision = 0;
+    const reset = () => { revision++; status.textContent = ''; fallback.hidden = true; };
     button.hidden = false;
     button.addEventListener('click', async () => {
+        reset();
+        const request = revision;
         const url = new URL(base.pathname, win.location.origin);
         for (const key of ['season', 'view', 'from', 'sort']) {
             const value = base.searchParams.get(key);
@@ -188,19 +193,17 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         // Even a fully visible board should override the recipient's local layout.
         const hidden = root.querySelectorAll<HTMLInputElement>('[data-columns-list] input[data-key]:not(:checked):not(:disabled)');
         url.searchParams.set('hide', Array.from(hidden, box => box.dataset.key).join('.'));
-        fallback.hidden = true;
-        status.textContent = '';
         try {
             await win.navigator.clipboard.writeText(url.href);
-            status.textContent = 'Board link copied';
+            if (request === revision) status.textContent = 'Board link copied';
         } catch {
+            if (request !== revision) return;
             fallback.value = url.href;
             fallback.hidden = false;
             fallback.select();
             status.textContent = 'Copy the selected link';
         }
     });
-    const reset = () => { status.textContent = ''; fallback.hidden = true; };
     root.addEventListener('input', reset);
     root.addEventListener('change', reset);
     root.addEventListener('click', e => { if (e.target !== button && e.target !== fallback) reset(); });
