@@ -53,8 +53,14 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
     try {
         let rows = await retrievePortalRows(season);
         // November, before the new season's first entry: open on the last one
-        if (rows.length === 0 && asked === undefined && latest > PORTAL_FIRST_SEASON) rows = await retrievePortalRows(--season);
-        if (rows.length > 0) setCache(Astro, { ...(turns() ? { maxAge: Math.min(60 * 60, secondsLeftToday(now)), swr: 0 } : { maxAge: 60 * 60, swr: 6 * 60 * 60 }), tags: ['season'] });
+        const fallback = rows.length === 0 && asked === undefined && latest > PORTAL_FIRST_SEASON;
+        if (fallback) rows = await retrievePortalRows(--season);
+        // The newest season's empty response retries after one minute. Do not
+        // mask its first publication behind hours of stale fallback HTML.
+        const policy = fallback || turns()
+            ? { maxAge: Math.min(fallback ? 60 : 3600, secondsLeftToday(now)), swr: 0 }
+            : { maxAge: 3600, swr: 6 * 3600 };
+        if (rows.length > 0) setCache(Astro, { ...policy, tags: ['season'] });
         else uncacheable(Astro);
         const totals = portalTotals(rows, season, easternDay, position);
         const picked: PortalTeamCount | undefined = isFeatureEnabled('cfb-portal-team', Astro.locals) ? totals.teams.find((t) => String(t.id) === params.get('team')) : undefined;

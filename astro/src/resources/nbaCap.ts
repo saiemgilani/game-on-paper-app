@@ -36,9 +36,9 @@ export async function readCapFile(now = Date.now()): Promise<CapRead> {
 
 /** Owner diagnostics use the same read and retry budget. Never expose an exception or private URL. */
 export async function inspectCapFile(now = Date.now()): Promise<CapInspection> {
-    if (memo && now - memo.at < CAP_TTL_MS) return { ok: true, file: memo.file };
     const token = getSecret('NBA_CAP_DATA_TOKEN');
     if (!token) return { ok: false, reason: 'unconfigured' };
+    if (memo && now - memo.at < CAP_TTL_MS) return { ok: true, file: memo.file };
     const stale = (): CapInspection => memo && now - memo.at < STALE_MS
         ? { ok: true, file: memo.file, stale: true, failure: lastFailure }
         : { ok: false, reason: 'unavailable', failure: lastFailure };
@@ -64,7 +64,8 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
         stage = 'asset-lookup';
         const matches = release.assets?.filter(a => a.name === CAP_ASSET);
         const asset = matches?.length === 1 ? matches[0] : null;
-        if (!asset?.url?.startsWith('https://api.github.com/')) throw new Error(`no ${CAP_ASSET} on the release`);
+        if (typeof asset?.url !== 'string' || !/^https:\/\/api\.github\.com\/repos\/sportsdataverse\/nba-cap-data\/releases\/assets\/[1-9]\d*$/.test(asset.url))
+            throw new Error('Unexpected cap release asset');
         // The asset URL answers 302 to a signed storage URL; follow it by hand so the token never goes past GitHub's API.
         stage = 'asset-read';
         let res = await fetch(asset.url, { headers: { ...auth, Accept: 'application/octet-stream' }, redirect: 'manual', signal: AbortSignal.timeout(FETCH_MS) });

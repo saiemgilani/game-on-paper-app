@@ -79,11 +79,15 @@ body = json.loads((root / "body").read_bytes())
 if kind == "final":
     header = body["header"]
     event = header["competitions"][0]
+    # The summary and processed plays are separate inputs. A valid
+    # header alone cannot attest to the payload from the serving pool.
     ok = (str(header["id"]) == game and str(event["id"]) == game
+          and str(body.get("gameId", game)) == game
           and event["status"]["type"]["completed"] is True
           and event["status"]["type"].get("state", "post") == "post"
           and isinstance(body["plays"], list) and body["plays"]
-          and isinstance(body["plays"][0], dict) and body["plays"][0]
+          and all(isinstance(play, dict) and str(play.get("game_id")) == game
+                  for play in body["plays"])
           and isinstance(body["advBoxScore"], dict) and body["advBoxScore"])
 else:
     sha = body["sportsdataverse"]["sha"]

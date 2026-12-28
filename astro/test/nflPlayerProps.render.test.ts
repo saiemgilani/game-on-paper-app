@@ -135,6 +135,29 @@ describe('the NFL props view', () => {
         expect(bench.cells['rec_yds']).toMatchObject({ actual: null, result: null });
         expect(view.voided).toEqual([]);
     });
+    test.each([-1, 1.5, false, ' '])('invalid touchdown total %j leaves the yardage intact', value => {
+        const game = structuredClone(games.nfl);
+        game.advBoxScore.pass.find((r: any) => Number(r.pos_team) === Number(CAR)).Pass_TD = value;
+        const stats = nflPropsBox(game, TB, CAR, true).away.players.find(p => p.athlete_id === YOUNG)?.stats;
+        expect(stats).toMatchObject({ pass_tds: null, pass_yds: 304 });
+    });
+    test('a duplicated passing row cannot double a result or suppress a different team', () => {
+        const game = structuredClone(games.nfl);
+        const pass = game.advBoxScore.pass;
+        pass.push(pass.find((r: any) => Number(r.pos_team) === Number(CAR)));
+        const box = nflPropsBox(game, TB, CAR, true);
+        expect(box.away.players.find(p => p.athlete_id === YOUNG)?.stats.pass_yds).toBeNull();
+        expect(box.home.players.find(p => p.athlete_id === MAYFIELD)?.stats.pass_yds).toBe(322);
+    });
+    test('a missing stat table leaves those lines open without dropping other results', () => {
+        const game = structuredClone(games.nfl);
+        delete game.advBoxScore.receiver;
+        const box = nflPropsBox(game, TB, CAR, true);
+        const young = box.away.players.find(p => p.athlete_id === YOUNG)!;
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'rec_yds')).toBeNull();
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'receptions')).toBeNull();
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'pass_yds')).toBe(304);
+    });
     test('a player with a row counts 0 for a stat they have none for', () => {
         const box = nflPropsBox(games.nfl, TB, CAR, true);
         const young = box.away.players.find((p) => p.athlete_id === YOUNG)!;

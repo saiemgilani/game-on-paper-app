@@ -240,9 +240,9 @@ function guestExamples(): Feature[] {
 
 // Only the three complete 2025 college captures can quantify the proposed cut.
 // The career samples stop at five rows and cannot establish a denominator.
-function capturedGuestBoards() {
+function capturedGuestBoards(season: number) {
     const read = (name: string) => JSON.parse(gunzipSync(readFileSync(
-        new URL('../../test/fixtures/cfb-' + name + '.json.gz', import.meta.url))).toString())['2025'];
+        new URL('../../test/fixtures/cfb-' + name + '.json.gz', import.meta.url))).toString())[String(season)];
     const drive = read('drive-efficiency');
     const teams = new Set(drive.team_summaries.map((r: { team_id: number }) => r.team_id));
     const sizes = new Map([
@@ -250,13 +250,11 @@ function capturedGuestBoards() {
         ['deserved-wins', rankedTeamRows(read('deserved-wins').team_summaries, 'luck_wins').length],
         ['position-defense', rankedTeamRows(pivotDefenseVsPosition(read('defense-vs-position')), 'qb_epa_per_play_allowed').length],
     ]);
-    return (path: string) => {
-        const team = plusTeamBoard(path);
-        if (team?.league !== 'cfb' || team.year !== 2025) return null;
-        const full = sizes.get(team.slug);
+    return (slug: string) => {
+        const full = sizes.get(slug);
         if (full === undefined) return null;
         const shown = Math.min(full, PLUS_TEASER_ROWS);
-        return { season: 2025, full, shown, hidden: full - shown };
+        return { season, full, shown, hidden: full - shown };
     };
 }
 
@@ -336,7 +334,7 @@ export function planCatalog() {
     }));
     // Compare actual guest access separately from a plan label. A teaser
     // still removes full access, and a preview-only example is not a loss.
-    const captured = capturedGuestBoards();
+    const captured = [2025, 2026].map(capturedGuestBoards);
     const guestChanges = rows.flatMap(row => {
         const current = row.public.tiers.find(t => t.tier === 'guest')!.access;
         const proposed = row.launch.tiers.find(t => t.tier === 'guest')!.access;
@@ -350,9 +348,13 @@ export function planCatalog() {
         const action = proposed === 'Teaser'
             ? 'Review the first ' + PLUS_TEASER_ROWS + ' rows before restricting longer boards. Shorter boards stay open.'
             : 'Decide whether to keep ' + row.name.toLowerCase() + ' open to guests.';
+        // Reuse the ranking and pivot before counting. A second season
+        // illustrates the policy without claiming the release is current.
+        const seasons = proposed === 'Teaser' && team?.league === 'cfb'
+            ? captured.map(read => read(team.slug)).filter(r => r !== null) : [];
         return [{ scope: row.scope, name: row.name, kind: row.kind, path: row.path, action, alternative,
             guest: proposed, full: row.launch.label, gates: row.gates,
-            exampleRows: proposed === 'Teaser' ? captured(row.path) : null }];
+            exampleRows: seasons.find(r => r.season === team?.year) ?? null, seasons }];
     });
     const guestBaseline = PLUS_EXPORT_LEAGUES.map(scope => {
         const football = scope === 'cfb' || scope === 'nfl';
@@ -425,6 +427,11 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`',
             r.exampleRows ? r.exampleRows.shown + ' / ' + r.exampleRows.hidden : r.guest === 'Teaser' ? 'Unknown' : 'Search gated',
             r.action, r.alternative ? '`' + r.alternative + '`' : 'Verify separately'].join(' | ') + ' |'), '',
+        '## Captured team board coverage', '',
+        'Default ranking only. The 25-row option is a comparison for review. Neither option changes the live plan.', '',
+        '| Board | Season | Ranked teams | Shown | Hidden | Hidden with 25 rows |', '|---|---|---|---|---|---|',
+        ...guestChanges.flatMap(r => r.seasons.map(s => '| ' + [r.name, s.season, s.full, s.shown, s.hidden,
+            Math.max(s.full - 25, 0)].join(' | ') + ' |')), '',
         '## Player pages and boards at modeled launch', '',
         '| League | Player WAR | WAR board | Player BPM | Impact board | Form | Review |', '|---|---|---|---|---|---|---|',
         ...valueReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.war), example(r.warBoard), example(r.bpm),

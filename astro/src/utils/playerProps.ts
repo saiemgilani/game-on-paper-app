@@ -168,7 +168,7 @@ export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; sta
  * The NFL game page's box score as a props box (ACC-2026-0367): the page's passing, rushing and receiving rows (the
  * play-by-play box, keyed by the plays' names) with each name's ESPN athlete id from the plays that carry it, split by
  * the row's team. A box row whose name no play gives an id for is left out (its lines show with no count). A stat the
- * player has no row for counts 0 once they have any row (a quarterback with no carries ran for 0 yards). The counts are
+ * player has no row for in a published table counts 0. Missing tables and repeated aggregates stay unresolved. Counts are
  * this page's, which can differ by a yard from the official stat line the books settle on.
  */
 export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, homeId: string | number, awayId: string | number, completed: boolean): PropsBox<NflPropsPlayer> {
@@ -186,6 +186,7 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     }
     const players = new Map<string, NflPropsPlayer & { team: number }>();
     const ambiguous = new Map<string, Set<NflPropStat>>();
+    const reported = new Set<string>();
     const add = (team: number | null, name: string | undefined, counts: Partial<Record<NflPropStat, number | null | undefined>>) => {
         if (team == null || !name) return;
         const candidates = ids.get(`${team}|${name}`);
@@ -202,10 +203,15 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
         const key = `${team}|${id}`;
         const p = players.get(key) ?? { athlete_id: id, name, did_not_play: false, stats: {}, team };
         for (const [k, v] of Object.entries(counts) as [NflPropStat, number | null | undefined][]) {
-            const n = num(v);
+            const n = typeof v === 'number' && Number.isSafeInteger(v)
+                && (v >= 0 || k.endsWith('_yds')) ? v : null;
             // A row with an unknown count must not turn into a losing
             // zero or a partial sum, even if another row has a count.
-            const prior = p.stats[k];
+            // One aggregated box row per team, name and category. Two
+            // aliases can sum, but a repeated row cannot count twice.
+            const source = JSON.stringify([team, name, k]);
+            const prior = reported.has(source) ? null : p.stats[k];
+            reported.add(source);
             p.stats[k] = n === null || prior === null ? null : (prior ?? 0) + n;
         }
         players.set(key, p);
@@ -219,6 +225,13 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     for (const [key, stats] of ambiguous) {
         const player = players.get(key);
         if (player) for (const stat of stats) player.stats[stat] = null;
+    }
+    // An omitted stat table is different from a player having no entry in a
+    // published table. Keep unaffected results when only one feed is missing.
+    for (const player of players.values()) {
+        if (!Array.isArray(box?.pass)) player.stats.pass_yds = player.stats.pass_tds = null;
+        if (!Array.isArray(box?.rush)) player.stats.rush_yds = null;
+        if (!Array.isArray(box?.receiver)) player.stats.receptions = player.stats.rec_yds = null;
     }
     const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
     return { status: { completed }, home: side(homeId), away: side(awayId) };
