@@ -10,6 +10,12 @@ import { PLUS_EXPORT_LEAGUES } from '../src/utils/plus';
 import { renderLocals } from './helpers/renderLocals';
 
 const report = planCatalog();
+
+test('headline review keeps guest samples separate from the modeled full plan', () => {
+    expect(report.headlineReview).toHaveLength(16);
+    expect(report.headlineReview).toContainEqual({ scope: 'cfb', name: 'Form', guest: 'Teaser', full: 'Plus', target: 'Free snapshot' });
+    expect(report.headlineReview).toContainEqual({ scope: 'nba', name: 'Player WAR', guest: 'Plus', full: 'Plus', target: 'Free headline' });
+});
 const find = (scope: string, name: string) => {
     const matches = report.rows.filter(row => row.scope === scope && row.name === name);
     expect(matches, scope + ' ' + name).toHaveLength(1);

@@ -198,10 +198,18 @@ export function planCatalog() {
         const names = [...new Set(items.map(item => item.name))];
         return { scope, names, text: scope.toUpperCase() + ' · ' + (names.join(', ') || 'No Plus examples available') };
     });
-    return { rows, copy, review, descriptions };
+    // Compare the headline sample separately from full access. A teaser may
+    // already cover part of a review target. Never use targets for enforcement.
+    const headlineReview = rows.filter(r => ['Player WAR', 'Player BPM', 'Form', 'Recent form'].includes(r.name))
+        .map(r => ({
+            scope: r.scope, name: r.name, full: r.launch.label,
+            guest: r.launch.tiers.find(t => t.tier === 'guest')!.access,
+            target: r.name.endsWith('orm') ? 'Free snapshot' : 'Free headline',
+        }));
+    return { rows, copy, review, descriptions, headlineReview };
 }
 
-export function markdown({ rows, copy, review, descriptions }: ReturnType<typeof planCatalog>) {
+export function markdown({ rows, copy, review, descriptions, headlineReview }: ReturnType<typeof planCatalog>) {
     const lines = [
         '# Access and plan review', '',
         'Full access for each example. Off means the feature is unavailable on that surface. Launch simulates Plus with preview flags still enabled.',
@@ -209,6 +217,11 @@ export function markdown({ rows, copy, review, descriptions }: ReturnType<typeof
         'Guest teaser means limited access. See --json for each audience and individual add-on exceptions.', '',
         '## Draft Plus descriptions by league', '', 'Modeled launch only. Review exceptions and prerequisites below.', '',
         ...descriptions.map(d => '- ' + d.text), '',
+        '## Headline access for review', '',
+        'Targets are proposals. Check whether a teaser gives a usable snapshot before changing it. Keep existing free views intact.',
+        'Evaluate components, uncertainty, model history, custom windows and comparisons separately.', '',
+        '| League | Feature | Full at launch | Guest at launch | Target |', '|---|---|---|---|---|',
+        ...headlineReview.map(r => '| ' + [r.scope.toUpperCase(), r.name, r.full, r.guest, r.target].join(' | ') + ' |'), '',
         '## Current Plus description with preview flags', '', ...copy.map(line => '- ' + line), '',
         '## Check these flags against the copy', '',
         'The Plus description did not consult these trailing flags in either probe. Check for grouped wording before changing it.', '', review.join(', ') || 'None',
