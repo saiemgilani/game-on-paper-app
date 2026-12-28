@@ -3,7 +3,7 @@ import { LEAGUES, leaguePath, type League } from '../utils/league';
 import { isFeatureEnabled } from '../utils/features';
 import { METRIC_YEAR } from '../utils/constants';
 import { carryAdminParams } from '../utils/adminView';
-import TASK_NAVIGATION from '../utils/taskNavigation.inline.js?raw';
+import { assetUrl } from '../utils/assetUrl';
 
 interface Props { league: League }
 const { league } = Astro.props;
@@ -122,4 +122,4 @@ const button = 'btn btn-link link-body-emphasis text-decoration-none px-2';
         .task-ready #site-search { flex: 1 0 100%; }
     }
 </style>
-<script is:inline set:html={TASK_NAVIGATION}></script>
+<script is:inline defer src={assetUrl('/assets/js/task-navigation.js')}></script>

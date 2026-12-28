@@ -1,3 +1,4 @@
+import { periodButtons } from '../helpers/periodButtons';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -33,9 +34,8 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/wbb/
 const plain = (h: string) => h.replace(/<[^>]+>/g, '');
 const ISLAND = /<astro-island(?:\s+[\w-]+(?:="[^"]*")?)*\s*>/g;
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(ISLAND, '');
-// the play groups' own <summary> labels and the shot chart's own buttons (the Header's league switch buttons left out)
+// the play groups' own <summary> labels and the shot chart's own buttons
 const summaries = (h: string) => [...h.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => plain(m[1]).trim());
-const buttons = (h: string) => [...h.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => plain(m[1]).trim()).filter((t) => t && t !== 'WBB' && t !== 'MBB');
 const linescore = (h: string) => h.match(/aria-label="Linescore">[\s\S]*?<\/table>/)?.[0] ?? '';
 const linescoreHeads = (h: string) => [...(linescore(h).match(/[\s\S]*?<\/thead>/)?.[0] ?? '').matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => plain(m[1]));
 /** Each linescore body row as [team, ...period cells, total]. */
@@ -100,7 +100,7 @@ describe('/wbb/game/[id] render (real captures)', () => {
         expect(plain(html)).toContain('UTEP 87 @ Louisiana Tech 91');
         expect(linescoreHeads(html).slice(1)).toEqual(['1', '2', '3', '4', 'OT', 'T']);
         expect(summaries(html)).toEqual(['1st Quarter', '2nd Quarter', '3rd Quarter', '4th Quarter', 'Overtime']);
-        expect(buttons(html)).toEqual(['All', 'Q1', 'Q2', 'Q3', 'Q4', 'OT', 'All', 'Q1', 'Q2', 'Q3', 'Q4', 'OT']);
+        expect(periodButtons(html)).toEqual(['All', 'Q1', 'Q2', 'Q3', 'Q4', 'OT', 'All', 'Q1', 'Q2', 'Q3', 'Q4', 'OT']);
         expect(html).toContain('overtime included');
         expect(html).toContain('href="/wbb/scoreboard?date=2026-03-07&amp;group=all"'); // a 7 pm ET tip on March 7
         expect(plain(html)).toContain('No line, pregame prior LT');
@@ -116,7 +116,7 @@ describe('/wbb/game/[id] render (real captures)', () => {
         // the release carries no linescores before 2024 (R-W15): the period cells are the page's dashes, only the totals are numbers
         expect(linescoreRows(html)).toEqual([['RUTG', '–', '–', '56'], ['UTEP', '–', '–', '54']]);
         expect(summaries(html)).toEqual(['1st Half', '2nd Half']);
-        expect(buttons(html)).toEqual([]);
+        expect(periodButtons(html)).toEqual([]);
         expect(plain(html)).toContain('ESPN has no shot locations for this game.');
         expect(html).not.toContain('overtime included');
         expect(html).toContain('href="/wbb/scoreboard?date=2014-04-05&amp;group=all"');
@@ -171,7 +171,7 @@ describe('/wbb/game/[id] render (real captures)', () => {
         expect(plain(html)).toContain('Kansas 77 @ TCU 79');
         expect(linescoreHeads(html).slice(1)).toEqual(['1', '2', '3', '4', 'T']);
         expect(summaries(html)).toEqual(['1st Quarter', '2nd Quarter', '3rd Quarter', '4th Quarter']);
-        expect(buttons(html)).toEqual(['All', 'Q1', 'Q2', 'Q3', 'Q4', 'All', 'Q1', 'Q2', 'Q3', 'Q4']);
+        expect(periodButtons(html)).toEqual(['All', 'Q1', 'Q2', 'Q3', 'Q4', 'All', 'Q1', 'Q2', 'Q3', 'Q4']);
         expect(plain(html)).toContain(`${D33_COPY}, pregame prior TCU`); // 2026 >= linesFromSeason (D39)
         expect(plain(html)).toContain('1 of 56 shots have no recorded location');
         expect(factor(html, 'TOV%').every((c) => /^\d/.test(c))).toBe(true); // 2026 turnovers are real numbers
@@ -198,7 +198,7 @@ describe('/wbb/game/[id] render (real captures)', () => {
         common(html); quarters(html);
         expect(plain(html)).toContain('ESPN has no shot locations for this game: 104 of 104 shots have no recorded location.');
         for (const id of [150, 58]) expect(html).toContain(`href="/wbb/team/${id}?season=2025"`); // 2024-25, a past dashboard season: Duke and South Florida, members that season
-        expect(buttons(html)).toEqual([]);
+        expect(periodButtons(html)).toEqual([]);
     });
     test("401920983, scheduled (real staged ESPN page): the pregame page asks ESPN for the women's college summary", async () => {
         const pg = read('pregame_401920983');

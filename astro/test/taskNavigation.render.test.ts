@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { beforeAll, expect, test } from 'vitest';
 import Header from '../src/components/Header.astro';
@@ -19,12 +20,12 @@ async function render(league: League, flags: Record<string, boolean> = {}, previ
     });
     const { window } = new JSDOM(html, { url, runScripts: 'outside-only' });
     const doc = window.document;
-    const script = doc.querySelector('#task-navigation ~ script');
+    const script = doc.querySelector('#task-navigation ~ script[src="/assets/js/task-navigation.js"]');
     const original = [...doc.querySelectorAll<HTMLAnchorElement>('#navOptions > ul a:not([href="#"])')];
     // jsdom does not implement native dialogs. The browser walkthrough exercises real focus and dismissal.
     const dialog = doc.querySelector('dialog');
     if (dialog && !dialog.showModal) dialog.showModal = () => { dialog.open = true; };
-    const enhance = () => window.eval(script?.textContent || '');
+    const enhance = () => script && window.eval(readFileSync(new URL('../public/assets/js/task-navigation.js', import.meta.url), 'utf8'));
     return { doc, original, enhance };
 }
 
