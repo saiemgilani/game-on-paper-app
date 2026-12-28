@@ -55,6 +55,11 @@ test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the direc
     for (const jump of buttons) {
         jump.click();
         expect(doc.activeElement).toBe(doc.querySelector(`[data-task="${jump.dataset.jump}"] a`));
+        const back = doc.querySelector<HTMLButtonElement>('#task-title + button')!;
+        expect(back.hidden).toBe(false);
+        back.click();
+        expect(doc.activeElement).toBe(jump);
+        expect(back.hidden).toBe(true);
     }
     const filter = (value: string) => {
         search.value = value;
@@ -76,6 +81,14 @@ test.each(Object.keys(LEAGUES) as League[])('%s can narrow and restore the direc
     expect(links()).toEqual(original);
 });
 
+test('an incomplete cached directory preserves the original links', async () => {
+    const { doc, original, enhance } = await render('nfl');
+    doc.querySelector('[data-task="Players"]')!.remove();
+    enhance();
+    expect(doc.querySelector('#task-navigation')?.hasAttribute('hidden')).toBe(true);
+    expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
+});
+
 test('directory keyboard reset, no-match and first-match behavior', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();
@@ -94,6 +107,12 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     expect(press('Escape')).toBe(false);
     expect(input.value).toBe('');
     expect(press('Escape')).toBe(true);
+    input.value = 'Leaders NFL Team';
+    input.dispatchEvent(new win.Event('input'));
+    expect(press('Enter', true)).toBe(true);
+    expect(press('Enter')).toBe(false);
+    expect(doc.activeElement?.textContent).toContain('Team Leaders');
+    input.focus();
     input.value = 'Team Leaders';
     input.dispatchEvent(new win.Event('input'));
     expect(press('ArrowDown')).toBe(false);
@@ -202,7 +221,9 @@ test.each(Object.keys(LEAGUES) as League[])('%s prefix is scoped to this directo
     const plain = toolSearch(doc, 'game finder');
     expect(plain.length).toBe(1);
     for (const key of Object.keys(LEAGUES)) {
-        expect(toolSearch(doc, key.toUpperCase() + ': Game finder')).toEqual(key === league ? plain : []);
+        for (const phrase of [key.toUpperCase() + ': Game finder', 'finder game ' + key, 'game ' + key + ' finder']) {
+            expect(toolSearch(doc, phrase)).toEqual(key === league ? plain : []);
+        }
     }
     expect(toolSearch(doc, league)).toEqual([]);
     expect(toolSearch(doc, league + 'x game finder')).toEqual([]);
