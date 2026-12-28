@@ -250,6 +250,14 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     assert rows.filter(pl.col("athlete_id") == 2580)["attempts"].item() == 19
     with pytest.raises(ContractError, match="source"):
         replay(plays.slice(1), summary, passing)
+    # Replacing AVG with TD leaves the last TD value intact in a naive dict.
+    for stat in summary["boxscore"]["players"][0]["statistics"]:
+        labels = stat["labels"]
+        average = labels.index("AVG")
+        labels[average] = "TD"
+        with pytest.raises(ContractError, match="duplicate exhibition stat label"):
+            replay(plays, summary, passing)
+        labels[average] = "AVG"
     summary["boxscore"]["players"][0]["statistics"][1]["athletes"][0]["stats"][4] = "16"
     with pytest.raises(ContractError, match="receiving"):
         replay(plays, summary, passing)

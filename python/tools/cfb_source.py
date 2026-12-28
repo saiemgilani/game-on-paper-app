@@ -71,6 +71,7 @@ def story_check(game: int, frames: dict[str, list[Row]]) -> Row:
         data = frames.get(name, [])
         if not data and expected != read_digest([]):
             missing.append(name)
+            continue
         # Season is added during serving. All SDK fields, including the complete
         # period sequence, edge credits and exact moment play ID, remain bound.
         projected = [{k: v for k, v in row.items() if k != "season"} for row in data]
@@ -83,7 +84,7 @@ def story_check(game: int, frames: dict[str, list[Row]]) -> Row:
         "game_id": game,
         "different_frames": mismatches,
         "missing_frames": missing,
-        "passed": not mismatches,
+        "passed": not missing and not mismatches,
     }
 
 

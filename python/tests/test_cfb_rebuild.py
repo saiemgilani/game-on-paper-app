@@ -683,9 +683,14 @@ def test_pinned_story_and_drive_outputs_require_each_credit_and_all_six_tables()
     assert not drive_check(pl.concat([plays.slice(1), plays.tail(1)]))["passed"]
     for game, frames in data["stories"].items():
         assert story_check(int(game), frames)["passed"]
-        del frames["summary"][0]["pbp_partial"]
         frames["moment"] = []
-        assert set(story_check(int(game), frames)["different_frames"]) == {"moment", "summary"}
+        missing = story_check(int(game), frames)
+        assert missing["missing_frames"] == ["moment"]
+        assert missing["different_frames"] == [] and not missing["passed"]
+        del frames["summary"][0]["pbp_partial"]
+        mixed = story_check(int(game), frames)
+        assert mixed["missing_frames"] == ["moment"]
+        assert mixed["different_frames"] == ["summary"] and not mixed["passed"]
 
 
 def test_independent_raw_drive_and_season_story_controls():
@@ -760,6 +765,7 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     switch = 0
     failed = cfb_source.verify_refresh()
     assert [len(report["missing_frames"]) for report in failed] == [6, 6, 0]
+    assert [len(report["different_frames"]) for report in failed] == [0, 0, 4]
     assert not any(report["coverage_matches"] or report["passed"] for report in failed)
     switch = len(reads)
     reads.clear()

@@ -97,9 +97,12 @@ def replay(pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame) -> pl.DataFra
         for stat in team["statistics"]:
             if stat["name"] not in ("passing", "receiving"):
                 continue
+            labels = stat["labels"]
+            if len(labels) != len(set(labels)):
+                raise ContractError("duplicate exhibition stat label")
             for player in stat["athletes"]:
                 name = player["athlete"]["displayName"]
-                line = dict(zip(stat["labels"], player["stats"], strict=True))
+                line = dict(zip(labels, player["stats"], strict=True))
                 if stat["name"] == "passing":
                     first, last = name.split()
                     rows = attempts.pop(first[0] + "." + last, [])
