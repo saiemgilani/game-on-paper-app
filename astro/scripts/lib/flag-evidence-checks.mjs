@@ -62,12 +62,19 @@ export function gradeRead(schema, res, now = new Date()) {
     return { status: 'warn', reason: `newest season ${res.newest}, ${behind} behind ${want} (a producer lag needs a caveat naming the producer and date)` };
 }
 
+// A stable page can have zero shift. A zero paint time carries no
+// production measurement. Local runs check layout only.
+export function measuredVitals({ cls, lcp }, local = false) {
+    return Number.isFinite(cls) && cls >= 0 && (local || (Number.isFinite(lcp) && lcp > 0));
+}
+
 /**
  * E3 for one route: CLS and LCP (ms) graded on the spec's lines; a missing number is a fail, not a pass. On a local
  * build (`local`) LCP is the runner's server and network, not a visitor's: it is recorded, and CLS alone is graded.
  */
 export function gradeVitals(cls, lcp, { local = false } = {}) {
-    const g = (v, t) => (v == null || !Number.isFinite(v) ? 'fail' : v <= t.pass ? 'pass' : v <= t.warn ? 'warn' : 'fail');
+    if (!measuredVitals({ cls, lcp }, local)) return 'fail';
+    const g = (v, t) => (v <= t.pass ? 'pass' : v <= t.warn ? 'warn' : 'fail');
     return local ? g(cls, CLS) : worst([g(cls, CLS), g(lcp, LCP_MS)]);
 }
 

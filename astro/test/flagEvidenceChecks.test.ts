@@ -214,6 +214,8 @@ describe('flag evidence checks', () => {
         expect(gradeVitals(0.0, 4001)).toBe('fail');
         expect(gradeVitals(0.11, 1000)).toBe('fail');
         expect(gradeVitals(null, 1000)).toBe('fail');
+        expect(gradeVitals(0, 0)).toBe('fail');
+        expect(gradeVitals(-0.01, 1000)).toBe('fail');
         expect(gradeVitals(0.01, Number.NaN)).toBe('fail');
     });
 

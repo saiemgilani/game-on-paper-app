@@ -134,6 +134,8 @@ test('review compares the same rated basketball seasons, with college RAPM kept 
     const rows = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/player-war.json.gz', import.meta.url))).toString());
     expect(report.valueReview).toHaveLength(6);
     for (const { scope, war, form, bpm, impact, warBoard } of report.valueReview) {
+        expect(war.guests).toEqual({ public: 'Off', preview: 'Open', launch: scope === 'nfl' ? 'Open' : 'Plus' });
+        expect([war.plus, form.plus]).toEqual(['Open', 'Open']);
         if (scope === 'cfb' || scope === 'nfl') {
             expect(form.guest).toBe('Teaser');
             expect(warBoard).toBeNull();
@@ -174,6 +176,8 @@ test('all four model examples match captured rated priors, independently of mark
     const read = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/' + name + '.json.gz', import.meta.url))).toString());
     const { rated_priors } = read('pregame-projection');
     const propsGames = read('player-props');
+    expect(report.nflProps).toMatchObject({ guest: 'Restricted', plus: 'Restricted' });
+    expect(markdown(report)).toContain('NFL player props');
     expect(report.marketReview).toHaveLength(4);
     for (const { scope, forecast, props, lines } of report.marketReview) {
         const key = Object.keys(rated_priors).find(k => k.startsWith(scope + '.') && k.endsWith('.' + forecast.path.split('/').at(-1)))!;
@@ -181,6 +185,8 @@ test('all four model examples match captured rated priors, independently of mark
         const value = scope === 'nba' || scope === 'wnba' ? row.wp_prior_home_prob : row.rated_home_prob;
         expect(value).toBeGreaterThan(0);
         expect(value).toBeLessThan(1);
+        expect([forecast.plus, lines.plus]).toEqual(['Open', 'Restricted']);
+        if (props) expect(props.plus).toBe('Restricted');
         expect([forecast.guest, lines.guest]).toEqual(['Open', 'Restricted']);
         if (scope === 'nba' || scope === 'mbb') {
             const capture = propsGames[scope + '-' + props!.path.split('/').at(-1)];
@@ -264,6 +270,7 @@ test('a guest can reach scores, a game and comparable teams in all six modeled p
     expect(report.guestBaseline.map(r => r.scope)).toEqual(PLUS_EXPORT_LEAGUES);
     const events = { cfb: [14, 2], nfl: [9, 0], nba: [123, 16], wnba: [98, 17], mbb: [102, 23], wbb: [89, 15] };
     for (const { scope, steps, text, timelineOpen, scoring } of report.guestBaseline) {
+        expect(scoring.ties).toBe({ cfb: 0, nfl: 0, nba: 8, wnba: 15, mbb: 15, wbb: 15 }[scope]);
         expect([scoring.scores, scoring.changes]).toEqual(events[scope]);
         expect(timelineOpen).toBe(true);
         const id = steps[1].path.split('/').at(-1);
