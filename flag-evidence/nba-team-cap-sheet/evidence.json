@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/team/1610612751/cap": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "nba-team-cap-sheet",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "A private-beta NBA team cap sheet (ACC-0375) at /nba/team/<id>/cap: salaries by season, cap lines, the totals band, the depth chart and the picks that moved, from the private gop_team_cap.json (sportsdataverse/nba-cap-data, release nba_cap_sheets) read server-side with NBA_CAP_DATA_TOKEN and kept 6 h in memory (resources/nbaCap.ts). Gated in middleware (utils/nbaCap.ts isNbaTeamCapPath): anyone without the flag gets the site's 404. A Plus reader (or an admin) gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).",
  "manifest": {
@@ -79,7 +79,7 @@
      "failed_runs": null,
      "failed_cls": null,
      "failed_lcp": null,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "fail",
      "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
     }
@@ -100,8 +100,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -112,7 +112,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

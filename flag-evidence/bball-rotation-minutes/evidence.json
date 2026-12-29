@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/rotation?team=1610612738&season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/teams/rotation?team=150&season=2026&games=10": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-rotation-minutes",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -90,7 +90,7 @@
      "read": "nba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:52:48.026311+00:00",
+     "ingested_at": "2026-12-29T15:47:39.941219+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:49:18.521749+00:00",
+     "ingested_at": "2026-12-29T15:44:26.523261+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +106,7 @@
      "read": "nba_stats/player_bio",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:15:25.130988+00:00",
+     "ingested_at": "2026-12-29T15:13:42.188602+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -138,7 +138,7 @@
      "read": "nba/player_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:30.578865+00:00",
+     "ingested_at": "2026-12-29T15:12:38.771594+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -154,7 +154,7 @@
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:05:33.685276+00:00",
+     "ingested_at": "2026-12-29T15:05:48.200311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -170,7 +170,7 @@
      "read": "mbb/rosters",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:12:32.797323+00:00",
+     "ingested_at": "2026-12-29T15:09:56.542836+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -178,7 +178,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:31:58.224012+00:00",
+     "ingested_at": "2026-12-29T15:31:08.188606+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -194,7 +194,7 @@
      "read": "wbb/rosters",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:37:42.969504+00:00",
+     "ingested_at": "2026-12-29T15:35:10.753399+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -240,23 +240,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/teams/rotation?team=1610612738&season=2026: not measured: the run reached its deadline; /mbb/teams/rotation?team=150&season=2026&games=10: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/teams/rotation?team=1610612738&season=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2177.3520000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2214.2852000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -274,8 +281,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -288,7 +295,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -345,6 +352,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "c5cabfa5c9d124b9765a987ec1ad446f8badbc854a306e99b53fff89dda27933"
+ "automated_state": "passing",
+ "verdict_digest": "060964023c95bc5d34a80bb3a3f75a96a02a4c25b4492ac6b43f8680e728018b"
 }

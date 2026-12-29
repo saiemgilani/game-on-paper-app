@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/honors": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/honors?award=all-america": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-honors",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.",
  "manifest": {
@@ -83,24 +83,24 @@
    "routes": [
     {
      "route": "/honors",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2100.0739999999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2212.3048,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/honors?award=all-america",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2138.9202,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2159.7011999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

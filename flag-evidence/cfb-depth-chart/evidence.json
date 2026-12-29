@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/team/61/roster": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/team/62/roster?season=2025": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/team/2390/roster?season=2014": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-depth-chart",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts, then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -67,7 +67,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:56:29.659186+00:00",
+     "ingested_at": "2026-12-29T15:04:21.181359+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -75,7 +75,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:49:28.155608+00:00",
+     "ingested_at": "2026-12-29T15:01:19.858456+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -83,7 +83,7 @@
      "read": "cfb/usage_tackles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:56:40.374353+00:00",
+     "ingested_at": "2026-12-29T15:04:25.648843+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -91,7 +91,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:57:02.200970+00:00",
+     "ingested_at": "2026-12-29T15:04:23.403270+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -99,7 +99,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:57:08.286683+00:00",
+     "ingested_at": "2026-12-29T15:04:23.920209+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -166,8 +166,8 @@
    "routes": [
     {
      "route": "/team/61/roster",
-     "cls": 0,
-     "lcp_ms": 2211.54255,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2310.03675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -177,8 +177,8 @@
     },
     {
      "route": "/team/62/roster?season=2025",
-     "cls": 0,
-     "lcp_ms": 2068.1028,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2260.42245,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -188,8 +188,8 @@
     },
     {
      "route": "/team/2390/roster?season=2014",
-     "cls": 0,
-     "lcp_ms": 2138.3334,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2185.88535,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -208,8 +208,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -222,7 +222,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/type/2/week/10": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/year/2024/type/3/week/3": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/year/2024/type/3/week/1": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "nfl-disagreed-results",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -116,34 +116,34 @@
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2270.0283,
+     "lcp_ms": 2128.9979,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2024/type/3/week/3",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2117.2882,
+     "lcp_ms": 2162.6100000000006,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/year/2024/type/3/week/1",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2093.056,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/year/2024/type/3/week/1",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 1988.5452000000002,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -160,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

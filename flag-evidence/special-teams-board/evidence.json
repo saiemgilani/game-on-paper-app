@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/year/2025/teams/special-teams": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/year/2025/teams/special-teams": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/year/2025/teams/special-teams?sort=punt_epa_edge": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "special-teams-board",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0493: every team's special teams on one sortable board, /year/<y>/teams/special-teams (2014 on) and the /nfl twin: the total per game, punts, kickoffs and both returns per kick, and field goals over expected, from the special_teams_phase the season team pages' Special Teams table reads (resources/sdv/teamBoards.ts retrieveSpecialTeamsBoard). Free: not in utils/plus.ts. Off: both pages 404 and the category menu does not offer them.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/special_teams_phase",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:56:08.944993+00:00",
+     "ingested_at": "2026-12-29T15:04:10.632207+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:49:58.730073+00:00",
+     "ingested_at": "2026-12-29T15:04:14.477624+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -139,19 +139,19 @@
    "routes": [
     {
      "route": "/year/2025/teams/special-teams",
-     "cls": 0.015867304578842074,
-     "lcp_ms": 2226.9007500000007,
+     "cls": 0.010438688810783855,
+     "lcp_ms": 2375.1074249999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.013446742995706723,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/teams/special-teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2268.1845,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2199.9404999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -161,8 +161,8 @@
     },
     {
      "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
-     "cls": 0.01650180927513005,
-     "lcp_ms": 2346.2786999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2426.2694,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -183,8 +183,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -196,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

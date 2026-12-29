@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-coach-compare",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0575: two to four college head coaches side by side, with their seasons lined up by calendar year or year on the job (/head-coaches/compare, utils/headCoaches.ts). Off: a 404.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:47:18.818167+00:00",
+     "ingested_at": "2026-12-29T15:04:09.543007+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:47:59.214976+00:00",
+     "ingested_at": "2026-12-29T15:04:18.030390+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:49:58.730073+00:00",
+     "ingested_at": "2026-12-29T15:04:14.477624+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -108,12 +108,12 @@
     {
      "route": "/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year",
      "cls": 0,
-     "lcp_ms": 2139.13575,
+     "lcp_ms": 2167.9719999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -125,8 +125,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -137,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/trade": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nba/teams/trade?team=BOS&with=LAL": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-trade-builder",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "The trade builder (ACC-2026-0426), /nba/teams/trade?team=&with=&send=&get=: players moved between two NBA teams, and each team's rating and 82-game win pace before and after (current_impact, player_stats_advanced; a point's worth in wins is static/team-wins-model.json). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:44:35.011189+00:00",
+     "ingested_at": "2026-12-29T15:11:14.691060+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -49,7 +49,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:15:27.960966+00:00",
+     "ingested_at": "2026-12-29T15:13:45.923804+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -95,23 +95,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/teams/trade: not measured: the run reached its deadline; /nba/teams/trade?team=BOS&with=LAL: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/teams/trade",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2182.1472,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/nba/teams/trade?team=BOS&with=LAL",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2191.8891,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -136,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -148,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -205,6 +212,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "e4b70f13728cd1a4e102cad0116edc921d20ce7b8c65aee64200a80b98a1c3a5"
+ "automated_state": "passing",
+ "verdict_digest": "2c40d1d1049565ae3f28bef6f26dc33fd4e921f65d48df04781220a99b3e25c4"
 }

@@ -1,16 +1,22 @@
 {
  "servedVersions": {
-  "/nba/team/1610612750?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+  "/nba/team/1610612750?season=2010": [
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+  ],
+  "/wnba/team/1611661313?season=2005": [
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/team/127?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+  ],
+  "/wbb/team/2579?season=2019": [
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-possession-breakdown",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Possession breakdown (ACC-2026-0505) inside each league's flag: a section on /<league>/team/[id] with offense beside defense in the half court, in transition and on second chances: the share of possessions, points per possession and the league rank, then eFG%, three-point rate, free throw rate and turnovers in each, from sdv-db's situational_team. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -21,8 +27,10 @@
    "wbb"
   ],
   "routes": [
-   "/nba/team/1610612750?season=2026",
-   "/mbb/team/127?season=2026"
+   "/nba/team/1610612750?season=2010",
+   "/wnba/team/1611661313?season=2005",
+   "/mbb/team/127?season=2026",
+   "/wbb/team/2579?season=2019"
   ],
   "reads": [
    "nba_stats/situational_team",
@@ -78,10 +86,10 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x8, not counted)",
    "loads": [
     {
-     "route": "/nba/team/1610612750?season=2026",
+     "route": "/nba/team/1610612750?season=2010",
      "device": "mobile",
      "http": 200,
      "errors": [],
@@ -95,7 +103,35 @@
      "problems": []
     },
     {
-     "route": "/nba/team/1610612750?season=2026",
+     "route": "/nba/team/1610612750?season=2010",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/team/1611661313?season=2005",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/team/1611661313?season=2005",
      "device": "desktop",
      "http": 200,
      "errors": [],
@@ -124,6 +160,34 @@
     },
     {
      "route": "/mbb/team/127?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/team/2579?season=2019",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/team/2579?season=2019",
      "device": "desktop",
      "http": 200,
      "errors": [],
@@ -140,23 +204,45 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3314 ms; /mbb/team/127?season=2026: CLS 0.008, LCP 2720 ms",
+   "reason": "/nba/team/1610612750?season=2010: CLS 0.000, LCP 3210 ms; /wnba/team/1611661313?season=2005: CLS 0.008, LCP 2879 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2653 ms; /wbb/team/2579?season=2019: CLS 0.000, LCP 3202 ms",
    "routes": [
     {
-     "route": "/nba/team/1610612750?season=2026",
+     "route": "/nba/team/1610612750?season=2010",
      "cls": 0,
-     "lcp_ms": 3313.883599999999,
+     "lcp_ms": 3210.2971999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/wnba/team/1611661313?season=2005",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2879.1964000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/mbb/team/127?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2720.3044030683377,
+     "cls": 0,
+     "lcp_ms": 2653.1672,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/team/2579?season=2019",
+     "cls": 0,
+     "lcp_ms": 3202.2382000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -181,8 +267,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -194,35 +280,59 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
    "complete": true,
    "shots": [
     {
-     "route": "/nba/team/1610612750?season=2026",
+     "route": "/nba/team/1610612750?season=2010",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-team-1610612750_season_2026/preview-mobile.jpg"
+     "path": "shots/nba-team-1610612750_season_2010/preview-mobile.jpg"
     },
     {
-     "route": "/nba/team/1610612750?season=2026",
+     "route": "/nba/team/1610612750?season=2010",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-team-1610612750_season_2026/preview-desktop.jpg"
+     "path": "shots/nba-team-1610612750_season_2010/preview-desktop.jpg"
     },
     {
-     "route": "/nba/team/1610612750?season=2026",
+     "route": "/nba/team/1610612750?season=2010",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-team-1610612750_season_2026/public-mobile.jpg"
+     "path": "shots/nba-team-1610612750_season_2010/public-mobile.jpg"
     },
     {
-     "route": "/nba/team/1610612750?season=2026",
+     "route": "/nba/team/1610612750?season=2010",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-team-1610612750_season_2026/public-desktop.jpg"
+     "path": "shots/nba-team-1610612750_season_2010/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/team/1611661313?season=2005",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-team-1611661313_season_2005/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/team/1611661313?season=2005",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-team-1611661313_season_2005/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/team/1611661313?season=2005",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-team-1611661313_season_2005/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/team/1611661313?season=2005",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-team-1611661313_season_2005/public-desktop.jpg"
     },
     {
      "route": "/mbb/team/127?season=2026",
@@ -247,6 +357,30 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/mbb-team-127_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2019",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-team-2579_season_2019/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2019",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-team-2579_season_2019/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2019",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-team-2579_season_2019/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2019",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-team-2579_season_2019/public-desktop.jpg"
     }
    ]
   }

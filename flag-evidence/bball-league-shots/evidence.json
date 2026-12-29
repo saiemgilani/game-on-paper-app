@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/shots": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/shots": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-league-shots",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:47:32.170170+00:00",
+     "ingested_at": "2026-12-29T15:42:43.020233+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:53:09.676032+00:00",
+     "ingested_at": "2026-12-29T15:47:59.937196+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -176,23 +176,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/shots: not measured: the run reached its deadline; /mbb/shots: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/shots",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2313.2065500000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.03623031649948109,
+     "status": "pass"
     },
     {
      "route": "/mbb/shots",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2481.912100000001,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.02101390942293006,
+     "status": "pass"
     }
    ]
   },
@@ -223,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -238,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -295,6 +302,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "b297743c03b7d090c36d40b30a786d04fd95e6d7186d8eca68bccce81100efb1"
+ "automated_state": "passing",
+ "verdict_digest": "ed84efb87bbfa886a242732b005eea453b430c0b697813c69203f7defe27cd12"
 }

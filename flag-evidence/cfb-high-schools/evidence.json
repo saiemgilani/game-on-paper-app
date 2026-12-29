@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/high-schools": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/high-schools?state=TX": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-high-schools",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "cfb/team_info",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-29T04:47:48.980660+00:00",
+     "ingested_at": "2026-12-29T15:04:12.257860+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -58,7 +58,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-28T15:21:09.058091+00:00",
+     "ingested_at": "2026-12-29T15:18:56.743474+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -109,8 +109,8 @@
    "routes": [
     {
      "route": "/high-schools",
-     "cls": 0,
-     "lcp_ms": 2151.248,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2184.76095,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,7 +121,7 @@
     {
      "route": "/high-schools?state=TX",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2143.272,
+     "lcp_ms": 2171.9013,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

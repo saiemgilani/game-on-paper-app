@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/teams": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "mbb",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -60,7 +60,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:12:59.538407+00:00",
+     "ingested_at": "2026-12-29T15:10:22.680898+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "mbb/pbp?season={season}",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:44:34.285727+00:00",
+     "ingested_at": "2026-12-29T15:09:39.035952+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "mbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:13:10.730681+00:00",
+     "ingested_at": "2026-12-29T15:10:33.213138+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +84,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:12:21.802003+00:00",
+     "ingested_at": "2026-12-29T15:09:43.989901+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -218,26 +218,30 @@
    ]
   },
   "E3": {
-   "reason": "/mbb/teams: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb",
-     "cls": 0,
-     "lcp_ms": 1986.44385,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 1871.13635,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/mbb/teams",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2335.6908000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -558,8 +562,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -577,7 +581,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -634,6 +638,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "2fd291271e002f236c619f8e9df9aac7f211ef36881b3d7da1d483f92fd299da"
+ "automated_state": "passing",
+ "verdict_digest": "13c782f6e3b6f6cce73b22b3cf1e5cf168d2063f397839b20069f7ce1649558a"
 }

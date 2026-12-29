@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/yards": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/yards?view=passers": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/yards?season=2025&week=9&view=receivers": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-yards-projections",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0582: each week's projected passing and rushing yards for college teams, and for their main passers, runners and receivers (Plus), with an 80% range and what happened (/yards, utils/yardsProjection.ts). No touchdowns, fantasy points or betting lines. Off: a 404.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:47:18.818167+00:00",
+     "ingested_at": "2026-12-29T15:04:09.543007+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:52:53.912550+00:00",
+     "ingested_at": "2026-12-29T15:04:01.939396+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -124,31 +124,41 @@
    ]
   },
   "E3": {
-   "reason": "/yards: not measured: the run reached its deadline; /yards?view=passers: not measured: the run reached its deadline; /yards?season=2025&week=9&view=receivers: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/yards",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2296.7904000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/yards?view=passers",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2154.5685,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/yards?season=2025&week=9&view=receivers",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2202.369,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -165,8 +175,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -177,7 +187,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -258,6 +268,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "de16827e0cfe5cbfd405a78427f42bc3becc4d1ff55639a4d6454b1551dfb827"
+ "automated_state": "passing",
+ "verdict_digest": "27f0dff5a0c16449481885d0a9afa7312c844ace1e8191259e3a3829d1be110a"
 }

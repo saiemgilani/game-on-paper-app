@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/teams/tonight": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-team-tonight",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Teams Tonight (ACC-2026-0515), /nba/teams/tonight: every NBA team's rating with the players ESPN's injury list has as Out taken out, beside its rating with everyone, and the absences that cost the most (current_impact, player_stats_advanced, espn_injuries, player_crosswalk). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -40,7 +40,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:44:35.011189+00:00",
+     "ingested_at": "2026-12-29T15:11:14.691060+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -48,7 +48,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:31.345000+00:00",
+     "ingested_at": "2026-12-29T15:12:39.531103+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -56,7 +56,7 @@
      "read": "nba/espn_injuries",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:10.383809+00:00",
+     "ingested_at": "2026-12-29T15:11:18.907703+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "nba/player_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:30.578865+00:00",
+     "ingested_at": "2026-12-29T15:12:38.771594+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -72,7 +72,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:15:27.960966+00:00",
+     "ingested_at": "2026-12-29T15:13:45.923804+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -102,15 +102,19 @@
    ]
   },
   "E3": {
-   "reason": "/nba/teams/tonight: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/nba/teams/tonight",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2343.6877000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -135,8 +139,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -147,7 +151,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -180,6 +184,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "878354bcf621439f90dd29355691a5c65b557447a4fa5e374d14f88798887f0f"
+ "automated_state": "passing",
+ "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
 }

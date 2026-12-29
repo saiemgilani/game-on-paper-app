@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/kneel": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/charts/trends": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/charts/trends": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "compact-view",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser (components/CompactView.astro). Off: no switch, no script and no style.",
  "manifest": {
@@ -99,12 +99,13 @@
    ]
   },
   "E3": {
-   "reason": "/charts/trends: not measured: the run reached its deadline; /nfl/charts/trends: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/kneel",
-     "cls": 0,
-     "lcp_ms": 2132.79495,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2194.5440000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -114,19 +115,25 @@
     },
     {
      "route": "/charts/trends",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2173.9410000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/nfl/charts/trends",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.008585287794023087,
+     "lcp_ms": 2173.63935,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.011564355375329937,
+     "status": "pass"
     }
    ]
   },
@@ -147,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -159,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -240,6 +247,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "48c1bf9d21ee6de7e17f07b630e365bb8b586cffcd59818f0d29096abcd841f3"
+ "automated_state": "passing",
+ "verdict_digest": "d1aaafc5e9587fd5a873067c72d34a0fb7712f67645abc868d66ce7221f0ae82"
 }

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/wbb/staff": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "pro-wbb-staff",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "The same workspace on the women's tables, /pro/wbb/staff: Pro and Program, inside 'pro' and 'wbb' (not 'pro-mbb', the men's section). Off: everything under /pro/wbb is the site's 404 and ProNav's league row is as before.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:38:08.446811+00:00",
+     "ingested_at": "2026-12-29T15:35:37.038748+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:37:34.540875+00:00",
+     "ingested_at": "2026-12-29T15:35:01.306822+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +102,7 @@
      "read": "wbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:37:41.084393+00:00",
+     "ingested_at": "2026-12-29T15:35:08.876766+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -128,7 +128,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -142,12 +142,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -180,8 +174,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -192,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

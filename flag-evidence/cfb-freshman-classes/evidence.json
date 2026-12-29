@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/recruiting": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/recruiting?group=QB&team=251": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-freshman-classes",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting, utils/freshmanClasses.ts), from 2024. Counts only, from NCAA and ESPN rosters: no commitments, stars or signing dates. Off: a 404.",
  "manifest": {
@@ -59,7 +59,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:49:58.730073+00:00",
+     "ingested_at": "2026-12-29T15:04:14.477624+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "cfb/team_info",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-29T04:47:48.980660+00:00",
+     "ingested_at": "2026-12-29T15:04:12.257860+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -119,7 +119,7 @@
     {
      "route": "/recruiting",
      "cls": 0,
-     "lcp_ms": 2237.9385000000007,
+     "lcp_ms": 2262.3685000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -129,8 +129,8 @@
     },
     {
      "route": "/recruiting?group=QB&team=251",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2001.3733,
+     "cls": 0,
+     "lcp_ms": 2039.9239000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,8 +149,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -161,7 +161,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

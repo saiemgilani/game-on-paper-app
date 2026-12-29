@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/teams/situational": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/year/2012/teams/situational": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-situational",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "The college twins of two NFL boards (parity Q4, owner 2026-12-10 \"All four now\"). 'cfb-situational': /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them, with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs': /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and the category menu does not offer them, as today. 'cfb-fourth-downs' on (owner 2026-12-22, with Akshay's agreement): free, like the NFL's board; Plus keeps the decision search (/plus/fourth-downs).",
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:49:58.730073+00:00",
+     "ingested_at": "2026-12-29T15:04:14.477624+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -92,19 +92,19 @@
    "routes": [
     {
      "route": "/year/2025/teams/situational",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2319.6654,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2144.5155,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/year/2012/teams/situational",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2269.9186,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2324.4647999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -125,8 +125,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -137,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

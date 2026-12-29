@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/predictions": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/predictions": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-prediction-log",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's record and average miss beside the market line's on the same games: the line saved with the projection before the start, else game_lines. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:45:47.321344+00:00",
+     "ingested_at": "2026-12-29T15:40:49.586047+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -57,7 +57,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T15:45:48.748226+00:00",
+     "ingested_at": "2026-12-29T15:40:51.210263+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -65,7 +65,7 @@
      "read": "mbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:45:53.098246+00:00",
+     "ingested_at": "2026-12-29T15:40:55.497187+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -73,7 +73,7 @@
      "read": "wbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:45:55.923621+00:00",
+     "ingested_at": "2026-12-29T15:40:58.552415+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -124,26 +124,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/predictions: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/mbb/predictions: CLS 0.000, LCP 2591 ms",
    "routes": [
     {
      "route": "/nba/predictions",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
-    },
-    {
-     "route": "/mbb/predictions",
-     "cls": 0,
-     "lcp_ms": 2288.521,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2208.4260000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
+    },
+    {
+     "route": "/mbb/predictions",
+     "cls": 0,
+     "lcp_ms": 2591.19075,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -160,8 +164,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -172,7 +176,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -229,6 +233,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "7919c534e18a39202d67340abdf9eb63670722a43f20daa1ff151c143aa179cd"
+ "automated_state": "failing",
+ "verdict_digest": "80e683d3d943fe3348ed63885ef2679fee6132838f0c2a1ec5ea9d3524f0baf0"
 }

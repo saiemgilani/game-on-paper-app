@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-career-chart",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "The career chart (ACC-2026-0518) under the player comparison (inside 'bball-compare'): one stat (?career=) over every season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table (player_stats_advanced and the stat's own table, by player; college's player_season_box_rates, player_value and shot_season_players). The pros also line up by career game or by date: a rolling average of player_game_logs, or Current impact (current_impact), over the games each one missed (team_game_logs, the WNBA's shot_quality_game), and ?near= lists the careers closest to one player's, by BPM and minutes (player_impact, player_stats_advanced). Off: no read and the page is byte for byte what it was.",
  "manifest": {
@@ -67,7 +67,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:15:27.960966+00:00",
+     "ingested_at": "2026-12-29T15:13:45.923804+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -75,7 +75,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:15:28.485193+00:00",
+     "ingested_at": "2026-12-29T15:13:46.420136+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -91,7 +91,7 @@
      "read": "nba_stats/player_game_logs",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:13:12.082675+00:00",
+     "ingested_at": "2026-12-29T15:13:43.607584+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -131,7 +131,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:31.345000+00:00",
+     "ingested_at": "2026-12-29T15:12:39.531103+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -139,7 +139,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:44:35.011189+00:00",
+     "ingested_at": "2026-12-29T15:11:14.691060+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -163,7 +163,7 @@
      "read": "nba_stats/team_game_logs",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T15:13:35.041277+00:00",
+     "ingested_at": "2026-12-29T15:14:07.664511+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -195,7 +195,7 @@
      "read": "mbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:12:30.441513+00:00",
+     "ingested_at": "2026-12-29T15:09:53.997399+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -219,7 +219,7 @@
      "read": "wbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:37:41.084393+00:00",
+     "ingested_at": "2026-12-29T15:35:08.876766+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -281,31 +281,41 @@
    ]
   },
   "E3": {
-   "reason": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game: not measured: the run reached its deadline; /nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age: not measured: the run reached its deadline; /mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2355.1942499999996,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007142138771734917,
+     "status": "pass"
     },
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2184.08145,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2325.4938,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -318,8 +328,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -331,7 +341,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -412,6 +422,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "215c5d756ce7a0b30e156a93c5e0cd473b0c37c19c036822f3ea713afa6de7d3"
+ "automated_state": "passing",
+ "verdict_digest": "4a2f284fbd21f2367c196309884a2a84cec1cc77d2b4dcbcf41f0c91ac87fc51"
 }

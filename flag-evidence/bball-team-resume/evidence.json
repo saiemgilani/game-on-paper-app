@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/team/127?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/wbb/team/41?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-team-resume",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Resume (ACC-2026-0507) inside each college league's flag: a section on /<mbb|wbb>/team/[id] with the team's latest team sheet, the bracketology page's columns (Est. NET, RPI, SOS, WAB, record by quadrant), from sdv-db's team_resume. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -118,26 +118,30 @@
    ]
   },
   "E3": {
-   "reason": "/mbb/team/127?season=2026: CLS 0.008, LCP 2720 ms; /wbb/team/41?season=2026: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/mbb/team/127?season=2026: CLS 0.000, LCP 2653 ms; /wbb/team/41?season=2026: CLS 0.000, LCP 3175 ms",
    "routes": [
     {
      "route": "/mbb/team/127?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2720.3044030683377,
+     "cls": 0,
+     "lcp_ms": 2653.1672,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/team/41?season=2026",
+     "cls": 0,
+     "lcp_ms": 3175.4042,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
      "status": "warn"
-    },
-    {
-     "route": "/wbb/team/41?season=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -152,8 +156,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -164,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -221,6 +225,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "38733f33ab5ee62dd08463d1bf63833d02aae2b87d862ad597c55852a3e0217e"
+ "automated_state": "passing",
+ "verdict_digest": "87651f6281a0eb3f014fc1daa2a32b16e281cb8f1e97fd533786f3f01b3ef5d3"
 }

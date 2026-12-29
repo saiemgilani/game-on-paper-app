@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/game/401873094": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/game/400869270": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/game/401671789": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "defender-play-credits",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0276: the football game page's Defense lines add each defender's forced fumbles and fumble recoveries, and a defender no line holds gets one from the play-by-play (sacks, interceptions, passes broken up, forced fumbles, recoveries; no tackles, which nothing counted). That gives a Defense section to a team ESPN publishes no defensive box for, and to the quarter and half windows that had none. From the processor's defensive_players rows the payload already carries (utils/defenderPlays.ts). Off: the player sections are unchanged.",
  "manifest": {
@@ -100,12 +100,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2928 ms; /game/400869270: CLS 0.000, LCP 3029 ms; /nfl/game/401671789: CLS 0.000, LCP 3018 ms",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2903 ms; /game/400869270: CLS 0.000, LCP 2766 ms; /nfl/game/401671789: CLS 0.000, LCP 2939 ms",
    "routes": [
     {
      "route": "/nfl/game/401873094",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2927.727,
+     "cls": 0,
+     "lcp_ms": 2903.0089000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -115,8 +115,8 @@
     },
     {
      "route": "/game/400869270",
-     "cls": 0,
-     "lcp_ms": 3028.777500000001,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2766.1224,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -127,7 +127,7 @@
     {
      "route": "/nfl/game/401671789",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3017.9754750000006,
+     "lcp_ms": 2938.9787499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -148,8 +148,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -160,7 +160,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

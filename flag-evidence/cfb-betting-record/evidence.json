@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/against-the-spread": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/against-the-spread?season=2025&by=coach": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/against-the-spread?season=all&by=situation": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-betting-record",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread, utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/matchup_line",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:55:39.398172+00:00",
+     "ingested_at": "2026-12-29T15:01:08.691411+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/betting_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T09:58:59.062409+00:00",
+     "ingested_at": "2026-12-29T15:41:01.253404+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:47:18.818167+00:00",
+     "ingested_at": "2026-12-29T15:04:09.543007+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -133,31 +133,41 @@
    ]
   },
   "E3": {
-   "reason": "/against-the-spread: not measured: the run reached its deadline; /against-the-spread?season=2025&by=coach: not measured: the run reached its deadline; /against-the-spread?season=all&by=situation: not measured: the run reached its deadline",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/against-the-spread",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2379.5923000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/against-the-spread?season=2025&by=coach",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.005332836703369132,
+     "lcp_ms": 2336.0492,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/against-the-spread?season=all&by=situation",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 1866.5745000000002,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -171,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -183,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -264,6 +274,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "34d25fccc451c724fcf78c6d9a94949cf9f8e01eb68822c79a516e426fd2b654"
+ "automated_state": "passing",
+ "verdict_digest": "d6241861f339d6e67f6872fe0df173128c48e56739cc8b9749571d4301287f82"
 }

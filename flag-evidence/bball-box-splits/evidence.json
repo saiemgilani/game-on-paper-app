@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909279?period=1": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/wbb/game/401919954?garbage=out": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-box-splits",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "The player box by part of the game (ACC-2026-0227), on a finished game's page: a select shows one period, or the game without garbage time (game_player_box_splits). Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -83,7 +83,7 @@
      "read": "nba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:42.121504+00:00",
+     "ingested_at": "2026-12-29T15:12:51.248107+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -91,7 +91,7 @@
      "read": "nba/player_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:30.578865+00:00",
+     "ingested_at": "2026-12-29T15:12:38.771594+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -131,7 +131,7 @@
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:05:33.685276+00:00",
+     "ingested_at": "2026-12-29T15:05:48.200311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -139,7 +139,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:31:58.224012+00:00",
+     "ingested_at": "2026-12-29T15:31:08.188606+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -185,25 +185,29 @@
    ]
   },
   "E3": {
-   "reason": "/nba/game/401909279?period=1: not measured: the run reached its deadline; /wbb/game/401919954?garbage=out: CLS 0.008, LCP 2641 ms",
+   "status": "warn",
+   "reason": "/nba/game/401909279?period=1: CLS 0.008, LCP 3032 ms; /wbb/game/401919954?garbage=out: CLS 0.008, LCP 2772 ms",
    "routes": [
     {
      "route": "/nba/game/401909279?period=1",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
-    },
-    {
-     "route": "/wbb/game/401919954?garbage=out",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2641.4555,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 3032.4272000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/game/401919954?garbage=out",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2771.6026,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -224,8 +228,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -236,7 +240,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -293,6 +297,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "ff3bd1c3ad68c086626f1d5f2e55a760ba414ea0c7ab1ed4bd23778f662f4e8d"
+ "automated_state": "passing",
+ "verdict_digest": "4d569aa451919f259384b44159affe430b80a296555b8055aec9e6284838cb7a"
 }

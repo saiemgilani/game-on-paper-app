@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/search/team-seasons?ask=best+defenses+since+2015": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "season-finder-ask",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Question box on both season finders (ACC-2026-0457): type \"NFL quarterbacks with 4,000 yards and under 10 interceptions since 2015\" and the finder that answers it opens with its form filled in. Fixed rules read the question, no AI model, and the words they did not use are shown. It sits on the finders' pages, so it needs 'season-finder-v2' or 'team-season-finder'. Off: the finders without the box.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T09:59:22.795453+00:00",
+     "ingested_at": "2026-12-29T11:31:40.437600+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -110,23 +110,23 @@
     {
      "route": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015",
      "cls": 0.007503992033270261,
-     "lcp_ms": 2248.9357250000003,
+     "lcp_ms": 2236.0855500000002,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006354850382295823,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2153.4528,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006357420474542697,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2061.4236,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.0000016630008656243466,
      "status": "pass"
     }
    ]
@@ -144,8 +144,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

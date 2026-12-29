@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/team/61": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-team-pulse",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0571: a strip under the heading of a college team page: the next game, the team's transfer portal losses and gains, and how far its rating moved with its latest counted game. Free. Off: the page without the strip and without its reads. Preview: Saiem's decision.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:47:18.818167+00:00",
+     "ingested_at": "2026-12-29T15:04:09.543007+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -46,7 +46,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:52:53.912550+00:00",
+     "ingested_at": "2026-12-29T15:04:01.939396+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "cfb/portal_entries",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:03:32.500424+00:00",
+     "ingested_at": "2026-12-29T15:04:00.229185+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -84,15 +84,19 @@
    ]
   },
   "E3": {
-   "reason": "/team/61: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/team/61: CLS 0.000, LCP 2588 ms",
    "routes": [
     {
      "route": "/team/61",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 2588.3060000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "warn"
     }
    ]
   },
@@ -109,8 +113,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -121,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -154,6 +158,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "83a560d7cdb5f6ecf39c9349714b054a744d8c8f6247f11b38a1c83ba2444eac"
+ "automated_state": "passing",
+ "verdict_digest": "cbcf0b4a0fc39487f772cf824d738958fee9a1812dee0465b0146206dcfd681d"
 }

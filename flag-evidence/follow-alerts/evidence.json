@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/team/228": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/team/21": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nba/team/1610612738": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nba/players/1629008": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "follow-alerts",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Alerts for a followed team or player, a Plus feature (utils/followAlerts.ts, ACC-2026-0612): injury status changes, big moves in our ratings and new season highs, each ticked by the reader on a team or player page and listed on /plus. Off, the pages and the hourly check do nothing. On or in preview, nothing is sent until FOLLOW_ALERTS_SEND is \"1\".",
  "manifest": {
@@ -156,44 +156,51 @@
    ]
   },
   "E3": {
-   "reason": "/team/228: not measured: the run reached its deadline; /nfl/team/21: not measured: the run reached its deadline; /nba/team/1610612738: CLS 0.000, LCP 3015 ms; /nba/players/1629008: CLS 0.008, LCP 3016 ms",
+   "status": "warn",
+   "reason": "/team/228: CLS 0.000, LCP 2672 ms; /nfl/team/21: CLS 0.000, LCP 2896 ms; /nba/team/1610612738: CLS 0.000, LCP 3048 ms; /nba/players/1629008: CLS 0.008, LCP 2656 ms",
    "routes": [
     {
      "route": "/team/228",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
-    },
-    {
-     "route": "/nfl/team/21",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
-    },
-    {
-     "route": "/nba/team/1610612738",
      "cls": 0,
-     "lcp_ms": 3014.9115,
+     "lcp_ms": 2671.6255000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/team/21",
+     "cls": 0,
+     "lcp_ms": 2895.89935,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/team/1610612738",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3048.4905,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629008",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3015.7745999999997,
+     "lcp_ms": 2655.8840000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -215,8 +222,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -227,7 +234,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -332,6 +339,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "d261149f3c9d8b550647d8e699fc72c25826da937e6ba07f7e647f668c304734"
+ "automated_state": "passing",
+ "verdict_digest": "90a89183f76cceb0dfd0054b79ee3c6cb60e468d092fac394adaea8f5cda04ce"
 }

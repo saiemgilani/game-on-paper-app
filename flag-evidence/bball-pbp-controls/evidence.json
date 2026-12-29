@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/game/401920536?order=desc": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-pbp-controls",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "BB-G40's play-by-play controls on /<league>/game/[id]: filters (event type, team, period, player, big WP swings only), a points column and WPA beside home WP, and a sort toggle kept in `?order=` (newest first while live, oldest first otherwise). Off: `?order=` is ignored and the plays table is today's, byte for byte.",
  "manifest": {
@@ -42,7 +42,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -57,12 +57,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -85,26 +79,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/game/401909088: CLS 0.008, LCP 3052 ms; /mbb/game/401920536?order=desc: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3354 ms; /mbb/game/401920536?order=desc: CLS 0.000, LCP 3119 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3051.5969999999998,
+     "cls": 0,
+     "lcp_ms": 3353.6113000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536?order=desc",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 3118.5483999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
@@ -127,8 +125,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -141,7 +139,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -198,6 +196,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "09c2589b153aec92e2d1dc076acb9920891b9504b0be57f88e91ec4293a5511c"
+ "automated_state": "passing",
+ "verdict_digest": "a0cc3e033df79f9191587d13eb920eeb91085dcbe08b458925296100ae7e470b"
 }

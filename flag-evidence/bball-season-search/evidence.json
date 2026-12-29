@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/search/seasons?pts=2000&ast=500": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/wnba/search/seasons?pts=500": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/wbb/search/seasons?pts=700": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-season-search",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
  "manifest": {
@@ -61,7 +61,7 @@
      "read": "nba/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:14:32.930126+00:00",
+     "ingested_at": "2026-12-29T15:12:41.114487+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "mbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:12:29.703890+00:00",
+     "ingested_at": "2026-12-29T15:09:53.205397+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -109,7 +109,7 @@
      "read": "wbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:37:40.307342+00:00",
+     "ingested_at": "2026-12-29T15:35:08.141690+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -171,31 +171,41 @@
    ]
   },
   "E3": {
-   "reason": "/nba/search/seasons?pts=2000&ast=500: Lighthouse could not measure the private page; /wnba/search/seasons?pts=500: Lighthouse could not measure the private page; /wbb/search/seasons?pts=700: Lighthouse could not measure the private page",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "Lighthouse could not measure the private page"
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2339.8285,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007121361722161941,
+     "status": "pass"
     },
     {
      "route": "/wnba/search/seasons?pts=500",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "Lighthouse could not measure the private page"
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2154.6766500000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006357420474542697,
+     "status": "pass"
     },
     {
      "route": "/wbb/search/seasons?pts=700",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "Lighthouse could not measure the private page"
+     "cls": 0.007507604165545341,
+     "lcp_ms": 2295.9600000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.008172478157275537,
+     "status": "pass"
     }
    ]
   },
@@ -216,8 +226,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -228,7 +238,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -322,5 +332,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "f7c9f08203d8680ce6ca1eb4bb402fe858ead2a6a70bc7ed47606c20589cb053"
+ "verdict_digest": "0f48886686e61fffe094ceb0319aa37ed9771e6893b43e11b82cff2c476919a7"
 }

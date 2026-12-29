@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/leaderboards?season=2027&board=value": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/leaderboards?season=2027&board=poe": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-war-boards",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Wins Above Replacement\" (WAR and VORP from sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Shot Making\" (points over expected, shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
  "manifest": {
@@ -70,7 +70,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:49:18.521749+00:00",
+     "ingested_at": "2026-12-29T15:44:26.523261+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -188,26 +188,30 @@
    ]
   },
   "E3": {
-   "reason": "/nba/leaderboards?season=2027&board=value: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/mbb/leaderboards?season=2027&board=poe: CLS 0.008, LCP 2515 ms",
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027&board=value",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
-    },
-    {
-     "route": "/mbb/leaderboards?season=2027&board=poe",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2432.2440000000006,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2196.9132,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2514.9349999999995,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     }
    ]
   },
@@ -246,8 +250,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -258,7 +262,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -315,6 +319,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "4a3c60b31789ad4f1ebbc2f38aae677b6bc8bf40ef815febff42049798fae877"
+ "automated_state": "passing",
+ "verdict_digest": "a6073dc1e6fb3a79fc431ff11f76e5bfc04c86d7418fb1dc69cdce948ab846cd"
 }

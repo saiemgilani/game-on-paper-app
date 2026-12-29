@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/players/passing?sort=EPAplay_sd": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/year/2025/players/receiving?sort=boom_rate": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/nfl/year/2008/players/rushing?sort=EPAplay_p10": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). A sort with no published rank numbers players by position, equal values sharing \"T-<n>\" (NM-0784). Off: today's boards.",
  "manifest": {
@@ -129,19 +129,19 @@
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2268.344,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2467.5170499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2267.1629,
+     "lcp_ms": 2294.3473,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -151,13 +151,13 @@
     },
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
-     "cls": 0.0001907547614174448,
-     "lcp_ms": 2270.81905,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2473.1530500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -175,8 +175,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -188,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

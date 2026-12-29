@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/portal?season=2024": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/portal?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-portal-unlisted",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Count committed FBS departures with no listed destination in the selected position.",
  "manifest": {
@@ -40,7 +40,7 @@
      "read": "cfb/portal_entries?source=247&in_latest=true&select=season&order=-season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T15:03:32.500424+00:00",
+     "ingested_at": "2026-12-29T15:04:00.229185+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -49,7 +49,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/portal?season=2024",
@@ -64,12 +64,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -97,8 +91,8 @@
    "routes": [
     {
      "route": "/portal?season=2024",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2171.4347500000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2290.383175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -108,8 +102,8 @@
     },
     {
      "route": "/portal?season=2026",
-     "cls": 0,
-     "lcp_ms": 2216.3415000000005,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2242.386,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -130,8 +124,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -142,7 +136,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

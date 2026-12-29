@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/players/5041935?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/wbb/players/5239592?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-college-ranks",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "The same for college (ACC-2026-0530): every season's place in the top 50 of Division I and the top 5 of the conference in a counting stat, from player_season_total_ranks. Off: no read and not a byte.",
  "manifest": {
@@ -117,23 +117,30 @@
    ]
   },
   "E3": {
-   "reason": "/mbb/players/5041935?season=2026: not measured: the run reached its deadline; /wbb/players/5239592?season=2026: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/mbb/players/5041935?season=2026: CLS 0.008, LCP 2698 ms; /wbb/players/5239592?season=2026: CLS 0.008, LCP 2657 ms",
    "routes": [
     {
      "route": "/mbb/players/5041935?season=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2698.4429999999998,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     },
     {
      "route": "/wbb/players/5239592?season=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2657.258499999999,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -150,8 +157,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -162,7 +169,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -219,6 +226,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "5f54f3b9c108807f8c6d207c1d0a3977f417109415f12409ac662d94a75f0ed7"
+ "automated_state": "passing",
+ "verdict_digest": "abdf33b7d5bf64e9b3a0536c4cf2a795d484cf8f4514e2f38f5dea9507db84c8"
 }

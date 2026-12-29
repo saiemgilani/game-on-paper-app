@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/battles": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/battles?week=8": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "cfb-unit-battles",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.",
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "cfb/matchup_line",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:55:39.398172+00:00",
+     "ingested_at": "2026-12-29T15:01:08.691411+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -49,7 +49,7 @@
      "read": "cfb/adv_team_gamelog",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:52:47.565410+00:00",
+     "ingested_at": "2026-12-29T15:00:56.895274+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -100,19 +100,19 @@
    "routes": [
     {
      "route": "/battles",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2399.705,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2270.953875,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/battles?week=8",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2004.2808,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2307.9986,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",

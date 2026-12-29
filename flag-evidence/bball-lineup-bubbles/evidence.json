@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612738?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ],
   "/mbb/team/150?season=2026": [
-   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
+   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
   ]
  },
  "flag": "bball-lineup-bubbles",
- "generated_at": "2026-12-29T11:11:53.442Z",
+ "generated_at": "2026-12-29T14:52:04.041Z",
  "base": "https://gameonpaper.com",
- "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+ "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
  "method": "production-preview",
  "summary": "Lineup bubbles (ACC-2026-0520) above the team page's Lineups table (inside 'bball-lineups', so Plus's with it): the table's units by possessions and net rating, minutes as the size, one player's picked out (?lplayer=). No read of its own. Off: not a byte.",
  "manifest": {
@@ -140,12 +140,13 @@
    ]
   },
   "E3": {
-   "reason": "/nba/team/1610612738?season=2026: CLS 0.000, LCP 3165 ms; /mbb/team/150?season=2026: not measured: the run reached its deadline",
+   "status": "warn",
+   "reason": "/nba/team/1610612738?season=2026: CLS 0.000, LCP 3171 ms; /mbb/team/150?season=2026: CLS 0.000, LCP 2620 ms",
    "routes": [
     {
      "route": "/nba/team/1610612738?season=2026",
      "cls": 0,
-     "lcp_ms": 3164.9277000000006,
+     "lcp_ms": 3170.6958000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -155,11 +156,14 @@
     },
     {
      "route": "/mbb/team/150?season=2026",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "failed_runs": null,
-     "error": "not measured: the run reached its deadline"
+     "cls": 0,
+     "lcp_ms": 2620.3455999999996,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     }
    ]
   },
@@ -174,8 +178,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
+    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
    }
   },
   "E6": {
@@ -186,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T11:11:53.442Z"
+   "generated_at": "2026-12-29T14:52:04.041Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,6 +247,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "b3dcf0345e000ff793373a8a5407599268afaa1ef338c89e6f30a9bcd0185634"
+ "automated_state": "passing",
+ "verdict_digest": "16da1ff193f137315fd59a501c06b3af362ea06a1d8e034365d251b161ec48ce"
 }
