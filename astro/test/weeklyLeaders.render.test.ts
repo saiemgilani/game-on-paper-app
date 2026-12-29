@@ -371,5 +371,5 @@ describe("'weekly-leaders' on", () => {
 });
 
 test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
-    await checkEveryColumn(await board('?week=13', { preview: true }), 'https://gameonpaper.com/year/2026/players/passing?week=13', { locked: ['EPA'] });
+    await checkEveryColumn(await board('?week=13', { preview: true }), 'https://gameonpaper.com/year/2026/players/passing?week=13', { locked: ['EPA'], away: true });
 }, 60_000);

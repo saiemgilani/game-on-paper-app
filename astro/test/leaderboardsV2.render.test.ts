@@ -356,8 +356,11 @@ describe('the menus share lines, so the table starts where the public board\'s d
             [await passing('', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-qualified', 'lb-chart-this']],
             [await teams('nfl', 'offensive', 'EPAplay_off', '', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-chart-this']],
         ] as const) {
-            const tools = html.slice(html.indexOf('<div class="d-flex flex-wrap gap-2'), html.indexOf('<thead'));
+            const tools = html.slice(html.indexOf('<div class="board-menus'), html.indexOf('<thead'));
             for (const id of ids) expect(tools, id).toContain(`id="${id}"`);
+            // the season, category and metric menus are in the same row, first
+            expect(tools.indexOf('aria-label="Season"')).toBeLessThan(tools.indexOf(ids[0]));
+            expect(html.match(/aria-label="Season"/g)).toHaveLength(1);
             expect(html).not.toContain('Choose Season...');
             expect(html).toMatch(/<div class="col-auto mb-3">\s*<select[^>]*aria-label="Season"/);
         }
@@ -366,7 +369,7 @@ describe('the menus share lines, so the table starts where the public board\'s d
         for (const html of [await passing('', OFF), await teams('nfl', 'offensive', 'EPAplay_off', '', OFF)]) {
             expect(html).toContain('Choose Season...');
             expect(html).toContain('col-lg-auto mb-3');
-            expect(html).not.toContain('d-flex flex-wrap gap-2 align-items-start');
+            expect(html).not.toContain('board-menus');
         }
     }, 60_000);
 });
@@ -374,6 +377,6 @@ describe('the menus share lines, so the table starts where the public board\'s d
 test("ACC-2026-0454: the column menu hides each column by itself ('hide-columns')", async () => {
     for (const league of ['nfl', 'cfb'] as const) {
         const html = await teams(league, 'offensive', 'EPAplay_off', '', { ...ON, 'hide-columns': true });
-        await checkEveryColumn(html, `https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/teams/offensive`, { locked: ['EPA/Play'] });
+        await checkEveryColumn(html, `https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/teams/offensive`, { locked: ['EPA/Play'], away: true });
     }
 }, 60_000);

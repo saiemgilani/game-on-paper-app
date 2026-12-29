@@ -1,6 +1,6 @@
 ---
 // 'hide-columns' (ACC-2026-0454): a "Hide columns" menu above a leaderboard's table. Every board renders this one line just
-// above its table; the gate is here, so with the flag off a board gets nothing, not a byte. The pages that got it later
+// above its table, or beside its own menus (BoardTools.astro); the gate is here, so with the flag off a board gets nothing, not a byte. The pages that got it later
 // (Best Games, the team index, the rankings) pass `more`, which adds 'hide-columns-more' to the gate.
 import { isFeatureEnabled } from '../../utils/features';
 import ColumnPickerTools from './ColumnPickerTools.astro';

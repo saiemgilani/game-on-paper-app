@@ -1,6 +1,6 @@
 // ACC-2026-0454 ('hide-columns'): inlined by ColumnPickerTools.astro as `(<this>)(document, root)` (utils/columnPicker.ts
 // columnPickerScript), so it is plain browser JS, read with ?raw: no imports, no build step, no outer names. `root` is the
-// picker's own markup, which sits just above the board's table.
+// picker's own markup, which sits above the board's table: right over it, or in the board's row of menus.
 //
 // It runs before the table is parsed, so a remembered choice is applied as soon as the header is there and the page never
 // paints with the columns first. Columns are named by what their header says (or its data-col), never by position, because

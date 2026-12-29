@@ -17,6 +17,8 @@ import { rankedTeamRows } from '../../utils/boardRows';
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props {
+    /** false where the page puts the Hide columns menu beside its own menus */
+    picker?: boolean
     season: number
     category: string
     metric: string
@@ -31,7 +33,7 @@ interface Props {
     v2?: { averages: LeagueAverageIndex; sample?: string }
 }
 
-const { season, category, metric, rows, filter, filterName, limit, v2 } = Astro.props;
+const { season, category, metric, rows, filter, filterName, limit, v2, picker = true } = Astro.props;
 const pool = LEAGUES[Astro.locals.league ?? 'cfb'].pool;
 const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, 'team_summaries', m) : undefined);
 // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
@@ -208,7 +210,7 @@ const allTeamIds = content.map((c) => c.team_id);
     <div class="row mb-3">
         <div class="col-12">
             {/* Position the scrolling region so off-screen help labels stay inside its scroll bounds. */}
-            <ColumnPicker board={`teams/${category}`} /><div class:list={['table-responsive', { 'position-relative': accessibleBoard }]}
+            {picker && <ColumnPicker board={`teams/${category}`} />}<div class:list={['table-responsive', { 'position-relative': accessibleBoard }]}
                 role={accessibleBoard ? 'region' : undefined} aria-label={accessibleBoard ? 'Team rankings' : undefined} tabindex={accessibleBoard ? 0 : undefined}>
                 <table class="table table-sm table-responsive">
                     <thead>

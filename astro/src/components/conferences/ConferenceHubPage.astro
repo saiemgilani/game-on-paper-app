@@ -43,7 +43,8 @@ const best = (list: LadderTeamRow[]) => list.find((r) => typeof r.net_adj_epa ==
 const topTeam = best(teams);
 // the ladder is its own flag: no link into its 404 while it is off
 const ladderOn = isFeatureEnabled('cfb-conference-ladder', Astro.locals);
-// the form stays on the /preview surface and keeps an admin's per-request overrides
+// two forms, the season's at the top and the second conference's in the Compare section: each stays on the /preview surface and keeps the
+// other's pick and an admin's per-request overrides
 const action = keepPreviewSurface(hubPath(conference), Astro.originPathname ?? Astro.url.pathname);
 const adminKeep = adminParams(Astro.url.search);
 const teamIds = [...new Set([...teams, ...otherTeams].map((r) => String(r.team_id)))];
@@ -84,10 +85,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         <select name="season" aria-label="Season" class="form-select form-select-sm" style="width:auto">
                             {view.seasons.map((s) => <option value={s} selected={s === season}>{s}</option>)}
                         </select>
-                        <select name="vs" aria-label="Compare with" class="form-select form-select-sm" style="width:auto">
-                            <option value="" selected={vs === null}>Compare with...</option>
-                            {choices.map((c) => <option value={conferenceSlug(c)} selected={c === vs}>{c}</option>)}
-                        </select>
+                        {vs && <input type="hidden" name="vs" value={conferenceSlug(vs)} />}
                         {adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
                         <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
                     </form>
@@ -162,7 +160,16 @@ const breadcrumbs: PageBreadcrumb[] = [
                     </table>
                 </div>
 
-                <h2 class="h5">Compare</h2>
+                <h2 class="h5" id="compare">Compare</h2>
+                <form method="get" action={`${action}#compare`} class="d-flex flex-wrap gap-2 align-items-center mb-2" id="conference-hub-compare-controls">
+                    <input type="hidden" name="season" value={season} />
+                    <select name="vs" aria-label="Compare with" class="form-select form-select-sm" style="width:auto">
+                        <option value="" selected={vs === null}>Compare with...</option>
+                        {choices.map((c) => <option value={conferenceSlug(c)} selected={c === vs}>{c}</option>)}
+                    </select>
+                    {adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Compare</button>
+                </form>
                 {other
                     ? (
                     <div class="table-responsive mb-3" id="conference-hub-compare">
@@ -197,7 +204,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         {current.tier !== other.tier && <p class="m-0 text-muted text-small">Each rank is among its own tier's conferences.</p>}
                     </div>
                     )
-                    : <p class="m-0 mb-3 text-muted text-small" id="conference-hub-compare-empty">Pick a second conference above to set its {season} beside this one.</p>}
+                    : <p class="m-0 mb-3 text-muted text-small" id="conference-hub-compare-empty">Pick a second conference to set its {season} beside this one.</p>}
                 {other && compare !== undefined && <ConferenceCompareMore season={season!} conference={conference} vs={other.conference} compare={compare} />}
 
                 <h2 class="h5">By Season</h2>

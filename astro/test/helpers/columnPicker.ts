@@ -42,10 +42,12 @@ export async function openPicker(page: string, { url = 'https://gameonpaper.com/
 }
 
 /** Every column a board offers, hidden one at a time: the header cells and each full row lose the same places, nothing else moves, and it comes back. */
-export async function checkEveryColumn(page: string, url: string, { locked }: { locked: string[] }) {
+export async function checkEveryColumn(page: string, url: string, { locked, away = false }: { locked: string[]; /** the menu sits with the board's other menus, not right above its table */ away?: boolean }) {
     const p = await openPicker(page, { url });
     expect(p.root.nextElementSibling!.tagName).toBe('SCRIPT');
-    expect(p.root.nextElementSibling!.nextElementSibling!.contains(p.board())).toBe(true);
+    if (away) expect(p.root.closest('.board-menus')).not.toBeNull();
+    else expect(p.root.nextElementSibling!.nextElementSibling!.contains(p.board())).toBe(true);
+    expect(p.doc.querySelectorAll('[data-flag="hide-columns"]')).toHaveLength(1);
     /** the columns (from 0) a row's hidden cells take up */
     const gone = (row: HTMLTableRowElement) => { let at = 0; return [...row.cells].flatMap((c) => { const from = at; at += c.colSpan; return p.shown(c) ? [] : [...Array(c.colSpan).keys()].map((i) => from + i); }); };
     const rows = [...p.board().tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1);

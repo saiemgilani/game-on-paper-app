@@ -18,6 +18,7 @@ import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astr
 import { LEAGUES, leaguePath } from "../../utils/league";
 import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
 import BoardTools from "./BoardTools.astro";
+import ColumnPicker from "./ColumnPicker.astro";
 import PhoneFold from "./PhoneFold.astro";
 import BoxColumnsNote from "./BoxColumnsNote.astro";
 import { toTitleCase } from "../../utils/misc";
@@ -126,7 +127,8 @@ if (week !== undefined) {
 // Players reads the rows with no rank on that metric (the producer ranks qualifiers only), the most used first, under
 // the board's own filter, and lists them under a divider in that order (by the metric, one-dropback outliers led it).
 // A class board keeps its own pool and gets no select.
-const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && week === undefined;
+const menuRow = isFeatureEnabled('leaderboards-v2', Astro.locals);
+const v2 = menuRow && week === undefined;
 // a failed read is no averages: the board renders without its average row (the page has marked itself uncacheable)
 const averages = v2 ? indexLeagueAverages(averageRows ?? await retrieveLeagueAverages(season, { entity: 'player', category }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 // The board holds its top BOARD_ROWS qualifiers. All Players lists the non-qualifiers only under a board that holds every
@@ -226,8 +228,8 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(v2 ? { compact: true } : {})} />
-                <BoardTools on={v2}>
+                <BoardTools on={menuRow}>
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(menuRow ? { compact: true } : {})} />
                 {classOn && season >= ROSTER_DETAIL_FIRST_SEASON && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
                         <div class="row">
@@ -268,18 +270,19 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                         </div>
                     </form>
                 )}
+                {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} {...(league === 'nfl' ? { league } : {})} {...(nflSearch ? { filter: { conference: filter.conference!.slug, tier: '' } } : {})} />}
+                {menuRow && !classProblem && <ColumnPicker board={week !== undefined ? `weekly/${weekCategory}` : `players/${category}`} />}
                 {chartPath && (
                     <div class="mb-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
                         <a class="btn btn-sm btn-outline-secondary" id="lb-chart-this" href={keepPreviewSurface(chartPath, Astro.originPathname ?? Astro.url.pathname)}>Chart This{plusMark(chartPath, Astro.locals)}</a>
                     </div>
                 )}
                 </BoardTools>
-                {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} {...(league === 'nfl' ? { league } : {})} {...(nflSearch ? { filter: { conference: filter.conference!.slug, tier: '' } } : {})} />}
             </div>
         </div>
     </div>
     {classProblem ? <div class="container"><p class="text-muted" id="lb-class-unavailable">{classProblem === "early" ? `Players' classes are listed from ${ROSTER_DETAIL_FIRST_SEASON} on, so the ${season} board cannot be filtered by class. ` : classProblem === "missing" ? `There is no class listing for ${season} yet, so this board cannot be filtered by class. ` : "The class lists are temporarily unavailable, so this board cannot be filtered by class right now. Please try again shortly. "}<a href={classUrl("")}>Show every class</a>.</p></div>
     : week !== undefined
-        ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} {...(filterName ? { filterName } : {})} />
-        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...tableV2} />}
+        ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} picker={!menuRow} {...(filterName ? { filterName } : {})} />
+        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} picker={!menuRow} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...tableV2} />}
 </GenericPage>

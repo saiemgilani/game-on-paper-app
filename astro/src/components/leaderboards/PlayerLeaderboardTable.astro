@@ -17,6 +17,8 @@ import { rankedPlayerRows } from '../../utils/boardRows';
 import "../../styles/bootstrap-icons-subset.css";
 
 type Props = { category: string; metric: string;
+    /** false where the page puts the Hide columns menu beside its own menus */
+    picker?: boolean;
     /** ACC-2026-0450 ('player-box-columns', set by the page): the box-score columns join */
     box?: boolean } & (
     /** a season board; a stamped page reads its rows itself (pinned to its stamp) and passes them */
@@ -38,6 +40,7 @@ type Props = { category: string; metric: string;
 );
 
 const props = Astro.props;
+const { picker = true } = props;
 const { category, metric } = props;
 const box = props.box === true;
 const allTime = props.allTime === true;
@@ -171,7 +174,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
 <div class="container" data-flag={v2 ? "leaderboards-v2" : undefined}>
     <div class="row mb-3">
         <div class="col-12">
-            <ColumnPicker board={`players/${category}`} /><div class="table-responsive">
+            {picker && <ColumnPicker board={`players/${category}`} />}<div class="table-responsive">
                 <table class="table table-sm table-responsive" data-flag={consistency && Astro.locals.league === 'nfl' ? 'nfl-leaderboard-consistency' : undefined}>
                     <thead data-flag={box ? 'player-box-columns' : undefined}>
                         <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title={`Rank among all ${pool} players, kept when the board is filtered`}>{pool} Rk</abbr> : "Rk"}</th>
