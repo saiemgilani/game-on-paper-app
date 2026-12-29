@@ -79,6 +79,10 @@ body = json.loads((root / "body").read_bytes())
 if kind == "final":
     header = body["header"]
     event = header["competitions"][0]
+    # A truncated or stale set of plays may still have the right game ID.
+    # Bind the last processed score to the final by side, not array order.
+    teams = event["competitors"]
+    scores = {team["homeAway"]: str(team["score"]) for team in teams}
     # The summary and processed plays are separate inputs. A valid
     # header alone cannot attest to the payload from the serving pool.
     ok = (str(header["id"]) == game and str(event["id"]) == game
@@ -90,6 +94,10 @@ if kind == "final":
           # game identifier on the play. Reject any explicit mismatch.
           and all(isinstance(play, dict) and play and str(play.get("game_id", game)) == game
                   for play in body["plays"])
+          and len(teams) == 2 and set(scores) == {"home", "away"}
+          and all(re.fullmatch(r"[0-9]+", score)
+                  and str(body["plays"][-1].get(side + "Score")) == score
+                  for side, score in scores.items())
           and isinstance(body["advBoxScore"], dict) and body["advBoxScore"])
 else:
     sha = body["sportsdataverse"]["sha"]

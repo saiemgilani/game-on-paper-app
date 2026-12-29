@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, layoutShiftWindow, mobileSummary, receiptComparison } from '../scripts/lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, layoutShiftWindow, mobileSummary, receiptComparison, receiptEvidence } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
 const sample = { cache: 'HIT', status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
@@ -64,6 +64,11 @@ describe('anonymous delivery evidence', () => {
         expect(receiptComparison({ ...batch, consumerBuild: build + '1' }, [sample, challenge], build))
             .toBe('different-consumer');
         expect(receiptComparison(batch, [], build)).toBe('unverified');
+        expect(receiptEvidence(undefined, [sample], build)).toEqual({
+            consumer: { state: 'unverified' }, pageVsConsumer: 'unverified',
+        });
+        expect(receiptEvidence(batch, [sample, { ...sample, version: build + '1' }, challenge], build))
+            .toMatchObject({ pageVsConsumer: 'different-consumer', visits: ['matched', 'different-build', 'unverified'] });
         const receipt = consumerSummary({ ...batch, oldestSeconds: 75, request: 'private' }, build);
         expect(receipt).toEqual({ state: 'acknowledged', acknowledged: 2, recovered: 1,
             retrying: 0, exhausted: 0, oldestSeconds: 75 });
@@ -102,7 +107,10 @@ describe('anonymous delivery evidence', () => {
         expect(window).toEqual({ score: 0.13, startMs: 100, endMs: 900, count: 2, areas: ['nav', 'table'] });
         expect(layoutShiftWindow([])).toBeNull();
         const readings = [0, 0.01, 0.7].map(cls => ({ ...sample, cls }));
-        expect(mobileSummary(readings, build).medianCls).toBe(0.01);
+        expect(mobileSummary(readings, build)).toMatchObject({ medianCls: 0.01, worstCls: 0.7, worstClsVisit: 3 });
+        expect(mobileSummary(readings.map(row => ({ ...row, cls: 0 })), build))
+            .toMatchObject({ worstCls: 0, worstClsVisit: null });
+        expect(mobileSummary([sample, ...readings.slice(1)], build)).toMatchObject({ worstCls: null, worstClsVisit: null });
         expect(mobileSummary([sample, ...readings.slice(1)], build).medianCls).toBeNull();
     });
 

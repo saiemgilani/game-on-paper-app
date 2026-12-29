@@ -173,6 +173,12 @@ to compare the 172 model rows by play, quarter, score and priced team.
 Exclude six standalone timeouts from the 178 rows, retaining pass 3370.
 Two end markers are unpriced and play 1 has zero EPA without possession.
 The model-only file sums all priced team rows, including special teams.
+The two input files each supply running home and away EPA totals for
+all plays, passes and runs. The tool recomputes all six fields in order
+in each file. Seven paired EPA values have opposite signs, three for
+Indianapolis and four for New Orleans. Net Indianapolis EPA is 31.2863
+in the model and 28.5827 in nflverse. The two columns in the isolated
+ledger distinguish the sources. The crosswalk remains free of EPA.
 Never substitute those totals for the four ESPN box splits.
 
 For the exhibition, add `--exhibition PLAY_BY_PLAY_2013 ESPN_SUMMARY`.
@@ -187,12 +193,22 @@ his six catches for 66 yards. Smith then has 116 yards on 9/22.
 [The 49ers' recap](https://www.49ers.com/news/morning-tailgate-eric-reid-alex-smith-win-for-rice-12524708)
 independently places Smith on Team Rice with that passing line.
 
+The [NFL Record & Fact Book, 2014 Pro Bowl summary](https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2024/2024_Record_and_Fact_Book_incl_Supplemental.pdf#page=737)
+independently confirms the 24-yard Smith-to-Gordon gain from Rice's 42.
+It describes the later Jeffery catch as 12 yards. ESPN records 14 on
+play 194, consistent with the next snap at the 20 and Jeffery's 22 total.
+Retain that credit pending the original play-by-play gamebook.
+
 The comparison keeps the ESPN box team and the opposing drive team in
-separate fields. It checks every attempt and completion against the drive
-team and each passer and receiver total. The spot interpretation remains
-a candidate pending gamebook review. Do not add a play for skipped ID 192
+separate fields and identifies yardage before and after the spot review. It checks every attempt and completion against the drive
+team and each passer and receiver total. Do not add a play for skipped ID 192
 or change the original passing projection.
 
 The Paper Index trainer and preflight now use the same chronological
 split check, including a continuous training range as reported in the
 fit metadata. The 2026 refit remains on hold.
+
+The Paper Index preflight reads the trainer's base and extended fields.
+A play inventory alone cannot distinguish a ranking projection from
+a fit input. Check scrimmage possession, both teams and complete binary
+feature indicators before requesting review of a final release.

@@ -49,6 +49,18 @@ describe('published evidence age', () => {
         expect(() => publicationIndex({}, incomplete, false)).toThrow('unverified');
     });
 
+    test('a full publication requires one real UTC matrix timestamp, even on a repeated build', () => {
+        const next = new Date(time + 1000).toISOString();
+        const mixed = { ...run, flags: { nba: { ...card, generated_at: next } } };
+        expect(() => publicationIndex({}, mixed, false)).toThrow('unverified');
+        const full = publicationIndex({}, run, false);
+        expect(publicationHealth(publicationIndex(full, { ...mixed, generated_at: next }, true), build, time + 1000).status)
+            .toBe('matches latest deploy');
+        for (const invalid of ['2026-02-30T17:22:05.000Z', '2026-12-22', generated_at.slice(0, -1)]) {
+            const malformed = { ...run, generated_at: invalid, flags: { nba: { ...card, generated_at: invalid } } };
+            expect(() => publicationIndex({}, malformed, false)).toThrow('unverified');
+        }
+    });
     test('a full marker cannot rescue a missing, older or future individual measurement', () => {
         const full = publicationIndex({}, run, false);
         for (const generated_at of [undefined, 'invalid', new Date(time - 1).toISOString(), new Date(time + 1).toISOString()]) {

@@ -1,5 +1,5 @@
 import { URLSearchParams } from 'node:url';
-import { ALL_TIME_MIN_SAMPLE, playerMetricsFor } from '../../utils/constants';
+import { ALL_TIME_MIN_SAMPLE, ALL_TIME_PLAYER_LIMIT, playerMetricsFor } from '../../utils/constants';
 import { LEAGUES, type League, leagueSource } from '../../utils/league';
 import { playerBoardSort } from '../../utils/players';
 import { statSearchQuery } from '../../utils/statSearch';
@@ -21,7 +21,7 @@ import type { SummaryType } from './seasonSummaries';
  */
 export function allTimePlayerQuery(category: string, metric: string, league: League = 'cfb'): URLSearchParams {
     const qualifier = playerBoardSort(category, metric, false, true).ranked ? metric : 'TEPA';
-    const q = new URLSearchParams({ order: `-${metric}`, [`${qualifier}_rank__gte`]: '1', season__gte: String(LEAGUES[league].seasons[0]), limit: '100' });
+    const q = new URLSearchParams({ order: `-${metric}`, [`${qualifier}_rank__gte`]: '1', season__gte: String(LEAGUES[league].seasons[0]), limit: String(ALL_TIME_PLAYER_LIMIT) });
     const floor = ALL_TIME_MIN_SAMPLE[category];
     if (floor && playerMetricsFor(category, false, true)?.[metric]?.rate) q.set(`${floor.column}__gte`, String(floor.min));
     return q;

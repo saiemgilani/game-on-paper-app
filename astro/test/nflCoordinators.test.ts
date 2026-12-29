@@ -126,6 +126,16 @@ describe('a season', () => {
         expect(ttl(ROWS.map(r => r === colts ? { ...r, share: 0.5 } : r))).toBe(60);
         expect(ttl(ROWS.map(r => r === full ? { ...r, share: 0.5 } : r))).toBe(60);
     });
+    test('season rows distinguish known open weeks from incomplete publication', async () => {
+        expect((await open('/nfl/coordinators?season=2022')).text).toContain('No coordinator listed for week 9');
+        const path = '/nfl/coordinators?season=2023&side=defense';
+        expect((await open(path)).text).toContain('No coordinator listed after week 2');
+        const bears = ROWS.find(r => r.season === 2023 && r.team === 'CHI' && r.side === 'defense')!;
+        feed.rows = ROWS.map(r => r === bears ? { ...r, share: null } : r);
+        expect((await open(path)).text).toContain('Incomplete coordinator credits');
+        feed.rows = ROWS.map(r => r === bears ? { ...r, coach_name: null, coach_id: null, share: null } : r);
+        expect(coordinatorTTL({ data: feed.rows as Parameters<typeof coordinatorTTL>[0]['data'] })).toBe(60);
+    });
     test('an incomplete shared job or a missing ID keeps the unit visible and retries its credit', async () => {
         const shared = ROWS.find(r => r.share === 0.5)!;
         const path = `/nfl/coordinators?season=${shared.season}&side=${shared.side}`;

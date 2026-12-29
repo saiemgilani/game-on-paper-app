@@ -25,7 +25,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a),
 }));
 const pro = vi.hoisted(() => ({ game: vi.fn() }));
-vi.mock('../src/resources/impactBox', async (orig) => ({ ...(await orig<typeof import('../src/resources/impactBox')>()), retrieveProGame: (...a: unknown[]) => pro.game(...a) }));
+vi.mock('../src/resources/impactBox', async (orig) => ({ ...(await orig<typeof import('../src/resources/impactBox')>()), retrieveProGameId: (...a: unknown[]) => pro.game(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../src/resources/nbaShots')>()),
     retrieveSeasonPlayerRows: async () => seasonPlayerRows(),
@@ -133,7 +133,7 @@ describe('the reads', () => {
         pro.game.mockResolvedValue(null);
         expect(await retrieveGameItg('nba', 2027, '401909088')).toEqual({ gameId: null, shots: [], spotlights: [], moments: [] });
         expect(sdv.from).not.toHaveBeenCalled();
-        pro.game.mockResolvedValue({ gameId: '0022600300', teams: { home: 1, away: 2 } });
+        pro.game.mockResolvedValue('0022600300');
         sdv.from.mockResolvedValue([]);
         await retrieveGameItg('nba', 2027, '401909088');
         expect(sdv.from.mock.calls.map((c) => [c[1], c[2].game_id])).toEqual([['game_report_shots', '0022600300'], ['game_report_spotlights', '0022600300'], ['game_report_moments', '0022600300']]);

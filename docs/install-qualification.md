@@ -79,6 +79,12 @@ the current 5,000-subscription limit and exercise duplicate delivery controls.
 
 The API host owner can run `bash scripts/api-host/gop-api-smoke.sh --recovery` from the reviewed checkout after maintenance. This needs Python 3. The normal deploy check can skip the processor during an ESPN outage. Recovery instead exits 2 on a skip and 1 on a failed check. Keep the hold in both cases. Check the reported full SDK SHA against the intended release, confirm the uncached local heavy-pool process request returned the requested final, and verify the public game, external health and private alert delivery separately before recording the all-clear. Matching pools alone cannot establish the intended release. Supply the approved full lowercase SDK commit as a second argument to enforce it, for example `bash scripts/api-host/gop-api-smoke.sh --recovery "$EXPECTED_SDK_SHA"`. Both pools must return that commit. Record the slot, deployment, SDK, time and alert acknowledgement with the maintenance owner.
 
+For processor recovery, compare the last play's home and away scores with
+the completed competition. The recovery check requires both sides and
+matches by designation even if ESPN changes their order. If a scoring
+correction or a missing terminal play causes a mismatch, keep the hold
+and reconcile the two feeds before repeating the check.
+
 For each verified shell response, `csp` reports header presence and whether either policy names the app report path. Null means there was no verified app response. Check the reporting sink and seven days of violations separately, including checkout returns, previews and charts. These observations authorize no policy changes. Repeat install, offline navigation, opt-in, single delivery, deep link, revocation and silence checks on real devices with the owner.
 
 ## Account and device checks

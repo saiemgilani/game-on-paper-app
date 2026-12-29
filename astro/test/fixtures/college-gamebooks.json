@@ -2,15 +2,15 @@
   {
     "league": "mbb",
     "gameId": "401917571",
-    "source": "https://lmulions.com/sports/mens-basketball/stats/2026-27/mcneese-state/boxscore/17978",
-    "originalSource": "https://lmulions.com/sports/mens-basketball/stats/2026-27/mcneese-state/boxscore/17978",
-    "publisherTeamId": "2351",
+    "source": "https://mcneesesports.com/sports/mens-basketball/stats/2026-2027/lmu/boxscore/13763",
+    "originalSource": "https://mcneesesports.com/sports/mens-basketball/stats/2026-2027/lmu/boxscore/13763",
+    "publisherTeamId": "2377",
     "kind": "school-box",
     "winnerId": "2377",
     "confirmation": {
-      "source": "https://mcneesesports.com/news/2026/12/13/mens-basketball-mbb-recap-mcneese-75-lmu-56.aspx",
-      "originalSource": "https://mcneesesports.com/news/2026/12/13/mens-basketball-mbb-recap-mcneese-75-lmu-56.aspx",
-      "publisherTeamId": "2377",
+      "source": "https://lmulions.com/news/2026/12/13/turnovers-lead-to-jack-jones-classic-loss",
+      "originalSource": "https://lmulions.com/news/2026/12/13/turnovers-lead-to-jack-jones-classic-loss",
+      "publisherTeamId": "2351",
       "kind": "school-recap",
       "teams": [{ "id": "2351", "score": 56 }, { "id": "2377", "score": 75 }]
     },

@@ -83,6 +83,7 @@ function confirmationAgrees(row) {
 export function gamebookIndex(rows, leagues) {
     if (!Array.isArray(rows) || !rows.length || rows.length > 500) throw new Error('Invalid gamebook list');
     const books = new Map();
+    const citations = new Map();
     for (const row of rows) {
         const { league, gameId, teams, source, winnerId } = row ?? {};
         if (!leagues.has(league) || !id(gameId) || typeof source !== 'string' || !source.trim()
@@ -96,7 +97,19 @@ export function gamebookIndex(rows, leagues) {
         // use it to replace an incomplete book or identify a private game.
         if (Object.hasOwn(row, 'confirmation') && !confirmationAgrees(row))
             throw new Error('Conflicting gamebook confirmation');
-        books.set(key, { teams, confirmed: independent(row) });
+        const entry = { teams, confirmed: independent(row) };
+        books.set(key, entry);
+        // A copied citation can agree with multiple transcriptions. Require
+        // manual review of every affected game, regardless of input order.
+        for (const book of [row, row.confirmation]) {
+            for (const url of [book?.source, book?.originalSource]) {
+                if (typeof url !== 'string' || !publisher(url)) continue;
+                const ref = reference(url);
+                const previous = citations.get(ref);
+                if (previous && previous !== entry) previous.confirmed = entry.confirmed = false;
+                citations.set(ref, entry);
+            }
+        }
     }
     return books;
 }

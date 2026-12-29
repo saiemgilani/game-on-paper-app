@@ -51,7 +51,7 @@ export const samples: Sample[] = [
             page('Game finder', prefix + '/games/find', ...flags, 'game-finder'),
             page('Season search', prefix + '/search/seasons', ...flags, 'stat-search'),
             page('Team season finder', prefix + '/search/team-seasons', ...flags, 'team-season-finder'),
-            page('Career passing', prefix + '/all-time/players/passing', ...flags, 'all-time-leaderboards'),
+            page('All-time passing', prefix + '/all-time/players/passing', ...flags, 'all-time-leaderboards'),
             page('All-time teams', prefix + '/leaders/teams', ...flags, 'team-leaders'),
             page(prefix ? 'Franchises' : 'Programs', prefix + '/leaders/teams?view=programs', ...flags, 'team-leaders'),
             page('One-season teams', prefix + '/leaders/teams?season=2025', ...flags, 'team-leaders'),

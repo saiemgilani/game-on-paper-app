@@ -42,10 +42,7 @@ def story_controls(schedule: list[Row], summary: list[Row], periods: list[Row]) 
     failed = []
     for game in CONTROLS:
         final, story = finals[game], stories[game]
-        if (final["completed"] is not True or not matches_control(game, story)
-                or final["home_id"] == final["away_id"]
-                or not all(_side_matches(side, final, story) for side in ("home", "away"))
-                or not _result_matches(final, story)):
+        if not matches_control(game, story) or not story_final_matches(game, final, story):
             failed.append(game)
     schedule_ok = read_digest(schedule) == SCHEDULE_SHA256
     periods_ok = read_digest(periods) == PERIODS_SHA256
@@ -54,21 +51,30 @@ def story_controls(schedule: list[Row], summary: list[Row], periods: list[Row]) 
             "passed": not failed and schedule_ok and periods_ok}
 
 
+def story_final_matches(game: int, final: Row, story: Row) -> bool:
+    # Partial feeds stop before the actual final. Never compare a summary's
+    # winner with the score at the last available play in those games.
+    return (final.get("completed") is True and final.get("game_id") == story.get("game_id") == game
+            and final.get("home_id") != final.get("away_id")
+            and all(_side_matches(side, final, story) for side in ("home", "away"))
+            and _result_matches(final, story))
+
+
 def _result_matches(final: Row, story: Row) -> bool:
     margin = final["home_points"] - final["away_points"]
     winner, loser = ("home", "away") if margin > 0 else ("away", "home")
-    return (story["decided"] is True
-            and all(type(story[k]) is int for k in ("margin", "winner_team_id", "loser_team_id"))
+    return (story.get("decided") is True
+            and all(type(story.get(k)) is int for k in ("margin", "winner_team_id", "loser_team_id"))
             and story["margin"] == abs(margin)
             and story["winner_team_id"] == final[f"{winner}_id"]
             and story["loser_team_id"] == final[f"{loser}_id"])
 
 
 def _side_matches(side: str, final: Row, story: Row) -> bool:
-    team, points = final[f"{side}_id"], final[f"{side}_points"]
-    return (type(team) is int and team > 0 and type(story[f"{side}_team_id"]) is int
+    team, points = final.get(f"{side}_id"), final.get(f"{side}_points")
+    return (type(team) is int and team > 0 and type(story.get(f"{side}_team_id")) is int
             and team == story[f"{side}_team_id"]
-            and type(points) is int and points >= 0 and type(story[f"{side}_score"]) is int
+            and type(points) is int and points >= 0 and type(story.get(f"{side}_score")) is int
             and points == story[f"{side}_score"])
 
 
@@ -270,6 +276,14 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
         if rank + len(plays) != metric["rank"]:
             raise ContractError(f"unexplained {field} movement in proposed repair")
         metric["rank_without_additions"] = rank
+        # Supply the two neighboring plays for spot checks on a new release.
+        # Count ties before formatting. Neither neighbor is a shared rank.
+        ordered = release.select("game_id", "id", field).sort([field, "game_id", "id"])
+        tied = (ordered[field] == metric["target"]).sum()
+        start = metric["rank"] - 1
+        metric["tied_plays"] = tied
+        metric["nearest_worse"] = ordered.row(start - 1, named=True) if start else None
+        metric["nearest_better"] = ordered.row(start + tied, named=True) if start + tied < ordered.height else None
     return {"repair_sha256": digest, "matched_plays": actual.height,
             "additional_plays": release.height - baseline.height,
             "additional_games": added["game_id"].n_unique(), "additional_losses_above_target": crossings,

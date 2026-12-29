@@ -21,12 +21,12 @@
 // Each vote also stores the card's `verdict_digest` as `card_digest`: the ready-to-proof emails
 // (utils/flagReadyNotify.ts) go quiet for a flag once someone has a current vote on its card's digest, or while a block stands.
 
+import { currentVoteTime, evidenceTime, voteLifetime } from '../../scripts/lib/evidence-verdict.mjs';
 import { env } from 'cloudflare:workers';
 import type { AdminUser } from './adminSession';
 
 /** where the nightly flag-evidence job publishes (the pr-previews branch; .github/workflows/flag-evidence.yml) */
 export const EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani/game-on-paper-app/pr-previews/flag-evidence/';
-const VOTE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export const CARD_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 export const LIMITS = { reason: 500, spotcheck: 500, note: 4000, gateNote: 500, link: 500, backfill: 20, item: 200, producer: 100 } as const;
 
@@ -151,13 +151,21 @@ export function tabDigest(cardDigest: string, note: string | null, gates: Record
     return sha256(JSON.stringify({ card: cardDigest, note, gates: g }));
 }
 
-const ageMs = (iso: string | undefined, now: number) => (iso ? now - Date.parse(iso) : Infinity);
+const ageMs = (iso: string | undefined, now: number) => now - evidenceTime(iso);
+
+// One E10 verdict for the detail badge and the promotion blockers.
+export function cardAge(iso: string, now: number) {
+    const ms = ageMs(iso, now);
+    if (!Number.isFinite(ms)) return { hours: null, blocker: 'E10: invalid card timestamp' };
+    if (ms < 0) return { hours: null, blocker: 'E10: the card timestamp is in the future' };
+    return { hours: Math.round(ms / 3_600_000), blocker: ms > CARD_MAX_AGE_MS ? 'E10: the card is older than 48 h' : null };
+}
 
 /** current: counts; stale: the evidence changed or 14 days passed; held: the card is incomplete, so it waits */
 export type VoteStatus = 'current' | 'stale' | 'held';
 export function voteStatus(v: Vote, digest: string, cardState: string | undefined, now: number): VoteStatus {
     if (v.decision === 'withdraw') return 'stale';
-    if (!(ageMs(v.ts, now) <= VOTE_MAX_AGE_MS)) return 'stale';
+    if (typeof v.ts !== 'string' || !currentVoteTime(v.ts, now)) return 'stale';
     if (cardState === 'incomplete' || !cardState) return 'held';
     return v.digest === digest ? 'current' : 'stale';
 }
@@ -165,7 +173,10 @@ export function voteStatus(v: Vote, digest: string, cardState: string | undefine
 /** what moved since the vote, for the greyed-out stale vote */
 export function whatChanged(v: Vote, now: VoteBasis, nowMs: number): string[] {
     const out: string[] = [];
-    if (!(ageMs(v.ts, nowMs) <= VOTE_MAX_AGE_MS)) out.push('over 14 days old');
+    const age = ageMs(v.ts, nowMs);
+    if (!Number.isFinite(age)) out.push('invalid vote timestamp');
+    else if (age < 0) out.push('vote timestamp in the future');
+    else if (age > voteLifetime) out.push('over 14 days old');
     const b = v.basis ?? { statuses: {}, prs: [], noteRev: 0, gates: {} };
     for (const k of new Set([...Object.keys(b.statuses), ...Object.keys(now.statuses)])) {
         if ((b.statuses[k] ?? null) !== (now.statuses[k] ?? null)) out.push(`${k} ${b.statuses[k] ?? 'none'} -> ${now.statuses[k] ?? 'none'}`);
@@ -209,9 +220,8 @@ export function checkBlockers(card: Pick<Card, 'automated_state' | 'checks' | 'g
         // a lag past its expected date is no longer a known lag
         else if (note.lag.expected < new Date(now).toISOString().slice(0, 10)) out.push(`E1 warn: the known-lag date ${note.lag.expected} has passed; update the caveat`);
     }
-    const age = ageMs(card.generated_at, now);
-    if (age < 0) out.push('E10: the card timestamp is in the future');
-    else if (!(age <= CARD_MAX_AGE_MS)) out.push('E10: the card is older than 48 h');
+    const { blocker } = cardAge(card.generated_at, now);
+    if (blocker) out.push(blocker);
     for (const [g, cleared] of Object.entries(gates)) if (!cleared) out.push(`E8: gate ${g} not cleared`);
     for (const b of note?.backfill ?? []) if (b.when === 'before' && !b.done) out.push(`E9: backfill before promotion: ${b.item}`);
     return out;

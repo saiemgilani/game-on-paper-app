@@ -168,17 +168,24 @@ export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; sta
  * The NFL game page's box score as a props box (ACC-2026-0367): the page's passing, rushing and receiving rows (the
  * play-by-play box, keyed by the plays' names) with each name's ESPN athlete id from the plays that carry it, split by
  * the row's team. A box row whose name no play gives an id for is left out (its lines show with no count). A stat the
- * player has no row for in a published table counts 0. Missing tables and repeated aggregates stay unresolved. Counts are
+ * player has no row for counts 0 only when their team has coverage and no play names them in that role. Counts are
  * this page's, which can differ by a yard from the official stat line the books settle on.
  */
 export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, homeId: string | number, awayId: string | number, completed: boolean): PropsBox<NflPropsPlayer> {
     // The box is grouped by name. If two IDs share that name on the
     // same team, neither can safely inherit the combined total.
     const ids = new Map<string, Set<number>>();
+    const appearances = new Set<string>();
     for (const p of game.plays ?? []) {
-        for (const [id, name] of [[p.passer_player_id, p.passer_player_name], [p.rusher_player_id, p.rusher_player_name], [p.receiver_player_id, p.receiver_player_name]] as const) {
+        for (const [role, id, name] of [
+            ['pass', p.passer_player_id, p.passer_player_name],
+            ['rush', p.rusher_player_id, p.rusher_player_name],
+            ['receiver', p.receiver_player_id, p.receiver_player_name],
+        ] as const) {
             const n = num(id);
-            if (n == null || !Number.isSafeInteger(n) || n <= 0 || !name) continue;
+            if (n == null || !Number.isSafeInteger(n) || n <= 0) continue;
+            appearances.add(`${num(p.pos_team)}|${n}|${role}`);
+            if (!name) continue;
             const key = `${num(p.pos_team)}|${name}`;
             if (!ids.has(key)) ids.set(key, new Set());
             ids.get(key)!.add(n);
@@ -233,10 +240,20 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
         const player = players.get(key);
         if (player) for (const stat of stats) player.stats[stat] = null;
     }
-    for (const player of players.values()) {
-        if (!passing) player.stats.pass_yds = player.stats.pass_tds = null;
-        if (!rushing) player.stats.rush_yds = null;
-        if (!receiving) player.stats.receptions = player.stats.rec_yds = null;
+    // Only a usable, attributed count establishes coverage. A malformed
+    // row or a valid receptions total cannot establish receiving yards.
+    const coverage = new Set<string>();
+    for (const { team, stats } of players.values()) {
+        for (const { stat } of NFL_PROP_STATS) {
+            if (stats[stat] != null) coverage.add(`${team}|${stat}`);
+        }
+    }
+    for (const [key, player] of players) {
+        for (const { stat } of NFL_PROP_STATS) {
+            if (player.stats[stat] !== undefined) continue;
+            const role = stat.startsWith('pass_') ? 'pass' : stat === 'rush_yds' ? 'rush' : 'receiver';
+            if (appearances.has(`${key}|${role}`) || !coverage.has(`${player.team}|${stat}`)) player.stats[stat] = null;
+        }
     }
     const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
     return { status: { completed }, home: side(homeId), away: side(awayId) };

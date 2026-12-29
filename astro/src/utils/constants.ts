@@ -865,6 +865,8 @@ export function playerMetricsFor(category: string, consistency = false, box = fa
     return consistency ? { ...metrics, ...SDV_PLAYER_CONSISTENCY_METRICS } : metrics;
 }
 
+export const ALL_TIME_PLAYER_LIMIT = 100;
+
 /**
  * The all-time boards' sample floor on a rate metric (Nov 17 decision on #361): each
  * player-season must clear it, on top of qualifying in its own season, so a short

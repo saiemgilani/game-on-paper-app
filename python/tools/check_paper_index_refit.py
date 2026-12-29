@@ -21,7 +21,7 @@ import requests
 from tools.cfb_coverage import index, read_digest, rows
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
-from tools.fit_paper_index import SPLITS, fetch_release_assets, valid_refit_split
+from tools.fit_paper_index import BASE_COLUMNS, EXT_COLUMNS, SPLITS, fetch_release_assets, valid_refit_split
 from tools.football_extremes import validate
 
 
@@ -74,6 +74,34 @@ def play_blockers(season: int, games: list[dict], championship: int | None, play
             report = play_control(game, plays.filter(pl.col("game_id") == game))
             if not report["passed"]:
                 blockers.append(f"Play control {game}: {report['failure']}")
+    return blockers
+
+
+def _binary_flag(series: pl.Series) -> bool:
+    """Accept Boolean and zero/one flags used by the fit expressions."""
+    return not series.null_count() and (series.dtype == pl.Boolean or (
+        series.dtype.is_numeric() and ((series == 0) | (series == 1)).all()))
+
+
+def trainer_blockers(plays: pl.DataFrame) -> list[str]:
+    """Check the actual fit inputs, even when a ranking projection looks complete."""
+    missing = sorted((set(BASE_COLUMNS) | set(EXT_COLUMNS)) - set(plays.columns))
+    if missing:
+        return [f"Missing trainer columns: {missing}"]
+    if not _binary_flag(plays["scrimmage_play"]):
+        return ["Invalid scrimmage play selection"]
+    scrimmage = plays.filter(pl.col("scrimmage_play").cast(pl.Boolean))
+    blockers = []
+    if scrimmage.select("game_id", "pos_team_id").n_unique() != 2 * plays["game_id"].n_unique():
+        blockers.append("Missing or unexpected scrimmage team")
+    if scrimmage["pos_team_id"].ne_missing(scrimmage["start.pos_team.id"]).any():
+        blockers.append("Trainer possession differs from the starting offense")
+    # The trainer computes means on these indicators. Nulls silently
+    # change the denominator even with a matching play inventory.
+    flags = ["EPA_success", "EPA_explosive", "havoc", "is_pos_team_turnover"]
+    invalid = [field for field in flags if not _binary_flag(scrimmage[field])]
+    if invalid:
+        blockers.append(f"Invalid scrimmage indicators: {invalid}")
     return blockers
 
 
@@ -132,7 +160,10 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
             if len(data) != asset["size"] or digest != asset.get("digest"):
                 blockers.append("Local Parquet does not match the release size and SHA-256")
             else:
-                plays = pl.read_parquet(io.BytesIO(data), columns=COLUMNS)
+                available = pl.read_parquet_schema(data)
+                fields = sorted(((set(BASE_COLUMNS) | set(EXT_COLUMNS)) & set(available)) - set(COLUMNS))
+                plays = pl.read_parquet(io.BytesIO(data), columns=[*COLUMNS, *fields])
+                blockers.extend(trainer_blockers(plays))
                 if expected_inventory != play_inventory(plays):
                     blockers.append("Missing or mismatched independent play inventory")
                 blockers.extend(play_blockers(season, games, final.get("game_id"), plays))

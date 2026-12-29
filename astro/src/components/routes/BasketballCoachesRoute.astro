@@ -63,7 +63,9 @@ const espnIds = careers ? [] : [...new Set(rows.map((r) => teamOf(r)?.espn_id).f
 const teamsText = (row: CoachRow) => (typeof row.teams === 'string' ? row.teams : '');
 const teamCount = (row: CoachRow) => (teamsText(row) ? teamsText(row).split(',').length : 0);
 // Rk, Head Coach, Team | Teams + Seasons, G, W-L, then the board's metrics
-const totalColumns = (careers ? 6 : 5) + def.columns.length;
+// A valid win/loss record may cover more games than the ratings do.
+const showPbp = rows.some(r => numericValue(r, 'pbp_games') !== numericValue(r, 'games'));
+const totalColumns = (careers ? 6 : 5) + def.columns.length + Number(showPbp);
 const cutoff = careers ? 'one full season of games' : "half the most games any team played";
 ---
 <GenericPage title={title} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} heading={heading} canonicalPath={url(dir ? { dir: '' } : {})}>
@@ -130,6 +132,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                     <th class="text-left text-nowrap">Team</th>
                                 )}
                                 <th class="text-center"><abbr title={careers ? 'Games credited as head coach' : "Games credited as head coach, of the team's games"}>G</abbr></th>
+                                {showPbp && <th class="text-center"><abbr title="Credited games with play-by-play for ratings and four factors">PBP G</abbr></th>}
                                 <th class="text-center"><abbr title="Wins and losses in those games">W-L</abbr></th>
                                 {def.columns.map((c) => (
                                     <th class="text-center" aria-sort={ariaSort(c.key)} data-flag={ariaSort(c.key) && 'coach-sort-dir'}>
@@ -172,6 +175,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                             </td>
                                         )}
                                         <td class="text-center text-nowrap">{bballCoachGames(row)}</td>
+                                        {showPbp && <td class="text-center numeral">{numericValue(row, 'pbp_games') ?? '—'}</td>}
                                         <td class="text-center text-nowrap">{record(row)}</td>
                                         {def.columns.map((c) => (
                                             <td class:list={['text-center', ranked ? (!c.neutral && shade(row, c.key)) : 'text-muted']}>{formatCoachValue(numericValue(row, c.key), c.format)}</td>

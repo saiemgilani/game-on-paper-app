@@ -40,8 +40,11 @@ export function consumerSummary(batch, expected) {
 // The receipt and the page can agree with each other while BOTH are stale.
 // Compare full deployment IDs independently of the target-build verdict.
 export function receiptComparison(batch, samples, expected) {
-    if (!samples.length || consumerState(batch, expected) === 'unverified') return 'unverified';
-    const states = samples.map(sample => deliveryState(sample, batch.consumerBuild));
+    return receiptEvidence(batch, samples, expected).pageVsConsumer;
+}
+
+function compareVisits(states) {
+    if (!states.length) return 'unverified';
     // A later challenge cannot erase a mismatch already witnessed.
     if (states.includes('different-build')) return 'different-consumer';
     return states.includes('unverified') ? 'unverified' : 'same-consumer';
@@ -108,6 +111,15 @@ export function deliveryState(sample, expected) {
     return sample.overflow > 0 ? 'overflow' : 'matched';
 }
 
+// Compare every visit independently. A stale consumer can serve the same
+// revision as a stale page, so neither comparison substitutes for the other.
+export function receiptEvidence(batch, samples, expected) {
+    const consumer = consumerSummary(batch, expected);
+    if (consumer.state === 'unverified') return { consumer, pageVsConsumer: 'unverified' };
+    const visits = samples.map(sample => deliveryState(sample, batch.consumerBuild));
+    return { consumer, pageVsConsumer: compareVisits(visits), visits };
+}
+
 export function mobileSummary(samples, expected) {
     const states = samples.map(row => deliveryState(row, expected));
     if (samples.length !== 3 || states.some(s => s !== 'matched')) return { states, complete: false };
@@ -120,8 +132,13 @@ export function mobileSummary(samples, expected) {
     // Subtract on the same navigation. The median TTFB and median LCP
     // need not be from the same sample.
     const validCls = samples.every(row => Number.isFinite(row.cls) && row.cls >= 0);
+    const worstCls = validCls ? Math.max(...samples.map(row => row.cls)) : null;
     return { states, complete: true,
         medianCls: validCls ? median(samples.map(row => row.cls)) : null,
+        worstCls,
+        // One-based visit number points back to the actual window and LCP,
+        // rather than combining timings from unrelated visits.
+        worstClsVisit: worstCls ? samples.findIndex(row => row.cls === worstCls) + 1 : null,
         medianLcpMs: median(samples.map(row => row.lcp)),
         medianTtfbMs: median(samples.map(row => row.ttfb)),
         medianAfterResponseMs: median(samples.map(row => row.lcp - row.ttfb)) };

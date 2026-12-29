@@ -85,7 +85,7 @@ function fakeFetch(index: EvidenceIndex = INDEX, cards?: Record<string, unknown>
     const urls: string[] = [];
     const real: Record<string, any> = { 'slate-sorts': CARD, nba: NBA_CARD };
     const card = (f: string) => cards ? cards[f]
-        : real[f] && { ...real[f], verdict_digest: index.flags?.[f]?.verdict_digest ?? real[f].verdict_digest };
+        : real[f] && { ...real[f], generated_at: index.flags?.[f]?.generated_at, verdict_digest: index.flags?.[f]?.verdict_digest ?? real[f].verdict_digest };
     const fn = (async (url: string) => {
         urls.push(String(url));
         if (url === `${FLAG_EVIDENCE_BASE}index.json`) return new Response(JSON.stringify(index));
@@ -149,6 +149,10 @@ describe('which flags are ready', () => {
     test('a vote counts only on the evidence it was cast on, as a verdict, for 14 days', () => {
         const now = Date.UTC(2026, 11, 5);
         expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts: now }], DIGEST, now)).toBe(true);
+        for (const ts of [now + 1, new Date(now + 1).toISOString(), '2026-12-05']) {
+            expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts }], DIGEST, now)).toBe(false);
+            expect(hasCurrentVote([{ decision: 'block', digest: DIGEST, ts }], DIGEST, now)).toBe(true);
+        }
         // a vote with no readable ts has an unknown age, so it is not current
         expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST }], DIGEST, now)).toBe(false);
         expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts: 'soon' }], DIGEST, now)).toBe(false);
@@ -882,6 +886,16 @@ describe('the hourly run', () => {
         expect([...kv.m.keys()].filter((k) => k.startsWith('flagnotify:'))).toEqual([]);
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
     });
+    test('a matching digest cannot mix another flag or measurement into the mail', async () => {
+        const kv = fakeKv();
+        const box = mailbox();
+        for (const patch of [{ flag: 'nba' }, { generated_at: '2026-12-05T07:10:00Z' }, { generated_at: undefined }]) {
+            const fetchFn = fakeFetch(INDEX, { 'slate-sorts': { ...CARD, ...patch } });
+            expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, fetchFn }))).toMatchObject({ sent: 0 });
+        }
+        expect(box.sent).toEqual([]);
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
+    });
     test('a card republished incomplete with the same digest (a screenshot missing) gets no email until it passes again', async () => {
         const kv = fakeKv(); const box = mailbox();
         const incomplete = fakeFetch(INDEX, { 'slate-sorts': { ...CARD, verdict_digest: DIGEST, automated_state: 'incomplete' } });
@@ -889,14 +903,14 @@ describe('the hourly run', () => {
         expect(box.tried).toEqual([]);
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
     });
-    test('a vote cast while a flag is being mailed stops the rest of its emails', async () => {
+    test.each([undefined, Date.now() - 60_000])('a vote stops remaining emails even after scheduled time %s', async (now) => {
         const kv = fakeKv(); const box = mailbox();
         const send = async (m: any) => {
             await box.send(m);
-            kv.m.set(`${voteKeyPrefix('slate-sorts')}saiem`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
+            kv.m.set(`${voteKeyPrefix('slate-sorts')}saiem`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: new Date().toISOString() }));
             return true;
         };
-        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send }))).toEqual({ sent: 1, failed: 0, ready: 1 });
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send, now }))).toEqual({ sent: 1, failed: 0, ready: 1 });
         expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com']);
     });
     test('nothing is read, sent or logged with no address set (FLAG_REVIEW_EMAILS or the Accounts tab), or without named accounts or the namespace', async () => {

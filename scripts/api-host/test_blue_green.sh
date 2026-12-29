@@ -554,7 +554,7 @@ ok "smoke: green slot is checked on 3010/3011"
 
 # Recovery must not accept another game, a partial transfer or an unverified SDK.
 healthy='{"status":"ok","sportsdataverse":{"sha":"0123456789abcdef0123456789abcdef01234567"}}'
-final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}}}]},"gameId":401856682,"plays":[{"id":"1"},{"id":"2"}],"advBoxScore":{"drives":[]}}'
+final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}},"competitors":[{"homeAway":"away","score":"31"},{"homeAway":"home","score":"51"}]}]},"gameId":401856682,"plays":[{"id":"1"},{"id":"2","homeScore":51,"awayScore":31}],"advBoxScore":{"drives":[]}}'
 recovery() { STUB_BODY=$healthy STUB_PROCESS_BODY=$1 smoke --recovery "${@:2}"; }
 recovery "$final" || fail "recovery: full final failed"
 grep -q '^both pools report sportsdataverse-py ' "$T/out" || fail "recovery: no pool comparison"
@@ -571,7 +571,10 @@ recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
 with_ids=${final/\"id\":\"2\"/\"id\":\"2\",\"game_id\":401856682}
 recovery "$with_ids" || fail "recovery: repeated game ID rejected"
 recovery "${with_ids%401856682*}401856683${with_ids##*401856682}" && fail "recovery: mixed game plays passed"
-recovery "${final/\"id\":\"2\"/}" && fail "recovery: empty play passed"
+recovery "${final/\"id\":\"1\"/}" && fail "recovery: empty play passed"
+recovery "${final/homeScore\":51/homeScore\":45}" && fail "recovery: stale terminal score passed"
+recovery "${final/awayScore/missing}" && fail "recovery: absent terminal score passed"
+recovery "${final/homeAway\":\"away/homeAway\":\"home}" && fail "recovery: duplicate home side passed"
 recovery "${final/gameId/unverified}" && fail "recovery: missing processor game passed"
 recovery "${final/gameId\":401856682/gameId\":401856683}" && fail "recovery: wrong processor game passed"
 # Only replace the second ID. A correct header must not hide the wrong competition.

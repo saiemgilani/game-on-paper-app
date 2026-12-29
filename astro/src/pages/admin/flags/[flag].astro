@@ -8,7 +8,7 @@ import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
 import { FEEDBACK_STATUS_LABELS, listEntries, OPEN_STATUSES } from "../../../utils/feedbackTracker";
 import {
-  adminStore, basisOf, canVote, CARD_MAX_AGE_MS, EVIDENCE_BASE, feedbackForFlag, gateStamps, LIMITS, noteStamp, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
+  adminStore, basisOf, canVote, cardAge, EVIDENCE_BASE, feedbackForFlag, gateStamps, LIMITS, noteStamp, gateStates, isOwner, loadCard, readFlag, readLog, tabDigest, tally,
   whatChanged, type FlagStore, type LogEntry,
 } from "../../../utils/flagVotes";
 
@@ -42,8 +42,8 @@ const prs = (Array.isArray(card?.checks.E6?.prs) ? card!.checks.E6.prs as unknow
 const fb = feedbackForFlag(feedback, prs, manifest.routes, OPEN_STATUSES);
 const shots = (Array.isArray(card?.checks.E5?.shots) ? card!.checks.E5.shots as unknown[] : []).filter((x): x is { route: string; surface: string; device: string; path: string } => !!x && typeof (x as { path?: unknown }).path === "string");
 const safeShot = (p: string) => /^shots\/[\w./-]+$/.test(p) && !p.includes("..");
-const ageH = card ? Math.round((now - Date.parse(card.generated_at)) / 3_600_000) : null;
-const fresh = !!card && now - Date.parse(card.generated_at) <= CARD_MAX_AGE_MS;
+const age = card && cardAge(card.generated_at, now);
+const fresh = age?.blocker === null;
 const previewHref = (r: string) => (r.startsWith("/") && !r.startsWith("//") ? `/preview${r === "/" ? "" : r}` : null);
 
 const BADGE: Record<string, string> = { pass: "bg-success", warn: "bg-warning text-dark", fail: "bg-danger", "n/a": "bg-secondary" };
@@ -76,7 +76,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
   <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
     <h2 class="mb-0 fl-name">{flag}</h2>
     <span class="badge bg-danger text-white text-uppercase">admin</span>
-    <span class="small text-body-secondary">{manifest.leagues.join(", ").toUpperCase()} · preview · {card ? `evidence ${ageH} h old${card.method === "local-build" ? " (local build)" : ""}` : "no evidence card yet"}</span>
+    <span class="small text-body-secondary">{manifest.leagues.join(", ").toUpperCase()} · preview · {card ? age?.hours == null ? "unverified evidence time" : `evidence ${age.hours} h old${card.method === "local-build" ? " (local build)" : ""}` : "no evidence card yet"}</span>
     <span class={`badge ms-auto ${STATE_BADGE[t.state]}`} id="fl-state">{t.state}</span>
   </div>
   <a class="small" href="/admin/flags">All flags</a>
@@ -159,7 +159,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
             </details>
           )}
         </dd>
-        <dt class="small mt-2">E10 Card age</dt><dd><span class={`badge ${fresh ? "bg-success" : "bg-danger"}`}>{!card ? "no card" : fresh ? "pass" : "fail"}</span> {card ? `${card.generated_at.slice(0, 16).replace("T", " ")} UTC` : ""}{card?.method_note ? <span class="d-block small text-body-secondary">{card.method_note}</span> : null}</dd>
+        <dt class="small mt-2">E10 Card age</dt><dd><span class={`badge ${fresh ? "bg-success" : "bg-danger"}`}>{!card ? "no card" : fresh ? "pass" : "fail"}</span> {card && age?.hours != null ? `${card.generated_at.slice(0, 16).replace("T", " ")} UTC` : ""}{card?.method_note ? <span class="d-block small text-body-secondary">{card.method_note}</span> : null}</dd>
       </dl>
     </div>
 

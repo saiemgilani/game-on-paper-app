@@ -26,14 +26,16 @@ import { teamAbbr } from "../../utils/teams";
 import "../../styles/bootstrap-icons-subset.css";
 
 type Props = PortalParams;
-const { season, seasons, today, position, sort, ascending, totals, team } = Astro.props;
+const { season, seasons, fallback, today, position, sort, ascending, totals, team } = Astro.props;
 const teamView = isFeatureEnabled('cfb-portal-team', Astro.locals);
 const running = portalRunning(season, today);
 const stamp = totals ? freshnessStamp(await sdvIngestStamp('cfb', 'portal_entries')) : null;
 
 const href = (patch: { season?: number; team?: number | null; position?: string | null; sort?: PortalSort; ascending?: boolean }) => {
     const v = { season, team: team?.id ?? null, position, sort, ascending, ...patch };
-    const q = new URLSearchParams({ season: String(v.season) });
+    // Filter and sort changes on the fallback should keep checking for new entries.
+    const q = new URLSearchParams();
+    if (!fallback || patch.season !== undefined) q.set('season', String(v.season));
     if (v.team !== null) q.set('team', String(v.team));
     if (v.position) q.set('pos', v.position);
     if (v.sort !== 'losses' || v.ascending) q.set('sort', v.sort);
@@ -93,6 +95,7 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
             <div class="col-12">
                 <h1 class="fs-3 m-0">{h1}</h1>
                 <p class="m-0 mb-2 text-muted text-small">{windowText} Source: {PORTAL_SOURCE.name}.</p>
+                {fallback && <p class="text-muted text-small mb-2" id="portal-fallback">No entries yet for {seasons[0]}. <a href={carryAdminParams(`/portal${href({ season })}`, Astro.url.search)}>Stay on {season}</a> when new entries arrive.</p>}
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2" id="portal-controls">
                     <select id="portal-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>

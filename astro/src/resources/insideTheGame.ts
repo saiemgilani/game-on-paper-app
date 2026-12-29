@@ -19,7 +19,7 @@
  */
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
-import { retrieveProGame } from './impactBox';
+import { retrieveProGameId } from './impactBox';
 import { leagueSource, type BasketballLeague } from '../utils/league';
 
 /** The season products move once a day: the season pages' window. */
@@ -269,14 +269,14 @@ export interface GameItg {
 
 /** One ESPN game's report rows; strict: any failed read throws (the game page's readPanel makes it the panel's null). */
 export async function retrieveGameItg(league: BasketballLeague, season: number, espnGameId: string): Promise<GameItg> {
-    const x = await retrieveProGame(league, season, espnGameId);
-    if (!x) return { gameId: null, shots: [], spotlights: [], moments: [] };
-    const q = (select: string, limit: number) => ({ season: String(season), game_id: x.gameId, select, limit: String(limit) });
+    const gameId = await retrieveProGameId(league, season, espnGameId);
+    if (!gameId) return { gameId: null, shots: [], spotlights: [], moments: [] };
+    const q = (select: string, limit: number) => ({ season: String(season), game_id: gameId, select, limit: String(limit) });
     const [shots, spotlights, moments] = await Promise.all([
         read<ReportShotRow>(league, 'game_report_shots', q(SHOT_SELECT, SHOT_LIMIT)),
         read<SpotlightRow>(league, 'game_report_spotlights', q(SPOTLIGHT_SELECT, 20)),
         read<MomentRow>(league, 'game_report_moments', { ...q(MOMENT_SELECT, 20), order: 'rank' }),
     ]);
     if (shots.length >= SHOT_LIMIT) throw new Error(`game_report_shots: ${shots.length} rows, at the ${SHOT_LIMIT} cap`);
-    return { gameId: x.gameId, shots, spotlights, moments };
+    return { gameId, shots, spotlights, moments };
 }

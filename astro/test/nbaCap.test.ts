@@ -29,6 +29,8 @@ const TOKEN = 'github_pat_TESTONLY';
 const NETS = '1610612751';
 const ASSET_URL = 'https://api.github.com/repos/sportsdataverse/nba-cap-data/releases/assets/42';
 const STORAGE_URL = 'https://objects.githubusercontent.com/signed/gop_team_cap.json?sig=x';
+const release = { tag_name: 'nba_cap_sheets', draft: false };
+const uploaded = { name: 'gop_team_cap.json', url: ASSET_URL, state: 'uploaded', size: 1 };
 
 /** A GitHub that serves `body` as the asset: the release JSON, a 302 from the asset URL, the signed storage URL. */
 function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string } = {}) {
@@ -38,7 +40,8 @@ function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string
         calls.push({ url, headers: { ...(init?.headers as Record<string, string>) }, redirect: init?.redirect });
         if (url === CAP_RELEASE_URL) {
             return opts.releaseStatus ? new Response('nope', { status: opts.releaseStatus })
-                : Response.json({ assets: [{ name: 'other.json', url: `${ASSET_URL}0` }, { name: 'gop_team_cap.json', url: opts.assetUrl ?? ASSET_URL }] });
+                : Response.json({ ...release, assets: [{ name: 'other.json', url: `${ASSET_URL}0` },
+                    { ...uploaded, url: opts.assetUrl ?? ASSET_URL, size: new TextEncoder().encode(JSON.stringify(body)).length }] });
         }
         if (url === (opts.assetUrl ?? ASSET_URL)) return new Response(null, { status: 302, headers: { Location: STORAGE_URL } });
         if (url === STORAGE_URL) return Response.json(body);
@@ -218,6 +221,7 @@ describe('readCapFile: the private release asset', () => {
         expect(calls[1].headers).toMatchObject({ Authorization: `Bearer ${TOKEN}`, Accept: 'application/octet-stream' });
         expect(calls[0].redirect, 'the token-bearing release read follows no redirect').toBe('error');
         expect(calls[1].redirect).toBe('manual');
+        expect(calls[2].redirect).toBe('error');
         expect(calls[2].headers.Authorization, 'the signed storage URL never sees the token').toBeUndefined();
         expect(await readCapFile(1_000 + CAP_TTL_MS - 1)).not.toHaveProperty('stale');
         expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -253,17 +257,40 @@ describe('readCapFile: the private release asset', () => {
     test('ambiguous asset listings never trigger a download', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const { fetchMock } = github(file());
-        const asset = { name: 'gop_team_cap.json', url: ASSET_URL };
-        fetchMock.mockResolvedValueOnce(Response.json({ assets: [asset, asset] }));
+        fetchMock.mockResolvedValueOnce(Response.json({ ...release, assets: [uploaded, uploaded] }));
         expect(await inspectCapFile(100)).toMatchObject({ failure: 'asset-lookup' });
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+    test('only a published release and a complete upload can populate the cache', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        for (const [metadata, failure, count] of [
+            [{ ...release, tag_name: 'other' }, 'release-read', 1],
+            [{ ...release, draft: true }, 'release-read', 1],
+            [{ ...release, assets: [{ ...uploaded, state: 'starter' }] }, 'asset-lookup', 1],
+            [{ ...release, assets: [uploaded] }, 'asset-read', 3],
+        ] as const) {
+            resetCapMemo();
+            const { fetchMock } = github(file());
+            fetchMock.mockResolvedValueOnce(Response.json(metadata));
+            expect(await inspectCapFile(100)).toMatchObject({ failure });
+            expect(fetchMock).toHaveBeenCalledTimes(count);
+        }
+    });
+    test.each(['http://objects.githubusercontent.com/a', 'https://objects.githubusercontent.com.evil.example/a',
+        'https://user@objects.githubusercontent.com/a'])('rejects unexpected storage %s before fetching it', async location => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { fetchMock } = github(file());
+        fetchMock.mockResolvedValueOnce(Response.json({ ...release, assets: [uploaded] }))
+            .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location } }));
+        expect(await inspectCapFile(100)).toMatchObject({ failure: 'asset-read' });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
     test.each(['release-read', 'asset-read'])('interrupted body stays in %s', async stage => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const { fetchMock } = github(file());
         const interrupted = new Response(new ReadableStream({ start(controller) { controller.error(new Error('interrupted')); } }));
         if (stage === 'asset-read') {
-            fetchMock.mockResolvedValueOnce(Response.json({ assets: [{ name: 'gop_team_cap.json', url: ASSET_URL }] }));
+            fetchMock.mockResolvedValueOnce(Response.json({ ...release, assets: [uploaded] }));
         }
         fetchMock.mockResolvedValueOnce(interrupted);
         expect(await inspectCapFile(500)).toEqual({ ok: false, reason: 'unavailable', failure: stage });
@@ -300,6 +327,19 @@ describe('readCapFile: the private release asset', () => {
         github(file(), { releaseStatus: 503 });
         expect(await readCapFile(1_000 + 24 * 60 * 60 * 1000), 'never older than a day').toEqual({ ok: false, reason: 'unavailable' });
     });
+    test.each([{ teams: [] }, { seasons: [] }, { seasons: [null] }, { seasons: [2027, 2027] }])(
+        'an unusable release (%j) cannot displace a healthy cached file', async patch => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const healthy = file();
+            github(healthy);
+            expect(await readCapFile(100)).toEqual({ ok: true, file: healthy });
+            github({ ...healthy, ...patch });
+            expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({
+                ok: true, stale: true, file: healthy, failure: 'invalid-file',
+            });
+            resetCapMemo();
+            expect(await inspectCapFile(100)).toEqual({ ok: false, reason: 'unavailable', failure: 'invalid-file' });
+        });
     test('views that land together share one read', async () => {
         const { fetchMock } = github(file());
         const [a, b, c] = await Promise.all([readCapFile(1_000), readCapFile(1_000), readCapFile(1_000)]);

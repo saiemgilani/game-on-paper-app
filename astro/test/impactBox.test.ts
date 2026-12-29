@@ -124,6 +124,13 @@ describe('the captures', () => {
 });
 
 describe('retrieveImpactBox', () => {
+    test('a duplicate team ID stops the impact and lineup reads at the crosswalk', async () => {
+        const game = CAPTURES.nba;
+        const mapping = game.crosswalk![0];
+        await expect(reads({ ...game, crosswalk: [{ ...mapping, nba_home_team_id: mapping.nba_away_team_id }] }))
+            .rejects.toThrow('Invalid team mapping');
+        expect(api.calls.map(c => c.table)).toEqual(['schedule_crosswalk']);
+    });
     test('the pros: the crosswalk first, then four reads in the stats schema, each season-filtered and capped', async () => {
         const r = await reads(CAPTURES.nba);
         expect(api.calls[0]).toEqual({ schema: 'nba', table: 'schedule_crosswalk', query: { season: '2027', espn_game_id: '401909088', select: 'nba_game_id,nba_home_team_id,nba_away_team_id', limit: '1' } });

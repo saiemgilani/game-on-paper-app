@@ -164,7 +164,7 @@ describe('an all-time board as a teaser', () => {
         const teaser = await page(true);
         const shown = (html: string) => html.split('<tr>').filter((r) => r.includes('text-right numeral') && !r.includes('data-sizer')).length;
         expect(shown(teaser)).toBe(PLUS_TEASER_ROWS);
-        expect(teaser).toContain('See the rest of the top 100 with Game on Paper Plus.');
+        expect(teaser).toContain(`See the remaining ${passing2024.length - PLUS_TEASER_ROWS} player-seasons with Game on Paper Plus.`);
         expect(jsonLd(teaser).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(false);
         const full = await page(false);
         expect(full).not.toContain('plus-teaser');

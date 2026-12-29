@@ -33,13 +33,23 @@ test('guest loss counts use ranked teams, never per-position rows or truncated c
         expect(row.exampleRows).toEqual({ season: 2025, full: 136, shown: 5, hidden: 131 });
     }
     expect(report.guestChanges.filter(row => row.guest === 'Teaser' && !row.exampleRows)
-        .map(row => row.name)).toEqual(['Career passing', 'Career passing']);
+        .map(row => row.name)).toEqual(['All-time passing', 'All-time passing']);
     for (const row of complete) {
         expect(row.seasons).toEqual([row.exampleRows, { season: 2026, full: 138, shown: 5, hidden: 133 }]);
     }
     expect(report.guestChanges.filter(row => !row.exampleRows).every(row => row.seasons.length === 0)).toBe(true);
     expect(markdown(report)).toContain('5 / 131');
     expect(markdown(report)).toContain('2026 | 138 | 5 | 133 | 113');
+});
+
+test('player search captures separate complete answers from bounded all-time passing boards', () => {
+    expect(report.playerBoards.searches.map(r => r.matches)).toEqual([13, 2]);
+    expect(report.playerBoards.passing).toEqual([
+        { league: 'cfb', sample: 5, qualified: 131, limit: 100, hidden: 95 },
+        { league: 'nfl', sample: 5, qualified: 5, limit: 100, hidden: null },
+    ]);
+    expect(markdown(report)).toContain('3,600+ passing yards | 13 | 8 | 0');
+    expect(markdown(report)).toContain('NFL | 5 | 100 | Unknown');
 });
 
 test('headline review keeps guest samples separate from the modeled full plan', () => {

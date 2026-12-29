@@ -456,6 +456,14 @@ describe('independent final inventory', () => {
         expect(JSON.stringify(verified)).not.toContain(book.source);
         expect(JSON.stringify(verified)).not.toContain(gameId);
         const { confirmation, ...singleBook } = book;
+        const copy = { ...book, gameId: String(Number(gameId) + 1),
+            source: book.source + '/other', originalSource: book.source + '/other',
+            confirmation: { ...confirmation, source: confirmation.source + '/other',
+                originalSource: confirmation.source + '?utm_medium=link#result' } };
+        expect([...index([copy]).values()][0].confirmed).toBe(true);
+        for (const rows of [[book, copy], [copy, book]]) {
+            expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
+        }
         expect(JSON.stringify(verified)).not.toContain(confirmation.source);
         const confirmed = (extra: object) => index([{ ...book, confirmation: { ...confirmation, ...extra } }]);
         expect(() => confirmed({ source: book.source })).toThrow();

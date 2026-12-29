@@ -1,8 +1,10 @@
 /** Offline review. No account, network, rendering or published pricing changes. */
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { pivotDefenseVsPosition } from '../../src/resources/sdv/rankings';
-import { rankedTeamRows } from '../../src/utils/boardRows';
+import { ALL_TIME_PLAYER_LIMIT } from '../../src/utils/constants';
+import { rankedPlayerRows, rankedTeamRows } from '../../src/utils/boardRows';
 import { guestScoring } from './guest-scoring';
 import { audiences, inspect, nflSample, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
 import { isNcaaDashboards } from '../../src/basketball/dashboards';
@@ -239,7 +241,6 @@ function guestExamples(): Feature[] {
 }
 
 // Use the complete 2025 and 2026 college boards to quantify the proposed cut.
-// The career samples stop at five rows and cannot establish a denominator.
 function capturedGuestBoards(season: number) {
     const read = (name: string) => JSON.parse(gunzipSync(readFileSync(
         new URL('../../test/fixtures/cfb-' + name + '.json.gz', import.meta.url))).toString())[String(season)];
@@ -256,6 +257,35 @@ function capturedGuestBoards(season: number) {
         const shown = Math.min(full, PLUS_TEASER_ROWS);
         return { season, full, shown, hidden: full - shown };
     };
+}
+
+// Season searches have a result count. The all-time endpoint instead
+// returns a capped ranking of player-seasons, not career totals.
+function capturedPlayerBoards() {
+    const read = (name: string) => JSON.parse(readFileSync(new URL('../../test/fixtures/' + name + '.json', import.meta.url), 'utf8'));
+    const finder = read('season-finder');
+    const search = (league: string, label: string, filter: object) => {
+        const answer = finder.answers.find((a: { document: string; variables: { league: string; filter: object } }) =>
+            a.document === 'SeasonFinderPlayers' && a.variables.league === league &&
+            isDeepStrictEqual(a.variables.filter, filter));
+        const page = answer?.body.data.playerSeasons;
+        if (!page || page.pageInfo.hasNextPage || page.totalCount !== page.nodes.length) throw new Error('Incomplete search capture: ' + label);
+        return { league, label, matches: Number(page.totalCount) };
+    };
+    const searches = [
+        search('CFB', '2010–13 Big 12, 3,600+ passing yards', { season: { gte: 2010, lte: 2013 }, passYards: { gte: 3600 }, conference: { in: ['Big 12'] } }),
+        search('NFL', '2018–20 tight ends, 1,350+ receiving yards', { season: { gte: 2018, lte: 2020 }, receivingYards: { gte: 1350 }, position: { eq: 'TE' } }),
+    ];
+    const samples = read('all-time-passing');
+    const passing = (['cfb', 'nfl'] as const).map(league => {
+        const limit = ALL_TIME_PLAYER_LIMIT;
+        const season = league === 'cfb' ? read('neighbors-ranked-rows').cfb_passing_2024 : [];
+        const sample = rankedPlayerRows(samples[league + '_passing'], 'TEPA', true).length;
+        // Do not add overlapping captures. One qualifying season alone can fill the board.
+        const qualified = Math.max(sample, rankedPlayerRows(season, 'TEPA', true).length);
+        return { league, sample, qualified, limit, hidden: qualified >= limit ? Math.max(0, limit - PLUS_TEASER_ROWS) : null };
+    });
+    return { searches, passing };
 }
 
 export function planCatalog() {
@@ -395,10 +425,10 @@ export function planCatalog() {
         differences: surfaces.filter(surface => new Set(examples.map(r => r[surface])).size > 1),
         changes: examples.filter(r => r.preview !== r.launch).map(r => r.scope),
     }));
-    return { rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity };
+    return { playerBoards: capturedPlayerBoards(), rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity };
 }
 
-export function markdown({ rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity }: ReturnType<typeof planCatalog>) {
+export function markdown({ playerBoards, rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity }: ReturnType<typeof planCatalog>) {
     const example = (row: typeof valueReview[number]['war'] | null) => row
         ? row.full + (row.guest === 'Teaser' ? ' (guest sample)' : '') + ' `' + row.path + '`' : 'No example';
     const lines = [
@@ -422,11 +452,19 @@ export function markdown({ rows, copy, review, descriptions, headlineReview, pro
         ...descriptions.map(d => '- ' + d.text), '',
         '## Full guest access at risk', '',
         'Currently open examples that lose full guest access at modeled launch. Review each before promising plan coverage.', '',
-        'Shown and hidden rows use complete 2025 captures with the default ranking. Career passing samples stop at five rows, so the full size is unknown.', '',
+        'Shown and hidden team rows use complete 2025 captures with the default ranking. Player examples follow separately.', '',
         '| League | Feature | Guest at launch | Full access | Example | Shown / hidden | Review | Related free view |', '|---|---|---|---|---|---|---|---|',
         ...guestChanges.map(r => '| ' + [r.scope.toUpperCase(), r.name + ' (' + r.kind + ')', r.guest, r.full, '`' + r.path + '`',
-            r.exampleRows ? r.exampleRows.shown + ' / ' + r.exampleRows.hidden : r.guest === 'Teaser' ? 'Unknown' : 'Search gated',
+            r.exampleRows ? r.exampleRows.shown + ' / ' + r.exampleRows.hidden : r.guest === 'Teaser' ? 'See passing comparison' : 'Search gated',
             r.action, r.alternative ? '`' + r.alternative + '`' : 'Verify separately'].join(' | ') + ' |'), '',
+        '## Captured player searches and all-time passing', '',
+        'Season Search would require Plus. The row limits below are comparisons only. All-time passing ranks player-seasons by total EPA, not cumulative careers.', '',
+        '| Search | Matches | Hidden with ' + PLUS_TEASER_ROWS + ' rows | Hidden with 25 rows |', '|---|---|---|---|',
+        ...playerBoards.searches.map(s => '| ' + [s.league + ' ' + s.label, s.matches, Math.max(0, s.matches - PLUS_TEASER_ROWS),
+            Math.max(0, s.matches - 25)].join(' | ') + ' |'), '',
+        'Both all-time captures stop after five rows. The CFB comparison also checks the 2024 passing qualifiers alone against the board cap.', '',
+        '| Passing | Confirmed qualifiers, at least | Board cap | Hidden if the capture fills the cap |', '|---|---|---|---|',
+        ...playerBoards.passing.map(s => '| ' + [s.league.toUpperCase(), s.qualified, s.limit, s.hidden ?? 'Unknown'].join(' | ') + ' |'), '',
         '## Captured team board coverage', '',
         'Default ranking only. The 25-row option is a comparison for review. Neither option changes the live plan.', '',
         '| Board | Season | Ranked teams | Shown | Hidden | Hidden with 25 rows |', '|---|---|---|---|---|---|',

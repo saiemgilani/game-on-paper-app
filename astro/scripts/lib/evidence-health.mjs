@@ -1,4 +1,4 @@
-import { validIndexedVerdict } from './evidence-verdict.mjs';
+import { evidenceTime, validIndexedVerdict } from './evidence-verdict.mjs';
 import { currentDeployment, mergePreviewIndex } from './evidence-coverage.mjs';
 
 // Tested against CARD_MAX_AGE_MS in the admin vote gate (E10).
@@ -24,7 +24,10 @@ export function publicationIndex(old, run, partial) {
     if (full) {
         const first = Object.values(run.flags)[0];
         const build = first?.servedVersions?.[first.routes?.[0]]?.[0];
-        if (!completeProduction(run, build)) {
+        // A full matrix shares one start time. Never stamp a mixed run just
+        // because every response happened to come from the same deployment.
+        if (!completeProduction(run, build) || !Number.isFinite(evidenceTime(run.generated_at))
+            || !Object.values(run.flags).every(card => card.generated_at === run.generated_at)) {
             throw new Error('Cannot stamp a mixed or unverified production measurement');
         }
         next.lastFullProduction = { build, generated_at: run.generated_at };
@@ -42,8 +45,8 @@ function oldest(index) {
     const cards = Object.values(index.flags ?? {});
     if (index.method !== production || !cards.length ||
         !cards.every(card => card?.method === production && card.commit === index.commit)) return null;
-    const times = cards.map(card => Date.parse(card.generated_at));
-    const generated = Date.parse(index.generated_at);
+    const times = cards.map(card => evidenceTime(card.generated_at));
+    const generated = evidenceTime(index.generated_at);
     if (Number.isFinite(generated)) times.push(generated);
     const time = Math.min(...times);
     return Number.isFinite(time) ? new Date(time).toISOString() : null;
@@ -54,14 +57,14 @@ function oldest(index) {
 export function publicationHealth(index, latest, now = Date.now(), completed = 0) {
     const stamp = index.lastFullProduction;
     const measured = stamp ? stamp.generated_at : oldest(index);
-    const then = Date.parse(measured);
+    const then = evidenceTime(measured);
     const age = now - then;
     const stale = !Number.isFinite(age) || age < 0 || age > maxAge;
     // A partial write can replace a good card without moving the full marker.
     // Reject older, undated and future cards, including a prior attempt of this build.
     const observed = stamp?.build === latest && then >= completed && completeProduction(index, latest)
         && Object.values(index.flags).every(card => {
-            const measuredAt = Date.parse(card.generated_at);
+            const measuredAt = evidenceTime(card.generated_at);
             return measuredAt >= then && measuredAt <= now;
         });
     const status = stale ? 'stale' : observed ? 'matches latest deploy' : 'awaiting full production evidence';

@@ -7,6 +7,7 @@
 // retry comes within Resend's 24 hours and no address or reply policy changed in between (each makes a new key; the
 // bound is spelled out at pendingKey).
 
+import { evidenceTime } from '../../scripts/lib/evidence-verdict.mjs';
 import { parseAdminAccounts } from '../utils/adminSession';
 import { listUiAccountsIn } from '../utils/adminAccounts';
 import type { FeatureState } from '../utils/features';
@@ -36,7 +37,7 @@ export interface FlagNotifyDeps {
 
 export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number; baselined?: number; backedOff?: number }
 
-type Card = { verdict_digest?: unknown; automated_state?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
+type Card = { flag?: unknown; generated_at?: unknown; verdict_digest?: unknown; automated_state?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
 
 async function getJson(fetchFn: typeof fetch, url: string): Promise<unknown> {
     const r = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
@@ -87,7 +88,9 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         const votes = await readAll(voteKeyPrefix(flag));
         // overrides only matter under a block; skipping the list otherwise spares KV's daily list budget
         const blocked = votes.some((v) => (v as { decision?: unknown } | null)?.decision === 'block');
-        return hasCurrentVote(votes, digest, now, blocked ? await readAll(overrideKeyPrefix(flag)) : [], ownerUser);
+        const overrides = blocked ? await readAll(overrideKeyPrefix(flag)) : [];
+        // A reviewer may vote after the run starts, between two recipients.
+        return hasCurrentVote(votes, digest, Date.now(), overrides, ownerUser);
     };
 
     const index = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex;
@@ -176,7 +179,11 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             catch (err) { console.error(`flag-ready ${flag}: no card yet (${err})`); continue; }
             // the digest leaves out the screenshots, so a card republished between the two reads can keep it and be
             // incomplete: it must say passing too
-            if (card?.verdict_digest !== digest) { console.info(`flag-ready ${flag}: the card and the index differ; next run`); continue; }
+            if (card?.flag !== flag || card.verdict_digest !== digest || card.generated_at !== entry.generated_at
+                || !Number.isFinite(evidenceTime(card.generated_at))) {
+                console.info(`flag-ready ${flag}: the card and the index differ; next run`);
+                continue;
+            }
             if (card.automated_state !== 'passing') { console.info(`flag-ready ${flag}: the card is ${String(card.automated_state)}, not passing; next run`); continue; }
             const job: Job = {
                 flag, digest, shots: previewShots(card),
