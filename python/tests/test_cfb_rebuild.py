@@ -539,7 +539,7 @@ def test_scenario_requires_the_original_retained_plays():
         _verify_repair(partial.getvalue(), "0" * 64, baseline, changes)
     with pytest.raises(ContractError, match="match all replay controls"):
         verify(baseline)
-    with pytest.raises(ContractError, match="lost 1 frozen"):
+    with pytest.raises(ContractError, match="lost 1 frozen.*401874295199"):
         verify(changes)
     # A real new game from the December 24 season file.
     extra = pl.DataFrame([{
@@ -575,7 +575,7 @@ def test_scenario_requires_the_original_retained_plays():
         rehearse(baseline, changes, changes)
     with pytest.raises(ContractError, match="duplicate game/play"):
         verify(pl.concat([expanded, extra], how="vertical_relaxed"))
-    with pytest.raises(ContractError, match="outside the replay controls"):
+    with pytest.raises(ContractError, match="outside the replay controls.*401874295199.*EPA"):
         verify(release.with_columns(pl.when(pl.col("id") == 401874295199)
                                     .then(0.0).otherwise(pl.col("EPA")).alias("EPA")))
     assert rankings["EPA"]["target"] == target["EPA"][0]
@@ -698,7 +698,7 @@ def test_pinned_story_and_drive_outputs_require_each_credit_and_all_six_tables()
 
 
 def test_independent_raw_drive_and_season_story_controls():
-    from tools.cfb_source import drive_differences, score_replay, served_check
+    from tools.cfb_source import drive_check, drive_differences, score_replay, served_check
 
     data = json.loads(gzip.decompress(FIXTURE.with_name("cfb_source.json.gz").read_bytes()))
     season = pl.DataFrame(data["drive"], infer_schema_length=None)
@@ -708,6 +708,12 @@ def test_independent_raw_drive_and_season_story_controls():
     ]
     scoring = json.loads(FIXTURE.with_name("cfb_2010_scoring.json").read_bytes())
     windows = score_replay(raw.reverse(), season, scoring)
+    # A repeat run can legitimately see a partially or fully aligned raw export.
+    assert score_replay(season.reverse(), season, scoring) == []
+    updated = pl.concat([raw.filter(pl.col("id") > 302450005067),
+                         season.filter(pl.col("id") <= 302450005067)], how="vertical_relaxed")
+    assert score_replay(updated, season, scoring) == windows[1:]
+    assert not drive_check(updated)["passed"]
     assert [(w["rows"], w["before"], w["after"]) for w in windows] == [(16, 6, 12), (1, 14, 21), (1, 21, 28)]
     with pytest.raises(ContractError, match="unexplained"):
         score_replay(raw.slice(1), season, scoring)
@@ -750,6 +756,11 @@ def test_independent_raw_drive_and_season_story_controls():
     actual = plays.filter(pl.col("game_id") == 401628333).to_dicts()
     report = served_check(401628333, frames, actual)
     assert report["play_revision_matches"] and not report["moment_matches_play"]
+    assert report["moment_comparison"] == {
+        "served_id": "401628333104957801", "served_home_wpa": -0.28762805461883545,
+        "play_home_wpa": -0.2833290100097656, "largest_abs_wpa": 0.2872188985347748,
+        "candidate_ids": ["401628333104999901"],
+    }
 
 
 def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeypatch):
@@ -777,9 +788,11 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     assert [len(report["missing_frames"]) for report in failed] == [6, 6, 0]
     assert [len(report["different_frames"]) for report in failed] == [0, 0, 4]
     assert not any(report["coverage_matches"] or report["passed"] for report in failed)
+    assert failed[0]["moment_comparison"]["candidate_ids"] == ["272580024097"]
+    assert failed[0]["moment_comparison"]["served_id"] is None
     switch = len(reads)
     reads.clear()
-    with pytest.raises(ContractError, match="changed during"):
+    with pytest.raises(ContractError, match="changed during.*game_story_summary.*272580024"):
         cfb_source.verify_refresh()
     reads.clear()
     switch *= 2

@@ -179,6 +179,10 @@ in each file. Seven paired EPA values have opposite signs, three for
 Indianapolis and four for New Orleans. Net Indianapolis EPA is 31.2863
 in the model and 28.5827 in nflverse. The two columns in the isolated
 ledger distinguish the sources. The crosswalk remains free of EPA.
+The ledger lists all seven play IDs and the largest absolute difference
+per team. Those largest gaps occur on 950 for Indianapolis and 3370 for
+New Orleans. Both are passes with negative EPA in both models. Sign
+changes alone do not identify the largest credit differences.
 Never substitute those totals for the four ESPN box splits.
 
 For the exhibition, add `--exhibition PLAY_BY_PLAY_2013 ESPN_SUMMARY`.
@@ -197,7 +201,13 @@ The [NFL Record & Fact Book, 2014 Pro Bowl summary](https://static.www.nfl.com/i
 independently confirms the 24-yard Smith-to-Gordon gain from Rice's 42.
 It describes the later Jeffery catch as 12 yards. ESPN records 14 on
 play 194, consistent with the next snap at the 20 and Jeffery's 22 total.
-Retain that credit pending the original play-by-play gamebook.
+The [Chicago Bears recap](https://www.chicagobears.com/news/forte-jeffery-marshall-win-pro-bowl-12521469)
+confirms Jeffery had two receptions for 22 yards for Team Rice.
+The new exhibition-2013-spots.parquet compares each reviewed catch with
+the next snap on the same drive. Jeffery advanced from 30 to 22 yards
+from goal on play 046 and 34 to 20 on 194. The two gains reconcile
+Chicago's total. Keep the NFL's 12 in the recap column and retain
+ESPN's 14 pending the original play-by-play gamebook.
 
 The comparison keeps the ESPN box team and the opposing drive team in
 separate fields and identifies yardage before and after the spot review. It checks every attempt and completion against the drive
@@ -212,3 +222,10 @@ The Paper Index preflight reads the trainer's base and extended fields.
 A play inventory alone cannot distinguish a ranking projection from
 a fit input. Check scrimmage possession, both teams and complete binary
 feature indicators before requesting review of a final release.
+
+Count each game's scrimmage plays by home and away team. Missing or
+unexpected team IDs identify a release problem. Review
+`below_trainer_play_floor` for games the existing trainer would
+exclude for low volume. This list is informational. Null means that
+coverage could not be established, while an empty list means no
+exclusions from that filter.

@@ -380,3 +380,19 @@ The proposed-release report gives the nearest strictly worse and better
 plays on either side of Indiana's unrounded value. The tie count includes
 Indiana. In the December 27 projection six WPA values display as -0.32
 to two decimals, but only one has the target's exact value.
+
+### Recovery checks
+
+- For stories compare `moment_comparison.served_id` with the play IDs at
+  the largest absolute WPA. The IDs are strings to preserve precision.
+  The two home-perspective WPA fields distinguish a changed value on the
+  same play from a changed selection. Equal magnitudes keep every
+  candidate. A second sweep that differs identifies the affected query.
+- For drives run the same score replay as rows are repaired. It now
+  reports just the rows still differing within the three known windows.
+  An aligned pair produces an empty list. Unrelated changes still fail
+  and each export must independently satisfy the original digest.
+- For Indiana retain the exact digest of the proposed repair. A failed
+  comparison identifies the first missing or extra game and play ID,
+  or the first changed row and its fields, on the retained projection.
+  Correct the producing data before comparing the ranks again.

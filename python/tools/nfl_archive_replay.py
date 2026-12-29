@@ -257,11 +257,15 @@ def model_ledger(opener: pl.DataFrame, model: pl.DataFrame) -> pl.DataFrame:
         priced
     ).equals(retained["posteam"].filter(priced)):
         raise ContractError("opener model credits disagree")
+    if not game["play_type"].equals(retained["play_type"]):
+        raise ContractError("opener play classifications differ")
     _check_running_credits(game)
     _check_running_credits(opener)
     compared = game.with_columns(retained["epa"].alias("nflverse_epa"))
     if not compared["nflverse_epa"].is_null().equals(game["epa"].is_null()):
         raise ContractError("opener pricing coverage differs")
+    opposite = (pl.col("nflverse_epa") * pl.col("epa")) < 0
+    gap = (pl.col("epa") - pl.col("nflverse_epa")).abs()
     return (
         compared.filter(pl.col("posteam").is_not_null() & pl.col("epa").is_not_null())
         .group_by("posteam")
@@ -269,9 +273,13 @@ def model_ledger(opener: pl.DataFrame, model: pl.DataFrame) -> pl.DataFrame:
             pl.len().alias("priced_rows"),
             pl.col("epa").sum().alias("model_epa_sum"),
             pl.col("nflverse_epa").sum().alias("nflverse_epa_sum"),
-            ((pl.col("nflverse_epa") * pl.col("epa")) < 0)
-            .sum()
-            .alias("opposite_signs"),
+            opposite.sum().alias("opposite_signs"),
+            pl.col("play_id").filter(opposite).alias("opposite_sign_play_ids"),
+            pl.col("play_id")
+            .sort_by(gap, descending=True)
+            .first()
+            .alias("largest_gap_play_id"),
+            gap.max().alias("largest_abs_gap"),
         )
         .sort("posteam")
     )
@@ -322,14 +330,16 @@ def main() -> None:
     exhibition = None
     if args.exhibition:
         source, summary = args.exhibition
-        exhibition = nfl_exhibition.replay(
+        exhibition = nfl_exhibition.replay_with_spots(
             pl.read_parquet(source, columns=nfl_exhibition.FIELDS),
             json.loads(summary.read_bytes()),
             passing,
         )
     args.directory.mkdir()
     if exhibition is not None:
-        exhibition.write_parquet(
+        passers, spots = exhibition
+        spots.write_parquet(args.directory / "exhibition-2013-spots.parquet")
+        passers.write_parquet(
             args.directory / "exhibition-2013-drive-comparison.parquet"
         )
     if ledger is not None:

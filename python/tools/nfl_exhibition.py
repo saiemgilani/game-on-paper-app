@@ -32,7 +32,55 @@ SOURCE = "2d077f880d019caee9dc8efa5f365cca97aabf23ede4b94a1d518cb45be98227"
 ROSTER = "9e1a3038b08becc8bebc6a32617a291a5d092b22e51e24f0ef135b8d3e3fd6ac"
 
 
-def _credits(pbp: pl.DataFrame) -> tuple[dict[str, list[Row]], dict[str, list[Row]]]:
+# The Bears' recap gives Jeffery two catches for 22. Check each against
+# the following spot, keeping the NFL summary's disputed 12 separate.
+JEFFERY = {3401260350046, 3401260350194}
+RECAP_YARDS = {3401260350191: 24, 3401260350194: 12}
+
+
+def _check_spot(play: Row, following: Row) -> Row:
+    """Resolve the reviewed catch from the next snap on the same drive."""
+    if (
+        following["drive.id"] != play["drive.id"]
+        or following["pos_team_id"] != play["pos_team_id"]
+    ):
+        raise ContractError("discontinuous exhibition drive")
+    start = play["start.yardsToEndzone"]
+    next_spot = following["start.yardsToEndzone"]
+    gain = start - next_spot
+    recap = RECAP_YARDS.get(play["id"])
+    if play["id"] in JEFFERY:
+        if (
+            play["receiver_player_name"] != "Alshon Jeffery"
+            or play["end.yardsToEndzone"] != next_spot
+            or play["yds_receiving"] != gain
+        ):
+            raise ContractError("Jeffery reception differs from the next snap")
+    else:
+        # The NFL summary corroborates Gordon's gain from Rice's 42.
+        if (
+            play["passer_player_name"],
+            play["receiver_player_name"],
+            start,
+            gain,
+        ) != ("A.Smith", "Josh Gordon", 58, recap):
+            raise ContractError("drive differs from the NFL Pro Bowl summary")
+        play["yds_receiving"] = gain
+    return {
+        "play_id": play["id"],
+        "next_id": following["id"],
+        "receiver": play["receiver_player_name"],
+        "start_to_goal": start,
+        "next_to_goal": next_spot,
+        "spot_gain": gain,
+        "archive_yards": play["original_yards"],
+        "recap_yards": recap,
+    }
+
+
+def _credits(
+    pbp: pl.DataFrame,
+) -> tuple[dict[str, list[Row]], dict[str, list[Row]], list[Row]]:
     plays = (
         pbp.filter(pl.col("game_id") == GAME)
         .select(FIELDS)
@@ -43,6 +91,7 @@ def _credits(pbp: pl.DataFrame) -> tuple[dict[str, list[Row]], dict[str, list[Ro
         raise ContractError("unexpected exhibition source")
     attempts: dict[str, list[Row]] = defaultdict(list)
     catches: dict[str, list[Row]] = defaultdict(list)
+    spots = []
     for index, play in enumerate(plays):
         if not play["pass_attempt"]:
             continue
@@ -50,31 +99,26 @@ def _credits(pbp: pl.DataFrame) -> tuple[dict[str, list[Row]], dict[str, list[Ro
         # The interception's direction was parsed into the passer name.
         if play["id"] == 3401260350049:
             play["passer_player_name"] = "D.Brees"
-        if play["id"] == 3401260350191:
-            following = plays[index + 1]
-            # The NFL Record & Fact Book independently reports a 24-yard
-            # Smith-to-Gordon gain from Rice's own 42 on the first snap.
-            if (
-                following["drive.id"] != play["drive.id"]
-                or following["pos_team_id"] != play["pos_team_id"]
-            ):
-                raise ContractError("discontinuous exhibition drive")
-            if (
-                play["passer_player_name"],
-                play["receiver_player_name"],
-                play["start.yardsToEndzone"],
-                following["start.yardsToEndzone"],
-            ) != ("A.Smith", "Josh Gordon", 58, 34):
-                raise ContractError("drive differs from the NFL Pro Bowl summary")
-            play["yds_receiving"] = 24
+        if play["id"] in JEFFERY or play["id"] in RECAP_YARDS:
+            spots.append(_check_spot(play, plays[index + 1]))
         attempts[play["passer_player_name"]].append(play)
         if play["completion"]:
             catches[play["receiver_player_name"]].append(play)
 
-    return attempts, catches
+    jeffery = catches["Alshon Jeffery"]
+    if len(jeffery) != 2 or sum(p["yds_receiving"] for p in jeffery) != 22:
+        raise ContractError("Jeffery credits differ from the Chicago recap")
+    return attempts, catches, spots
 
 
 def replay(pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame) -> pl.DataFrame:
+    """Return the original passer comparison for callers that do not need spots."""
+    return replay_with_spots(pbp, summary, passing)[0]
+
+
+def replay_with_spots(
+    pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame
+) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Propose team and yardage attribution only on the reviewed 167-play cut."""
     # Bind names to IDs for the entire box, including the zero-catch receiver.
     roster = [
@@ -91,7 +135,7 @@ def replay(pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame) -> pl.DataFra
     ]
     if str(summary["header"]["id"]) != str(GAME) or read_digest(roster) != ROSTER:
         raise ContractError("unexpected exhibition roster")
-    attempts, catches = _credits(pbp)
+    attempts, catches, spots = _credits(pbp)
     original = {
         r["athlete_id"]: r for r in passing.filter(pl.col("game_id") == GAME).to_dicts()
     }
@@ -160,4 +204,4 @@ def replay(pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame) -> pl.DataFra
                     raise ContractError("exhibition yards or touchdowns disagree")
     if original or attempts or catches or len(result) != 6:
         raise ContractError("incomplete exhibition roster")
-    return pl.DataFrame(result).sort("athlete_id")
+    return pl.DataFrame(result).sort("athlete_id"), pl.DataFrame(spots)

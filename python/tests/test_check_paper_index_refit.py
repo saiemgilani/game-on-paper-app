@@ -178,3 +178,17 @@ def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
     ):
         assert play_inventory(altered) == play_inventory(plays)
         assert any(reason in problem for problem in refit.trainer_blockers(altered))
+
+
+def test_refit_reports_each_game_below_the_fit_floor_without_changing_the_floor():
+    plays = pl.read_parquet(CAPTURE)
+    selected = plays.filter(pl.col("scrimmage_play"))
+    short = pl.concat([selected.filter(pl.col("pos_team_id") == side).head(n)
+                       for side, n in [(84, 19), (2390, 20)]])
+    excluded = []
+    assert not refit.trainer_blockers(short, exclusions=excluded)
+    assert excluded == [{"game_id": 401769076, "home": 19, "away": 20, "total": 39}]
+    # Both IDs are present, but the trainer cannot join one to this game.
+    bad = plays.with_columns(pl.when(pl.col("pos_team_id") == 2390)
+                             .then(25).otherwise(pl.col("pos_team_id")).alias("pos_team_id"))
+    assert "401769076" in refit.trainer_blockers(bad)[0]

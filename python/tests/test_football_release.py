@@ -231,6 +231,11 @@ def test_independent_2013_passing_totals_and_2007_opener():
     assert credits.select("posteam", "priced_rows").rows() == [("IND", 79), ("NO", 90)]
     assert credits["model_epa_sum"].to_list() == pytest.approx([5.084179206052795, -26.20208632288268])
     assert credits["opposite_signs"].to_list() == [3, 4]
+    assert credits["opposite_sign_play_ids"].to_list() == [[616, 1323, 1772], [278, 674, 3347, 3636]]
+    assert credits["largest_gap_play_id"].to_list() == [950, 3370]
+    assert credits["largest_abs_gap"].to_list() == pytest.approx([1.358826611904692, 1.1856361073265251])
+    with pytest.raises(ContractError, match="classifications"):
+        model_ledger(mapped, model.with_columns(pl.col("play_type").reverse()))
     assert credits["nflverse_epa_sum"].diff().drop_nulls().item() == pytest.approx(-28.582744169943606)
     for field in ("total_home_epa", "total_away_pass_epa", "total_home_rush_epa"):
         with pytest.raises(ContractError, match="running"):
@@ -245,13 +250,19 @@ def test_independent_2013_passing_totals_and_2007_opener():
 
 def test_exhibition_reconciles_both_ends_of_each_completion():
     from tools.nfl_archive_replay import passing_projection
-    from tools.nfl_exhibition import replay
+    from tools.nfl_exhibition import replay, replay_with_spots
     from tools.nfl_usage import ContractError
 
     plays = pl.read_parquet(FIXTURE.with_name("nfl_2013_exhibition.parquet"))
     summary = json.loads(gzip.decompress(FIXTURE.with_name("nfl_2013_exhibition.json.gz").read_bytes()))
     passing = passing_projection(capture()["passing"])
-    rows = replay(plays.reverse(), summary, passing)
+    rows, spots = replay_with_spots(plays.reverse(), summary, passing)
+    assert replay(plays, summary, passing).equals(rows)
+    assert spots.select("play_id", "next_id", "spot_gain", "archive_yards", "recap_yards").rows() == [
+        (3401260350046, 3401260350047, 8, 8, None),
+        (3401260350191, 3401260350193, 24, -8, 24),
+        (3401260350194, 3401260350195, 14, 14, 12),
+    ]
     assert rows.height == 6
     smith = rows.filter(pl.col("athlete_id") == 8416).row(0, named=True)
     assert smith == {"game_id": 340126035, "athlete_id": 8416, "box_team_id": 35, "drive_team_id": 36,
