@@ -575,7 +575,10 @@ grep -q '^FAIL serving slot changed' "$T/out" || fail "recovery: missed early sl
 grep -q '/process$' "$T/calls" && fail "recovery: requested a final after retiring the pool"
 echo green > "$T/active-slot"
 ok "recovery: reject failed prerequisites before processing"
-STUB_SWITCH_DURING_PROCESS=1 STUB_PROCESS_CODE=503 recovery 'busy' && fail "recovery: retired pool passed on retry"
+BUSY='{"status":"busy","message":"Processor busy, retry shortly."}'
+STUB_PROCESS_CODE=503 recovery "$BUSY" && fail "recovery: a busy processor passed"
+[ "$(grep -c '/process$' "$T/calls")" = 3 ] || fail "recovery: busy response did not retry"
+STUB_SWITCH_DURING_PROCESS=1 STUB_PROCESS_CODE=503 recovery "$BUSY" && fail "recovery: retired pool passed on retry"
 grep -q '^FAIL serving slot changed' "$T/out" || fail "recovery: missed slot change on retry"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a retired pool"
 echo green > "$T/active-slot"
@@ -609,7 +612,10 @@ ok "recovery: avoid duplicate processing after an ambiguous outcome"
 recovery "${final%?}" && fail "recovery: truncated JSON passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried invalid JSON"
 rc=0
-STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 recovery 'ESPN is unavailable' || rc=$?
+STUB_PROCESS_CODE=503 recovery '{"status":"bad","message":"backend unavailable"}' && fail "recovery: unknown 503 passed"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried an unknown 503"
+STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 recovery '{"status":"bad","message":"ESPN is unavailable. Try again shortly."}' || rc=$?
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried an ESPN outage"
 [ "$rc" = 2 ] && grep -q '^INCOMPLETE recovery' "$T/out" || fail "recovery: skip not distinguished"
 ok "recovery: require matching SDKs and the requested completed game"
 
