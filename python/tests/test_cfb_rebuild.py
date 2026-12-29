@@ -563,6 +563,9 @@ def test_scenario_requires_the_original_retained_plays():
     moved = extra.with_columns(pl.lit(401874295199).alias("id"))
     with pytest.raises(ContractError, match="added play ID.*401874412, 401874295199"):
         verify(pl.concat([release, moved], how="vertical_relaxed"))
+    truncated = release.filter(pl.col("id") == 401866418733).with_columns(pl.lit(40186641).alias("game_id"))
+    with pytest.raises(ContractError, match="added play ID.*40186641, 401866418733"):
+        verify(pl.concat([release, truncated], how="vertical_relaxed"))
     with pytest.raises(ContractError, match="invalid game play order"):
         verify(expanded.with_columns(pl.when(pl.col("game_id") == 401874412)
                                      .then(None).otherwise(pl.col("game_play_number")).alias("game_play_number")))

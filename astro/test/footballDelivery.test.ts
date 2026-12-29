@@ -22,17 +22,21 @@ describe('anonymous delivery evidence', () => {
     });
 
     it('withholds an unstyled paint without requiring print or disabled stylesheets', () => {
-        const link = { relList: { contains: () => false }, media: 'screen', disabled: false, sheet: null as object | null };
+        const link = { href: '/style.css', relList: { contains: () => false }, media: 'screen', disabled: false, sheet: null as object | null };
         const links = [link, { ...link, media: 'print' }, { ...link, disabled: true },
             { ...link, relList: { contains: (name: string) => name === 'alternate' } }];
         vi.stubGlobal('document', {
             fonts: Object.assign([], { status: 'loaded' }), images: [],
             querySelectorAll: () => links,
         });
+        const resource = { responseStatus: 404 };
+        vi.stubGlobal('performance', { getEntriesByName: () => [resource] });
         vi.stubGlobal('matchMedia', (media: string) => ({ matches: media === 'screen' }));
         try {
             expect(firstScreenReady(true)).toMatchObject({ visualReady: false, missingStyles: 1 });
             link.sheet = {};
+            expect(firstScreenReady()).toBe(false);
+            resource.responseStatus = 200;
             expect(firstScreenReady()).toBe(true);
         } finally { vi.unstubAllGlobals(); }
     });

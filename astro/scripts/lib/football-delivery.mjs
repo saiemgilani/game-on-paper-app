@@ -104,7 +104,8 @@ export function firstScreenReady(diagnose = false) {
     // Reading link.sheet does not require access to cross-origin CSS rules.
     const missingStyles = [...document.querySelectorAll('link[rel~="stylesheet" i][href]')].filter(link =>
         !link.disabled && !link.relList.contains('alternate') && (!link.media || matchMedia(link.media).matches)
-        && !link.sheet).length;
+        // Chromium can expose an empty CSSStyleSheet even after HTTP 404.
+        && (!link.sheet || performance.getEntriesByName(link.href, 'resource').at(-1)?.responseStatus >= 400)).length;
     const visualReady = !fontsLoading && !failedFonts && !pendingImages && !brokenImages && !missingStyles;
     // Keep only counts. A failed visit must not disclose a font name or image URL.
     return diagnose ? { visualReady, fontsLoading, failedFonts, pendingImages, brokenImages, missingStyles } : visualReady;

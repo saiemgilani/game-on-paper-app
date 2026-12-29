@@ -303,7 +303,11 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
     # and can count the same loss twice. Keep the full integer precision.
     game_prefix = pl.col("game_id").cast(pl.String)
     play_id = pl.col("id").cast(pl.String)
-    misplaced = added.filter(~play_id.str.starts_with(game_prefix) | (play_id == game_prefix))
+    # These 2026 game IDs have nine digits. A truncated ID would
+    # otherwise also match the prefix of a retained game's play.
+    misplaced = added.filter(
+        ~game_prefix.str.contains(r"^[1-9][0-9]{8}$") | ~play_id.str.starts_with(game_prefix) | (play_id == game_prefix)
+    )
     if misplaced.height:
         raise ContractError(f"added play ID does not belong to game/play {misplaced.select(keys).sort(keys).row(0)}")
     rankings = extremes(release, _target(release))
