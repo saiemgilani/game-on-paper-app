@@ -322,6 +322,11 @@ describe('one team', () => {
         expect(sortLink(html)).toContain(`team=${GEORGIA}`);
         const running = await render(`/portal?season=2027&team=${GEORGIA}`, ROWS, { preview: true });
         expect(text(running.html)).toContain('georgia has lost 2 players and added no one.');
+        const filtered = await render(`/portal?season=2026&team=${GEORGIA}&pos=LS`, ROWS, { preview: true });
+        expect(text(filtered.html)).toContain('No LS players for 2026.');
+        expect(text(filtered.html)).toContain('georgia lost 2 players and added no one, all positions counted.');
+        expect(filtered.html).not.toContain('id="portal-team-table"');
+        expect(html).toContain('tabindex="0" role="region" aria-label="Portal totals by team"');
     });
     test('a team it does not know shows every team, and with the flag off the page has no picker and ignores ?team=', async () => {
         expect((await render('/portal?season=2026&team=149', ROWS, { preview: true })).props.team).toBeNull();

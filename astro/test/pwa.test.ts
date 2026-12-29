@@ -405,6 +405,27 @@ describe('public/sw.js', () => {
         expect(w.stores.get('gop-pages-v1')!.size).toBe(0);
     });
 
+    test('a hung storage read still lets styles, images and the validated shell icon load', async () => {
+        vi.useFakeTimers();
+        try {
+            const w = await worker();
+            const open = w.api.open;
+            w.api.open = async name => ({
+                ...await open(name), match: () => new Promise<Response>(() => undefined),
+            });
+            const assets = ['/_astro/page.css', '/assets/img/logo.svg', '/assets/img/web-app-manifest-192x192.png'];
+            const responses = assets.map(path => w.respond(path));
+            await vi.advanceTimersByTimeAsync(3000);
+            const [css, logo, shell] = await Promise.all(responses);
+            expect(await css!.text()).toBe('img');
+            expect(await logo!.text()).toBe('img');
+            expect(Buffer.from(await shell!.arrayBuffer())).toEqual(icon);
+            await w.settle();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('a stalled final lookup yields to the server error or the offline shell after a failed request', async () => {
         vi.useFakeTimers();
         try {

@@ -50,6 +50,13 @@ status suppresses medians even when all three reads lack the header.
 When a receipt is provided, `pageVsConsumer` compares observed page
 versions with the consumer build. A match can mean both are stale. Check
 the target deployment, queue result and page readings separately.
+With a receipt, `currentPair` requires an acknowledgement on the target
+build and three usable page responses with known cache states. A
+`STALE` or `UPDATING` response keeps this check open even with a matching
+footer. `staleVisits` lists the affected visits starting at one. Timing
+can still be measured, subject to the same cache grouping rules.
+An incomplete first screen reports font loading, failed font counts and
+pending or broken visible image counts without saving asset names.
 
 A missing flag card, an omitted route on an existing card and a missing
 version on a listed route require different follow-up. The publication
@@ -247,6 +254,8 @@ citation must share the original publication's final two hostname labels.
 This conservatively groups subdomains and some shared hosting services.
 If multiple games cite the same page or original publication, review all
 of them manually. The checker withholds confirmation for each affected game.
+HTTP and HTTPS, a leading www, trailing slashes, print=1 and tracking parameters
+do not distinguish two citations. Keep game identifiers in paths and queries.
 Missing evidence, offline citations, mirrored articles and two matching
 box scores alone can still agree. They do not count as confirmed.
 The operator must verify syndication and independence. The command cannot

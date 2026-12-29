@@ -107,17 +107,28 @@ export function isCapFile(v: unknown): v is CapFile {
         || !v.seasons.includes(v.season)
         || !Array.isArray(v.teams) || !v.teams.length
         || !Array.isArray(v.admin_only_fields) || !v.admin_only_fields.every((f: unknown) => typeof f === 'string')) return false;
+    // A team or player may have a shorter horizon than the release.
+    // Do not silently lose amounts keyed by an undeclared or mistyped year.
+    const years = new Set<number>(v.seasons);
+    const validSeasons = (rows: unknown[]): boolean => {
+        const seen = new Set<number>();
+        for (const row of rows) {
+            if (!isObj(row) || !years.has(row.season) || seen.has(row.season)) return false;
+            seen.add(row.season);
+        }
+        return true;
+    };
     const teams: any[] = v.teams;
     if (!teams.every((t) => isObj(t) && Number.isInteger(t.espn_team_id) && typeof t.abbr === 'string' && typeof t.name === 'string'
         && arrOrNone(t.by_season) && arrOrNone(t.players) && arrOrNone(t.picks))) return false;
     if (!distinct(teams.map((t) => t.espn_team_id)) || !distinct(teams.map((t) => t.abbr))) return false;
     return teams.every((t) => {
         const rows: any[] = t.by_season ?? [], players: any[] = t.players ?? [], picks: any[] = t.picks ?? [];
-        return rows.every(isObj) && distinct(rows.map((r) => r.season))
+        return validSeasons(rows)
             && picks.every((k) => isObj(k) && arrOrNone(k.swap_with))
             && distinct(players.map((p) => p?.espn_athlete_id))
             && players.every((p) => isObj(p) && typeof p.name === 'string' && arrOrNone(p.salary_by_season)
-                && (p.salary_by_season ?? []).every(isObj) && distinct((p.salary_by_season ?? []).map((r: any) => r.season)));
+                && validSeasons(p.salary_by_season ?? []));
     });
 }
 

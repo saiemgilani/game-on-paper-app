@@ -538,6 +538,9 @@ def test_scenario_requires_the_original_retained_plays():
             _require_unchanged(sample, sample.with_columns(pl.col(field).cast(pl.String)), "repair controls")
     release = pl.concat([changes, target], how="vertical_relaxed").reverse()
     verified = verify(release)
+    for field in ("game_id", "id"):
+        with pytest.raises(ContractError, match=f"frozen play identity types.*{field}"):
+            verify(release.with_columns(pl.col(field).cast(pl.String)))
     assert verified["matched_plays"] == 546 and verified["additional_plays"] == 0
     assert verified["release_rankings"]["wpa"]["rank"] == rankings["wpa"]["rank"]
     with pytest.raises(ContractError, match="expected release digest"):
@@ -718,6 +721,12 @@ def test_independent_raw_drive_and_season_story_controls():
     updated = pl.concat([raw.filter(pl.col("id") > 302450005067),
                          season.filter(pl.col("id") <= 302450005067)], how="vertical_relaxed")
     assert score_replay(updated, season, scoring) == windows[1:]
+    # Both values occur in the two exports, but patching just the middle
+    # of the drive would add and remove the same touchdown.
+    middle = pl.col("id") == 302450005060
+    mixed = pl.concat([raw.filter(~middle), season.filter(middle)], how="vertical_relaxed")
+    with pytest.raises(ContractError, match="awayScore reverses before scoring play 302450005068"):
+        score_replay(mixed, season, scoring)
     assert not drive_check(updated)["passed"]
     assert [(w["rows"], w["before"], w["after"]) for w in windows] == [(16, 6, 12), (1, 14, 21), (1, 21, 28)]
     with pytest.raises(ContractError, match="unexplained"):
@@ -761,6 +770,12 @@ def test_independent_raw_drive_and_season_story_controls():
     actual = plays.filter(pl.col("game_id") == 401628333).to_dicts()
     report = served_check(401628333, frames, actual)
     assert report["play_revision_matches"] and not report["moment_matches_play"]
+    repriced = dict(frames, moment=[dict(stale[0], wpa=report["moment_comparison"]["play_home_wpa"])])
+    checked = served_check(401628333, repriced, actual)
+    assert checked["moment_matches_play"] and not checked["moment_is_leader"] and not checked["passed"]
+    duplicate = next(p for p in actual if str(p["id"]) == str(stale[0]["play_id"]))
+    ambiguous = served_check(401628333, repriced, [*actual, dict(duplicate, wpa=None)])
+    assert not ambiguous["moment_matches_play"]
     assert report["moment_comparison"] == {
         "served_id": "401628333104957801", "served_home_wpa": -0.28762805461883545,
         "play_home_wpa": -0.2833290100097656, "largest_abs_wpa": 0.2872188985347748,

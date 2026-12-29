@@ -284,6 +284,11 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
         raise ContractError("invalid game play order in proposed repair")
     if release.select("game_id", "homeTeamId", "awayTeamId").n_unique() != release["game_id"].n_unique():
         raise ContractError("team identity changes in proposed repair")
+    # The retention join precedes _require_unchanged. A re-encoded ID must
+    # report the offending column here, not leak a Polars join error.
+    incompatible = [key for key in keys if baseline[key].dtype != release[key].dtype]
+    if incompatible:
+        raise ContractError(f"repair differs from frozen play identity types: {incompatible}")
     missing = baseline.select(keys).join(release.select(keys), on=keys, how="anti")
     if missing.height:
         raise ContractError(f"repair lost {missing.height} frozen plays, first game/play {missing.sort(keys).row(0)}")

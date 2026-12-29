@@ -126,6 +126,20 @@ test('the real coordinator stops before writing any cards after a worker loses t
     }
 }, 60_000);
 
+test('rechecks medians against individual failure counts when consuming the shard', () => {
+    const reports = parts();
+    const row = reports[0].samples[0];
+    // Two different failing runs can still yield two passing medians.
+    Object.assign(row, { breaches: 2, clsBreaches: 1, lcpBreaches: 1 });
+    expect(combineShards(plan, key, reports, 10).measured.get(duke)).toMatchObject(captured[duke]);
+    for (const counts of [{ clsBreaches: 2, lcpBreaches: 0 }, { clsBreaches: 0, lcpBreaches: 2 }]) {
+        Object.assign(row, counts);
+        expect(() => combineShards(plan, key, reports, 10)).toThrow('median contradicts');
+    }
+    Object.assign(row, { cls: 0.3, clsBreaches: 1, lcpBreaches: 1 });
+    expect(() => combineShards(plan, key, reports, 10)).toThrow('median contradicts');
+});
+
 test('propagates only bounded failure counts alongside complete medians', () => {
     const reports = parts();
     const row = sample(duke, { ...captured[duke], breaches: 1, secret: 'omit' }, 23000);

@@ -1,4 +1,4 @@
-import { entitlementRedirect, ownerRoute, panelTier } from './flag-evidence-checks.mjs';
+import { entitlementRedirect, gradeVitals, ownerRoute, panelTier } from './flag-evidence-checks.mjs';
 import { sessionHolds } from './journey.mjs';
 
 export const SHARDS = 4;
@@ -51,6 +51,13 @@ function failures(value, allowLocal = false) {
     }
     if (![clsBreaches, lcpBreaches].every(n => Number.isInteger(n) && n >= 0 && n <= count)
         || clsBreaches + lcpBreaches < count) throw new Error('Invalid Lighthouse metric counts');
+    // With three runs, a failing median means a majority failed that
+    // metric. The combined count alone cannot tell us which one failed.
+    const majority = n => n > RUNS / 2;
+    if (majority(clsBreaches) !== (gradeVitals(value.cls, 0) === 'fail')
+        || majority(lcpBreaches) !== (gradeVitals(0, value.lcp) === 'fail')) {
+        throw new Error('Lighthouse median contradicts metric counts');
+    }
     return { breaches: count, clsBreaches, lcpBreaches };
 }
 

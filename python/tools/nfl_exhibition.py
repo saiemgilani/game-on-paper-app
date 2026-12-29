@@ -136,9 +136,10 @@ def replay_with_spots(
     if str(summary["header"]["id"]) != str(GAME) or read_digest(roster) != ROSTER:
         raise ContractError("unexpected exhibition roster")
     attempts, catches, spots = _credits(pbp)
-    original = {
-        r["athlete_id"]: r for r in passing.filter(pl.col("game_id") == GAME).to_dicts()
-    }
+    lines = passing.filter(pl.col("game_id") == GAME)
+    if lines["athlete_id"].n_unique() != lines.height:
+        raise ContractError("duplicate exhibition passing line")
+    original = {r["athlete_id"]: r for r in lines.to_dicts()}
     result = []
     for team in summary["boxscore"]["players"]:
         box = int(team["team"]["id"])

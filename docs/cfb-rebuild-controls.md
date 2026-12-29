@@ -386,13 +386,19 @@ to two decimals, but only one has the target's exact value.
 - For stories compare `moment_comparison.served_id` with the play IDs at
   the largest absolute WPA. The IDs are strings to preserve precision.
   The two home-perspective WPA fields distinguish a changed value on the
-  same play from a changed selection. Equal magnitudes keep every
+  same play from a changed selection. A repriced play can pass
+  `moment_matches_play` and still fail `moment_is_leader`. A duplicate
+  play ID cannot confirm either result. Equal magnitudes keep every
   candidate. A second sweep that differs identifies the affected query.
 - For drives run the same score replay as rows are repaired. It now
   reports just the rows still differing within the three known windows.
-  An aligned pair produces an empty list. Unrelated changes still fail
+  An aligned pair produces an empty list. Within a scoring window a
+  partial correction can shift the scoring boundary, but a score that
+  rises and then drops before the touchdown fails. Unrelated changes still fail
   and each export must independently satisfy the original digest.
 - For Indiana retain the exact digest of the proposed repair. A failed
-  comparison identifies the first missing or extra game and play ID,
+  comparison reports incompatible game or play key types before joining
+  the proposed and frozen files. Otherwise it identifies the first
+  missing or extra game and play ID,
   or the first changed row and its fields, on the retained projection.
   Correct the producing data before comparing the ranks again.

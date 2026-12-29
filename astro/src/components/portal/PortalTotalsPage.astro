@@ -117,21 +117,24 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
         {totals === null && <p class="text-muted" id="portal-unavailable">The portal totals are temporarily unavailable. Please try again shortly.</p>}
         {totals && totals.total.losses + totals.total.gains === 0 && <p class="text-muted" id="portal-empty">No {noun}players{running ? ' yet' : ''} for {season}.{totals.withdrawn > 0 && ` ${count(totals.withdrawn)} withdrew.`}</p>}
         {totals && totals.total.losses + totals.total.gains > 0 && (
-        <Fragment>
             <p id="portal-summary">
                 <strong class="numeral">{count(losses)}</strong> {noun}{losses === 1 ? 'player' : 'players'} {!running ? 'left' : losses === 1 ? 'is leaving' : 'are leaving'} FBS teams{losses < 2 || open === 0 ? '.' : open === losses ? ', and none of them has a new team yet.' : <Fragment>, and <strong class="numeral">{count(open)}</strong> of them {open === 1 ? 'has' : 'have'} no new team yet.</Fragment>}
                 {' '}FBS teams have added {gains === 0 ? (running ? 'no one yet.' : 'no one.') : <Fragment><strong class="numeral">{players(gains)}</strong>{totals.fromBelow === 0 ? '.' : totals.fromBelow === gains ? ' from outside this FBS list.' : <Fragment>, <strong class="numeral">{count(totals.fromBelow)}</strong> of them from outside this FBS list.</Fragment>}</Fragment>}
                 {totals.unlisted > 0 && isFeatureEnabled('cfb-portal-unlisted', Astro.locals) && <span data-flag="cfb-portal-unlisted">{' '}Of the departures, {count(totals.unlisted)}{totals.unlisted === 1 ? ' has' : ' have'} committed without a listed destination.</span>}
                 {totals.withdrawn > 0 && <Fragment>{' '}Another <strong class="numeral">{count(totals.withdrawn)}</strong> withdrew.</Fragment>}
             </p>
-            {team && (
-            <p id="portal-team-summary" data-flag="cfb-portal-team">
-                <strong>{cleanTextForTeam(team.name, team.id)}</strong> {running ? 'has ' : ''}lost {team.totals.total.losses === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.losses)}</strong>}
-                {' '}and added {team.totals.total.gains === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.gains)}</strong>}{position ? ', all positions counted' : ''}.
-                {team.totals.total.open > 0 && ` ${count(team.totals.total.open)} of the losses ${team.totals.total.open === 1 ? 'has' : 'have'} no new team yet.`}
-                {team.totals.withdrawn > 0 && ` Another ${count(team.totals.withdrawn)} withdrew and stayed.`}
-            </p>
-            )}
+        )}
+        {/* The selected team's all-position totals survive an empty position filter. */}
+        {team && (
+        <p id="portal-team-summary" data-flag="cfb-portal-team">
+            <strong>{cleanTextForTeam(team.name, team.id)}</strong> {running ? 'has ' : ''}lost {team.totals.total.losses === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.losses)}</strong>}
+            {' '}and added {team.totals.total.gains === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.gains)}</strong>}{position ? ', all positions counted' : ''}.
+            {team.totals.total.open > 0 && ` ${count(team.totals.total.open)} of the losses ${team.totals.total.open === 1 ? 'has' : 'have'} no new team yet.`}
+            {team.totals.withdrawn > 0 && ` Another ${count(team.totals.withdrawn)} withdrew and stayed.`}
+        </p>
+        )}
+        {totals && totals.total.losses + totals.total.gains > 0 && (
+        <Fragment>
             {chart && chart.days.length > 0 && busiest && (
             <div class="row mb-3">
                 <div class="col-12">
@@ -148,7 +151,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
             <div class="row">
                 <div class="col-12 col-lg-5 mb-3">
                     <Panel id="portal-positions" title={team ? `By Position: ${cleanTextForTeam(team.name, team.id)}` : 'By Position'} show={true}>
-                        <div slot="panel-body" class="table-responsive">
+                        <div slot="panel-body" class="table-responsive" tabindex="0" role="region" aria-label="Portal totals by position">
                             <table class="table table-sm mb-0" id="portal-position-table">
                                 <thead><tr>
                                     <th class="text-left">Pos</th>
@@ -168,7 +171,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                 </div>
                 <div class="col-12 col-lg-7 mb-3">
                     <Panel id="portal-teams" title={position ? `By Team (${position})` : 'By Team'} show={true}>
-                        <div slot="panel-body" class="table-responsive">
+                        <div slot="panel-body" class="table-responsive" tabindex="0" role="region" aria-label="Portal totals by team">
                             <table class="table table-sm table-fix-first-col mb-0" id="portal-team-table">
                                 <thead><tr>
                                     <th class="text-left">Team</th>

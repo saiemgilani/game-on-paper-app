@@ -138,8 +138,8 @@ function record(event, req, res) {
 
 const stall = () => new Promise((resolve) => setTimeout(resolve, STALL_MS));
 
-// After a network failure, a hung Cache Storage lookup must not also
-// strand the fallback. This timer never races a healthy network request.
+// A hung cache read must not strand a navigation fallback or prevent
+// the network request for a page asset. Only bound the storage read.
 async function fallbackRead(read) {
     let timer;
     try {
@@ -189,7 +189,7 @@ async function cacheFirst(req, event) {
     const versioned = new URL(req.url).pathname.startsWith('/assets/');
     const permanent = res => reusableAsset(res) && (!versioned ||
         /(?:^|,)\s*immutable\s*(?:,|$)/i.test(res.headers.get('cache-control') ?? ''));
-    const kept = await lookup(STATIC_CACHE, req);
+    const kept = await fallbackRead(lookup(STATIC_CACHE, req));
     if (permanent(kept)) return kept;
     const res = await fetch(req);
     if (permanent(res)) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
@@ -198,7 +198,7 @@ async function cacheFirst(req, event) {
 
 // A later challenge must not shadow the validated shell icon in STATIC_CACHE.
 async function refreshIcon(event) {
-    const kept = await lookup(SHELL_CACHE, OFFLINE_ICON);
+    const kept = await fallbackRead(lookup(SHELL_CACHE, OFFLINE_ICON));
     const fresh = shellAsset(OFFLINE_ICON);
     if (!kept) {
         const res = await fresh;
@@ -214,7 +214,7 @@ async function refreshIcon(event) {
 }
 
 async function refreshBehind(req, event) {
-    const kept = await lookup(STATIC_CACHE, req);
+    const kept = await fallbackRead(lookup(STATIC_CACHE, req));
     const fresh = fetch(req).then((res) => {
         if (reusableAsset(res)) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
         return res;

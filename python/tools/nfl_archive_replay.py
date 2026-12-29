@@ -240,6 +240,18 @@ def model_ledger(opener: pl.DataFrame, model: pl.DataFrame) -> pl.DataFrame:
         & (pl.col("play_type") == "no_play")
         & pl.col("posteam").is_null()
     )
+    # All seven flags matter. A missing flag on the live pass would
+    # otherwise leave the retained rows unchanged and pass the comparison.
+    flagged = opener.filter(pl.col("timeout") == 1)
+    if flagged["play_id"].to_list() != [1413, 1711, 1794, 1903, 3370, 3430, 4088]:
+        raise ContractError("unexpected opener timeout sequence")
+    dropped = flagged.filter(timeout)
+    if (
+        dropped.height != 6
+        or dropped["epa"].ne_missing(0).any()
+        or flagged.filter(pl.col("play_id") == 3370).select("posteam", "play_type").row(0) != ("NO", "pass")
+    ):
+        raise ContractError("unexpected opener timeout credits")
     retained = opener.filter(~timeout.fill_null(False))
     game = model.filter(pl.col("game_id") == "2007_01_NO_IND")
     fields = ["play_id", "qtr", "total_home_score", "total_away_score"]

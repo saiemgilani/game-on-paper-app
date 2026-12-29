@@ -7,6 +7,7 @@
 // retry comes within Resend's 24 hours and no address or reply policy changed in between (each makes a new key; the
 // bound is spelled out at pendingKey).
 
+import { sameProductionBuild } from '../../scripts/lib/evidence-coverage.mjs';
 import { evidenceTime } from '../../scripts/lib/evidence-verdict.mjs';
 import { parseAdminAccounts } from '../utils/adminSession';
 import { listUiAccountsIn } from '../utils/adminAccounts';
@@ -37,7 +38,7 @@ export interface FlagNotifyDeps {
 
 export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number; baselined?: number; backedOff?: number }
 
-type Card = { flag?: unknown; generated_at?: unknown; verdict_digest?: unknown; automated_state?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
+type Card = { method?: unknown; commit?: unknown; servedVersions?: unknown; flag?: unknown; generated_at?: unknown; verdict_digest?: unknown; automated_state?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
 
 async function getJson(fetchFn: typeof fetch, url: string): Promise<unknown> {
     const r = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
@@ -180,7 +181,11 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             // the digest leaves out the screenshots, so a card republished between the two reads can keep it and be
             // incomplete: it must say passing too
             if (card?.flag !== flag || card.verdict_digest !== digest || card.generated_at !== entry.generated_at
-                || !Number.isFinite(evidenceTime(card.generated_at))) {
+                || typeof card.commit !== 'string' || !/^[a-f0-9]{40}$/.test(card.commit)
+                || !Number.isFinite(evidenceTime(card.generated_at))
+                || (entry.method === 'local-build'
+                    ? card.method !== entry.method || card.commit !== entry.commit
+                    : !sameProductionBuild(entry, card))) {
                 console.info(`flag-ready ${flag}: the card and the index differ; next run`);
                 continue;
             }

@@ -3,6 +3,8 @@
  * producer's rows as published. `?period=2` picks a period; without one, `?garbage=out` (the garbage-time toggle's own
  * parameter) leaves garbage time out here too. Only TS% is worked out here: the split's points over its own attempts.
  */
+import { BASKETBALL, regulationFor } from '../basketball/config';
+import type { BasketballLeague } from './league';
 import type { NbaPlayerRow } from '../resources/nbaGame';
 import { orderPlayers } from '../nba/data/game';
 
@@ -59,24 +61,39 @@ function playerTotalsMatch(rows: readonly BoxSplitRow[]): boolean {
         COUNTS.every(k => Math.abs(sum(periods, k) - sum(splits, k)) < 1));
 }
 
+export function splitClock(league: BasketballLeague, season: number | null, regulation?: number, periods = 0) {
+    const rule = regulationFor(league, season, regulation);
+    return { regulation: rule.periods, requiredPeriods: Math.max(rule.periods, periods),
+        periodMinutes: rule.periodMinutes, overtimeMinutes: BASKETBALL[league].overtimeMinutes };
+}
+
 /** A period may publish for one team first. Keep the other periods usable during the retry. */
-export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'family' | 'period'>[], requiredPeriods: number) {
-    const teams = new Map<number, Set<string>>();
+export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'family' | 'period' | 'seconds'>[], clock: ReturnType<typeof splitClock>) {
+    // One dropped player can leave both teams represented. The published
+    // stints use the same game clock on each side, including overtime.
+    const teams = new Map<number, Map<string, number>>();
     for (const row of rows) {
         if (row.family !== 'period' || row.period == null) continue;
-        const ids = teams.get(row.period) ?? new Set<string>();
-        ids.add(String(row.team_id));
-        teams.set(row.period, ids);
+        const seconds = teams.get(row.period) ?? new Map<string, number>();
+        const id = String(row.team_id);
+        seconds.set(id, (seconds.get(id) ?? 0) + row.seconds);
+        teams.set(row.period, seconds);
     }
-    const periods = [...teams.keys()].filter(p => teams.get(p)!.size === 2).sort((a, b) => a - b);
-    const pending = periods.length < requiredPeriods || periods.length !== teams.size || periods.some((p, i) => p !== i + 1);
+    const periods = [...teams.keys()].filter(p => {
+        const sides = teams.get(p)!;
+        // Equal totals can still be short when both sides lose a row.
+        const minutes = p <= clock.regulation ? clock.periodMinutes : clock.overtimeMinutes;
+        const expected = 5 * 60 * minutes;
+        return sides.size === 2 && [...sides.values()].every(total => Math.abs(total - expected) < 1);
+    }).sort((a, b) => a - b);
+    const pending = periods.length < clock.requiredPeriods || periods.length !== teams.size || periods.some((p, i) => p !== i + 1);
     return { periods, pending };
 }
 
 /** Without a two-sided period there is no choice to offer. An unavailable pick shows the whole game. */
-export function boxSplitView(rows: readonly BoxSplitRow[], players: Record<'home' | 'away', NbaPlayerRow[]>, asked: BoxSplitPick, requiredPeriods = 2): BoxSplitView | undefined {
+export function boxSplitView(rows: readonly BoxSplitRow[], players: Record<'home' | 'away', NbaPlayerRow[]>, asked: BoxSplitPick, clock: ReturnType<typeof splitClock>): BoxSplitView | undefined {
     const byPeriod = rows.filter((r) => r.family === 'period' && r.period != null);
-    const { periods, pending } = splitCoverage(byPeriod, requiredPeriods);
+    const { periods, pending } = splitCoverage(byPeriod, clock);
     if (!periods.length) return undefined;
     const kept = rows.filter((r) => r.split === 'not_garbage_time'), garbage = rows.filter((r) => r.split === 'garbage_time');
     const left = sum(garbage, 'seconds');

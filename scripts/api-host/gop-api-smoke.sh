@@ -76,6 +76,10 @@ import sys
 folder, kind, game, expected = sys.argv[1:]
 root = pathlib.Path(folder)
 body = json.loads((root / "body").read_bytes())
+if kind == "busy":
+    # app.py _busy rejects a request before processing. Other 503s
+    # include failed fetches which the SDK has already retried.
+    sys.exit(0 if body.get("status") == "busy" else 1)
 if kind == "final":
     header = body["header"]
     event = header["competitions"][0]
@@ -164,10 +168,15 @@ check() {
         # A completed /process may already have appended per-game diagnostics.
         # Retrying a semantically invalid 200 can duplicate those rows.
         [ "$code" != 200 ] || break
+        # In recovery a transfer error may follow successful processing.
+        # Retry only an explicit busy refusal from the processor.
+        if [ "$recovery" = 1 ] && [ "${VERIFY:-}" = final ]; then
+            if [ "$code" != 503 ] || ! verify_recovery busy; then break; fi
+        fi
     done
     if [ -n "$problem" ] && [ -n "${ESPN_MAY_BE_DOWN:-}" ] && [ "$code" = 503 ] && grep -qF 'ESPN is unavailable' "$TMP/body" && espn_down; then
         SKIPS=$((SKIPS + 1))
-        echo "SKIP $name -> ESPN is unavailable (the processor's 503 after ${TRIES:-1} tries, and ESPN fails this host): the processor could not be checked"
+        echo "SKIP $name -> ESPN is unavailable (the processor's 503 on attempt $i, and ESPN fails this host): the processor could not be checked"
         # the runner reads ssh's output as the step's: an annotation, as the web half's skip
         echo "::warning title=API smoke skipped::$name: ESPN is unavailable, so the processor could not be checked"
     elif [ -n "$problem" ]; then

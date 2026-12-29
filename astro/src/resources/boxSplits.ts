@@ -6,13 +6,12 @@
  * strict: an outage is never shown as a game with no splits.
  */
 import type { TableCheck } from './sdv/response';
-import { regulationFor } from '../basketball/config';
 import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveCollegeBox, retrieveProGame, titleCase, validBoxTeams } from './impactBox';
 import { retrieveEspnRosters } from './gameStints';
-import { splitCoverage, type BoxSplitRow } from '../utils/boxSplits';
+import { splitClock, splitCoverage, type BoxSplitRow } from '../utils/boxSplits';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 
 /** The tables are rebuilt once a day: the season pages' window. */
@@ -33,7 +32,8 @@ export function splitCheck(season: number, gameId: string): TableCheck {
         const seen = new Set<string>();
         for (const row of data) {
             if (row.season !== season || !id(row.game_id, true) || String(row.game_id) !== gameId
-                || !id(row.team_id) || !id(row.player_id)) return false;
+                || !id(row.team_id) || !id(row.player_id)
+                || typeof row.seconds !== 'number' || !Number.isFinite(row.seconds) || row.seconds < 0) return false;
             if (row.family === 'period') {
                 if (!Number.isSafeInteger(row.period) || Number(row.period) < 1 || row.split !== 'p' + row.period) return false;
             } else if (row.family !== 'garbage' || row.period !== null
@@ -47,7 +47,7 @@ export function splitCheck(season: number, gameId: string): TableCheck {
 }
 
 /** The game's split rows, each with its player's ESPN athlete id or, unmapped, the producer's name; [] when the game or its splits are not built. */
-export async function retrieveBoxSplits(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number, requiredPeriods = regulationFor(league, season).periods): Promise<BoxSplitRow[]> {
+export async function retrieveBoxSplits(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number, clock = splitClock(league, season)): Promise<BoxSplitRow[]> {
     const pro = PRO_LEAGUES.includes(league);
     const game = pro ? await retrieveProGame(league, season, espnGameId) : null;
     const names = pro ? [] : await retrieveCollegeBox(league, season, espnGameId);
@@ -63,7 +63,7 @@ export async function retrieveBoxSplits(league: BasketballLeague, season: number
         retrieveRowsFrom<Omit<BoxSplitRow, 'espn' | 'side' | 'name'>>(leagueSource(league), 'game_player_box_splits',
             { season: String(season), game_id: String(gameId), family__ne: 'all', select: SELECT, limit: String(SPLIT_LIMIT) },
             // A stale crosswalk can leave two teams in every period, but the wrong pair.
-            ({ data }) => data.some(r => !side.has(String(r.team_id))) || splitCoverage(data, requiredPeriods).pending
+            ({ data }) => data.some(r => !side.has(String(r.team_id))) || splitCoverage(data, clock).pending
                 ? PUBLICATION_RETRY_SECONDS : TTL,
             true, NBA_READ_TIMEOUT_MS, splitCheck(season, String(gameId))),
         retrieveEspnRosters(league, season, homeId, awayId),

@@ -66,6 +66,12 @@ export function adminParams(search: string): [string, string][] {
     return out;
 }
 
+/** Hydrated board selectors start a fresh query with ?sort=. Only an admin's overrides go into their props. */
+export function boardOverrides(search: string, authenticated: boolean | undefined): { keepSearch?: string } {
+    const overrides = authenticated === true ? new URLSearchParams(adminParams(search)).toString() : '';
+    return overrides ? { keepSearch: '&' + overrides } : {};
+}
+
 /**
  * The `onchange` of a navigating <select> (each option's value is a same-site URL, absolute or relative to the
  * page, as `?games=close`): it goes to the option,

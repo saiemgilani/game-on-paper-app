@@ -122,24 +122,29 @@ export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: Props
         if (keys.has(key)) duplicates.add(key);
         keys.add(key);
     }
-    const sideOf = (r: PropRow): 'home' | 'away' | null => {
-        const id = num(r.athlete_id), team = num(r.team_id);
-        const home = game.home.players.some(p => p.athlete_id === id);
-        const away = game.away.players.some(p => p.athlete_id === id);
-        if (home && away) return null;
-        if (team === null) return home ? 'home' : away ? 'away' : null;
-        if (team === num(game.home.team.id) && !away) return 'home';
-        if (team === num(game.away.team.id) && !home) return 'away';
-        return null;
-    };
+    // An absent player can have a pending count or DNP. A repeated athlete
+    // on either roster is ambiguous, even on one team. Do not pick the
+    // first row and let the feed order decide whether a line was void.
+    const roster = new Map<number, { side: 'home' | 'away'; player: P } | null>();
+    for (const side of ['home', 'away'] as const) {
+        for (const player of game[side].players) {
+            const id = player.athlete_id;
+            if (id != null) roster.set(id, roster.has(id) ? null : { side, player });
+        }
+    }
+    const home = num(game.home.team.id), away = num(game.away.team.id);
     const players = { home: new Map<number, PropPlayer>(), away: new Map<number, PropPlayer>() };
     const seen = new Set<AnyPropStat>();
     const voided = new Map<number, string>();
     for (const r of rows) {
-        const id = num(r.athlete_id), line = num(r.line), s = sideOf(r);
+        const id = num(r.athlete_id), line = num(r.line), team = num(r.team_id);
         const def = stats.find((d) => d.stat === r.stat);
-        if (id == null || line == null || !s || !def || duplicates.has(keyOf(r))) continue;
-        const box = game[s].players.find((p) => p.athlete_id === id);
+        if (id == null || !Number.isSafeInteger(id) || id <= 0 || line == null || !def || duplicates.has(keyOf(r))) continue;
+        const entry = roster.get(id);
+        if (entry === null || (r.team_id != null && team === null)) continue;
+        const s = team === null ? entry?.side : team === home ? 'home' : team === away ? 'away' : null;
+        if (!s || (entry && entry.side !== s)) continue;
+        const box = entry?.player;
         // a player who never checked in (a DNP row; on a final, no box row either) keeps the row, greyed, with no count; a
         // final's lines for them are void at the books, named under the tables
         const dnp = box?.did_not_play === true || (final && !box && absentIsDnp);

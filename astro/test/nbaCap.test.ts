@@ -278,6 +278,16 @@ describe('readCapFile: the private release asset', () => {
         github(changed, { digest: null });
         expect(await inspectCapFile(100 + CAP_TTL_MS + 120_000)).toEqual({ ok: true, file: changed });
     });
+    test('out-of-window years cannot replace a memo that includes a shorter team history', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const healthy = file();
+        github(healthy);
+        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy });
+        const malformed = file();
+        malformed.teams[0].by_season![0].season = 2026;
+        github(malformed);
+        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'invalid-file' });
+    });
     test('only a published release and a complete upload can populate the cache', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         for (const [metadata, failure, count] of [
@@ -370,6 +380,9 @@ describe('readCapFile: the private release asset', () => {
             ['players not a list', (f) => { f.teams[0].players = {}; }],
             ['a duplicate team', (f) => { f.teams[1].espn_team_id = 17; }],
             ['a duplicate player', (f) => { f.teams[0].players[1].espn_athlete_id = f.teams[0].players[0].espn_athlete_id; }],
+            ['a missing season total key', (f) => { delete f.teams[0].by_season[0].season; }],
+            ['an unlisted salary season', (f) => { f.teams[0].players[0].salary_by_season[0].season = 2033; }],
+            ['a string salary season', (f) => { f.teams[0].players[0].salary_by_season[0].season = '2027'; }],
             ['a duplicate season total', (f) => { f.teams[0].by_season[1].season = 2027; }],
             ['a duplicate salary season', (f) => { f.teams[0].players[0].salary_by_season[1].season = 2027; }],
             ['swap_with not a list', (f) => { f.teams[0].picks[0].swap_with = 'PHX'; }],

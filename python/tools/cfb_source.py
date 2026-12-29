@@ -145,7 +145,12 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
         # A producer rerun may already agree with the pinned season on
         # some or all of the rows. Explain only the remaining differences.
         window = pl.col("id").is_between(start, end - 1)
-        delayed = sorted(raw.filter(window & (pl.col(field) == before))["id"].to_list())
+        segment = raw.filter(window).sort("id")
+        # A partial repair can move the boundary, but the score cannot
+        # rise, revert and rise again before the one documented touchdown.
+        if (segment[field].diff() < 0).any():
+            raise ContractError(f"{field} reverses before scoring play {end}")
+        delayed = segment.filter(pl.col(field) == before)["id"].to_list()
         if not delayed:
             continue
         corrected = corrected.with_columns(
@@ -221,37 +226,37 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     home, away = summary.get("home_team_id"), summary.get("away_team_id")
     offense = moment.get("team_id")
     # Two missing IDs must never count as a matching offense or side.
-    values = [
-        p["wpa"] if offense == home else -p["wpa"]
-        for p in plays
-        if str(p["id"]) == str(moment.get("play_id"))
-        and type(p["wpa"]) in (int, float)
+    served_id = str(moment["play_id"]) if moment.get("play_id") is not None else None
+    matching = [p for p in plays if str(p["id"]) == served_id]
+    play = matching[0] if len(matching) == 1 else None
+    home_wpa = None
+    if (
+        play is not None
+        and finite(play.get("wpa"))
         and home is not None
         and away is not None
         and home != away
         and offense in (home, away)
-        and (p.get("homeTeamId"), p.get("awayTeamId")) == (home, away)
-        and p.get("pos_team_id") == offense
-        and p.get("game_id") == game
-        and p.get("game_play_number") == moment.get("order")
-        and p.get("homeScore") == moment.get("home_score")
-        and p.get("awayScore") == moment.get("away_score")
-    ]
-    report["moment_matches_play"] = (
-        len(values) == 1
-        and type(moment.get("wpa")) in (int, float)
-        and values[0] == moment["wpa"]
-    )
+        and (play.get("homeTeamId"), play.get("awayTeamId")) == (home, away)
+        and play.get("pos_team_id") == offense
+        and play.get("game_id") == game
+        and play.get("game_play_number") == moment.get("order")
+        and play.get("homeScore") == moment.get("home_score")
+        and play.get("awayScore") == moment.get("away_score")
+    ):
+        home_wpa = play["wpa"] if offense == home else -play["wpa"]
+    report["moment_matches_play"] = finite(moment.get("wpa")) and home_wpa == moment["wpa"]
     # A missing bundle can still have a valid source play. Keep the
     # play IDs lossless in JSON, and never break a tie by response order.
     priced = [p for p in plays if p.get("game_id") == game and finite(p.get("wpa"))]
     peak = max((abs(p["wpa"]) for p in priced), default=None)
+    # A stale play can have its price corrected and still be the wrong
+    # highlight. Check selection separately from the published number.
+    report["moment_is_leader"] = home_wpa is not None and abs(home_wpa) == peak
     report["moment_comparison"] = {
-        "served_id": str(moment["play_id"])
-        if moment.get("play_id") is not None
-        else None,
+        "served_id": served_id,
         "served_home_wpa": moment.get("wpa"),
-        "play_home_wpa": values[0] if len(values) == 1 else None,
+        "play_home_wpa": home_wpa,
         "largest_abs_wpa": peak,
         "candidate_ids": sorted(str(p["id"]) for p in priced if abs(p["wpa"]) == peak),
     }
@@ -261,6 +266,7 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
         and report["play_revision_matches"]
         and report["play_context_matches"]
         and report["moment_matches_play"]
+        and report["moment_is_leader"]
     )
     return report
 

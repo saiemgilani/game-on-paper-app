@@ -197,6 +197,8 @@ export function withUiReviewers(fromSecret: Reviewer[], secretAccounts: AdminAcc
 
 /** one flag's entry in the published index.json (scripts/flag-evidence.mjs) */
 export interface EvidenceIndexEntry {
+    commit?: string;
+    servedVersions?: Record<string, string[]>;
     generated_at?: string;
     method?: string;
     automated_state?: string;
