@@ -71,6 +71,17 @@ describe('retrieveBoxSplits', () => {
         expect(got.filter((r) => r.espn === null)).toEqual([]);
         expect(new Set(got.map((r) => `${r.team_id} ${r.side}`))).toEqual(new Set(['1610612753 home', '1610612737 away']));
     });
+    test.each(['period', 'garbage'])('NBA: an unexpected %s team cannot keep the six-hour TTL', async family => {
+        const { nba } = FIX;
+        const home = nba.crosswalk[0].nba_home_team_id;
+        api.splits = nba.splits.map((r: BoxSplitRow) => r.family === family && r.team_id === home
+            ? { ...r, team_id: nba.homeId } : r);
+        await expect(read('nba')).rejects.toThrow('Unexpected team');
+        expect(api.calls.find(c => c.table === 'game_player_box_splits')).toMatchObject({ ttl: 60 });
+        api.splits = nba.splits;
+        expect(await read('nba')).toHaveLength(nba.splits.length);
+        expect(api.calls.filter(c => c.table === 'game_player_box_splits').at(-1)).toMatchObject({ ttl: 21600 });
+    });
     test("men's college: the contest id, and a player the crosswalk misses keeps the box's name", async () => {
         const got = await read('mbb');
         expect(api.calls.find((x) => x.table === 'game_player_box_splits')!.query.game_id).toBe('6456375');

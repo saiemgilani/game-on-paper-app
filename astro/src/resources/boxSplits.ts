@@ -58,15 +58,17 @@ export async function retrieveBoxSplits(league: BasketballLeague, season: number
     const { home, away } = game?.teams ?? { home: homeId, away: awayId };
     if (!validBoxTeams(home, away))
         throw new Error('Invalid team mapping for box splits');
+    const side = new Map<string, 'home' | 'away'>([[String(home), 'home'], [String(away), 'away']]);
     const [rows, espn] = await Promise.all([
         retrieveRowsFrom<Omit<BoxSplitRow, 'espn' | 'side' | 'name'>>(leagueSource(league), 'game_player_box_splits',
             { season: String(season), game_id: String(gameId), family__ne: 'all', select: SELECT, limit: String(SPLIT_LIMIT) },
-            ({ data }) => splitCoverage(data, requiredPeriods).pending ? PUBLICATION_RETRY_SECONDS : TTL,
+            // A stale crosswalk can leave two teams in every period, but the wrong pair.
+            ({ data }) => data.some(r => !side.has(String(r.team_id))) || splitCoverage(data, requiredPeriods).pending
+                ? PUBLICATION_RETRY_SECONDS : TTL,
             true, NBA_READ_TIMEOUT_MS, splitCheck(season, String(gameId))),
         retrieveEspnRosters(league, season, homeId, awayId),
     ]);
     if (rows.length >= SPLIT_LIMIT) throw new Error(`game_player_box_splits: ${rows.length} rows, at the ${SPLIT_LIMIT} cap`);
-    const side = new Map<string, 'home' | 'away'>([[String(home), 'home'], [String(away), 'away']]);
     const named = new Map(names.filter((r) => r.player_id).map((r) => [String(r.player_id), r.clean_name || titleCase(String(r.player ?? ''))]));
     return rows.map((r) => {
         const s = side.get(String(r.team_id));
