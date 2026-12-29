@@ -425,7 +425,7 @@ export const basketball = {
         selector: '#resume tbody td:not(:empty)',
     },
     'bball-possession-breakdown': {
-        leagues: BB, routes: ['/nba/team/1610612750?season=2026', '/mbb/team/127?season=2026'],
+        leagues: BB, routes: ['/nba/team/1610612750?season=2010', '/wnba/team/1611661313?season=2005', '/mbb/team/127?season=2026', '/wbb/team/2579?season=2019'],
         reads: [...stats(['situational_team'])], prs: [1019, 1202],
         selector: '#possessions [data-rates="offense"] tbody td:not(:empty)',
     },
