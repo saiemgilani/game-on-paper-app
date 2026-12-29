@@ -574,6 +574,11 @@ grep -q '^FAIL serving slot changed' "$T/out" || fail "recovery: missed early sl
 grep -q '/process$' "$T/calls" && fail "recovery: requested a final after retiring the pool"
 echo green > "$T/active-slot"
 ok "recovery: reject failed prerequisites before processing"
+STUB_SWITCH_DURING_PROCESS=1 STUB_PROCESS_CODE=503 recovery 'busy' && fail "recovery: retired pool passed on retry"
+grep -q '^FAIL serving slot changed' "$T/out" || fail "recovery: missed slot change on retry"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a retired pool"
+echo green > "$T/active-slot"
+ok "recovery: recheck the serving slot before retrying a busy processor"
 recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a wrong game"
 # Optional per-play game IDs are checked whenever present.
