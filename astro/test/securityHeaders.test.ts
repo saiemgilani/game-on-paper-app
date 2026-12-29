@@ -173,7 +173,9 @@ describe('POST /api/csp-report', () => {
                 statusCode: event['status-code'], disposition: event.disposition, sample: 'private' };
             const item = { type: 'csp-violation', url: event['document-uri'], body };
             await post(JSON.stringify([null, { ...item, type: 'other' }, { ...item, body: {} },
-                { ...item, body: { ...body, sourceFile: 'chrome-extension://private' } }, item, item]));
+                { ...item, body: { ...body, sourceFile: 'chrome-extension://private' } },
+                { ...item, url: 'moz-extension://private', body: { ...body, documentURL: event['document-uri'], lineNumber: 7 } },
+                { ...item, body: { ...body, blockedURL: 'blob:chrome-\nextension://private', lineNumber: 8 } }, item, item]));
             expect(warn).toHaveBeenCalledTimes(1);
             const line = warn.mock.calls[0][0] as string;
             expect(line).not.toMatch(/trial|private|sample/);

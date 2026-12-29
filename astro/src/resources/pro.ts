@@ -58,6 +58,7 @@ interface MailBindings {
     MAIL_CAP_PRICING?: string;
     RESEND_API_KEY?: string;
     PRO_EMAIL_FROM?: string;
+    PRO_DIGEST_ENABLED?: string;
 }
 const mailBindings = (): MailBindings & typeof env => env;
 const kv = (): KVNamespace => env.SESSION;
@@ -458,6 +459,9 @@ function downloadUsage(raw: unknown, day: string) {
     if (typeof q?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(q.day)
         || !Number.isFinite(Date.parse(q.day)) || new Date(q.day).toISOString().slice(0, 10) !== q.day
         || q.month !== q.day.slice(0, 7) || !count(q.n) || !count(q.pdf)) throw new Error('invalid download counter');
+    // A retry straddling midnight may see a newer counter. Never replace
+    // that valid receipt with yesterday's usage or a corruption marker.
+    if (q.day > day) return null;
     return { today: q.day === day ? q.n : 0, pdfs: q.month === day.slice(0, 7) ? q.pdf : 0 };
 }
 
@@ -479,8 +483,8 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
     const objKey = `quota/dl/${await sha256Hex(viewer.email)}.json`;
     for (let attempt = 0; attempt < 5; attempt++) {
         const cur = await b.get(objKey);
-        let usage = { today: 0, pdfs: 0 };
-        if (cur) {
+        let usage: ReturnType<typeof downloadUsage> = { today: 0, pdfs: 0 };
+        if (cur !== null) {
             if (!versionedObject(cur, objKey)) throw new Error('Unverified download counter');
             // an unreadable counter must not read as zero (that would reset the day and the month);
             // refuse, and replace it with a full one, so it clears itself at the next rollover
@@ -491,6 +495,7 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
                 return false;
             }
         }
+        if (!usage) throw new Error('Newer download counter');
         const { today: nDay, pdfs: nMonth } = usage;
         if (nDay >= PRO_FILES_PER_DAY || (metered && nMonth >= PRO_ANALYST_PDFS_PER_MONTH)) return false;
         const next = JSON.stringify({ day, n: nDay + 1, month, pdf: nMonth + (metered ? 1 : 0) });
@@ -498,7 +503,7 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
         // Null alone means a competing update. An ambiguous acknowledgment
         // might already have consumed a slot, so never repeat the debit.
         if (put !== null) {
-            if (!versionedObject(put, objKey)) throw new Error('Unverified download claim');
+            if (!versionedObject(put, objKey, cur?.etag)) throw new Error('Unverified download claim');
             return true;
         }
     }
@@ -509,10 +514,14 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
 export async function readDownloadUsage(email: string, now = new Date()): Promise<{ today: number; pdfs: number }> {
     const day = now.toISOString().slice(0, 10);
     const key = `quota/dl/${await sha256Hex(email)}.json`;
-    const cur = await bucket()?.get(key);
-    if (cur && !versionedObject(cur, key)) throw new Error('Unverified download counter');
+    const store = bucket();
+    if (!store && !LOCAL) throw new Error('Missing download counter store');
+    const cur = store ? await store.get(key) : null;
+    if (cur !== null && !versionedObject(cur, key)) throw new Error('Unverified download counter');
     // unreadable throws, as claimDownload refuses it: callers show it as unknown, never as zero
-    return cur ? downloadUsage(await cur.json(), day) : { today: 0, pdfs: 0 };
+    const usage = cur ? downloadUsage(await cur.json(), day) : { today: 0, pdfs: 0 };
+    if (!usage) throw new Error('Newer download counter');
+    return usage;
 }
 
 /** Which saved board: basketball keeps its own, since the two boards' ESPN athlete ids can coincide. */
@@ -527,6 +536,12 @@ export async function readBoard(email: string, league: ProLeague = 'cfb'): Promi
 /** Keeps the newest 500, so a save past the limit drops the oldest one, never the one just made. */
 export async function writeBoard(email: string, keys: string[], league: ProLeague = 'cfb'): Promise<void> {
     await kv().put(boardKey(email, league), JSON.stringify([...new Set(keys)].slice(-500)));
+}
+
+// A stale form cannot sign someone up between portal windows. Stopping
+// previously saved emails remains available whether or not the job is on.
+export function digestEnabled(): boolean {
+    return mailBindings().PRO_DIGEST_ENABLED === '1';
 }
 
 export async function readFilters(email: string): Promise<BoardFilters | null> {
@@ -685,14 +700,26 @@ export async function mbbBuilder(): Promise<BuilderDoc | null> {
 
 const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv; charset=utf-8', json: 'application/json' };
 
+function validReport(obj: Pick<R2Object, 'key' | 'size'>, key: string) {
+    return obj.key === key && Number.isSafeInteger(obj.size) && obj.size > 0;
+}
+
 /** A file to stream to an entitled viewer (the route checks entitlement first). */
-export async function proFile(key: string): Promise<{ body: BodyInit; contentType: string } | null> {
+export async function proFile(key: string, head = false): Promise<{ body: BodyInit | null; contentType: string } | null> {
     const contentType = CONTENT_TYPES[key.split('.').pop() ?? ''] ?? 'application/octet-stream';
-    const obj = await env.PRO_BUCKET?.get(key);
+    // Never open a private report stream just to answer a metadata probe.
+    if (head && env.PRO_BUCKET) {
+        const meta = await env.PRO_BUCKET.head(key);
+        if (meta !== null) {
+            if (!validReport(meta, key)) throw new Error('Invalid report metadata');
+            return { body: null, contentType };
+        }
+    }
+    const obj = head ? null : await env.PRO_BUCKET?.get(key);
     if (obj) {
         // Refuse an empty or mismatched report before claiming a download.
         // Never fall through to the local fixture on a bad object.
-        if (obj.key !== key || !Number.isSafeInteger(obj.size) || obj.size <= 0
+        if (!validReport(obj, key)
             || !(obj.body instanceof ReadableStream) || obj.bodyUsed || obj.body.locked) {
             if (obj.body instanceof ReadableStream) await obj.body.cancel().catch(() => {});
             throw new Error('Invalid report object');
@@ -701,7 +728,7 @@ export async function proFile(key: string): Promise<{ body: BodyInit; contentTyp
     }
     if (LOCAL) {
         const text = await fixtureText(key);
-        if (text !== null) return { body: text, contentType };
+        if (text !== null) return { body: head ? null : text, contentType };
     }
     return null;
 }

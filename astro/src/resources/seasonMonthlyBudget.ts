@@ -58,7 +58,7 @@ async function readBudget(bucket: R2Bucket, date: Date) {
             // overwrite a later reservation made by another Worker.
             const written = await readerKV(bucket.put(path, JSON.stringify({ month, microUsd, calls }),
                 { onlyIf: { etagMatches: current.etag } }));
-            return written === null ? null : versionedObject(written, path);
+            return written === null ? null : versionedObject(written, path, current.etag);
         },
     };
 }
