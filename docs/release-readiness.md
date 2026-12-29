@@ -239,6 +239,8 @@ For an unknown origin or a shared statistics feed, leave provenance unset.
 Confirmation requires opposing team IDs and distinct publishers. Each
 citation must share the original publication's final two hostname labels.
 This conservatively groups subdomains and some shared hosting services.
+If multiple games cite the same page or original publication, review all
+of them manually. The checker withholds confirmation for each affected game.
 Missing evidence, offline citations, mirrored articles and two matching
 box scores alone can still agree. They do not count as confirmed.
 The operator must verify syndication and independence. The command cannot

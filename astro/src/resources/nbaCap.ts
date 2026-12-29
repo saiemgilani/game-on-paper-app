@@ -6,7 +6,8 @@
 import { getSecret } from 'astro:env/server';
 import { isCapFile, type CapFile } from '../utils/nbaCap';
 
-export const CAP_RELEASE_URL = 'https://api.github.com/repos/sportsdataverse/nba-cap-data/releases/tags/nba_cap_sheets';
+const CAP_TAG = 'nba_cap_sheets';
+export const CAP_RELEASE_URL = `https://api.github.com/repos/sportsdataverse/nba-cap-data/releases/tags/${CAP_TAG}`;
 const CAP_ASSET = 'gop_team_cap.json';
 export const CAP_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -60,21 +61,33 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
             else if (rel.status === 404) stage = 'release-not-found';
             throw new Error('Release unavailable');
         }
-        const release = await rel.json() as { assets?: { name: string; url: string }[] };
+        const release = await rel.json() as {
+            tag_name: string; draft: boolean;
+            assets?: { name: string; url: string; state: string; size: number }[];
+        };
+        if (release.tag_name !== CAP_TAG || release.draft !== false) throw new Error('Unexpected cap release');
         stage = 'asset-lookup';
         const matches = release.assets?.filter(a => a.name === CAP_ASSET);
         const asset = matches?.length === 1 ? matches[0] : null;
-        if (typeof asset?.url !== 'string' || !/^https:\/\/api\.github\.com\/repos\/sportsdataverse\/nba-cap-data\/releases\/assets\/[1-9]\d*$/.test(asset.url))
+        if (asset?.state !== 'uploaded' || !Number.isSafeInteger(asset.size) || asset.size <= 0
+            || typeof asset.url !== 'string' || !/^https:\/\/api\.github\.com\/repos\/sportsdataverse\/nba-cap-data\/releases\/assets\/[1-9]\d*$/.test(asset.url))
             throw new Error('Unexpected cap release asset');
         // The asset URL answers 302 to a signed storage URL; follow it by hand so the token never goes past GitHub's API.
         stage = 'asset-read';
         let res = await fetch(asset.url, { headers: { ...auth, Accept: 'application/octet-stream' }, redirect: 'manual', signal: AbortSignal.timeout(FETCH_MS) });
-        const to = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
-        if (to) res = await fetch(to, { headers: { Accept: 'application/octet-stream', 'User-Agent': 'game-on-paper' }, signal: AbortSignal.timeout(FETCH_MS) });
+        const to = res.status === 302 ? res.headers.get('location') : null;
+        if (to) {
+            const storage = new URL(to);
+            if (storage.protocol !== 'https:' || storage.username || storage.password || storage.port
+                || !['objects.githubusercontent.com', 'release-assets.githubusercontent.com'].includes(storage.hostname))
+                throw new Error('Unexpected asset location');
+            res = await fetch(to, { headers: { Accept: 'application/octet-stream', 'User-Agent': 'game-on-paper' }, redirect: 'error', signal: AbortSignal.timeout(FETCH_MS) });
+        }
         if (!res.ok) throw new Error(`asset answered ${res.status}`);
-        const body = await res.text();
+        const body = await res.arrayBuffer();
+        if (body.byteLength !== asset.size) throw new Error('Incomplete asset');
         stage = 'invalid-file';
-        const file: unknown = JSON.parse(body);
+        const file: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
         if (!isCapFile(file)) throw new Error('asset is not a cap file');
         lastFailure = undefined;
         memo = { at: now, file };

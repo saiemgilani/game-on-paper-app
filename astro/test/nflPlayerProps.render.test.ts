@@ -158,6 +158,23 @@ describe('the NFL props view', () => {
         expect(NFL_PROPS_OPTIONS.actual!(young, 'receptions')).toBeNull();
         expect(NFL_PROPS_OPTIONS.actual!(young, 'pass_yds')).toBe(304);
     });
+    test('a missing rusher with a recorded carry cannot settle under from the passing row', () => {
+        const game = structuredClone(games.nfl);
+        game.advBoxScore.rush = game.advBoxScore.rush.filter((r: any) => r.rusher_player_name !== 'Baker Mayfield');
+        const box = nflPropsBox(game, TB, CAR, true);
+        const cells = propsView(ROWS, box, NFL_PROPS_OPTIONS)!.home.find(p => p.athleteId === MAYFIELD)!.cells;
+        expect(cells.rush_yds).toMatchObject({ actual: null, result: null });
+        expect(cells.pass_yds).toMatchObject({ actual: 322, result: 'under' });
+    });
+    test('one-sided receiving coverage cannot establish a zero for the other team', () => {
+        const game = structuredClone(games.nfl);
+        game.advBoxScore.receiver = game.advBoxScore.receiver.filter((r: any) => Number(r.pos_team) === Number(TB));
+        const box = nflPropsBox(game, TB, CAR, true);
+        const young = box.away.players.find(p => p.athlete_id === YOUNG)!;
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'rec_yds')).toBeNull();
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'receptions')).toBeNull();
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'pass_yds')).toBe(304);
+    });
     test('a player with a row counts 0 for a stat they have none for', () => {
         const box = nflPropsBox(games.nfl, TB, CAR, true);
         const young = box.away.players.find((p) => p.athlete_id === YOUNG)!;
