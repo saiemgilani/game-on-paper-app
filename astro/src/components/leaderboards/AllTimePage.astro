@@ -8,7 +8,7 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import type { SDVPlayerSummary } from "../../resources/sdv";
 import type { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
-import { boardOverrides, carryAdminParams } from "../../utils/adminView";
+import { boardOverrides } from "../../utils/adminView";
 import { keepPreviewSurface } from "../../utils/preview";
 import { leaguePath } from "../../utils/league";
 import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
@@ -61,7 +61,11 @@ const ranked = Astro.locals.plusTeaser === true
     ? rankedPlayerRows(rows ?? [], metric, playerBoardSort(category, metric, false, box).ranked).length : 0;
 const teaser = teaserCutsBoard(ranked);
 const remaining = ranked - PLUS_TEASER_ROWS;
-const seasonHref = keepPreviewSurface(carryAdminParams(leaguePath(league, `/year/${METRIC_YEAR}/players/${category}?sort=${encodeURIComponent(metric)}`), Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+const overrides = boardOverrides(Astro.url.search, Astro.locals.adminAuthed);
+const seasonHref = keepPreviewSurface(
+    leaguePath(league, `/year/${METRIC_YEAR}/players/${category}?sort=${encodeURIComponent(metric)}`) + (overrides.keepSearch ?? ''),
+    Astro.originPathname ?? Astro.url.pathname,
+);
 
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "All-Time", active: false },
@@ -91,7 +95,7 @@ const floor = metrics[metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-12">
-                <PlayerMetricDropdown client:idle {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} season={null} category={category} metric={metric} league={league} allTime={true} {...(box ? { box: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} />
+                <PlayerMetricDropdown client:idle {...overrides} season={null} category={category} metric={metric} league={league} allTime={true} {...(box ? { box: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} />
             </div>
         </div>
     </div>

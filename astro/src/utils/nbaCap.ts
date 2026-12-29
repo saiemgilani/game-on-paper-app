@@ -101,7 +101,8 @@ const distinct = (xs: unknown[]): boolean => new Set(xs).size === xs.length;
  * duplicate teams, players or seasons (the page would show whichever came first), is unavailable instead.
  */
 export function isCapFile(v: unknown): v is CapFile {
-    if (!isObj(v) || typeof v.as_of_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.as_of_date)
+    if (!isObj(v) || v.private !== true || typeof v.cap_rules_verified !== 'boolean'
+        || typeof v.as_of_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.as_of_date)
         || !Number.isFinite(Date.parse(v.as_of_date)) || new Date(v.as_of_date).toISOString().slice(0, 10) !== v.as_of_date
         || !Array.isArray(v.seasons) || !v.seasons.length || !v.seasons.every(Number.isSafeInteger) || !distinct(v.seasons)
         || !v.seasons.includes(v.season)
@@ -119,7 +120,7 @@ export function isCapFile(v: unknown): v is CapFile {
         return true;
     };
     const teams: any[] = v.teams;
-    if (!teams.every((t) => isObj(t) && Number.isInteger(t.espn_team_id) && typeof t.abbr === 'string' && typeof t.name === 'string'
+    if (!teams.every((t) => isObj(t) && Number.isSafeInteger(t.espn_team_id) && t.espn_team_id > 0 && typeof t.abbr === 'string' && typeof t.name === 'string'
         && arrOrNone(t.by_season) && arrOrNone(t.players) && arrOrNone(t.picks))) return false;
     if (!distinct(teams.map((t) => t.espn_team_id)) || !distinct(teams.map((t) => t.abbr))) return false;
     return teams.every((t) => {
@@ -127,7 +128,8 @@ export function isCapFile(v: unknown): v is CapFile {
         return validSeasons(rows)
             && picks.every((k) => isObj(k) && arrOrNone(k.swap_with))
             && distinct(players.map((p) => p?.espn_athlete_id))
-            && players.every((p) => isObj(p) && typeof p.name === 'string' && arrOrNone(p.salary_by_season)
+            && players.every((p) => isObj(p) && Number.isSafeInteger(p.espn_athlete_id) && p.espn_athlete_id > 0
+                && typeof p.name === 'string' && arrOrNone(p.salary_by_season)
                 && validSeasons(p.salary_by_season ?? []));
     });
 }

@@ -20,7 +20,7 @@ import { isFeatureEnabled } from "../../utils/features";
 import { freshnessStamp } from "../../utils/freshness";
 import { STANDARD_THEME_COLOR, cleanTextForTeam, generateColorRampValue, generateMarginalString, pickGameColors } from "../../utils/misc";
 import {
-    PORTAL_POSITIONS, PORTAL_SOURCE, portalChartDays, portalDate, portalRunning, portalTeamSeason, portalWindowText, sortPortalTeams,
+    PORTAL_POSITIONS, PORTAL_SOURCE, portalChartDays, portalDate, portalRunning, portalTeams, portalTeamSeason, portalWindowText, sortPortalTeams,
     type PortalCount, type PortalSort,
 } from "../../utils/portalTotals";
 import { teamAbbr } from "../../utils/teams";
@@ -29,11 +29,16 @@ import "../../styles/bootstrap-icons-subset.css";
 type Props = PortalParams;
 const { season, seasons, fallback, today, position, sort, ascending, totals, team } = Astro.props;
 const teamView = isFeatureEnabled('cfb-portal-team', Astro.locals);
+// The local season index still knows the teams during a feed outage. Keep the filter
+// available without treating unavailable counts as zero.
+const teamOptions = teamView ? totals?.teams ?? portalTeams(season).map(t => ({ id: t.team_id, name: t.name })) : [];
+const requestedTeam = Astro.url.searchParams.get('team');
+const selectedTeam = team?.id ?? (totals === null ? teamOptions.find(t => String(t.id) === requestedTeam)?.id : undefined);
 const running = portalRunning(season, today);
 const stamp = totals ? freshnessStamp(await sdvIngestStamp('cfb', 'portal_entries')) : null;
 
 const href = (patch: { season?: number; team?: number | null; position?: string | null; sort?: PortalSort; ascending?: boolean }) => {
-    const v = { season, team: team?.id ?? null, position, sort, ascending, ...patch };
+    const v = { season, team: selectedTeam ?? null, position, sort, ascending, ...patch };
     // Filter and sort changes on the fallback should keep checking for new entries.
     const q = new URLSearchParams();
     if (!fallback || patch.season !== undefined) q.set('season', String(v.season));
@@ -107,9 +112,9 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                         <option value={href({ position: null })} selected={position === null}>All Positions</option>
                         {PORTAL_POSITIONS.map((p) => <option value={href({ position: p })} selected={p === position}>{p}</option>)}
                     </select>
-                    {teamView && totals && <select id="portal-team" class="form-select form-select-md w-auto" aria-label="Team" data-flag="cfb-portal-team" onchange={SELECT_NAV}>
-                        <option value={href({ team: null })} selected={!team}>All Teams</option>
-                        {totals.teams.map((t) => ({ id: t.id, name: cleanTextForTeam(t.name, t.id) })).sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option value={href({ team: t.id })} selected={t.id === team?.id}>{t.name}</option>)}
+                    {teamView && <select id="portal-team" class="form-select form-select-md w-auto" aria-label="Team" data-flag="cfb-portal-team" onchange={SELECT_NAV}>
+                        <option value={href({ team: null })} selected={selectedTeam === undefined}>All Teams</option>
+                        {teamOptions.map((t) => ({ id: t.id, name: cleanTextForTeam(t.name, t.id) })).sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option value={href({ team: t.id })} selected={t.id === selectedTeam}>{t.name}</option>)}
                     </select>}
                 </div>
             </div>

@@ -175,6 +175,24 @@ describe('an all-time board as a teaser', () => {
         expect(jsonLd(full).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(true);
     });
 
+    test('a full NFL board keeps the metric and preview path, with overrides only for admins', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+        // A season slice of the same API rows, enough for the full 100-row board.
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/neighbors-ranked-rows.json', import.meta.url), 'utf8'))
+            .nfl_receiving_2024.sort((a: { TEPA: number }, b: { TEPA: number }) => b.TEPA - a.TEPA).slice(0, 100);
+        const board = (adminAuthed: boolean) => container.renderToString(Page, {
+            props: { category: 'receiving', metric: 'TEPA', rows, stamp: null },
+            request: new Request('https://gameonpaper.com/preview/nfl/all-time/players/receiving?sort=TEPA&admin_view=preview&flags=pro:off&other=drop'),
+            locals: { league: 'nfl', preview: true, adminAuthed, plusTeaser: true } as App.Locals,
+        });
+        const href = `/preview/nfl/year/${METRIC_YEAR}/players/receiving?sort=TEPA`;
+        const guest = await board(false);
+        expect(guest).toContain(`Showing ${PLUS_TEASER_ROWS} of 100 player-seasons.`);
+        expect(guest.split('<tr>').filter(r => r.includes('text-right numeral') && !r.includes('data-sizer'))).toHaveLength(PLUS_TEASER_ROWS);
+        expect(guest).toContain(`href="${href}"`);
+        expect(await board(true)).toContain(`href="${href}&amp;admin_view=preview&amp;flags=pro%3Aoff"`);
+    });
+
     test('the table cuts after ranking: the first rows keep their all-time Rk and shading, and the rest are gone', async () => {
         const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
         const render = (limit?: number) => container.renderToString(Table, {

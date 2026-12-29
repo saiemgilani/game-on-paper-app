@@ -288,6 +288,14 @@ describe('readCapFile: the private release asset', () => {
         github(malformed);
         expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'invalid-file' });
     });
+    test('an explicitly unverified report stays unverified when a malformed refresh is rejected', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const healthy = { ...file(), cap_rules_verified: false };
+        github(healthy);
+        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy });
+        github({ ...healthy, cap_rules_verified: 'false' });
+        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'invalid-file' });
+    });
     test('only a published release and a complete upload can populate the cache', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         for (const [metadata, failure, count] of [
@@ -377,6 +385,11 @@ describe('readCapFile: the private release asset', () => {
     test('a file the page cannot render, or one with duplicates, is unavailable and never kept', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const broken: [string, (f: any) => void][] = [
+            ['a missing privacy marker', (f) => { delete f.private; }],
+            ['a string verification flag', (f) => { f.cap_rules_verified = 'false'; }],
+            ['an invalid team id', (f) => { f.teams[0].espn_team_id = 0; }],
+            ['a missing player id', (f) => { delete f.teams[0].players[0].espn_athlete_id; }],
+            ['mixed types mask a duplicate player', (f) => { f.teams[0].players[1].espn_athlete_id = String(f.teams[0].players[0].espn_athlete_id); }],
             ['players not a list', (f) => { f.teams[0].players = {}; }],
             ['a duplicate team', (f) => { f.teams[1].espn_team_id = 17; }],
             ['a duplicate player', (f) => { f.teams[0].players[1].espn_athlete_id = f.teams[0].players[0].espn_athlete_id; }],

@@ -152,7 +152,7 @@ describe('the template', () => {
             request: new Request('https://gameonpaper.com/preview/nba/coaches?season=2025&admin_view=preview&other=ignored'),
             locals: { league: 'nba', preview: true } as App.Locals,
         });
-        expect(page).toContain('href="/preview/nba/team/1610612760?admin_view=preview"');
+        expect(page).toContain('href="/preview/nba/team/1610612760?season=2025&amp;admin_view=preview"');
         expect(page).toMatch(/href="\/preview\/nba\/coaches\?season=2025&amp;sort=[^"]+&amp;admin_view=preview"/);
         expect(page).toContain('rel="canonical" href="https://gameonpaper.com/nba/coaches?season=2025"');
     });
@@ -173,7 +173,7 @@ describe('the template', () => {
         expect(trs[0]).toMatch(/<td class="text-right">1<\/td>/);
         expect(trs[0]).toMatch(/hulk-bg-level-\d">12\.7</);
         expect(trs[0]).not.toMatch(/hulk-bg-level-\d">\d+\.\d<\/td>\s*<\/tr>/); // the last cell (pace) is unshaded
-        expect(trs[0]).toContain('href="/nba/team/1610612760"');
+        expect(trs[0]).toContain('href="/nba/team/1610612760?season=2025"');
         expect(trs[25]).toContain('coach-partial-divider');
         expect(trs[26]).toContain('Tuomas Iisalo');
         expect(trs[26]).not.toContain('hulk-bg-level');
