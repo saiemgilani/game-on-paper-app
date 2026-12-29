@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-pbp-controls",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -42,7 +42,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -57,6 +57,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -79,13 +85,12 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.008, LCP 3242 ms; /mbb/game/401920536?order=desc: CLS 0.008, LCP 3004 ms",
+   "reason": "/nba/game/401909088: CLS 0.008, LCP 3052 ms; /mbb/game/401920536?order=desc: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3242.35725,
+     "lcp_ms": 3051.5969999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -95,14 +100,11 @@
     },
     {
      "route": "/mbb/game/401920536?order=desc",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 3004.4268000000006,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -139,7 +141,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -196,6 +198,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "a0cc3e033df79f9191587d13eb920eeb91085dcbe08b458925296100ae7e470b"
+ "automated_state": "incomplete",
+ "verdict_digest": "09c2589b153aec92e2d1dc076acb9920891b9504b0be57f88e91ec4293a5511c"
 }

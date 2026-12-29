@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "previewFlags": [
@@ -311,7 +311,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "21a62740c432828ed3705c00699ca6b54d2dcfc72e30e1a775bab7fe4bd9d908",
    "method": "production-preview",
@@ -341,7 +341,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "57218c81cd2555d2080e223fbd3c088b78c433b0fab949ac637d0e60c59a4bfe",
    "method": "production-preview",
@@ -374,7 +374,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b5187b0990f7841f8afac4ea7959bfe622a40b9d581c6d480814a224988bed5b",
    "method": "production-preview",
@@ -405,7 +405,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a4ffde7513837bf631b596c1da56f75d1b832784b505af40ac3a160a36c21737",
    "method": "production-preview",
@@ -441,7 +441,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7761089a86d3c6772ca6ccaf756ddc6004566f8f0a06a60f67c4e086d1a8a143",
    "method": "production-preview",
@@ -473,7 +473,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "365a68aba7944946f8d0ae696c98a151f672ee320fb3e6c27bbbde5d109d4d83",
    "method": "production-preview",
@@ -503,7 +503,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b99f696713c252c20af51c5275bd9e17cbe9a31262c6c6522583b61bd3fe126b",
    "method": "production-preview",
@@ -533,7 +533,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "bed4fdfe5b87588e4ddf21a12567ab684df947cd92ca69a4ef1960f5a1f0babc",
    "method": "production-preview",
@@ -546,13 +546,13 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "8888615968c65dcd2d6a77ef56342c2bfdfc22455e617082d291156cbfbb6665"
+   "verdict_digest": "b3d3b9dec5cbaba507195cec41fb9bdb320a27a9008bb9c6e9e7a39a4e6afbf5"
   },
   "nfl-deserved-wins": {
    "servedVersions": {
@@ -563,7 +563,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f53e9da10eadbccccc1f13cab55b1c39fced3ec04e30892a9ad30e4fcf09a85f",
    "method": "production-preview",
@@ -593,7 +593,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1d49adebb9e544603ee8c96293f2ff4877787fc60047b0d4e8af04d88321c297",
    "method": "production-preview",
@@ -626,7 +626,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "100c29efbda1e4c12a02c70ea6f77082206cc830c6c4c179452dbc95212b167c",
    "method": "production-preview",
@@ -660,7 +660,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "23efb674e77eb0a99e3640fe84d6dc226d486ca1a0a35076bb510b8e9ac0e304",
    "method": "production-preview",
@@ -694,7 +694,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "c66e9111722f02aa340367b0efd3556539383d291b7448795f50abf8535833f7",
    "method": "production-preview",
@@ -731,7 +731,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8392e10e2bb12b2fd33c9eac60f606eade2a7d2ce875a5a98b6b02f7e42704d5",
    "method": "production-preview",
@@ -763,7 +763,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "752ad45739c1f68af23e04c51526cbbedd3206344066bcf25cb76f7408b24e43",
    "method": "production-preview",
@@ -799,7 +799,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8339798248c0dc754c42979a1ea0357750a319a155235443783bf958cb209c9a",
    "method": "production-preview",
@@ -831,7 +831,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "782057337384d43ee63e68c75fddd3bfd1e3c8b8df2f65f94f7be7ee5b54d4aa",
    "method": "production-preview",
@@ -861,7 +861,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "020913a2f21d823224bbd60a0b9c66b2831375d1883ecbd817cf02b507614e2e",
    "method": "production-preview",
@@ -888,7 +888,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "41a490725459a1b7c21c8596154403e74e6a39338f060b8c9543068055439002",
    "method": "production-preview",
@@ -920,7 +920,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ad8efd28d3ae3c7b290aa610937e932b6f931bd83c0969866fbd27c7bcc2d837",
    "method": "production-preview",
@@ -954,7 +954,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3e38311d678737f3222cfc58df0f11f635554c172753745288161668d66b4ed4",
    "method": "production-preview",
@@ -988,7 +988,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3c4756405217dc977827740c60d2f3b62896f991359c6b91cb5d3864249e837c",
    "method": "production-preview",
@@ -1022,7 +1022,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "02da76bd1350dc33478f5d1c033f522a6e91377b01a0929bf0aaf15376c9e1f6",
    "method": "production-preview",
@@ -1053,7 +1053,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ef4028e8d2d469341adf22e79536ced24dd0ab18401d7242e49dd37ff24e3b08",
    "method": "production-preview",
@@ -1083,7 +1083,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "fa81b9d9dd393ce3f1a78f10607addca420229bd9feb3717370009a304d53fb4",
    "method": "production-preview",
@@ -1113,7 +1113,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "dddc674563b0d2231da8c2561f13828d9f5ebd81a58ecb14b9967514d6af4d38",
    "method": "production-preview",
@@ -1143,7 +1143,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "d2d8c88641a4f7a0383efe35787d4342efb966c5f23e1377463a5345ecee62fd",
    "method": "production-preview",
@@ -1170,7 +1170,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "856a38618fc52ffea6abf7525f5a61de1fa6e34522030ad780af921ccb0760fc",
    "method": "production-preview",
@@ -1199,7 +1199,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "004e90ac32d3be01db3f7b7616a66b69c64f2dd7e6da1f651481043479ee7cc3",
    "method": "production-preview",
@@ -1229,7 +1229,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "314bd7b43b87773ef9dd742f65e3e39f680f9e49dcf590a851a042d3fe4502a5",
    "method": "production-preview",
@@ -1259,7 +1259,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "d35a426d544353a13cf39acc398436bbb30bc8d05df4dd095354978979846ca9",
    "method": "production-preview",
@@ -1295,7 +1295,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1b2e6f4d72beb6d852f03a7b44023da231f26e868b67d7c23a8c7464b4c2276d",
    "method": "production-preview",
@@ -1330,7 +1330,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8ac8f58982c42b4db8f67b145b6fd34cd1ce990c1f50036dd7a86aea07d7cf50",
    "method": "production-preview",
@@ -1344,13 +1344,13 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "97a7d05ce675b36f114f3da95862ab79331d41b0e556152866cb3be25608c6a3"
+   "verdict_digest": "45034b796097c56378a19fc8a292235142f1cf77c66e8021c794596fe5706487"
   },
   "slate-sorts": {
    "servedVersions": {
@@ -1364,7 +1364,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "386b0d14248e7f4a3573bbb9c3613e5f405df9b076e43c65b792602a7aff8ff2",
    "method": "production-preview",
@@ -1395,7 +1395,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8f21cea3f2a027276e1ea6fada8c4d0cce3993b1505b6bc6c575eb42ad410a1e",
    "method": "production-preview",
@@ -1425,7 +1425,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7153e4c9b9f38683e4370089cd07bde9b72ef874e157f732e8f748388b167a56",
    "method": "production-preview",
@@ -1455,7 +1455,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ade06d774389b170838a83af0c8ce1a39b638bf8735fff5cff03c5261864f379",
    "method": "production-preview",
@@ -1485,7 +1485,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "fd11f1a43e9d78a024c2d43b9373e45a2c3bb8a4e56d73b7d48f0f0bed81b926",
    "method": "production-preview",
@@ -1512,7 +1512,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "e5b400434720aa4b2e5288832e289440a1a4f9a9948b427983d0452f58c14dba",
    "method": "production-preview",
@@ -1541,7 +1541,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "311e333bada708e9ddb902e2b0fc370dff1aaf47228bf000ba0afa2c9f9917c6",
    "method": "production-preview",
@@ -1577,7 +1577,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "37e194305c67bd35deefe314857366107e52c7c824be74ef1a26c9504fe84c2c",
    "method": "production-preview",
@@ -1612,7 +1612,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "91adb4e7460adca9162ed785b8fb7a1b058f9e4848f93dd7861e47d4e54931f1",
    "method": "production-preview",
@@ -1643,7 +1643,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "aba8a9add7ca06a86374331ae8de3cb83dc5a68d2e5e770a5504522701ed2a62",
    "method": "production-preview",
@@ -1673,7 +1673,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "262d6530fd7a5337991dbdfac0d4f8180d10b2252c9d7fe993b8bf28441747c0",
    "method": "production-preview",
@@ -1703,7 +1703,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "849cf02cc231d74786711d4b3daed4649b234171bb2af61afafcada9de52697b",
    "method": "production-preview",
@@ -1733,7 +1733,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "178c836be38e19ccb7aca7905ee34761572168d29d4dadc23420664896e3228d",
    "method": "production-preview",
@@ -1763,7 +1763,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "528d7086e4afdcb9999f7db91c08cfa8ffa6035302b168d5f0ef38b8a1b9cc3c",
    "method": "production-preview",
@@ -1793,7 +1793,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "c7285c6219f7cd5e09a977a1333f8bde217de2baf5da97522021d3492f8f5fe8",
    "method": "production-preview",
@@ -1829,7 +1829,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "20b36ffb6b5c9626f2711b2bc4f5228f5689c1bc3024515c989b71c8cb7ad8b0",
    "method": "production-preview",
@@ -1867,7 +1867,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "dbcb24476b98f961cca34bf898702614509333c573eb8245ce951a3ddb5ee99a",
    "method": "production-preview",
@@ -1902,7 +1902,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "d161e152ddeccde144b0e8d935aa1ebf0265a58d134ab0ce56d3c2f6829aff15",
    "method": "production-preview",
@@ -1916,13 +1916,13 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e7c96b9d12f6462a852d78286d10beafc98558e339a1e370b907447730a4c8fc"
+   "verdict_digest": "79d2bf30db3b4d5393abf97908a99df1609b295d714d429757733cb9c73cc802"
   },
   "coach-all-time": {
    "servedVersions": {
@@ -1939,7 +1939,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "c731c3330ae1097d911dd4375165afd0b0c82848543e185d680920eed45126f1",
    "method": "production-preview",
@@ -1971,7 +1971,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b091ce4df2b116ffaaa67557df61fae2967f9082921264ecf6e9cf7c149aa2da",
    "method": "production-preview",
@@ -2004,7 +2004,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4343ea8d254aaf9bcbe01af521c29bfd047c28fc42e0102a3a08c8cbb6a1815b",
    "method": "production-preview",
@@ -2035,7 +2035,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "e36d9c73ff17300fbb12c63d5a33f59c956d4ed848a0142aa88ad4f0b0b2377d",
    "method": "production-preview",
@@ -2065,7 +2065,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "52dead1c28e0728a18190a790bff65ac261be7588cf09f246639665abad42cc4",
    "method": "production-preview",
@@ -2095,7 +2095,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "cbf57bd9bb4b6353f30b580e6831940c185c28959cf3fff7957dc71837a0cf09",
    "method": "production-preview",
@@ -2128,7 +2128,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a3c1b8fce88e348791c127ca3c772d25eeba752c4063328da2a7760d26a03d80",
    "method": "production-preview",
@@ -2156,7 +2156,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4065c612a2ea0d10577895b87056d90fc59be7556c4989ae64aaf12288c201a2",
    "method": "production-preview",
@@ -2182,7 +2182,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "204e1bde988d740c97c9aa2b97ce17d38895fb3e4548c73e1bbc9a9eaf731f11",
    "method": "production-preview",
@@ -2208,7 +2208,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a934731565747caef78efc18004da0009debab693cc7abfa3468bb9b8797105e",
    "method": "production-preview",
@@ -2234,7 +2234,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "46195debd32c449893a4dd5e0e173030c38b0499488889c1672cac2455b0e756",
    "method": "production-preview",
@@ -2266,7 +2266,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a22d1e1626a3d56d2ae2f0c4338616dbc049dc2d5a2ccfe44432efb24f80a334",
    "method": "production-preview",
@@ -2303,7 +2303,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "573ad62a84536420a0440d20decef60277d33e3f308ae2c8dadf1ce1759f2bb8",
    "method": "production-preview",
@@ -2338,7 +2338,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "570fb57b106f0eb5e5141bdfd21518ba437145706d79862088769f73d50315c5",
    "method": "production-preview",
@@ -2375,7 +2375,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "badca56036f9bc1460767f5b614e70c84b61278c72de14b550bc6570cf2b45cb",
    "method": "production-preview",
@@ -2413,7 +2413,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b7ecda6c804c84bc32bcb1b2c52130c9f93fd5867c587a380071dd195d0d785f",
    "method": "production-preview",
@@ -2442,7 +2442,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8314062a7bc3e427daa0e9721118f2fcda1deb9a46d14f08d32ee83c327974cb",
    "method": "production-preview",
@@ -2471,7 +2471,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0a98ee5b52a479d143c81ed688f6a820fa558846c2cde43f65b27a12694e5958",
    "method": "production-preview",
@@ -2501,7 +2501,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1887d683825786457525fdedb3f20a000f43e4060bcc7ec630fa0e1dc167cd88",
    "method": "production-preview",
@@ -2531,7 +2531,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "20b67d8742042aa2c7f5d14ab7cbb2545b0555c6a78382117efecc53488f0cd6",
    "method": "production-preview",
@@ -2561,7 +2561,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1c4e379db7b054597471c56722f75095d23074de0cfabc3c599595e8fa77bb84",
    "method": "production-preview",
@@ -2594,7 +2594,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6fab1afa45062ecabe644ef6606c939e2e63f8785575fd8b49feb0325d558da1",
    "method": "production-preview",
@@ -2622,7 +2622,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0b515abac11523f133ae018e976ed77584f9f3d308dea12eacd04b55f3729d15",
    "method": "production-preview",
@@ -2651,7 +2651,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "43dbcf7f374d3c8aa2e429485d0a103007e58daccce10fb60315005b2f4bb2b1",
    "method": "production-preview",
@@ -2681,7 +2681,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a06d880a0921c872f1fff8b1195f437079150c41cf43456881704559478fe6da",
    "method": "production-preview",
@@ -2711,7 +2711,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b47cf8f95bf7824c29751132ece9047dd44e89b15ce95f431dc0c72b6ea7a3f4",
    "method": "production-preview",
@@ -2741,7 +2741,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7307f93d88ca7eda3ebcdb7c2c3497018f3c69a72adc1a00822ae2a289c401c1",
    "method": "production-preview",
@@ -2774,7 +2774,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "03af729d9b636e7132ec07c12289a237c6430bc351a20ce93892fa1c56ff6be8",
    "method": "production-preview",
@@ -2805,7 +2805,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "96cb862a6e540c1535dc0b5898c9c68010dbebcec1bbe9ba511b8212cac08e1f",
    "method": "production-preview",
@@ -2835,7 +2835,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ae8a8df1ab0db28d03084608adf46fb5e16b17f16493c7b286ac7c6819879440",
    "method": "production-preview",
@@ -2865,7 +2865,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a5da7a3e4cabc4fe3dad4babf69ba9a18f7b74b1c68485dc54cd27046757f588",
    "method": "production-preview",
@@ -2895,7 +2895,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a15b35972657f7fe428cf99c2376a0d520b968d27d70ef80b64eed056711c69e",
    "method": "production-preview",
@@ -2925,7 +2925,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "28d4a8da69cb0fed0a2f8cab0dd06d15701036554d82310456a97c013e285d4e",
    "method": "production-preview",
@@ -2952,7 +2952,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "fddc692331525b75fe739e4477f7137fe873d8630a2d21d9e2b6a41138507e1c",
    "method": "production-preview",
@@ -2978,7 +2978,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "13fd12166d7dca5cea77f4b7a114d84f5483807e09543a5ce5b723570e31c4df",
    "method": "production-preview",
@@ -3007,7 +3007,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4863220870b031fab5671644cef0f0066d32fe71610a18aad0c0408d9ba332d8",
    "method": "production-preview",
@@ -3037,7 +3037,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8443dde80963f326f3f1a5c76cf8c8fbd1d5ed1d8e0e30b9657017f922ad6313",
    "method": "production-preview",
@@ -3067,7 +3067,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b819e4b337d69a98515a7e616f58abd139f99bf5cbdd6e1cff4c47cc87d6decc",
    "method": "production-preview",
@@ -3097,7 +3097,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "9a301b69eb84ec0c5d8c6067c7ac5a0f1566336f4e172931f95ccc27c5b9b9b4",
    "method": "production-preview",
@@ -3127,7 +3127,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b68aa5919374debdc741ca2038687c6d0745f130fa68da2add3ef09e50b5f18f",
    "method": "production-preview",
@@ -3157,7 +3157,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "5faaca3dc52910ff099c4d69c8ad2b5c0479e1d19990979cc2555af828248a99",
    "method": "production-preview",
@@ -3187,7 +3187,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a4aca559b43f14e50965fb9f379cc260bcb399eb852e5b45bedd9b75e4dfca3f",
    "method": "production-preview",
@@ -3200,13 +3200,13 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "0b047aafbd27cf58b609be1b1d626d625e75e21c062dfe25f3f784a089ba620e"
+   "verdict_digest": "42701140fe8b816f5a970fc625c59932c1b3f25f9cde54c6f8f93dad121d6e8f"
   },
   "cfb-realignment": {
    "servedVersions": {
@@ -3214,7 +3214,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8954545cb7b80f5616a2f6c1965423bf6b747226e10bc4d76bc44a90154bb58c",
    "method": "production-preview",
@@ -3246,7 +3246,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "e66b35ae3c569167e2fba9a22b5746079db10f9fc7fe3af380dd705e6c5712f2",
    "method": "production-preview",
@@ -3260,13 +3260,13 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": "warn",
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "fb6d8e03f19f4b003d60be270fa714f1217e629feba0c035d57bfabd4ce18524"
+   "verdict_digest": "ed310b7134e9ccba383398b3b8e64e1a2f147f484cea671b1339ca65c5ce20f7"
   },
   "cfb-conference-history": {
    "servedVersions": {
@@ -3277,7 +3277,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f5be714efcf51383b388e6147c52b9df4d2e5efcfb1e31df132a2a3e3792ab48",
    "method": "production-preview",
@@ -3304,7 +3304,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "481f9ace3edd5ed73d2073328d35f311ecb2642ef6c76658e585a7152efca419",
    "method": "production-preview",
@@ -3333,7 +3333,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b069ccf301dad55103ae54ad7bf8a2b5cdd54827908fa6b2151fbb6a747a8305",
    "method": "production-preview",
@@ -3363,7 +3363,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "58fd26726da2a66db6ee52b7c9027d87e5c2f24993d0d3ac427c56b40efb4b62",
    "method": "production-preview",
@@ -3393,7 +3393,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a7918d96de604704545c74972e123050f413a8f6f7d10478c6cfe306ba18b2e3",
    "method": "production-preview",
@@ -3423,7 +3423,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "e07d37e4dd37755ac0c79e92ddc5869e65b391d8f3a130ec9efd0ff140b5a1fd",
    "method": "production-preview",
@@ -3432,17 +3432,17 @@
     "/bowl-eligibility",
     "/bowl-eligibility?week=9"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+   "verdict_digest": "83a560d7cdb5f6ecf39c9349714b054a744d8c8f6247f11b38a1c83ba2444eac"
   },
   "cfb-schedule-swap": {
    "servedVersions": {
@@ -3453,7 +3453,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "371e4f0c601227aae3b98932c268a42ad5d002b252fa4ae62ed50367e2e5b525",
    "method": "production-preview",
@@ -3462,17 +3462,17 @@
     "/schedule-swap",
     "/schedule-swap?team=2005&opponent=333&season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+   "verdict_digest": "83a560d7cdb5f6ecf39c9349714b054a744d8c8f6247f11b38a1c83ba2444eac"
   },
   "cfb-playoff-formats": {
    "servedVersions": {
@@ -3483,7 +3483,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "fa499e60e395882fa5dd1b0b1b22e50b39ed4c1aa7acea3e58c86f8d0b1b5b39",
    "method": "production-preview",
@@ -3492,17 +3492,17 @@
     "/playoff/formats",
     "/playoff/formats?format=24"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+   "verdict_digest": "83a560d7cdb5f6ecf39c9349714b054a744d8c8f6247f11b38a1c83ba2444eac"
   },
   "cfb-bracket-picker": {
    "servedVersions": {
@@ -3513,7 +3513,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7747344524037da79a2a44e7f79c3b333e2f6942c074101cc0deb96cd6ce8641",
    "method": "production-preview",
@@ -3522,17 +3522,17 @@
     "/playoff/pick",
     "/playoff/pick?season=2024"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+   "verdict_digest": "83a560d7cdb5f6ecf39c9349714b054a744d8c8f6247f11b38a1c83ba2444eac"
   },
   "cfb-portal-team": {
    "servedVersions": {
@@ -3540,7 +3540,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "2daa9f63f26add756e02776f00a80abea5f4b367ecd048a2d7c233ff20edd66e",
    "method": "production-preview",
@@ -3548,17 +3548,17 @@
    "routes": [
     "/portal?season=2026&team=61"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+   "verdict_digest": "83a560d7cdb5f6ecf39c9349714b054a744d8c8f6247f11b38a1c83ba2444eac"
   },
   "cfb-team-pulse": {
    "servedVersions": {
@@ -3566,7 +3566,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "9997201074fb90afba99e06a090757ca0253db04a03607d938382b1b959fa5eb",
    "method": "production-preview",
@@ -3574,17 +3574,17 @@
    "routes": [
     "/team/61"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "cbcf0b4a0fc39487f772cf824d738958fee9a1812dee0465b0146206dcfd681d"
+   "verdict_digest": "83a560d7cdb5f6ecf39c9349714b054a744d8c8f6247f11b38a1c83ba2444eac"
   },
   "compact-view": {
    "servedVersions": {
@@ -3598,7 +3598,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "632e48b13e0c42f94cf0fcaf3c23bcf6c0c104d4ef2fa35b5d2a36b6e57f4a36",
    "method": "production-preview",
@@ -3608,17 +3608,17 @@
     "/charts/trends",
     "/nfl/charts/trends"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d1aaafc5e9587fd5a873067c72d34a0fb7712f67645abc868d66ce7221f0ae82"
+   "verdict_digest": "48c1bf9d21ee6de7e17f07b630e365bb8b586cffcd59818f0d29096abcd841f3"
   },
   "cfb-follow-conferences": {
    "servedVersions": {
@@ -3632,7 +3632,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7d4244ebed1f49c3da0dc5ebf4f32b306e1112d3c4bdb9c406a978e67a1c7c46",
    "method": "production-preview",
@@ -3642,17 +3642,17 @@
     "/standings",
     "/rivalries"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "c494d05274de6498d92222ffdcfd22ffc83d3c150801e015f9a8f519bac9dd2e"
+   "verdict_digest": "48c1bf9d21ee6de7e17f07b630e365bb8b586cffcd59818f0d29096abcd841f3"
   },
   "chart-embeds": {
    "servedVersions": {
@@ -3666,7 +3666,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "38582bb2999b52c7c3e41964c9e7fa9773480fdabe1b31dc63615468db044ee9",
    "method": "production-preview",
@@ -3676,17 +3676,17 @@
     "/embed/game/401856682/win-probability",
     "/nfl/embed/game/401873094/expected-points"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "2c3e4f5b9a2147791e720f3edb3030e34a6945095a71cdd820e0076ce86757c4"
+   "verdict_digest": "b37b80aa625a1bdc9eaea6fe654ffad98f7d9abd19a457cb7cb55bfedd2581e4"
   },
   "football-game-watch": {
    "servedVersions": {
@@ -3697,7 +3697,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0374696f300fa6e69423f2318c77b7ef01317bee315d3c7d9443ca1263f76a3d",
    "method": "production-preview",
@@ -3710,13 +3710,13 @@
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "dffb40e7e4f7b272ccf60e64739c5e5fd6c58b4b948619f28cb2f3c3ce5dfe90"
+   "verdict_digest": "b37b80aa625a1bdc9eaea6fe654ffad98f7d9abd19a457cb7cb55bfedd2581e4"
   },
   "cfb-stay-or-go": {
    "servedVersions": {
@@ -3727,7 +3727,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8e57f811761a5ab46424fa3e0719568e3952d8739d79ad6d8a23137a00c6df95",
    "method": "production-preview",
@@ -3736,17 +3736,17 @@
     "/stay-or-go",
     "/stay-or-go?picks=20-5"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "9e3c01a1b514f33a66c077c5a04f0a591d6040f3868e0eaceccd01d008c0d8b5"
+   "verdict_digest": "6f7d0c009ba78cdaeff611f610083a7729cfcc4d654d7b521d1c599a5b94a3d7"
   },
   "cfb-win-totals": {
    "servedVersions": {
@@ -3757,7 +3757,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0b71eb61ce94866aa1a8567d62bb04e43a23602514aef83ed1274dced19a85ae",
    "method": "production-preview",
@@ -3766,17 +3766,17 @@
     "/win-totals",
     "/win-totals?season=2025&week=6&wins=6"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "47b5d21d51cf0e786d1671b3686d32d9dffe8496e7b5fa5af110ba1ae0045792"
+   "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
   },
   "cfb-yards-projections": {
    "servedVersions": {
@@ -3790,7 +3790,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1ea1a88d829918d2b3dd648d225b5514be632de0117f6d6facec7a8eda6de78c",
    "method": "production-preview",
@@ -3800,17 +3800,17 @@
     "/yards?view=passers",
     "/yards?season=2025&week=9&view=receivers"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "27f0dff5a0c16449481885d0a9afa7312c844ace1e8191259e3a3829d1be110a"
+   "verdict_digest": "de16827e0cfe5cbfd405a78427f42bc3becc4d1ff55639a4d6454b1551dfb827"
   },
   "cfb-breakdowns-raw": {
    "servedVersions": {
@@ -3818,7 +3818,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "667ebf9b2d0500ceaa0cbf0ee961ba10722780d0c76ae76af29ebe8d6c7f015a",
    "method": "production-preview",
@@ -3826,17 +3826,17 @@
    "routes": [
     "/year/2025/team/84"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "88038bb2905e919456c9c29cfe4f054694de743c47f1d5765f92e4607d934a23"
+   "verdict_digest": "de16827e0cfe5cbfd405a78427f42bc3becc4d1ff55639a4d6454b1551dfb827"
   },
   "cfb-win-path": {
    "servedVersions": {
@@ -3847,7 +3847,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "53a4e80b3d11b59886c9900841369840440ea639d8ef51ae286ae5fef679f3d3",
    "method": "production-preview",
@@ -3856,17 +3856,17 @@
     "/team/61/wins",
     "/team/84/wins?season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+   "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
   },
   "cfb-schedule-strength": {
    "servedVersions": {
@@ -3877,7 +3877,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "791fcd7c183af8b9b9f6c37fc542721334eaf3515f4ab30e7d5fe7476d74d2c0",
    "method": "production-preview",
@@ -3886,17 +3886,17 @@
     "/schedule-strength",
     "/schedule-strength?season=2025&sort=record"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+   "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
   },
   "cfb-roster-continuity": {
    "servedVersions": {
@@ -3907,7 +3907,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "71a160ec85e020e1551bc2f98f50d2e1d2dcb393b5219b8054699ec8e32827dd",
    "method": "production-preview",
@@ -3916,17 +3916,17 @@
     "/continuity",
     "/continuity?season=2025&team=61"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+   "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
   },
   "cfb-conference-compare": {
    "servedVersions": {
@@ -3934,7 +3934,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ff88c4ad5ad265ed4610b27022b5ae4fff670a84b98ea461999a3fdc041bf700",
    "method": "production-preview",
@@ -3942,17 +3942,17 @@
    "routes": [
     "/conference/sec?vs=big-ten"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+   "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
   },
   "cfb-movers-cards": {
    "servedVersions": {
@@ -3960,7 +3960,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "96f6a9c13becef0bb06d6b30d5be34427d2efce77509db863efef351566260f5",
    "method": "production-preview",
@@ -3968,17 +3968,17 @@
    "routes": [
     "/year/2025/type/2/week/8"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d42b9972ee90e1321bb11427b8206b5a4c286e792bfc79728b53b7768f97cc8c"
+   "verdict_digest": "db0af730f7b2606bb7255c15734a2b36633d0f95be3c89e6a5c32ece235ea1d1"
   },
   "cfb-field-matchup": {
    "servedVersions": {
@@ -3989,7 +3989,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6bae06518f5945ffb9ef97505d92d771461073d1da0e59ff19db4b69966ff48c",
    "method": "production-preview",
@@ -3998,17 +3998,17 @@
     "/field-matchup",
     "/field-matchup?team=333&opponent=2&season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+   "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
   },
   "cfb-transfer-players": {
    "servedVersions": {
@@ -4019,7 +4019,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f93d27601ae7ce519b2664aa387fd57ccbb1196d2be16c1f666409e8d5fe245c",
    "method": "production-preview",
@@ -4028,17 +4028,17 @@
     "/transfers?team=61",
     "/transfers?season=2025&team=84"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+   "verdict_digest": "d09f77e73c2876d4027c7742712ffdc4f340513c6cff9d8ce2e7c5079ef7e5b8"
   },
   "similar-team-seasons": {
    "servedVersions": {
@@ -4049,7 +4049,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "02cad9857c75b23a6d03cf4d21542cb3722f4ba3b3585521ba6869119b79575d",
    "method": "production-preview",
@@ -4076,7 +4076,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "06f59c25b94f7b864f4c35a6ad0af323857b95d7cd3f1b27e621233b38049440",
    "method": "production-preview",
@@ -4084,17 +4084,17 @@
    "routes": [
     "/play"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "33a493fa9f1b9a72be78524729bd93dc418464f3358a1e58716d68f5385d5eaf"
+   "verdict_digest": "da8650754906767b2c4e9098a7467e8545dba7f996f33a6a8a34d98db8fe846b"
   },
   "cfb-line-board": {
    "servedVersions": {
@@ -4105,7 +4105,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f252bbf521d80cdf547d29c058799877fd990839a6e43b0f6f753e754c070946",
    "method": "production-preview",
@@ -4114,17 +4114,17 @@
     "/lines",
     "/lines?season=2025&week=8"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d6241861f339d6e67f6872fe0df173128c48e56739cc8b9749571d4301287f82"
+   "verdict_digest": "34d25fccc451c724fcf78c6d9a94949cf9f8e01eb68822c79a516e426fd2b654"
   },
   "cfb-betting-record": {
    "servedVersions": {
@@ -4138,7 +4138,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "91f1c9751ac27f0591c057be629002cc93f46bec46d9ab61663be699652655b3",
    "method": "production-preview",
@@ -4148,17 +4148,17 @@
     "/against-the-spread?season=2025&by=coach",
     "/against-the-spread?season=all&by=situation"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d6241861f339d6e67f6872fe0df173128c48e56739cc8b9749571d4301287f82"
+   "verdict_digest": "34d25fccc451c724fcf78c6d9a94949cf9f8e01eb68822c79a516e426fd2b654"
   },
   "nfl-coordinators": {
    "servedVersions": {
@@ -4172,7 +4172,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6bc542fa728a80a478c79de8968af167bddf946e8b008bcd5023c412ac136cfb",
    "method": "production-preview",
@@ -4182,17 +4182,17 @@
     "/nfl/coordinators?side=defense&season=2024",
     "/nfl/coordinators?view=all"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "733e60ca910d28a83f6e7e64e6095e97d2077753391a23a582607615c7af120b"
+   "verdict_digest": "0670befc3ef995a8118e8dc425899a210f9c5bed69415437d54acb14b40196d7"
   },
   "nfl-live-cpoe": {
    "servedVersions": {
@@ -4200,7 +4200,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "60f7e01e083776325a637cea358fb50c043f75eb00d61b8a04c59e8fa095db30",
    "method": "production-preview",
@@ -4208,17 +4208,17 @@
    "routes": [
     "/nfl/game/401873147"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "74533e5d00055569e8a4447bfb0ad508a001444c541540dce1873aca3c717d72"
+   "verdict_digest": "0b3373f0ece2e2dcb28133a522c5423055e34ed2a6814dd2c345945dfbd1d7a7"
   },
   "nba": {
    "servedVersions": {
@@ -4229,7 +4229,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6b1e579d46194cd8f4e1afec6a985d58c2acaecf96094c4157c3bece14da2717",
    "method": "production-preview",
@@ -4238,17 +4238,17 @@
     "/nba",
     "/nba/teams"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "0fd2a280e2c4bcffdacab0fccc39c84805b775c0677d74857b0d34bec43f1674"
+   "verdict_digest": "2d268eb8948ded64c28b67b5431ada80e5ec05b361f9bebe08bfc21ded1fcb11"
   },
   "wnba": {
    "servedVersions": {
@@ -4265,7 +4265,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b060598ffabff7e6aea77ae0841b6e8df8f918394d4d5856d58cd5501a31fd8c",
    "method": "production-preview",
@@ -4276,17 +4276,17 @@
     "/wnba/players/1628932?season=2026",
     "/wnba/leaderboards?season=2026&board=impact&impact=current"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b30552466fd9c7ae242854249c5dc18546f269ded246693f38ec8b63d0e650f5"
+   "verdict_digest": "7d14b391a804bd27f7093587b1b3b0f74c8b545e9a97c0f523b97f9f71898882"
   },
   "mbb": {
    "servedVersions": {
@@ -4297,7 +4297,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1024d0dcb9b21576ca6226c3b1a3f351593dfc25f27b0af68975b735808fe77c",
    "method": "production-preview",
@@ -4306,17 +4306,17 @@
     "/mbb",
     "/mbb/teams"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "13c782f6e3b6f6cce73b22b3cf1e5cf168d2063f397839b20069f7ce1649558a"
+   "verdict_digest": "2fd291271e002f236c619f8e9df9aac7f211ef36881b3d7da1d483f92fd299da"
   },
   "wbb": {
    "servedVersions": {
@@ -4327,7 +4327,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f174b17d6f5f9d074ac58a467e85ed54361abf0ea24fe50e8b20d1db515e97f2",
    "method": "production-preview",
@@ -4336,17 +4336,17 @@
     "/wbb",
     "/wbb/teams"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "3ca0fb4adc05b83aca943ed6d8ddaddf8d903e4c76466ce8fce64ad8d509d150"
+   "verdict_digest": "007cba737ea8cf80e4c3af037543ac27de9d0a024eb392e706921f46361a8b2a"
   },
   "bball-hub": {
    "servedVersions": {
@@ -4363,7 +4363,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "71d6c5a1771e23458a3a0b400d48e2c3c1facd20d0b8aae2526db4440591b30b",
    "method": "production-preview",
@@ -4395,7 +4395,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1d68e5dceb28d226bf22d70a96bf292ba80ab42cb84bcf9dc5cc1989dae1d7e0",
    "method": "production-preview",
@@ -4425,7 +4425,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "5b11a7ea1dd8888c82ce42705599efea6413e497a7b2c219d0621501ec0cf1a2",
    "method": "production-preview",
@@ -4455,7 +4455,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "92fd0690c29e2f768df97d06e5d9a87a84fe4fabf20952b7df2439b9f125613b",
    "method": "production-preview",
@@ -4464,17 +4464,17 @@
     "/nba?follow=25",
     "/mbb?follow=150"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "c466fcdf1e023f1827863b116c5d8313aa99b908e5de3b649eca61713c3b9f92"
+   "verdict_digest": "848c7bbe695cc4c91b21c56ec098a2c34ff876ae3c4575e8e0c057a0b19bafb7"
   },
   "bball-gei": {
    "servedVersions": {
@@ -4485,7 +4485,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3c4ae4d50ddfd3e5e787e7f40950145d0fac7f6f427e1c9fd29b80c143391706",
    "method": "production-preview",
@@ -4521,7 +4521,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b0c574711070213ff0b09937001ca3d8d182c4a90817ba62cd968473b12763ed",
    "method": "production-preview",
@@ -4559,7 +4559,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3e61d06452d98141559aa7fef73a28446054720d6ad6a6690e174283a5483dac",
    "method": "production-preview",
@@ -4591,7 +4591,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6fc52c739e6a12e43549786d7d5a65cd2c0353133f628f0caf4ad178764e43a8",
    "method": "production-preview",
@@ -4621,7 +4621,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "766e4f27f68c065b760bb0d18f9c1f08a03669dec7afa443a422366e4e20281c",
    "method": "production-preview",
@@ -4630,17 +4630,17 @@
     "/nba/scoreboard",
     "/mbb/scoreboard"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5df57ddac1b593c8b6f1b6098c86381a670c72acecb72766aa321698339b3adf"
+   "verdict_digest": "8dbea9b6c2100f5c7371946148de7ba61df907037b1f1fc9003b08d002cefe9d"
   },
   "bball-starred-players": {
    "servedVersions": {
@@ -4654,7 +4654,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f5595d12e4e40418aeed657b11b675b1ec57009598c7d0e57690f3de616c1d44",
    "method": "production-preview",
@@ -4688,7 +4688,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "af99485435b4110760ef3db9d7d494246de0ca0342739c2d5f192802add773b9",
    "method": "production-preview",
@@ -4702,13 +4702,13 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "0f48886686e61fffe094ceb0319aa37ed9771e6893b43e11b82cff2c476919a7"
+   "verdict_digest": "f7c9f08203d8680ce6ca1eb4bb402fe858ead2a6a70bc7ed47606c20589cb053"
   },
   "bball-all-time": {
    "servedVersions": {
@@ -4725,7 +4725,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "bace3d5e9b57766bfa7ef51c7413009ee1b908ea7aa714a97c67029b95bdd076",
    "method": "production-preview",
@@ -4736,17 +4736,17 @@
     "/mbb/all-time/players/ast_pg",
     "/wbb/all-time/players/pts_per36"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "fcf4591f86e79ba44b300dd936dbeb2f3321e6c0aee2c306d573e0361f88c37d"
+   "verdict_digest": "aa790ac8fa2402aadb615f3c3c5ad45d526b57865b0a8e20c57e0b152a031516"
   },
   "bball-scatter-extras": {
    "servedVersions": {
@@ -4757,7 +4757,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "2acb0e5d7e617f04e1f0ccbffda37a61c71d3cd062609385b83f965f735912f6",
    "method": "production-preview",
@@ -4766,17 +4766,17 @@
     "/nba/scatter?x=tsPct&y=usgPct",
     "/wbb/scatter"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b20e077afbfeb247c427624029d848de77b82a942b89e784be27b6b7ecd723b4"
+   "verdict_digest": "979bfa7a9b6b0986b88622b99cdc223e796333da9d3e7c0335841bcd2bb393ab"
   },
   "bball-best-games": {
    "servedVersions": {
@@ -4787,7 +4787,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7d9d39e5743300077a1b7a966f846fca97fb7b2c10127529fa892c9be1ff5367",
    "method": "production-preview",
@@ -4796,17 +4796,17 @@
     "/nba/best-games",
     "/mbb/best-games"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "7d34f778889caac51f1db13bbb24fee7b6b1d2c9405e4cc7c9f399909b47aa62"
+   "verdict_digest": "fc061973ac8423ef6365ba837ad03057053a2af398e745a8292809a5cfe0b01b"
   },
   "bball-daily": {
    "servedVersions": {
@@ -4817,7 +4817,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4d2e6a490a76dcf6472eca1d5ec38b8ea69f6109047e7437753e67adad2fd1b7",
    "method": "production-preview",
@@ -4826,17 +4826,17 @@
     "/nba/daily",
     "/wnba/daily"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "730684e69f707df1e99e0970a74aeac0d26903e8889396faa6605428eb2fce64"
+   "verdict_digest": "bdbfcd537cf31e960c36c10a7dcb58ae5f04b0d76910b0b2d082d9bdbbba6daa"
   },
   "bball-mini-games": {
    "servedVersions": {
@@ -4847,7 +4847,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "9043fd36bf9ba985f2d02f63335c6d22f02016e37f46f05397b6c1931bdfade1",
    "method": "production-preview",
@@ -4856,17 +4856,17 @@
     "/nba/play",
     "/wnba/play"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "3297ef322a386690b073f3382e5a43e0c416182c3923ebfd8f46bbc7d73b6508"
+   "verdict_digest": "19507ec322a0dc5d3be7b2595e36f6954b89c1481065700742bcaacf98ad94bc"
   },
   "bball-bracketology": {
    "servedVersions": {
@@ -4877,7 +4877,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "96b38ab52f6466980ccc4f2740d55d40c68860783f6ca15b6d3db3ae1a5ee792",
    "method": "production-preview",
@@ -4907,7 +4907,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "248177a09ecb7ea5cf3d62d52508dd5296d7388028bc6fe9b1d82bf1803209f7",
    "method": "production-preview",
@@ -4937,7 +4937,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "71a8444c59d9b9ab746d16bbf1f36982e5f4a281dad78052eadefe9b0e319e81",
    "method": "production-preview",
@@ -4946,17 +4946,17 @@
     "/nba/standings",
     "/wnba/standings"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "539a26a1b2821f732b9ed32eec3a22f4a86997ba4b2779fab50ffa5eac995eef"
+   "verdict_digest": "54ef8f14063a6156b3acede610a4818e7373d4402e88b237696925e557952367"
   },
   "bball-team-season": {
    "servedVersions": {
@@ -4970,7 +4970,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "06c45cde7713d8f80ed6d64824a51606d84b29a4561d42bbfbf19806291745d9",
    "method": "production-preview",
@@ -4980,17 +4980,17 @@
     "/mbb/team/150?season=2027",
     "/wnba/team/1611661328?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
+   "verdict_digest": "9553f857f6d9f487573749114a4997ae5f96051986015a5b16dd889b6cc7d273"
   },
   "bball-lineups": {
    "servedVersions": {
@@ -5001,7 +5001,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "123af544203d6f84ed557fcff775533e35ae748cebe0d1ea1e0ebcc9e9e0883b",
    "method": "production-preview",
@@ -5010,17 +5010,17 @@
     "/nba/team/1610612750?season=2027#lineups",
     "/mbb/team/150?season=2027&unit=2&basis=zones"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
+   "verdict_digest": "9553f857f6d9f487573749114a4997ae5f96051986015a5b16dd889b6cc7d273"
   },
   "bball-on-off": {
    "servedVersions": {
@@ -5031,7 +5031,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4c3785933de756ffe2f8118531907f00ccd86aa27cc8626917a6e706f478621a",
    "method": "production-preview",
@@ -5064,7 +5064,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "33c6b00c4d6c924612dce527a6df9fb799da3a890d6b1b015415fd401bc6ddff",
    "method": "production-preview",
@@ -5074,17 +5074,17 @@
     "/nba/players/1630162?season=2027",
     "/nba/game/401809773"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "edd80536f5f44526c2709ffa4fb8f7bf7769403ab4b3d2c9a24e4b2994ff0ff5"
+   "verdict_digest": "def0dd589a6328813829a9e2beb6f10771e634857102ee0c5d698342a360738a"
   },
   "bball-prediction-log": {
    "servedVersions": {
@@ -5095,7 +5095,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "22941642d184ee489cff42c3b926d2fa5a77cb7924a23ea4acdc9a60494a360e",
    "method": "production-preview",
@@ -5104,17 +5104,17 @@
     "/nba/predictions",
     "/mbb/predictions"
    ],
-   "automated_state": "failing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "fail",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "05652535d6771b21db5d3b72c45cb2fce4298a33c52b40ddd60755a05dd2fda1"
+   "verdict_digest": "7919c534e18a39202d67340abdf9eb63670722a43f20daa1ff151c143aa179cd"
   },
   "bball-conferences": {
    "servedVersions": {
@@ -5125,7 +5125,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "cdacc14f3b0068b71dfda98a1a802e830a4d664e50dc8bbf9342f783e5ffda8d",
    "method": "production-preview",
@@ -5134,17 +5134,17 @@
     "/mbb/conferences?season=2026",
     "/mbb/conferences?season=2026&conference=mbb:big-ten"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "247b3eb580b41f48c4f41dacfeefaf46a83e79c487d3fc5ab9ffd6c6b98e0177"
+   "verdict_digest": "3080eaa029dae7fdc9c0a0c8c63614caf269234a1fe6d532dbf808c22d6fd9c9"
   },
   "bball-win-profile": {
    "servedVersions": {
@@ -5155,7 +5155,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "19e2e8692e1ad53541ecc102be29732e0a1e395db5349aaa588e5c0dcbd18151",
    "method": "production-preview",
@@ -5185,7 +5185,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7b0faae5282bf9102b8f0303822655c0009f16113eb44a56e08599e1666675c8",
    "method": "production-preview",
@@ -5194,17 +5194,17 @@
     "/mbb/team/127?season=2026",
     "/wbb/team/41?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "87651f6281a0eb3f014fc1daa2a32b16e281cb8f1e97fd533786f3f01b3ef5d3"
+   "verdict_digest": "38733f33ab5ee62dd08463d1bf63833d02aae2b87d862ad597c55852a3e0217e"
   },
   "bball-possession-breakdown": {
    "servedVersions": {
@@ -5215,7 +5215,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0e3c18aa4132b01151cef1200645cd853507557625ef54d9a3fa5786a8bcdee7",
    "method": "production-preview",
@@ -5248,7 +5248,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "14b8c39203f3fd5b9b12f866c7c049fe5846754dd73c9fcb9b9542c555d70b46",
    "method": "production-preview",
@@ -5279,7 +5279,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "5321a9e271369220b45d8cb83bc586111ff2fbc4c6c5180555dd0f441f3ae92d",
    "method": "production-preview",
@@ -5309,7 +5309,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8dad362ba0c5bd4811aa2fdc7875fe348daf8c74621a522699b68fcb30f85b73",
    "method": "production-preview",
@@ -5339,7 +5339,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1fc4960619b99708f584bf9f1c0366b7c1bd7b6879ba2129ca789db8ffb8acba",
    "method": "production-preview",
@@ -5369,7 +5369,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "91efe6c0f04de16cf2773d54a6fdd835f4636cb0136a90903a2ad15f7c9fd18d",
    "method": "production-preview",
@@ -5399,7 +5399,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "5d5d6fce7fc0b65590978003c62201d8d25b81213eb8d2042b074fdd003d7a0b",
    "method": "production-preview",
@@ -5429,7 +5429,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "076abae0ce45da11c247a2e58ea1e3ccd7f96b1178407b4b1f88d4794ca046ea",
    "method": "production-preview",
@@ -5438,17 +5438,17 @@
     "/nba/players/1629008?season=2026",
     "/nba/players/1629008?season=2026&pool=all"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "9c035cbdc9e9d0b4d83c85ad7d569466a748289a49bb24a8e1a9827abbc882be"
+   "verdict_digest": "acf097906f3c01f01a0b635757d78f759af8880757c4d96f6fdc5d91a1bb0b9a"
   },
   "wnba-play-styles": {
    "servedVersions": {
@@ -5456,7 +5456,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b612f710864beeca8da4f4467b9d8e8aacb9e687d7c598d185b98baba5931cbb",
    "method": "production-preview",
@@ -5464,17 +5464,17 @@
    "routes": [
     "/wnba/players/1629481?season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5e5948dc58e84acb1d703c3113aaceba4e5a5d080f99b06e91e874167350d369"
+   "verdict_digest": "e768d8c665a979aeb4d1f455426659f86225320148c7a99fe8582ccebfd4b088"
   },
   "nba-team-cap-sheet": {
    "servedVersions": {
@@ -5482,7 +5482,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "778b277be26c96f13265672f659f276276d0d4ed0368811897aba23bdd1ed5d4",
    "method": "production-preview",
@@ -5508,7 +5508,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "dee1ff234fa7f3fe3b09e5ebe441b7d88e50f8e226c8cfde48b00084ac4734ca",
    "method": "production-preview",
@@ -5537,7 +5537,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "2a79316b263a5074510237c940d53298ce87d79855df258924ab55387bf21446",
    "method": "production-preview",
@@ -5567,7 +5567,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7844c9690ada7b819a097a9c21a6b059a88b3aea2fb4d47ffa9145fa04f23a77",
    "method": "production-preview",
@@ -5576,17 +5576,17 @@
     "/nba/players/compare?ids=1629008,1641730&season=2026",
     "/nba/players/1629029?season=2027"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "70ebb3a991a206783154d61434dbd8fb46b6fae6f880b0edb6a8e6eb67f0ed40"
+   "verdict_digest": "10683b987ea3d770e7e8eab7595157aa436fbbbae7276061283a368ae3865f48"
   },
   "bball-play-types": {
    "servedVersions": {
@@ -5597,7 +5597,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "5d61ad7f3f5ff634b8899fb8f190987c94060daf585b354928fee4ffa880a0ff",
    "method": "production-preview",
@@ -5627,7 +5627,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a22b0ad1c4b355ac1c1f2a3b19eec650e30fc057aa72f69a7ef73b4ff6f1247a",
    "method": "production-preview",
@@ -5660,7 +5660,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "aaa22dde65d135e036d8d80c92f137214b4ddae73cd882222901cbbc723ae5a7",
    "method": "production-preview",
@@ -5691,7 +5691,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6f2cea424830e838ede53f23b07f974f0b820093dcda97b3a303dc7bf30c2b85",
    "method": "production-preview",
@@ -5718,7 +5718,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8019154055fcd0fe17b5ce84b9ed5f9115bd28c1bb524656a5468b04fe3baf28",
    "method": "production-preview",
@@ -5747,7 +5747,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "66e5f21a9a08b4c4ccf8923ed7ba1b100c1ebf0a9b3f42f7fe5c99376c59283c",
    "method": "production-preview",
@@ -5777,7 +5777,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0b106f21f02323854fc77910a8cc8f8551211758a6913cb37c0dc38d49cbd59c",
    "method": "production-preview",
@@ -5786,17 +5786,17 @@
     "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
     "/mbb/teams/compare?ids=150,153&season=2027"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "cd67e8181ee689220aa6506af38b312792323acfa23263c042ac0d569455b253"
+   "verdict_digest": "25196e474630db85ff436d119a1f9edd37ff8b8dd15739dd02b3212ba03420de"
   },
   "bball-lineup-builder": {
    "servedVersions": {
@@ -5807,7 +5807,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "d853901fba0da054708cba7eb740c3b297352f236cb9f90eaa9cb762072ba443",
    "method": "production-preview",
@@ -5816,17 +5816,17 @@
     "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
     "/nba/lineups/build?team=BOS"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "7587ee6476680abe43ead3800003b28e68b6d436af2bc3ae4d5249b4b1ac4ad5"
+   "verdict_digest": "df1268e9833e48975639f0018b58173b3fe77f97aec085e134f63c4c0b876b1b"
   },
   "bball-lineup-finder": {
    "servedVersions": {
@@ -5840,7 +5840,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7f50dd6a969612b3610279c05eed084ed2cbe6f169ca7d44528f2f14b3a865c8",
    "method": "production-preview",
@@ -5850,17 +5850,17 @@
     "/mbb/lineups/find?team=150&season=2026",
     "/nba/lineups/find?team=1610612738&season=2026&left=5&score=close"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "7f53a63da1595496d10e1a738cac1a8b9fb8f1af238799ab451cebf104ae624e"
+   "verdict_digest": "a2963fedf7ef6e7027861dae72c4c6a428aaff1ea78a9595f5b1c66668bedef1"
   },
   "bball-player-table": {
    "servedVersions": {
@@ -5871,7 +5871,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "73505898f0ab1dae8d45c6cd6c0872589e49c9762033a830b3a803158e378548",
    "method": "production-preview",
@@ -5880,17 +5880,17 @@
     "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
     "/wnba/players/table?seasons=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
+   "verdict_digest": "878354bcf621439f90dd29355691a5c65b557447a4fa5e374d14f88798887f0f"
   },
   "bball-team-tonight": {
    "servedVersions": {
@@ -5898,7 +5898,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6a1f9ff55f4015e60a8d552fbbc427feff59a098e7c35130994bed45266d9c65",
    "method": "production-preview",
@@ -5906,17 +5906,17 @@
    "routes": [
     "/nba/teams/tonight"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e1a1ac6ca6f15c8a857977667a89347b4d131388ea6ba44c9497bc461b532c65"
+   "verdict_digest": "878354bcf621439f90dd29355691a5c65b557447a4fa5e374d14f88798887f0f"
   },
   "bball-past-ratings": {
    "servedVersions": {
@@ -5930,7 +5930,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "81aae1134b15eec5f951914943f6f8faa8d1c1289dcb778df764045a64e3f4c5",
    "method": "production-preview",
@@ -5940,17 +5940,17 @@
     "/nba/players/ratings?season=2024&date=2024-01-02",
     "/wnba/players/ratings"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "2c40d1d1049565ae3f28bef6f26dc33fd4e921f65d48df04781220a99b3e25c4"
+   "verdict_digest": "e4b70f13728cd1a4e102cad0116edc921d20ce7b8c65aee64200a80b98a1c3a5"
   },
   "bball-trade-builder": {
    "servedVersions": {
@@ -5961,7 +5961,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "cce9de9d17ead07f265699e2b640e0711f6d1ce6d1edcc42bdffe86a0cbad370",
    "method": "production-preview",
@@ -5970,17 +5970,17 @@
     "/nba/teams/trade",
     "/nba/teams/trade?team=BOS&with=LAL"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "2c40d1d1049565ae3f28bef6f26dc33fd4e921f65d48df04781220a99b3e25c4"
+   "verdict_digest": "e4b70f13728cd1a4e102cad0116edc921d20ce7b8c65aee64200a80b98a1c3a5"
   },
   "bball-projected-box": {
    "servedVersions": {
@@ -5988,7 +5988,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f4244c3a62e0916c39e9ab7e7aa2fd22aa65b2ec2c217001f5a6aa3fe8741990",
    "method": "production-preview",
@@ -5996,17 +5996,17 @@
    "routes": [
     "/nba/projections"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "87202f236ea55467961ad1f926ae471bf3c3a8e97b71d44d43f440a49372a459"
+   "verdict_digest": "76fbd1b0272f917c9d5a07010f46b3a54dc1362b52f3e0ae65ba854dcae04c8e"
   },
   "bball-save-image": {
    "servedVersions": {
@@ -6020,7 +6020,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3bb00c95558c6a98056a94b7fc023757e074f108e55e259edc87e579a1ba5810",
    "method": "production-preview",
@@ -6051,7 +6051,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ffc38b39c8e0f2e4186d2652ea4a79ad4abd81035c5697cf7f093971d384a8f5",
    "method": "production-preview",
@@ -6084,7 +6084,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "c1160aebc35846412b86466e282b37d8535597b235c482ae7650777d1937f133",
    "method": "production-preview",
@@ -6094,17 +6094,17 @@
     "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
     "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "2de699336d076bdae0e056e92acdd7964f96ac02245253604a4ae51d41e06c0f"
+   "verdict_digest": "215c5d756ce7a0b30e156a93c5e0cd473b0c37c19c036822f3ea713afa6de7d3"
   },
   "bball-odds-history": {
    "servedVersions": {
@@ -6115,7 +6115,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6e52eaeb2ea5ffed5a77cb9f065643ba806371b8e93a023cb43c0eccee08498a",
    "method": "production-preview",
@@ -6124,17 +6124,17 @@
     "/nba/team/1610612738",
     "/mbb/team/150"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5ac29d8eb780b1b349022519721f6f779ed1b3dd4a996e63153682c9cc30f242"
+   "verdict_digest": "decb053b7c17a2fbb59c2830cc650a9f11144f0395de31b113bf02e0aa81a87a"
   },
   "bball-methods": {
    "servedVersions": {
@@ -6151,7 +6151,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a4f3b9847a98bdaf5eb6848140043b3ea2f72b42f2034a4cecd17bff9672df10",
    "method": "production-preview",
@@ -6162,17 +6162,17 @@
     "/mbb/methods",
     "/wbb/methods"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "48526b91e718e51a17d0990b4b2015442623314136b37652002ef72efbc0a9ad"
+   "verdict_digest": "1895ba9b72e1259dc88e1054e8c61910ec5ae01c0aed630fa676380c82dac478"
   },
   "bball-lineup-bubbles": {
    "servedVersions": {
@@ -6183,7 +6183,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "9a1fecc1312a705bf2191623b22249069b5555a3401452873cd9d01a622bc709",
    "method": "production-preview",
@@ -6192,17 +6192,17 @@
     "/nba/team/1610612738?season=2026",
     "/mbb/team/150?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "16da1ff193f137315fd59a501c06b3af362ea06a1d8e034365d251b161ec48ce"
+   "verdict_digest": "b3dcf0345e000ff793373a8a5407599268afaa1ef338c89e6f30a9bcd0185634"
   },
   "bball-player-ranks": {
    "servedVersions": {
@@ -6213,7 +6213,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "00cab4cf550c3db4ec96cc13e3339f162302be0df885a68b4dbde9da86f5158e",
    "method": "production-preview",
@@ -6222,17 +6222,17 @@
     "/nba/players/203999?season=2026",
     "/wnba/players/1628932?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d6aaa32a9754a14b390206a5ccf894527c2de5439084016a67992f0188731b94"
+   "verdict_digest": "bb81770eb667fd0b59dba1bf6b3eec26bd680d837cc4277ed40f8a02f75d270a"
   },
   "bball-college-ranks": {
    "servedVersions": {
@@ -6243,7 +6243,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "faaf837e03e25751e4a4cd7dfa5e4e322440abdf2acbf0d7eed123cad82485b3",
    "method": "production-preview",
@@ -6252,17 +6252,17 @@
     "/mbb/players/5041935?season=2026",
     "/wbb/players/5239592?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "abdf33b7d5bf64e9b3a0536c4cf2a795d484cf8f4514e2f38f5dea9507db84c8"
+   "verdict_digest": "5f54f3b9c108807f8c6d207c1d0a3977f417109415f12409ac662d94a75f0ed7"
   },
   "bball-roster-moves": {
    "servedVersions": {
@@ -6273,7 +6273,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3cbddabf0753cf975c1f79af6a64cc2d80e1e5d143855c7e9ca66de5a2aaee2b",
    "method": "production-preview",
@@ -6282,17 +6282,17 @@
     "/mbb/team/150?season=2027",
     "/wbb/team/41?season=2027"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "abdf33b7d5bf64e9b3a0536c4cf2a795d484cf8f4514e2f38f5dea9507db84c8"
+   "verdict_digest": "5f54f3b9c108807f8c6d207c1d0a3977f417109415f12409ac662d94a75f0ed7"
   },
   "bball-lineup-sum": {
    "servedVersions": {
@@ -6309,7 +6309,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "56acb40f22f8e48716b46bb21f2f2402e626cd38ab6490b1b7a5b876889c7c1a",
    "method": "production-preview",
@@ -6320,17 +6320,17 @@
     "/nba/leaderboards?board=lineups&season=2026",
     "/wnba/leaderboards?board=lineups&season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5d9566a5ed509ea71182fbe22b80c26311a34fa70a59321737f0a05b993c6753"
+   "verdict_digest": "80e03baca4fa3395d84cbf6098353d77bef21f9decba0341cd1522aab0cb2183"
   },
   "bball-team-history": {
    "servedVersions": {
@@ -6341,7 +6341,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "c13bd5bf18add98068784cf985b04d67d062e8f4f86b1fcd205fbc7a124ca16b",
    "method": "production-preview",
@@ -6350,17 +6350,17 @@
     "/nba/teams/history?team=1610612738",
     "/mbb/teams/history?team=150&show=rank"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "60e29ec162afde04197ff7a42bdc37aa26ce0512f69ef398a15d320a8a54ec4e"
+   "verdict_digest": "02bd0f036d3d63a0334ca14578bc2643d0a2ec8cdb7175c048904c3cf9dda906"
   },
   "bball-team-range": {
    "servedVersions": {
@@ -6371,7 +6371,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "eb6dd108044a34c99905e837ca591efcbf61deaaec47ad8b260200b2c0122e42",
    "method": "production-preview",
@@ -6380,17 +6380,17 @@
     "/nba/teams/range?season=2026",
     "/mbb/teams/range?season=2026&stat=allowed"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "1511033fb53d8d829a81ad4f50c2a4b4edd67dab2cfdce7d2aeae3d6a306fc74"
+   "verdict_digest": "c5cabfa5c9d124b9765a987ec1ad446f8badbc854a306e99b53fff89dda27933"
   },
   "bball-preseason": {
    "servedVersions": {
@@ -6401,7 +6401,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "785fdb67123fa8778f32af3f1a2d5d4139cdb1db5c4fdf2e7636544ec45b6074",
    "method": "production-preview",
@@ -6410,17 +6410,17 @@
     "/mbb/teams/preseason",
     "/wbb/teams/preseason?sort=moved"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "3d51cbc2096b1be08d468ebf3b99ba71a75709ff754e20f3cdf325795076202b"
+   "verdict_digest": "09ba1f3734e446e4e52ee0c1de465810f8239c92fc8c08d91de33a530d155dc6"
   },
   "bball-betting-record": {
    "servedVersions": {
@@ -6431,7 +6431,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "d0bf418a22480af4d88486c63af0b0255c715299e827f3bb5c40d590dd713c50",
    "method": "production-preview",
@@ -6440,17 +6440,17 @@
     "/nba/teams/betting?season=2026",
     "/mbb/teams/betting?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "warn",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "51896c55e078f6f566dddde7eeff9bda264529e380831a3eafd5676350efde28"
+   "verdict_digest": "4cdf7ec9c36aeaf0a604285c8b7b38b1b35a831810df471c467c02a9c1c1d49e"
   },
   "bball-coach-staff": {
    "servedVersions": {
@@ -6461,7 +6461,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f115b61b6f5d3d095a55067da941c1589936d1348576adbdb2b11e23511123a6",
    "method": "production-preview",
@@ -6470,17 +6470,17 @@
     "/nba/coaches/staff",
     "/nba/coaches/staff?coach=2166"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "8fe464fd1bea65f167fade9ecfd0660b861b38c3d0b8ff96bd92cc9042a0b06d"
+   "verdict_digest": "2482f63e7bd39d8ab6325354df23505d7d576ff9d84462d27a7fca143ae8ce75"
   },
   "bball-rotation-minutes": {
    "servedVersions": {
@@ -6491,7 +6491,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "033b1126a60d53daa781f914b88660742be390f6d45fd03851cc6c23da9f33a8",
    "method": "production-preview",
@@ -6500,17 +6500,17 @@
     "/nba/teams/rotation?team=1610612738&season=2026",
     "/mbb/teams/rotation?team=150&season=2026&games=10"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "060964023c95bc5d34a80bb3a3f75a96a02a4c25b4492ac6b43f8680e728018b"
+   "verdict_digest": "c5cabfa5c9d124b9765a987ec1ad446f8badbc854a306e99b53fff89dda27933"
   },
   "bball-skills": {
    "servedVersions": {
@@ -6521,7 +6521,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4ce94e5593836c6e6ae428ecb724253617f00a7bd7d80fb504440a55d697a8d5",
    "method": "production-preview",
@@ -6530,17 +6530,17 @@
     "/nba/players/skills?season=2026",
     "/nba/players/skills?season=2026&view=teams"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "cb62d91d010a5e56d71bbd3a8add3eeab4c62c1c94b9c52995ea337a6fa1a6ca"
+   "verdict_digest": "43a2a4823a91b317df94dae1ec40a560c062da37ca78eda644a740972e2257eb"
   },
   "bball-skill-impact": {
    "servedVersions": {
@@ -6548,7 +6548,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0e7d88081c935717ee12e7fc3e13ddafc3cb3818ae936797aa2e61e312ac483b",
    "method": "production-preview",
@@ -6556,17 +6556,17 @@
    "routes": [
     "/nba/players/skills?season=2026&view=impact"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "eec3a2b94f7ac8205d5217c83f360f7309c0e8ed87ff719f1b5337ee97efdfa0"
+   "verdict_digest": "bb81770eb667fd0b59dba1bf6b3eec26bd680d837cc4277ed40f8a02f75d270a"
   },
   "bball-series-history": {
    "servedVersions": {
@@ -6577,7 +6577,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "bf5350ca641db039750529cb8adb38a0b110f68271c2ed1add725e47c6d62538",
    "method": "production-preview",
@@ -6586,17 +6586,17 @@
     "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
     "/mbb/teams/compare?ids=150,153&season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b84a44f07538a8d3cb2a493a44933270fca9cdb526ca84a2f346117885bf4af7"
+   "verdict_digest": "2f0df7a2422992f48c175ae05ce351bed17117b8ddd14a75e021dcaa530b33aa"
   },
   "bball-series": {
    "servedVersions": {
@@ -6610,7 +6610,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ae57876dd56df9bce9a3e0d7c1fdbc881fce134bf0cde42afbed9c3646e20269",
    "method": "production-preview",
@@ -6620,17 +6620,17 @@
     "/nba/series/2025-11-25",
     "/mbb/tournaments?season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "warn",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "888354cdd510beaa00048d1ad666103b0c0550d719860e0c8b5c94aa8e7160d5"
+   "verdict_digest": "b2f5dc3fc95d186ad9b6f446d0ab8812e002d4028e644633df93a279b6512c83"
   },
   "bball-early-events": {
    "servedVersions": {
@@ -6641,7 +6641,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "300a085a2773f75dbd23570af5e17c86dd12d3730be72b4591491dfa749769bf",
    "method": "production-preview",
@@ -6650,17 +6650,17 @@
     "/mbb/tournaments/early?season=2026",
     "/mbb/tournaments/early/2026-southwest-maui-invitational"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "0732c745bcb4dde75cf082bc336f3f70d49660b8d6e18ea39a0b4a8e131888c5"
+   "verdict_digest": "a151763d3d5164b9518a5bf7c6716db3014a36f73a1eeb62815ea913b3326d9a"
   },
   "bball-blended-rating": {
    "servedVersions": {
@@ -6677,7 +6677,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "aaa5ec79a73686a00ac8544ba05e04acb63683600188d7f5b9deabf207702a4e",
    "method": "production-preview",
@@ -6688,17 +6688,17 @@
     "/wbb/players/rating",
     "/wbb/leaderboards?board=teams"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "1ea1181fcc7f22e5eff04a9661b6a4b14d221182e5b6ec602f002f1fdef1bab8"
+   "verdict_digest": "6b23b604827d3a9594b6945fbb5e0bb1cea77fbf5a021ee0a5abd2796c69c0b2"
   },
   "bball-ncaa-history": {
    "servedVersions": {
@@ -6709,7 +6709,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "12be46b8bf7a1de57942fcf4e10899a39a84db1a7788263146cc3e8e12b9d96b",
    "method": "production-preview",
@@ -6718,17 +6718,17 @@
     "/mbb/tournaments/ncaa",
     "/wbb/tournaments/ncaa?season=1987"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "warn",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "8d7b736805eb848e61b984c296cc2ac654af6c647f7f631639407c0875f1c3ff"
+   "verdict_digest": "e4a23a52342792d9cecf793a974406e649fc6634d458d69db66d4215d7ee9206"
   },
   "bball-bracket-picker": {
    "servedVersions": {
@@ -6739,7 +6739,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ae9bd7d0aaa54566a5ff22b1973165ddc673a353e3e97d542e40e0c89a9406c4",
    "method": "production-preview",
@@ -6748,17 +6748,17 @@
     "/mbb/bracketology/pick",
     "/wbb/bracketology/pick"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5c72cfd2f10c88a7d46fc83df458783a18bf6250c576e85c573578d659bb5f08"
+   "verdict_digest": "01d5cca161264f9228509f37bf457dc6b88ff0eef028c89bafa6ed5bdd120b32"
   },
   "bball-playoff-scorers": {
    "servedVersions": {
@@ -6769,7 +6769,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "174c1cf3a43b793e6c37ebfbce0405925af5ec30c612949ceb863dcfa9e7c731",
    "method": "production-preview",
@@ -6778,17 +6778,17 @@
     "/nba/series/scorers?season=2026",
     "/nba/series/scorers?view=windows&season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "warn",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "4d552821fd88920ee95f4211e29d6ee568e79e15da2f69589ccdf00fc237f5f4"
+   "verdict_digest": "ff6b3be80335a44b1ea17a21333810304710b360641c7156e2ac72d20988a3fb"
   },
   "bball-draft-board": {
    "servedVersions": {
@@ -6805,7 +6805,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "2dde78109bd10e32995e53f5845c4c5efa8a7030d7b3583ebc0566ef0472ea0e",
    "method": "production-preview",
@@ -6816,17 +6816,17 @@
     "/mbb/draft?view=seasons&season=2025",
     "/wbb/draft?season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "warn",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "58d9cf2d10d737bbad88003a291ad0f20644ff3615af5b003e7b160044b25109"
+   "verdict_digest": "1a4c6815fda001d76c5bf37eafc9b2c5056c2d7c025899d0f95dd94422ddeddf"
   },
   "bball-factor-points": {
    "servedVersions": {
@@ -6837,7 +6837,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "2c88c2f79c21bde019c63096312f7f20ee89ebd06450ea89235d6d2cc1a5e370",
    "method": "production-preview",
@@ -6846,17 +6846,17 @@
     "/nba/team/1610612751?season=2027",
     "/nba/team/1610612750?season=2026&basis=points#lineups"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "02657781c99925283bc0569256e2d3bacecdc4bc89b5ea31df673352fe3310b5"
+   "verdict_digest": "53849fa22e802f38d578f29c0e5d0547857dea995f3bcf77bff94a9abb4cafc4"
   },
   "bball-depth-ladder": {
    "servedVersions": {
@@ -6867,7 +6867,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "c45c78d65d3e84a601bf6cc6e1677220397d9be088d0bbd5b462280ecd2de4be",
    "method": "production-preview",
@@ -6876,17 +6876,17 @@
     "/nba/team/1610612751?season=2027",
     "/mbb/team/150?season=2026&tiers=d1"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "62af18253f423a89b317e62e5c9bd99def6d0647be94c92d22b8544d672fd9bf"
+   "verdict_digest": "62d03c216633cb574bfe5db7836e8cfd453ee71f3864837939bf3f67b0e5f97e"
   },
   "bball-schedule-effect": {
    "servedVersions": {
@@ -6897,7 +6897,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "6bc9460dc8b6066a37137f2238e6e1a09f13b3f4843a3c35cd3f84996f76bb3c",
    "method": "production-preview",
@@ -6906,17 +6906,17 @@
     "/mbb/team/150?season=2025#schedule-effect",
     "/wbb/team/2579?season=2025#schedule-effect"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "20d4370334526fcdaa2a3a1f4ff1ec21101a5c7a46acad3cb681fff7a5f416e9"
+   "verdict_digest": "7626bc6749d7e89cc202241e79dc26f3e6642fdf85d0357b65e6467aa505bce1"
   },
   "bball-two-for-one": {
    "servedVersions": {
@@ -6933,7 +6933,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "55a1cc52e3f483b3c5370ab67eb4f527d329adcd745ff8afcc615305c2b913cf",
    "method": "production-preview",
@@ -6944,17 +6944,17 @@
     "/wnba/team/1611661328?season=2026#two-for-one",
     "/wnba/game/401856929#plays"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "95697d5ebed1d8b2793fd888d199cd12bcd92880e9a6594bb9ef8010feb31e17"
+   "verdict_digest": "cc1e9514be291e042022dc969d87be1e44431f8bff2fe4b58cf8a4568ee3a898"
   },
   "bball-game-set": {
    "servedVersions": {
@@ -6968,7 +6968,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4830dcce32ed4c74aad1c313417ff426272a9d608ffa515719fa4d43ec8dc8a2",
    "method": "production-preview",
@@ -6978,17 +6978,17 @@
     "/mbb/team/150?season=2027&games=conference",
     "/nba/players/1629008?season=2026&games=last5"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
+   "verdict_digest": "9553f857f6d9f487573749114a4997ae5f96051986015a5b16dd889b6cc7d273"
   },
   "bball-game-logs": {
    "servedVersions": {
@@ -7002,7 +7002,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "be7e55fa2007f74bf9ab2a3faf44cb509dd8e2a646ac5f4d987cb254c0e08e6a",
    "method": "production-preview",
@@ -7012,17 +7012,17 @@
     "/nba/players/1642962?season=2026",
     "/mbb/team/150?season=2027"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
+   "verdict_digest": "9553f857f6d9f487573749114a4997ae5f96051986015a5b16dd889b6cc7d273"
   },
   "bball-schedule-context": {
    "servedVersions": {
@@ -7033,7 +7033,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b80c02c32ebb55c891197d6602f77780012efb14925fc6e2b994474c1df5a611",
    "method": "production-preview",
@@ -7066,7 +7066,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "87a00e12ade18520fc4fde1fc73231becf9414cc7958f7fc3b0e985b57c7c893",
    "method": "production-preview",
@@ -7076,17 +7076,17 @@
     "/mbb/team/150?season=2027#trend",
     "/mbb/team/150?season=2027&trend=d1#trend"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "b07a4c1f10fa26026524870d1e40dc8edce2ab9c01600c9c8cfad61e3fe915d8"
+   "verdict_digest": "f5ca2daf49a3772ccb99bd338f5f3a7d6981206be83401e2e2a7950f3a21aaab"
   },
   "bball-impact-box": {
    "servedVersions": {
@@ -7097,7 +7097,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "485aff9cbe5e2c1c028ee662c0c5d7b896d032b898537456dc8d81c577d952fd",
    "method": "production-preview",
@@ -7127,7 +7127,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "d2dfba9340dd6218a974bcb2b4f4e543cde7513f74ffd8fbc157145c4f418111",
    "method": "production-preview",
@@ -7157,7 +7157,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3b0300ef9f895746c2bdbd7e33307cfb220d03d6ba9463409592897c4e2f49a3",
    "method": "production-preview",
@@ -7166,17 +7166,17 @@
     "/nba/game/401910696",
     "/mbb/game/401926127"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5731ce06f65fe19fb1e5f10a391b48fae3b06b0f492c54e0978bd3786a4686db"
+   "verdict_digest": "bf4323c2677f37e9e0ad4670003317ef2ff2dba35c86b0cc385b4b47157bf6aa"
   },
   "bball-garbage-time": {
    "servedVersions": {
@@ -7187,7 +7187,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "88fcf2a8fa293c592240678368704e1900b87fef49d57fc965b6b9ea98f5b910",
    "method": "production-preview",
@@ -7196,17 +7196,17 @@
     "/nba/game/401909279?garbage=out",
     "/wbb/game/401919954?garbage=out"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "cdb9bce47a0bab60bacdb513324e36e4868ad0f0e2f0946e182889fe75c18e43"
+   "verdict_digest": "03b0eb534bd67d002951caaaf162c70593f85590009d1d9a02748821c577d536"
   },
   "bball-pbp-controls": {
    "servedVersions": {
@@ -7217,7 +7217,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8ddf766f6fbb267ce046763cab1c09d3f3fc4be70a152b24df42c3b8eff6a339",
    "method": "production-preview",
@@ -7226,17 +7226,17 @@
     "/nba/game/401909088",
     "/mbb/game/401920536?order=desc"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a0cc3e033df79f9191587d13eb920eeb91085dcbe08b458925296100ae7e470b"
+   "verdict_digest": "09c2589b153aec92e2d1dc076acb9920891b9504b0be57f88e91ec4293a5511c"
   },
   "bball-game-leaders": {
    "servedVersions": {
@@ -7247,7 +7247,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0fcf1992f90409a378065c541fe40b3296c25ac3ca2455acec1d284f3929c832",
    "method": "production-preview",
@@ -7277,7 +7277,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "42a284bdc9c66ef625cbadd8991b7df50a02ad18b2224cfc1b8fa5c218e41719",
    "method": "production-preview",
@@ -7307,7 +7307,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1bcbcaf59b9c716627426bce3f51446a9863129ab6c14010cd3a62338ecc377f",
    "method": "production-preview",
@@ -7337,7 +7337,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "49d068b7d26cf9f2bfafc9354f25b60374e5541a70439f0b76a6f6a6ddd576fc",
    "method": "production-preview",
@@ -7360,33 +7360,29 @@
   },
   "bball-latest-strip": {
    "servedVersions": {
-    "/nba/game/401910210": [
-     "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
-    ],
     "/nba/game/401909088": [
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "879ee76a81350264c0ed457a01a49297022bb3feb6e6f9a5f5d3cd1b85ec32e4",
    "method": "production-preview",
    "summary": "BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the last five plays newest first with their WP change, beside a half court drawing the last few located shots with the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.",
    "routes": [
-    "/nba/game/401910210",
     "/nba/game/401909088"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
-    "E2": "pass",
+    "E2": null,
     "E3": "warn",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "fe4842d69422f842f6e09820a7f7d2dbb9cf0ebd5e1b4ae28a34c57f8fa19ed6"
+   "verdict_digest": "ae64239704ff5c57b9fd57670c33435c903dc4a8f9a870071d1273200061b6a7"
   },
   "bball-broadcast-delay": {
    "servedVersions": {
@@ -7394,7 +7390,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ffde656eae54e9b6284b6e0a6929d51c609db8c877f6f61a06c2d01f87f7ada2",
    "method": "production-preview",
@@ -7423,7 +7419,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ce6b3dbcdc7a37a935b706e467db5f40be901e78d52dd53b8b4425725d34e8fd",
    "method": "production-preview",
@@ -7453,7 +7449,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "361bd6050957982a82cf03f4348be6f04a8e9d3390a92dc88d249581937888df",
    "method": "production-preview",
@@ -7483,7 +7479,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "63e18d7f11f160ea371369aa1683a604ec1882a9f92ecebd02a554d40aa7ddfd",
    "method": "production-preview",
@@ -7513,7 +7509,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "59c801a7f6484bad6ff3f4c2afa61cab2f5d250a7e2d3c5e5a34b0482bc7a1e3",
    "method": "production-preview",
@@ -7543,7 +7539,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1994eac1d3bc886083ad624dae0da5eb64451be4b8260003dbfbb29b54234655",
    "method": "production-preview",
@@ -7573,7 +7569,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0566a273e292398efd7ee1ee58ca7cbc4e9805f3026da33c59dd09e7471c0810",
    "method": "production-preview",
@@ -7603,7 +7599,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "90c22a6584c0eeffc076288a47e08bdfacb3273fef315c538310c8b0b77b4574",
    "method": "production-preview",
@@ -7633,7 +7629,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ea85af80caabc958ddf070a527b39549b30bdc20ca07d7e598b451d05578c7e2",
    "method": "production-preview",
@@ -7663,7 +7659,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "18603daba596897998757b8279384330409a63588fde1b12e9db6cd4d1c247f7",
    "method": "production-preview",
@@ -7696,7 +7692,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4e7ac8cdcbe692200509d287084eb0ffded282aae1fc4e434b235d982b2747a4",
    "method": "production-preview",
@@ -7706,17 +7702,17 @@
     "/wbb/team/36?season=2027",
     "/mbb/team/150?season=2027"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d1dc54fb9acec148a7f1880fe9bf9f97d3dfc38768befe291977a9195388883b"
+   "verdict_digest": "b7513c12024ef6b9f54a94dc2ab605873835d319da7177bb841c4efac659e1ea"
   },
   "bball-shot-views": {
    "servedVersions": {
@@ -7733,7 +7729,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "118126b61f74b10874ca0f2d29678d6e2c29fbd7f25dbde0a49a722f9cc2a05d",
    "method": "production-preview",
@@ -7744,17 +7740,17 @@
     "/mbb/team/150?season=2026&shot_view=density",
     "/nba/game/401909088"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "c35952d5686d2727803010e14d10531ec0b570260f8572a5ac5dd42e56ddd1ee"
+   "verdict_digest": "80e2b8f8e5a55826d84f950ca1d40d04e9fe74239d1262540983b30eca13923a"
   },
   "bball-nba-cup": {
    "servedVersions": {
@@ -7768,7 +7764,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f3782d8238da590cf5d06f5a566b3b4bd83114ac4c819643826384ce7c7a4664",
    "method": "production-preview",
@@ -7778,17 +7774,17 @@
     "/nba/cup?view=odds",
     "/nba/standings"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "ca39c6e11c4bc5911183c4c07af0220b1318f455cbd69d7b606025a78fa9a2ad"
+   "verdict_digest": "14d90a12e87c205d4d73e70e7e849fc25c6040c098480c5f0dae50efabf99a13"
   },
   "bball-rolling-movers": {
    "servedVersions": {
@@ -7802,7 +7798,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ab8a9a2a19d9480e8235d394e8e71a32b4475ba4e90a4d9fcac9976c35dc21e3",
    "method": "production-preview",
@@ -7812,17 +7808,17 @@
     "/wnba/leaders",
     "/mbb/leaders"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "3e25ef3c50caa1e435a151008d22d8f5f023a2285f540c1629d2a9ac7db8847b"
+   "verdict_digest": "2c36e719755be7360efdba014fda77f1894606a08ae1e1e3d002d5bf0bb7d0bd"
   },
   "bball-rank-neighbors": {
    "servedVersions": {
@@ -7833,7 +7829,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "3db0904fbe4d3de1659744281930563ec464a0f679bb56e09e75d8fae2a99964",
    "method": "production-preview",
@@ -7863,7 +7859,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "fe0d3c8664636614cbec798b8467291dbb431316b4022e9fd10000513e6dce73",
    "method": "production-preview",
@@ -7872,17 +7868,17 @@
     "/nba/coaches",
     "/wnba/coaches?season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "1501ef0aaf6931ab32c78e2d0bb823a2ec4fe14d00206f8f331c962d3cc16339"
+   "verdict_digest": "38491966facc78ee107195ab1d41163fb17c759ea8d3e6097c3c9338154574e7"
   },
   "bball-college-coaches": {
    "servedVersions": {
@@ -7896,7 +7892,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "67b21816d28d12fb3c291c0b374237ea20aa2ce7a0b267d91f1e8644c3fe06a0",
    "method": "production-preview",
@@ -7906,17 +7902,17 @@
     "/mbb/coaches?season=2025",
     "/wbb/coaches?season=2025&board=four-factors"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "warn",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "efb8e5fb4a9812da70bf1cd85045c8305960cdd278172943ab0296768f12efc9"
+   "verdict_digest": "81e98197768ee2610d6601c7fa53fc588ce576aaa628a6574eeca71fbd1ef378"
   },
   "bball-league-shots": {
    "servedVersions": {
@@ -7927,7 +7923,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "206bbd1069bec41e5e854ae65903eacb58f627f3eef3ac137e6699f7d370b904",
    "method": "production-preview",
@@ -7936,17 +7932,17 @@
     "/nba/shots",
     "/mbb/shots"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "7b395d06b5e95eeeca286fa876b81185faec7549cd8f2cf8d2913dc67e67cbe5"
+   "verdict_digest": "b297743c03b7d090c36d40b30a786d04fd95e6d7186d8eca68bccce81100efb1"
   },
   "bball-leaderboards-v2": {
    "servedVersions": {
@@ -7957,7 +7953,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "2d0c828c2ddd5ac2f9f6f3a46324baed95571dcf2cf0832b9deb410955a05a39",
    "method": "production-preview",
@@ -7966,17 +7962,17 @@
     "/nba/leaderboards?season=2027",
     "/mbb/leaderboards?season=2027"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "97c8f8734be402ceca703a5fbc759338367f469d9087534bd6bf200ef3bb3e4f"
+   "verdict_digest": "b6dbd95bae71229d56e2910168d01cb4c2b869b5fa9cd510250ce18ab57f5193"
   },
   "bball-war-boards": {
    "servedVersions": {
@@ -7987,7 +7983,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0cc3d71370d4eb659577d6cefc5df74c437efd8e62baf985302f20ed999f4e95",
    "method": "production-preview",
@@ -7996,17 +7992,17 @@
     "/nba/leaderboards?season=2027&board=value",
     "/mbb/leaderboards?season=2027&board=poe"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "a6073dc1e6fb3a79fc431ff11f76e5bfc04c86d7418fb1dc69cdce948ab846cd"
+   "verdict_digest": "4a3c60b31789ad4f1ebbc2f38aae677b6bc8bf40ef815febff42049798fae877"
   },
   "bball-leaderboards-conference": {
    "servedVersions": {
@@ -8020,7 +8016,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "74514e559016a4256cf608ffca12f4a18784b3cd5a3203c7c35f7df3659326b0",
    "method": "production-preview",
@@ -8030,17 +8026,17 @@
     "/wbb/leaderboards?season=2026&board=teams&conference=sec",
     "/mbb/leaderboards?season=2026&conference=sec"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "2d9501ecbbcaf92e95687abc652848f875116bba8f4f42ed8c44b927a602fde2"
+   "verdict_digest": "6dfe2274fea55bb19887ab44f8ffcd488ac880d062418499a1a16488435057ce"
   },
   "bball-impact-scatter": {
    "servedVersions": {
@@ -8054,7 +8050,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4a695177c5ce3921f29c3f84b0726d9b0e421ff003e9853553c0879f2df1cbf2",
    "method": "production-preview",
@@ -8064,17 +8060,17 @@
     "/nba/scatter?season=2027&view=teams",
     "/wnba/scatter"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "cdce9bc33469cd7d74318cccd21b65045ddfc02cb3e3b26b59f23073269c6616"
+   "verdict_digest": "5ed53039b2284d680f6230e4c91ac087a75a74e3522c6dc5662c8be97701b466"
   },
   "bball-college-impact-scatter": {
    "servedVersions": {
@@ -8088,7 +8084,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "2d9785187d0811197d3ed40fdf76d44e2feb715305448005005701970109a380",
    "method": "production-preview",
@@ -8098,17 +8094,17 @@
     "/mbb/scatter?season=2026&view=teams",
     "/wbb/scatter?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "962c79a0443c63a367f26a342672c9bbfd1b1fbf50edbcb16eef50dc04cd4da6"
+   "verdict_digest": "d6a868dbd1bb2e9e2535f1f20dea52648516b8e520169f4ff542674b394d9d15"
   },
   "bball-scatter-conference-medians": {
    "servedVersions": {
@@ -8119,7 +8115,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "7baf15f140e41b6039f0aadef9fb1556daa939e3fac755f03a58f5912578ef56",
    "method": "production-preview",
@@ -8128,17 +8124,17 @@
     "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
     "/wbb/scatter?season=2026&view=teams&conference=sec"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "263e09bd309c4db75b551b39f337fed59cf400a192cb27d9383a2710d2aacb8a"
+   "verdict_digest": "e210dd49177a1d6c5131d23eef37da594151eb45223fb8488a86ec69ac40a10e"
   },
   "bball-scatter-full-logos": {
    "servedVersions": {
@@ -8149,7 +8145,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "71c973d6dbafc3dca46f4e1480728a670c26b6d83689ed418d91f9c8c482ec5b",
    "method": "production-preview",
@@ -8158,17 +8154,17 @@
     "/mbb/scatter?season=2026&view=teams&conference=sec",
     "/wbb/scatter?season=2026&view=teams&conference=sec"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "263e09bd309c4db75b551b39f337fed59cf400a192cb27d9383a2710d2aacb8a"
+   "verdict_digest": "e210dd49177a1d6c5131d23eef37da594151eb45223fb8488a86ec69ac40a10e"
   },
   "bball-site-pages": {
    "servedVersions": {
@@ -8185,7 +8181,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "8b7117f000f54ed93a854fb7073e21397ccf315627548d8579303f070fc83527",
    "method": "production-preview",
@@ -8196,17 +8192,17 @@
     "/mbb/changelog",
     "/wbb/data-sources"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "dc365cb0005126e9b7e1e09a7470f56848bfdfe9ab24a26ff9957b512668ee30"
+   "verdict_digest": "344fe0eca1d85eda9cec1fa64fa17495ad7cb509faa678cdef11e2adfbf64435"
   },
   "bball-metric-help": {
    "servedVersions": {
@@ -8217,7 +8213,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b151eb162ce8fcfbf1c54dfb0d71cb99bff6cd28d71fbd115821735ff159846c",
    "method": "production-preview",
@@ -8247,7 +8243,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "007d0a2d6d972ba3e39cda6fc57572d52b84da9dfbf78244fca52c6e58d5c572",
    "method": "production-preview",
@@ -8277,7 +8273,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a5904c51c5d8ede5f51ed478463a01ecac3ef3309b331b685105f9206fc2d2e2",
    "method": "production-preview",
@@ -8307,7 +8303,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "81ffebbb3fe98a5f0b3d882d813ac7c6aba22464366bad7decaac8e36e3ee41c",
    "method": "production-preview",
@@ -8316,17 +8312,17 @@
     "/nba/teams/timeouts?season=2026",
     "/nba/teams/timeouts?season=2026&view=coaches"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "228988604d6b6da64c133a891750d5fbcef8a76f86895568ec155849c979c02e"
+   "verdict_digest": "fff7564ecbb69ed3ce89b3df2232d28c583fe8c3560875cd75234f7c7cb953c5"
   },
   "bball-player-rank-table": {
    "servedVersions": {
@@ -8337,7 +8333,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "1aae27c80b78054c1bc38e295dd9c426bd2607fe05f71094672ea05ba07bfa4a",
    "method": "production-preview",
@@ -8346,17 +8342,17 @@
     "/nba/players/ranks?season=2026",
     "/mbb/players/ranks?season=2026"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "4d569aa451919f259384b44159affe430b80a296555b8055aec9e6284838cb7a"
+   "verdict_digest": "ff3bd1c3ad68c086626f1d5f2e55a760ba414ea0c7ab1ed4bd23778f662f4e8d"
   },
   "bball-box-splits": {
    "servedVersions": {
@@ -8367,7 +8363,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f5c7ecbbaad7691efcc074ec1c7dd7364e52a1d1079c614eda315ad1ae3e1ca7",
    "method": "production-preview",
@@ -8376,17 +8372,17 @@
     "/nba/game/401909279?period=1",
     "/wbb/game/401919954?garbage=out"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "4d569aa451919f259384b44159affe430b80a296555b8055aec9e6284838cb7a"
+   "verdict_digest": "ff3bd1c3ad68c086626f1d5f2e55a760ba414ea0c7ab1ed4bd23778f662f4e8d"
   },
   "bball-minutes-box": {
    "servedVersions": {
@@ -8397,7 +8393,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "48fa8eeb3d9f057eb3542eec4a5d9802be73189747893cc99d6d68fa281d4977",
    "method": "production-preview",
@@ -8406,17 +8402,17 @@
     "/nba/game/401909279#minutes",
     "/wnba/game/401856890#minutes"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "c38c5a9bb86fb99cdc4c5e42f73c11bba230dfe33319e5cf625ddf28611ef901"
+   "verdict_digest": "e4b70f13728cd1a4e102cad0116edc921d20ce7b8c65aee64200a80b98a1c3a5"
   },
   "bball-best-stretches": {
    "servedVersions": {
@@ -8427,7 +8423,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "e4da86270a14ad1f402f9cbd9fbb6e564999530fba83a3487211dda7e2bac45b",
    "method": "production-preview",
@@ -8436,17 +8432,17 @@
     "/nba/players/stretches",
     "/nba/players/stretches?seasons=2&decade=2000"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "acac54cfd2661b7cd4719803c2bce861a7e7d8ffdc71c8e00c4b89c010bd3f6a"
+   "verdict_digest": "c78ab2147a352db95e133aef91043e50a5a76e96bfc07eed8b6d9388c877b518"
   },
   "bball-college-pros": {
    "servedVersions": {
@@ -8457,7 +8453,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "224ad64650e8d6abe18a936344734811df2664312da4d01937a9b5271485a1da",
    "method": "production-preview",
@@ -8466,17 +8462,17 @@
     "/mbb/pros",
     "/mbb/pros?school=96"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "acac54cfd2661b7cd4719803c2bce861a7e7d8ffdc71c8e00c4b89c010bd3f6a"
+   "verdict_digest": "c78ab2147a352db95e133aef91043e50a5a76e96bfc07eed8b6d9388c877b518"
   },
   "bball-shot-defense": {
    "servedVersions": {
@@ -8487,7 +8483,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "81606c8d1d09121e28960896af21ce687e89f21d48adeeb59c2ef868366c19d6",
    "method": "production-preview",
@@ -8496,17 +8492,17 @@
     "/nba/players/shot-defense?season=2026",
     "/nba/players/shot-defense?season=2024&pos=C"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "acac54cfd2661b7cd4719803c2bce861a7e7d8ffdc71c8e00c4b89c010bd3f6a"
+   "verdict_digest": "c78ab2147a352db95e133aef91043e50a5a76e96bfc07eed8b6d9388c877b518"
   },
   "bball-packs": {
    "servedVersions": {
@@ -8517,7 +8513,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "276c6aa38031afedfc53151813d09fd1c6c1872d913143343cb6273b086e35d0",
    "method": "production-preview",
@@ -8550,7 +8546,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a82a47466e8f366661836a01e7c52f1d87e5f2233253250873dd9cf59c4edf52",
    "method": "production-preview",
@@ -8578,7 +8574,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "72f54ccb46ee454ba948104c17507456a91c5547f48f948565e5a49f7d68c6d5",
    "method": "production-preview",
@@ -8590,13 +8586,13 @@
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "26a02b4c3597bdbe9fa58a3ceb0b20a19508fd8bbe089540a3fd94bd86016c42"
+   "verdict_digest": "7d3e46b7d12f532ca64ae4531b642d3941463d1fbb2a4ffec27a4cedb924d8a2"
   },
   "pro-odds": {
    "servedVersions": {
@@ -8604,7 +8600,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "37051922c918ece7ca4d859a58306dd5000295b540d6db29fd58eecd87836194",
    "method": "production-preview",
@@ -8639,7 +8635,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "b2a42f381fc5189ab2b71c778e111c659d72c3c9b6e22c0e5571c9746c1c6ba9",
    "method": "production-preview",
@@ -8668,7 +8664,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "91bdc91fefc37086ad851ae8c2e8af8c9c721aadc0638350e57b01c345dc0c63",
    "method": "production-preview",
@@ -8694,7 +8690,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "ac93f5259fdcd4fd5350f08f6212a858f38718f28a733a0a13b76f0d12275222",
    "method": "production-preview",
@@ -8720,7 +8716,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "c79ea05bd84efff1dbaf66afed17b9a81bd9bfa93011215fb50f8c068eb40b89",
    "method": "production-preview",
@@ -8749,7 +8745,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "687fbaedf265d91d198ccbb6f189a21b9e54ba6185efe307f9ef043dce29635e",
    "method": "production-preview",
@@ -8776,7 +8772,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "75bd286b5a97f31ff586dba1438f1014eaa98cd18073eed34855884e8ca61a86",
    "method": "production-preview",
@@ -8811,7 +8807,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "46bcca0fc7f669a2c63a98f6aeb3c6b5a89369a2bf33c72014bcd4830a9828a5",
    "method": "production-preview",
@@ -8843,7 +8839,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "09f39bfbdc86f42dcf8acac21c3d5939ab8d9f7507c62de47d0d05c5bc5ada30",
    "method": "production-preview",
@@ -8873,7 +8869,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "88b3d7468fa5b76fc83570c8cb67915376538564de06e6740b83c4141461eaa2",
    "method": "production-preview",
@@ -8909,7 +8905,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0988966dc20e6b4d0542e83609ead0b4bdc4131b6b00644036ebd41b0e468c47",
    "method": "production-preview",
@@ -8920,17 +8916,17 @@
     "/nba/team/1610612738",
     "/nba/players/1629008"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "90a89183f76cceb0dfd0054b79ee3c6cb60e468d092fac394adaea8f5cda04ce"
+   "verdict_digest": "d261149f3c9d8b550647d8e699fc72c25826da937e6ba07f7e647f668c304734"
   },
   "nfl-site-pricing": {
    "servedVersions": {
@@ -8938,7 +8934,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "200abed67c13c9c5732374197308af562e35cdef14eb28a808a9b7f33e4b135b",
    "method": "production-preview",
@@ -8946,17 +8942,17 @@
    "routes": [
     "/nfl/pricing"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "fd13c1422963f5b7456d9f1eba96b14222cddf7309c2497ba4b2b8aaf91e48b4"
+   "verdict_digest": "344fe0eca1d85eda9cec1fa64fa17495ad7cb509faa678cdef11e2adfbf64435"
   },
   "task-navigation": {
    "servedVersions": {
@@ -8973,7 +8969,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "fa322efafcb07b1ef2ceb797882bd0e370f0e53b71ea29a1b3eabd20af9939f0",
    "method": "production-preview",
@@ -8984,17 +8980,17 @@
     "/nba/scoreboard",
     "/wbb/scoreboard"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "fd0b5a67dc19f12000f9d009c8d8bd1f04433866179d6c7a3230ab31f6497cc0"
+   "verdict_digest": "ca94dc32fa3379d58dd7fab400a7c23afafffbe008e63ab6a93f6be5130e253e"
   },
   "admin-flag-lifecycle": {
    "servedVersions": {
@@ -9002,7 +8998,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "60039fb9556eceb345fa7e2ba52914877f11c445e3e828518b70c296f81f43bc",
    "method": "production-preview",
@@ -9028,7 +9024,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "964a1b930a0b70f67d62ab809781ffce9adb3e5fd20cc6509e2fd950e67d5a96",
    "method": "production-preview",
@@ -9063,7 +9059,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "a9e4015534558e99c4de5a401e524fcb9189642353a9ee1b98f9fbfaad4daaa3",
    "method": "production-preview",
@@ -9074,17 +9070,17 @@
     "/nfl/players/3139477",
     "/pricing"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "1de6cc024858defcccaf79a895a1d609a126a3d2eeec9996494725b41971db7c"
+   "verdict_digest": "fb61753d8469d1fa52b68f06da3aee361335ac70b04cc173148e655834191026"
   },
   "about-page": {
    "servedVersions": {
@@ -9092,7 +9088,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "62366b0f99034a7ad74a3763062533dfd22c6cd49f4915073ed8895a346f4c9d",
    "method": "production-preview",
@@ -9100,17 +9096,17 @@
    "routes": [
     "/about"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d3c1ab7098130e595c7cc9955951479e5ae48e7ddc5eebc27bf062b417f6241a"
+   "verdict_digest": "f6fe50cc7d9ba174c594e0fa5e3f1d1592e41a5d39f07849f8263a978df9b90e"
   },
   "data-checks": {
    "servedVersions": {
@@ -9121,7 +9117,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "9d12388d2b6e0a71bcfe58efd048ce389aa9a22651d727331ddfe526f5894bf0",
    "method": "production-preview",
@@ -9130,17 +9126,17 @@
     "/data-sources",
     "/nfl/data-sources"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "9366d5ca074d9a89b9e089143215982f55e2dfc172d226aae6f718839d43fd1a"
+   "verdict_digest": "1a82f406ab26f92e89c75461f9ec7f9fd89e9ddf388934b28c668523d1388e9f"
   },
   "agent-demo": {
    "servedVersions": {
@@ -9151,7 +9147,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "29af7620d1f133fd53b6ddf9489b367198449028bba9ed4fb6495be65e3b2c95",
    "method": "production-preview",
@@ -9160,17 +9156,17 @@
     "/for/agents",
     "/for/agents?player=4428993&season=2025"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "2e29727502b7e7b14b69850926ab9f264ed1c138e2eb0dd2595a2022f4f6dd76"
+   "verdict_digest": "3c6593c8081bee67de196856c738c9ae5b42662c12a80fd0b3f691e6dc2e5e27"
   },
   "pwa": {
    "servedVersions": {
@@ -9181,7 +9177,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "f1d247e3a4ba06cb8c86139ef92f7292fe261b7e4939ee77b1c749ee47454338",
    "method": "production-preview",
@@ -9208,7 +9204,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "4fdc95d8449d3cfb8e496272677d87311a89a9116edbcda2b794a5fd9f2a55ac",
    "method": "production-preview",
@@ -9243,7 +9239,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "30381938df35ee24ee06fbf9ba2b428ff319799d9589bdb725d6af33ca4ce83f",
    "method": "production-preview",
@@ -9254,17 +9250,17 @@
     "/rankings",
     "/nfl/rankings"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "ffbe60e232a172abadce8fd7640677948806e79b5890eeab4f2b017aee1ff0e8"
+   "verdict_digest": "53208bfb5bce542edaad040e71cafc2844cfcc0a450cb500e2bee707c1e46680"
   },
   "data-error-report": {
    "servedVersions": {
@@ -9275,7 +9271,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "93a75f4f6091bcf5d508753691efa22f0f7adc2c6dde53ef3f16595fe88a43ea",
    "method": "production-preview",
@@ -9284,17 +9280,17 @@
     "/report-error",
     "/teams"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "warn",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5256fa689969e1668b9bfe6c72e13b3aacf8715cfdcf868e663c726318ca6123"
+   "verdict_digest": "b9a4d2bec3d87f7ec55cf283c9662bd4e952a07b80619aa81f0b2b23b06dae41"
   },
   "legal-pages": {
    "servedVersions": {
@@ -9305,7 +9301,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "0a41ad205701836b30f25fb35f132a7ae62b3f1e03593bc5d682882ddc5fbf00",
    "method": "production-preview",
@@ -9314,17 +9310,17 @@
     "/terms",
     "/privacy"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5f08f9ae00e524ba41cfcafd531be5e4a0b9df14be28a2345d033b528714e010"
+   "verdict_digest": "64fb576761daa288045e805a4fbd8244468fa6e52872985073faae9ac8559f63"
   },
   "coach-sort-dir": {
    "servedVersions": {
@@ -9338,7 +9334,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "566c35b3a9eff0b18b127caba172ca1dbf73d448a683ef155cee12848e3b3f12",
    "method": "production-preview",
@@ -9348,17 +9344,17 @@
     "/nfl/coaches/efficiency?dir=asc",
     "/nba/coaches?sort=def_rtg&dir=desc"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "25d55714228ad149d21af74950a9a169173bb063ef5bdde21181195b5da56090"
+   "verdict_digest": "87873b089ad8217937401afe59b982c4b34e4b5d7bad5da3d3ade516147ee1ed"
   },
   "admin-accounts": {
    "servedVersions": {
@@ -9366,7 +9362,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "babc37e0023d2daf48a51dfe7147993bb091c94b4d315296b6968678bb59885d",
    "method": "production-preview",
@@ -9401,7 +9397,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "dc239ff1beb3ce14def830e798bda8ee050d7313bd1425d7a18792f9a42a627b",
    "method": "production-preview",
@@ -9436,7 +9432,7 @@
      "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
     ]
    },
-   "generated_at": "2026-12-29T03:54:37.542Z",
+   "generated_at": "2026-12-29T11:11:53.442Z",
    "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
    "manifestDigest": "950761a3d42e58d93d7e4075a831420ce6d85ad587c9bbc76c03851b46ff8c09",
    "method": "production-preview",
@@ -9446,21 +9442,21 @@
     "/nfl/glossary/expected-points-added-epa",
     "/glossary"
    ],
-   "automated_state": "passing",
+   "automated_state": "incomplete",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "pass",
+    "E3": null,
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "23d7352867b4b9fe5b6ec094e42a228433d46964386ba0c7a2c180647d05a5cf"
+   "verdict_digest": "ff10dcb84f358084c61a37dcdb0c30b3e663480095c284235cde46d94942ba4b"
   }
  },
  "lastFullProduction": {
   "build": "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955",
-  "generated_at": "2026-12-29T03:54:37.542Z"
+  "generated_at": "2026-12-29T11:11:53.442Z"
  }
 }

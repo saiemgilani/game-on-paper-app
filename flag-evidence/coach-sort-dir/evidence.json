@@ -11,7 +11,7 @@
   ]
  },
  "flag": "coach-sort-dir",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -49,7 +49,7 @@
      "read": "cfb/coach_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:02:05.651241+00:00",
+     "ingested_at": "2026-12-29T04:57:45.098991+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -127,41 +127,31 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "reason": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick: not measured: the run reached its deadline; /nfl/coaches/efficiency?dir=asc: not measured: the run reached its deadline; /nba/coaches?sort=def_rtg&dir=desc: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2371.39405,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/coaches/efficiency?dir=asc",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2012.3165000000001,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/coaches?sort=def_rtg&dir=desc",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2118.2115,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -194,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -275,6 +265,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "25d55714228ad149d21af74950a9a169173bb063ef5bdde21181195b5da56090"
+ "automated_state": "incomplete",
+ "verdict_digest": "87873b089ad8217937401afe59b982c4b34e4b5d7bad5da3d3ade516147ee1ed"
 }

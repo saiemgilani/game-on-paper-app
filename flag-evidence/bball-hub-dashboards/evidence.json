@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -206,30 +206,23 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "reason": "/nba?follow=25: not measured: the run reached its deadline; /mbb?follow=150: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba?follow=25",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2191.83,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb?follow=150",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2194.2867,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -261,7 +254,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -318,6 +311,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "c466fcdf1e023f1827863b116c5d8313aa99b908e5de3b649eca61713c3b9f92"
+ "automated_state": "incomplete",
+ "verdict_digest": "848c7bbe695cc4c91b21c56ec098a2c34ff876ae3c4575e8e0c057a0b19bafb7"
 }

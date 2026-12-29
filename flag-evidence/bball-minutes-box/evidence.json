@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-minutes-box",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -113,7 +113,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909279#minutes",
@@ -128,6 +128,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -150,30 +156,23 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/game/401909279#minutes: CLS 0.008, LCP 3286 ms; /wnba/game/401856890#minutes: CLS 0.008, LCP 3170 ms",
+   "reason": "/nba/game/401909279#minutes: not measured: the run reached its deadline; /wnba/game/401856890#minutes: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/game/401909279#minutes",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3286.2396,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wnba/game/401856890#minutes",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3169.5402000000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -202,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -259,6 +258,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "c38c5a9bb86fb99cdc4c5e42f73c11bba230dfe33319e5cf625ddf28611ef901"
+ "automated_state": "incomplete",
+ "verdict_digest": "e4b70f13728cd1a4e102cad0116edc921d20ce7b8c65aee64200a80b98a1c3a5"
 }

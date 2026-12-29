@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-bracketology-odds",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -102,24 +102,24 @@
    "routes": [
     {
      "route": "/mbb/bracketology",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2195.3445500000003,
+     "cls": 0,
+     "lcp_ms": 2065.66175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/wbb/bracketology",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2193.3345,
+     "cls": 0,
+     "lcp_ms": 2169.6100000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -151,7 +151,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

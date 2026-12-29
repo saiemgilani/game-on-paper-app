@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-college-impact-scatter",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -185,41 +185,31 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "reason": "/mbb/scatter?season=2026: not measured: the run reached its deadline; /mbb/scatter?season=2026&view=teams: not measured: the run reached its deadline; /wbb/scatter?season=2026: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/scatter?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2195.7969,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/scatter?season=2026&view=teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2161.059,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/scatter?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2161.31805,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -249,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -330,6 +320,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "962c79a0443c63a367f26a342672c9bbfd1b1fbf50edbcb16eef50dc04cd4da6"
+ "automated_state": "incomplete",
+ "verdict_digest": "d6a868dbd1bb2e9e2535f1f20dea52648516b8e520169f4ff542674b394d9d15"
 }

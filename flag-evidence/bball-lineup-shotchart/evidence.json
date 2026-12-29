@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-lineup-shotchart",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -102,7 +102,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027&p=1629008&s=on",
@@ -112,7 +112,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ],
      "ok": true,
@@ -191,41 +191,34 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027&p=1629008&s=on: CLS 0.000, LCP 3038 ms; /wbb/team/36?season=2027: CLS 0.000, LCP 3036 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2684 ms",
+   "reason": "/nba/team/1610612751?season=2027&p=1629008&s=on: not measured: the run reached its deadline; /wbb/team/36?season=2027: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027&p=1629008&s=on",
-     "cls": 0,
-     "lcp_ms": 3038.4342697842453,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wbb/team/36?season=2027",
-     "cls": 0,
-     "lcp_ms": 3035.988800000001,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0,
-     "lcp_ms": 2684.3958000000002,
+     "lcp_ms": 2453.7158,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -266,7 +259,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -347,6 +340,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "d1dc54fb9acec148a7f1880fe9bf9f97d3dfc38768befe291977a9195388883b"
+ "automated_state": "incomplete",
+ "verdict_digest": "b7513c12024ef6b9f54a94dc2ab605873835d319da7177bb841c4efac659e1ea"
 }

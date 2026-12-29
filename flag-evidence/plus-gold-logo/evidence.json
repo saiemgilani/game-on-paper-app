@@ -8,7 +8,7 @@
   ]
  },
  "flag": "plus-gold-logo",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -81,28 +81,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/teams: CLS 0.008, LCP 2621 ms",
+   "reason": "/teams: CLS 0.076, LCP 2132 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2246.0732,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
-     "route": "/teams",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2621.38765,
+     "lcp_ms": 2224.5644,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/teams",
+     "cls": 0.07648454490885222,
+     "lcp_ms": 2132.2524000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.06514276754444315,
      "status": "warn"
     }
    ]
@@ -190,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

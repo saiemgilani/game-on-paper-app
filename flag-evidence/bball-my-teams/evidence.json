@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-my-teams",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -83,30 +83,26 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "reason": "/mbb/scoreboard: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/scoreboard",
-     "cls": 0,
-     "lcp_ms": 2173.3198499999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2163.3987,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/scoreboard",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 1884.08155,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -137,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -194,6 +190,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "5df57ddac1b593c8b6f1b6098c86381a670c72acecb72766aa321698339b3adf"
+ "automated_state": "incomplete",
+ "verdict_digest": "8dbea9b6c2100f5c7371946148de7ba61df907037b1f1fc9003b08d002cefe9d"
 }

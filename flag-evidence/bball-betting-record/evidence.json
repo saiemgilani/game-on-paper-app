@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-betting-record",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -186,30 +186,23 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "reason": "/nba/teams/betting?season=2026: not measured: the run reached its deadline; /mbb/teams/betting?season=2026: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/teams/betting?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2199.084,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/teams/betting?season=2026",
-     "cls": 0.004737322229160924,
-     "lcp_ms": 2145.1055,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -240,7 +233,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -297,6 +290,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "51896c55e078f6f566dddde7eeff9bda264529e380831a3eafd5676350efde28"
+ "automated_state": "incomplete",
+ "verdict_digest": "4cdf7ec9c36aeaf0a604285c8b7b38b1b35a831810df471c467c02a9c1c1d49e"
 }

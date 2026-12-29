@@ -14,7 +14,7 @@
   ]
  },
  "flag": "guides",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -124,19 +124,19 @@
    "routes": [
     {
      "route": "/guides/rules",
-     "cls": 0,
-     "lcp_ms": 2065.1775,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2161.7358,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/guides/playoff",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2188.6525500000002,
+     "cls": 0,
+     "lcp_ms": 2006.7953999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -146,24 +146,24 @@
     },
     {
      "route": "/nfl/guides/formations",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2037.4302000000002,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/guides/playoff",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2142.17295,
+     "cls": 0.007950073683735773,
+     "lcp_ms": 2152.1384999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/guides/playoff",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2158.1788,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

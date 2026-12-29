@@ -11,7 +11,7 @@
   ]
  },
  "flag": "nfl-playoff-picture",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -121,19 +121,19 @@
    "routes": [
     {
      "route": "/nfl/playoff-picture",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2215.152,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2133.4690500000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nfl/playoff-picture?view=seeds",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2011.4678,
+     "cls": 0,
+     "lcp_ms": 2137.9074,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -143,8 +143,8 @@
     },
     {
      "route": "/nfl/playoff-picture?view=bracket",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2149.1730000000002,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2299.108,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -179,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

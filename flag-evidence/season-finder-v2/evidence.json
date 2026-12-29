@@ -8,7 +8,7 @@
   ]
  },
  "flag": "season-finder-v2",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -48,7 +48,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T03:32:03.107661+00:00",
+     "ingested_at": "2026-12-29T09:59:22.795453+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "nfl/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T03:32:04.945763+00:00",
+     "ingested_at": "2026-12-29T09:59:24.142506+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -107,24 +107,24 @@
    "routes": [
     {
      "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
-     "cls": 0.007507604165545341,
-     "lcp_ms": 2234.799075,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2233.54785,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
+     "cls_observed": 0.006354850382295823,
      "status": "pass"
     },
     {
      "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2159.9670000000006,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2177.7829999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
+     "cls_observed": 0.006354850382295823,
      "status": "pass"
     }
    ]
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

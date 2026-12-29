@@ -8,7 +8,7 @@
   ]
  },
  "flag": "football-game-watch",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -81,30 +81,23 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "reason": "/watch: Lighthouse could not measure the private page; /nfl/watch: Lighthouse could not measure the private page",
    "routes": [
     {
      "route": "/watch",
-     "cls": 0.007507604165545341,
-     "lcp_ms": 2133.93,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     },
     {
      "route": "/nfl/watch",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2151.9369000000006,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     }
    ]
   },
@@ -133,7 +126,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -199,5 +192,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "dffb40e7e4f7b272ccf60e64739c5e5fd6c58b4b948619f28cb2f3c3ce5dfe90"
+ "verdict_digest": "b37b80aa625a1bdc9eaea6fe654ffad98f7d9abd19a457cb7cb55bfedd2581e4"
 }

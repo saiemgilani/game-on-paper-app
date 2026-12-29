@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-all-time-roster",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -44,7 +44,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T04:56:28.299714+00:00",
+     "ingested_at": "2026-12-29T04:56:29.659186+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:16.787063+00:00",
+     "ingested_at": "2026-12-29T04:57:02.200970+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:17.202785+00:00",
+     "ingested_at": "2026-12-29T04:57:08.286683+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -127,8 +127,8 @@
    "routes": [
     {
      "route": "/all-time-roster",
-     "cls": 0,
-     "lcp_ms": 2000.9817000000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2141.90235,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -138,13 +138,13 @@
     },
     {
      "route": "/all-time-roster?team=333",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2171.226,
+     "cls": 0.007950073683735773,
+     "lcp_ms": 2138.98875,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -170,7 +170,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

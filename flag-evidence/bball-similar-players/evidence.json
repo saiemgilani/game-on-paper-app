@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-similar-players",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -154,30 +154,26 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.008, LCP 2778 ms; /nba/players/1629008?season=2026&pool=all: CLS 0.000, LCP 2720 ms",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.008, LCP 2868 ms; /nba/players/1629008?season=2026&pool=all: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2778.0318,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2867.535999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629008?season=2026&pool=all",
-     "cls": 0,
-     "lcp_ms": 2720.1355,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -208,7 +204,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -265,6 +261,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "9c035cbdc9e9d0b4d83c85ad7d569466a748289a49bb24a8e1a9827abbc882be"
+ "automated_state": "incomplete",
+ "verdict_digest": "acf097906f3c01f01a0b635757d78f759af8880757c4d96f6fdc5d91a1bb0b9a"
 }

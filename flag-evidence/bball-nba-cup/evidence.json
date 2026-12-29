@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -116,40 +116,33 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "reason": "/nba/cup: not measured: the run reached its deadline; /nba/cup?view=odds: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/cup",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2215.5266,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/cup?view=odds",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2320.6896,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/standings",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2254.4676,
+     "lcp_ms": 2227.2297500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -196,7 +189,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -277,6 +270,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "ca39c6e11c4bc5911183c4c07af0220b1318f455cbd69d7b606025a78fa9a2ad"
+ "automated_state": "incomplete",
+ "verdict_digest": "14d90a12e87c205d4d73e70e7e849fc25c6040c098480c5f0dae50efabf99a13"
 }

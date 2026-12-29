@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-stadiums",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -101,7 +101,7 @@
     {
      "route": "/stadiums",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2336.0383,
+     "lcp_ms": 2236.4753,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -111,8 +111,8 @@
     },
     {
      "route": "/stadiums?sort=crowd",
-     "cls": 0.001458217161145119,
-     "lcp_ms": 2306.9371,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2253.477,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -141,7 +141,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

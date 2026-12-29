@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-best-games",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -189,30 +189,23 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/best-games: CLS 0.008, LCP 2504 ms",
+   "reason": "/nba/best-games: not measured: the run reached its deadline; /mbb/best-games: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/best-games",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2504.371,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/best-games",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 1805.7041999999997,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -254,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -311,6 +304,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "7d34f778889caac51f1db13bbb24fee7b6b1d2c9405e4cc7c9f399909b47aa62"
+ "automated_state": "incomplete",
+ "verdict_digest": "fc061973ac8423ef6365ba837ad03057053a2af398e745a8292809a5cfe0b01b"
 }

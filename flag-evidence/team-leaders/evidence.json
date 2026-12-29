@@ -14,7 +14,7 @@
   ]
  },
  "flag": "team-leaders",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -143,19 +143,19 @@
    "routes": [
     {
      "route": "/leaders/teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2324.43495,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2319.252,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2319.0586,
+     "lcp_ms": 2227.2096,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -165,8 +165,8 @@
     },
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2088.35715,
+     "cls": 0.00595213463185284,
+     "lcp_ms": 2079.5672999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -176,13 +176,13 @@
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2341.8656499999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2219.6003749999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -228,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

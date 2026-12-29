@@ -8,7 +8,7 @@
   ]
  },
  "flag": "player-pass-direction",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -101,8 +101,8 @@
    "routes": [
     {
      "route": "/players/5141629?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2478.117,
+     "cls": 0,
+     "lcp_ms": 2460.0378750000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -112,13 +112,13 @@
     },
     {
      "route": "/nfl/players/3139477?season=2025",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2380.9317999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2371.8357499999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -153,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

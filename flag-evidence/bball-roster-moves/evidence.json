@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-roster-moves",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -117,30 +117,26 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/team/150?season=2027: CLS 0.000, LCP 2684 ms; /wbb/team/41?season=2027: CLS 0.000, LCP 3032 ms",
+   "reason": "/wbb/team/41?season=2027: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0,
-     "lcp_ms": 2684.3958000000002,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
-     "route": "/wbb/team/41?season=2027",
-     "cls": 0,
-     "lcp_ms": 3031.7494000000006,
+     "lcp_ms": 2453.7158,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/team/41?season=2027",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -169,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -226,6 +222,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "abdf33b7d5bf64e9b3a0536c4cf2a795d484cf8f4514e2f38f5dea9507db84c8"
+ "automated_state": "incomplete",
+ "verdict_digest": "5f54f3b9c108807f8c6d207c1d0a3977f417109415f12409ac662d94a75f0ed7"
 }

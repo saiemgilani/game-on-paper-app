@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-playoff-history",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -91,24 +91,24 @@
    "routes": [
     {
      "route": "/playoff/history",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2189.2752,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
-     "status": "pass"
-    },
-    {
-     "route": "/playoff/history?season=2024",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2486.511900000001,
+     "cls": 0,
+     "lcp_ms": 2312.2151999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2417.60675,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -142,7 +142,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

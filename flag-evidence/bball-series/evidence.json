@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-series",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -248,41 +248,31 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "reason": "/nba/series?season=2025: not measured: the run reached its deadline; /nba/series/2025-11-25: not measured: the run reached its deadline; /mbb/tournaments?season=2025: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/series?season=2025",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2318.64975,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nba/series/2025-11-25",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2323.16475,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/tournaments?season=2025",
-     "cls": 0.000412428102979655,
-     "lcp_ms": 2154.72465,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -338,7 +328,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -419,6 +409,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "888354cdd510beaa00048d1ad666103b0c0550d719860e0c8b5c94aa8e7160d5"
+ "automated_state": "incomplete",
+ "verdict_digest": "b2f5dc3fc95d186ad9b6f446d0ab8812e002d4028e644633df93a279b6512c83"
 }

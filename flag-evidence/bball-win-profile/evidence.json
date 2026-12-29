@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-win-profile",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -141,12 +141,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3087 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2653 ms",
+   "reason": "/nba/team/1610612750?season=2026: CLS 0.000, LCP 3314 ms; /mbb/team/127?season=2026: CLS 0.008, LCP 2720 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2026",
      "cls": 0,
-     "lcp_ms": 3087.4263000000005,
+     "lcp_ms": 3313.883599999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -156,8 +156,8 @@
     },
     {
      "route": "/mbb/team/127?season=2026",
-     "cls": 0,
-     "lcp_ms": 2652.9358,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2720.3044030683377,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-series-history",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -116,24 +116,20 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "reason": "/nba/teams/compare?ids=1610612738,1610612752&season=2026: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2318.8963999999996,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2176.8589500000003,
+     "cls": 0,
+     "lcp_ms": 2315.1273500000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -164,7 +160,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -221,6 +217,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "b84a44f07538a8d3cb2a493a44933270fca9cdb526ca84a2f346117885bf4af7"
+ "automated_state": "incomplete",
+ "verdict_digest": "2f0df7a2422992f48c175ae05ce351bed17117b8ddd14a75e021dcaa530b33aa"
 }

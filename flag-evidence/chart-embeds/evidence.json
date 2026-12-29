@@ -11,7 +11,7 @@
   ]
  },
  "flag": "chart-embeds",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -99,13 +99,12 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2861 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2771 ms; /embed/game/401856682/win-probability: not measured: the run reached its deadline; /nfl/embed/game/401873094/expected-points: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2861.2692,
+     "lcp_ms": 2770.74615,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -115,25 +114,19 @@
     },
     {
      "route": "/embed/game/401856682/win-probability",
-     "cls": 0,
-     "lcp_ms": 1727.5498999999998,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/nfl/embed/game/401873094/expected-points",
-     "cls": 0,
-     "lcp_ms": 1706.8448999999998,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -160,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -241,6 +234,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "2c3e4f5b9a2147791e720f3edb3030e34a6945095a71cdd820e0076ce86757c4"
+ "automated_state": "incomplete",
+ "verdict_digest": "b37b80aa625a1bdc9eaea6fe654ffad98f7d9abd19a457cb7cb55bfedd2581e4"
 }

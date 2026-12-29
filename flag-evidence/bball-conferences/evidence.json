@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-conferences",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -110,7 +110,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/mbb/conferences?season=2026",
@@ -141,36 +141,35 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "reason": "/mbb/conferences?season=2026: not measured: the run reached its deadline; /mbb/conferences?season=2026&conference=mbb:big-ten: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/mbb/conferences?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2344.492,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/mbb/conferences?season=2026&conference=mbb:big-ten",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2342.7536,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -211,7 +210,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -268,6 +267,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "247b3eb580b41f48c4f41dacfeefaf46a83e79c487d3fc5ab9ffd6c6b98e0177"
+ "automated_state": "incomplete",
+ "verdict_digest": "3080eaa029dae7fdc9c0a0c8c63614caf269234a1fe6d532dbf808c22d6fd9c9"
 }

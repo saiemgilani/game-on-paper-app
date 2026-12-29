@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-freshman-classes",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -119,7 +119,7 @@
     {
      "route": "/recruiting",
      "cls": 0,
-     "lcp_ms": 2245.7974999999997,
+     "lcp_ms": 2237.9385000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -129,8 +129,8 @@
     },
     {
      "route": "/recruiting?group=QB&team=251",
-     "cls": 0,
-     "lcp_ms": 2020.3930000000007,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2001.3733,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -161,7 +161,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

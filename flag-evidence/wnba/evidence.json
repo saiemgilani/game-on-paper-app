@@ -14,7 +14,7 @@
   ]
  },
  "flag": "wnba",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -247,13 +247,12 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wnba/players/1628932?season=2026: CLS 0.008, LCP 2644 ms",
+   "reason": "/wnba/teams: not measured: the run reached its deadline; /wnba/players/1628932?season=2026: CLS 0.008, LCP 3015 ms; /wnba/leaderboards?season=2026&board=impact&impact=current: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/wnba",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2315.6037,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2300.1706,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -263,36 +262,30 @@
     },
     {
      "route": "/wnba/teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2150.8824000000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/wnba/players/1628932?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2644.3104999999996,
+     "lcp_ms": 3015.3713000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2329.5766,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -539,7 +532,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -644,6 +637,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "b30552466fd9c7ae242854249c5dc18546f269ded246693f38ec8b63d0e650f5"
+ "automated_state": "incomplete",
+ "verdict_digest": "7d14b391a804bd27f7093587b1b3b0f74c8b545e9a97c0f523b97f9f71898882"
 }

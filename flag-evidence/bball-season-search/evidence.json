@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-season-search",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -171,41 +171,31 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "reason": "/nba/search/seasons?pts=2000&ast=500: Lighthouse could not measure the private page; /wnba/search/seasons?pts=500: Lighthouse could not measure the private page; /wbb/search/seasons?pts=700: Lighthouse could not measure the private page",
    "routes": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2299.8124,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     },
     {
      "route": "/wnba/search/seasons?pts=500",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2177.6312,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     },
     {
      "route": "/wbb/search/seasons?pts=700",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2117.1799,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "Lighthouse could not measure the private page"
     }
    ]
   },
@@ -238,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -332,5 +322,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "0f48886686e61fffe094ceb0319aa37ed9771e6893b43e11b82cff2c476919a7"
+ "verdict_digest": "f7c9f08203d8680ce6ca1eb4bb402fe858ead2a6a70bc7ed47606c20589cb053"
 }

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "nfl-weekly-leaders",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -195,8 +195,8 @@
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?week=1",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2101.6485,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2148.14175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -207,7 +207,7 @@
     {
      "route": "/nfl/year/2025/players/rushing?week=13",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2231.3722500000003,
+     "lcp_ms": 2270.1639999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -217,24 +217,24 @@
     },
     {
      "route": "/nfl/year/2012/players/receiving?week=9",
-     "cls": 0.019789900496434545,
-     "lcp_ms": 2047.2209999999998,
+     "cls": 0.013525525327572736,
+     "lcp_ms": 2004.7368999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.018790574678925646,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2170.0332000000003,
+     "lcp_ms": 2138.0094,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -264,7 +264,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

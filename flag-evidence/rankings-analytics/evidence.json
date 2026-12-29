@@ -14,7 +14,7 @@
   ]
  },
  "flag": "rankings-analytics",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -160,7 +160,7 @@
     {
      "route": "/rankings?poll=ap&season=2025&week=final",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2307.0062999999996,
+     "lcp_ms": 2210.087575,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -170,30 +170,30 @@
     },
     {
      "route": "/rankings?view=movement&poll=ap&season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2178.38445,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2135.1408,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/rankings?view=gop&poll=cfp&season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2295.2781,
+     "lcp_ms": 2287.2722999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/rankings",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2178.86115,
+     "cls": 0,
+     "lcp_ms": 2191.532,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -231,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

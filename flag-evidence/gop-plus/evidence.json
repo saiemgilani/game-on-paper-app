@@ -14,7 +14,7 @@
   ]
  },
  "flag": "gop-plus",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -64,12 +64,6 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -112,6 +106,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -126,7 +126,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 8
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -154,29 +154,26 @@
    ]
   },
   "E3": {
-   "reason": "/pricing: CLS 0.008, LCP 2639 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "reason": "/year/2025/teams/deserved-wins: not measured: the run reached its deadline; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2639.393499999999,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
-    },
-    {
-     "route": "/year/2025/teams/deserved-wins",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2418.2602999999995,
+     "lcp_ms": 2472.38685,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
      "status": "pass"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/search/seasons",
@@ -188,13 +185,13 @@
     },
     {
      "route": "/all-time/players/passing",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2218.4784999999993,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2283.8768,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -360,7 +357,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

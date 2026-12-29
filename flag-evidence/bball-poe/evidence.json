@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-poe",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -119,7 +119,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "6 loads clean (5 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -190,6 +190,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -197,23 +203,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2899 ms; /nba/players/1629029?season=2027: CLS 0.008, LCP 2680 ms; /nba/game/401811022: CLS 0.000, LCP 3062 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2911 ms; /nba/players/1629029?season=2027: CLS 0.008, LCP 2942 ms; /nba/game/401811022: CLS 0.008, LCP 3037 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2899.4105,
+     "cls": 0,
+     "lcp_ms": 2910.838,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.007085245896815331,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2679.992,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2941.5636,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -223,8 +229,8 @@
     },
     {
      "route": "/nba/game/401811022",
-     "cls": 0,
-     "lcp_ms": 3061.8258,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3037.4320000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -297,7 +303,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

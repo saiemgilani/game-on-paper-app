@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-follow-conferences",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -101,40 +101,36 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/standings: CLS 0.008, LCP 2575 ms",
+   "reason": "/standings: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2246.0732,
+     "lcp_ms": 2224.5644,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/standings",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2575.1288,
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
+    },
+    {
+     "route": "/rivalries",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2206.2634500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
-     "route": "/rivalries",
-     "cls": 0.008011644883765096,
-     "lcp_ms": 2222.74835,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -164,7 +160,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -245,6 +241,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "c494d05274de6498d92222ffdcfd22ffc83d3c150801e015f9a8f519bac9dd2e"
+ "automated_state": "incomplete",
+ "verdict_digest": "48c1bf9d21ee6de7e17f07b630e365bb8b586cffcd59818f0d29096abcd841f3"
 }

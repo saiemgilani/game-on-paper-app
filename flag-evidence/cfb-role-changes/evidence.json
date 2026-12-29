@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-role-changes",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -105,28 +105,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/roles?view=targets: CLS 0.008, LCP 2602 ms",
+   "reason": "/roles?view=targets: CLS 0.000, LCP 2571 ms",
    "routes": [
     {
      "route": "/roles",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2221.812,
+     "lcp_ms": 2395.2711249999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/roles?view=targets",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2602.2816000000003,
+     "cls": 0,
+     "lcp_ms": 2571.329199999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

@@ -5,7 +5,7 @@
   ]
  },
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -38,7 +38,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean (2 loads reported Cloudflare Turnstile console probe x8, not counted)",
+   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2; Cloudflare Turnstile console probe x12, not counted)",
    "loads": [
     {
      "route": "/nfl/pricing",
@@ -46,6 +46,10 @@
      "http": 200,
      "errors": [],
      "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      },
       {
        "text": "Cloudflare Turnstile console probe",
        "count": 4
@@ -62,7 +66,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 8
       }
      ],
      "ok": true,
@@ -71,19 +75,15 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nfl/pricing: CLS 0.008, LCP 2636 ms",
+   "reason": "/nfl/pricing: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/nfl/pricing",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2635.6589999999997,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -147,6 +147,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "fd13c1422963f5b7456d9f1eba96b14222cddf7309c2497ba4b2b8aaf91e48b4"
+ "automated_state": "incomplete",
+ "verdict_digest": "344fe0eca1d85eda9cec1fa64fa17495ad7cb509faa678cdef11e2adfbf64435"
 }

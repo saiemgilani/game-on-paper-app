@@ -8,7 +8,7 @@
   ]
  },
  "flag": "season-finder-ask",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -50,7 +50,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T03:32:03.107661+00:00",
+     "ingested_at": "2026-12-29T09:59:22.795453+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -110,23 +110,23 @@
     {
      "route": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015",
      "cls": 0.007503992033270261,
-     "lcp_ms": 2233.8892,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2175.0528,
+     "lcp_ms": 2248.9357250000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006357420474542697,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2061.4236,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000016630008656243466,
      "status": "pass"
     }
    ]
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

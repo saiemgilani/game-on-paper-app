@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-travel",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -110,8 +110,8 @@
    "routes": [
     {
      "route": "/travel",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2150.4759,
+     "cls": 0,
+     "lcp_ms": 1887.0869,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -122,12 +122,12 @@
     {
      "route": "/travel?season=2025&team=62",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2160.0516,
+     "lcp_ms": 2139.36075,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -153,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",

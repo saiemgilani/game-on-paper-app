@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-yards-projections",
- "generated_at": "2026-12-29T03:54:37.542Z",
+ "generated_at": "2026-12-29T11:11:53.442Z",
  "base": "https://gameonpaper.com",
  "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
@@ -124,41 +124,31 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "reason": "/yards: not measured: the run reached its deadline; /yards?view=passers: not measured: the run reached its deadline; /yards?season=2025&week=9&view=receivers: not measured: the run reached its deadline",
    "routes": [
     {
      "route": "/yards",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2227.2866249999997,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/yards?view=passers",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2301.34695,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     },
     {
      "route": "/yards?season=2025&week=9&view=receivers",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2157.3489,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: the run reached its deadline"
     }
    ]
   },
@@ -187,7 +177,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T03:54:37.542Z"
+   "generated_at": "2026-12-29T11:11:53.442Z"
   },
   "E5": {
    "status": "n/a",
@@ -268,6 +258,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "27f0dff5a0c16449481885d0a9afa7312c844ace1e8191259e3a3829d1be110a"
+ "automated_state": "incomplete",
+ "verdict_digest": "de16827e0cfe5cbfd405a78427f42bc3becc4d1ff55639a4d6454b1551dfb827"
 }
