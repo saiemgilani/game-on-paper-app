@@ -28,7 +28,10 @@ export function ngsBoardCheck(season: number, week: number | null): TableCheck {
             // The same player can appear in both PRE and REG for a week number.
             if (week !== null && type === 'REG' && row.season_type === 'PRE') continue;
             if (row.season_type !== type || typeof row.player_gsis_id !== 'string' || !row.player_gsis_id.trim()) return false;
-            const key = row.player_gsis_id.trim() + ':' + row.team_id;
+            // ngsRows resolves both zero-padded and numeric IDs to the same team.
+            const team = typeof row.team_id === 'string' && /^\d+$/.test(row.team_id) ? Number(row.team_id) : row.team_id;
+            if (typeof team !== 'number' || !Number.isSafeInteger(team) || team <= 0) return false;
+            const key = row.player_gsis_id.trim() + ':' + team;
             if (seen.has(key)) return false;
             seen.add(key);
         }

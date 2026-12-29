@@ -73,6 +73,12 @@ describe('the NGS boards (pure)', () => {
         const reg = fx.receiving_week3.find((r: { season_type: string }) => r.season_type === 'REG');
         expect(week(page([...fx.receiving_week3, reg], 3))).toBe(false);
         expect(week(page([{ ...reg, player_gsis_id: ' ' }], 3))).toBe(false);
+        const padded = fx.receiving_week3.find((r: { season_type: string; team_id: string }) =>
+            r.season_type === 'REG' && r.team_id.startsWith('0'));
+        const numeric = { ...padded, team_id: Number(padded.team_id) };
+        expect(week(page([numeric], 3))).toBe(true);
+        expect(week(page([padded, numeric], 3))).toBe(false);
+        expect(week(page([{ ...reg, team_id: null }], 3))).toBe(false);
         const pre = fx.receiving_week3.filter((r: { season_type: string }) => r.season_type === 'PRE');
         expect(ngsBoardCheck(2025, 19)(page(pre, 19))).toBe(false);
         expect(free(weekly)).toBe(false);
