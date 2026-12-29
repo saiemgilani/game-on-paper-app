@@ -50,6 +50,13 @@ status suppresses medians even when all three reads lack the header.
 When a receipt is provided, `pageVsConsumer` compares observed page
 versions with the consumer build. A match can mean both are stale. Check
 the target deployment, queue result and page readings separately.
+With a receipt, `currentPair` requires an acknowledgement on the target
+build and three usable page responses with known cache states. A
+`STALE` or `UPDATING` response keeps this check open even with a matching
+footer. `staleVisits` lists the affected visits starting at one. Timing
+can still be measured, subject to the same cache grouping rules.
+An incomplete first screen reports font loading, failed font counts and
+pending or broken visible image counts without saving asset names.
 
 A missing flag card, an omitted route on an existing card and a missing
 version on a listed route require different follow-up. The publication

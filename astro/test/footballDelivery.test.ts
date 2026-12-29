@@ -21,6 +21,25 @@ describe('anonymous delivery evidence', () => {
         }
     });
 
+    it('reports failed and pending first-screen resources without identifying them', () => {
+        const fonts = Object.assign([{ status: 'error' }], { status: 'loaded' });
+        const image = (complete: boolean, top: number) => ({
+            complete, naturalWidth: 0, src: 'private',
+            getBoundingClientRect: () => ({ width: 32, height: 32, top, bottom: top + 32, left: 0, right: 32 }),
+        });
+        vi.stubGlobal('document', { fonts, images: [image(true, 5), image(false, 35), image(true, 844)] });
+        vi.stubGlobal('innerWidth', 390);
+        vi.stubGlobal('innerHeight', 844);
+        vi.stubGlobal('getComputedStyle', () => ({ visibility: 'visible' }));
+        try {
+            expect(firstScreenReady(true)).toEqual({
+                visualReady: false, failedFonts: 1, fontsLoading: false, pendingImages: 1, brokenImages: 1,
+            });
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('includes captured ESPN images without allowing external scripts or redirects', () => {
         const target = 'https://gameonpaper.com/game/401729745';
         const image = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop';
@@ -71,6 +90,12 @@ describe('anonymous delivery evidence', () => {
             .toMatchObject({ pageVsConsumer: 'different-consumer', visits: ['matched', 'different-build', 'unverified'] });
         const trio = [sample, sample, sample];
         expect(receiptEvidence(batch, trio, build).currentPair).toBe(true);
+        for (const cache of ['STALE', 'updating', 'UNKNOWN']) {
+            const visits = [sample, { ...sample, cache }, sample];
+            expect(receiptEvidence(batch, visits, build)).toMatchObject({
+                pageVsConsumer: 'same-consumer', currentPair: false, staleVisits: cache === 'UNKNOWN' ? [] : [2],
+            });
+        }
         expect(receiptEvidence(batch, [sample], build).currentPair).toBe(false);
         expect(receiptEvidence(batch, trio, build + '1').currentPair).toBe(false);
         expect(receiptEvidence({ ...batch, retrying: 1 }, trio, build).currentPair).toBe(false);

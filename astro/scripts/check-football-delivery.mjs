@@ -72,7 +72,7 @@ async function read(path) {
             if (error.name !== 'TimeoutError') throw error;
         }
         await page.waitForTimeout(1500);
-        const visualReady = await page.evaluate(firstScreenReady);
+        const screen = await page.evaluate(firstScreenReady, true);
         const { shifts, ...timing } = await page.evaluate(() => ({
             shifts: window.shifts,
             canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
@@ -91,7 +91,7 @@ async function read(path) {
         // The biggest single shift can fall outside the window that determines CLS.
         const worstWindow = shifts ? layoutShiftWindow(shifts) : null;
         const cls = shifts ? (worstWindow?.score ?? 0) : null;
-        return { status, visualReady, cls, worstWindow, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
+        return { status, ...screen, cls, worstWindow, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
     } catch { return { status: null }; }
     finally { await context.close(); }
 }
@@ -110,6 +110,6 @@ try {
         const receipt = receiptEvidence(batch, samples, expected);
         console.log(JSON.stringify({ path, expected, ...receipt, samples, ...summary }));
         // A timing median may still be useful when the browser lacks layout-shift support.
-        if (!summary.complete || !summary.layoutMeasured) process.exitCode = 1;
+        if (!summary.complete || !summary.layoutMeasured || (batch && !receipt.currentPair)) process.exitCode = 1;
     }
 } finally { await browser.close(); }

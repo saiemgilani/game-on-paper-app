@@ -886,6 +886,27 @@ describe('the hourly run', () => {
         expect([...kv.m.keys()].filter((k) => k.startsWith('flagnotify:'))).toEqual([]);
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
     });
+    test('production mail requires observations for the same deployment on every route', async () => {
+        const kv = fakeKv();
+        const box = mailbox();
+        const routes: string[] = CARD.manifest.routes;
+        const build = CARD.commit + '-1';
+        const servedVersions = Object.fromEntries(routes.map(path => [path, [build]]));
+        const shared = { method: 'production-preview', commit: CARD.commit, servedVersions };
+        const index = indexOf({ 'slate-sorts': { ...shared, routes } });
+        const card = { ...CARD, ...shared, generated_at: SLATE.generated_at, verdict_digest: DIGEST };
+        const run = (patch: object) => runFlagReadyNotify(deps({
+            kv: asKv(kv), send: box.send, fetchFn: fakeFetch(index, { 'slate-sorts': { ...card, ...patch } }),
+        }));
+        for (const patch of [
+            { method: 'local-build' }, { commit: undefined }, { servedVersions: undefined },
+            { manifest: { ...card.manifest, routes: routes.slice(1) } },
+            { servedVersions: { ...servedVersions, [routes[0]]: [CARD.commit + '-2'] } },
+        ]) expect((await run(patch)).sent).toBe(0);
+        expect(box.sent).toEqual([]);
+        expect((await run({})).sent).toBe(3);
+    });
+
     test('a matching digest cannot mix another flag or measurement into the mail', async () => {
         const kv = fakeKv();
         const box = mailbox();

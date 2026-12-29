@@ -8,7 +8,7 @@
 // branch protection, and a push to it deploys), but it can start or cancel any workflow here, deploy.yml included, so it
 // is a deploy credential. Unset, the button is off and says so. The repository is public, so everything the pull request
 // quotes is too: votes, overrides, gate notes, the caveat and the backfill items.
-import { servesBuild } from '../../scripts/lib/evidence-coverage.mjs';
+import { sameProductionBuild } from '../../scripts/lib/evidence-coverage.mjs';
 import { validIndexedVerdict } from '../../scripts/lib/evidence-verdict.mjs';
 import { matchesEvidenceRoutes } from '../../scripts/lib/evidence-route-match.mjs';
 import { EVIDENCE_BASE, gateStamps, gateStates, loadCard, noteStamp, readFlag, tabDigest, tally, type Card, type EvidenceIndex, type FlagStore, type IndexEntry, type Tally } from './flagVotes';
@@ -63,10 +63,7 @@ export function matchesPublication({ flag, card, revision }: Approval, entry: In
     if (!matchesEvidenceRoutes(flag, routes, manifest.routes)
         || JSON.stringify({ ...card.manifest, routes: manifest.routes }) !== JSON.stringify(manifest)) return false;
     if (card.method === 'local-build') return true;
-    const build = entry.servedVersions?.[routes[0]]?.[0];
-    if (card.method !== 'production-preview' || typeof build !== 'string'
-        || !/^[a-f0-9]{40}-[0-9]+$/.test(build) || !build.startsWith(card.commit + '-')) return false;
-    return servesBuild(entry, build) && servesBuild({ routes, servedVersions: card.servedVersions }, build);
+    return sameProductionBuild(entry, card);
 }
 
 // ---------------------------------------------------------------- the pull request's text

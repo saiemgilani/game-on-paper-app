@@ -24,6 +24,19 @@ export function servesBuild(card, build) {
         card.routes.every(route => servedRoute(card, route, build) === 'matched');
 }
 
+// The index and an individual card are cached separately. Mail and
+// promotion must agree even when a deploy reuses the same commit.
+export function sameProductionBuild(entry, card) {
+    const routes = entry.routes;
+    if (!Array.isArray(routes) || !routes.length || routes.some(route => typeof route !== 'string' || !route)
+        || JSON.stringify(routes) !== JSON.stringify(card.manifest?.routes)) return false;
+    const build = entry.servedVersions?.[routes[0]]?.[0];
+    if (card.method !== 'production-preview' || entry.method !== card.method || typeof card.commit !== 'string'
+        || entry.commit !== card.commit || typeof build !== 'string'
+        || !/^[a-f0-9]{40}-[0-9]+$/.test(build) || !build.startsWith(card.commit + '-')) return false;
+    return servesBuild(entry, build) && servesBuild({ routes, servedVersions: card.servedVersions }, build);
+}
+
 // Retain only current preview cards. A retired flag may still have a
 // historical folder, but is no longer advertised in the published registry.
 export function mergePreviewIndex(old, run) {

@@ -88,16 +88,21 @@ export function cacheState(header) {
 
 // Serialized by Playwright. A text paint on an unfinished first screen
 // cannot stand in for a visit with the team marks and fonts loaded.
-export function firstScreenReady() {
-    // FontFaceSet returns to 'loaded' even after a download fails.
-    // Unused faces may stay unloaded indefinitely.
-    if (document.fonts.status !== 'loaded' || [...document.fonts].some(face => face.status === 'error')) return false;
-    return [...document.images].every(image => {
+export function firstScreenReady(diagnose = false) {
+    // FontFaceSet can return to 'loaded' after a failed download.
+    const fontsLoading = document.fonts.status !== 'loaded';
+    const failedFonts = [...document.fonts].filter(face => face.status === 'error').length;
+    let pendingImages = 0, brokenImages = 0;
+    for (const image of document.images) {
         const rect = image.getBoundingClientRect();
         if (!rect.width || !rect.height || rect.top >= innerHeight || rect.left >= innerWidth
-            || rect.bottom <= 0 || rect.right <= 0 || getComputedStyle(image).visibility !== 'visible') return true;
-        return image.complete && image.naturalWidth > 0;
-    });
+            || rect.bottom <= 0 || rect.right <= 0 || getComputedStyle(image).visibility !== 'visible') continue;
+        if (!image.complete) pendingImages++;
+        else if (!image.naturalWidth) brokenImages++;
+    }
+    const visualReady = !fontsLoading && !failedFonts && !pendingImages && !brokenImages;
+    // Keep only counts. A failed visit must not disclose a font name or image URL.
+    return diagnose ? { visualReady, fontsLoading, failedFonts, pendingImages, brokenImages } : visualReady;
 }
 
 // A queue acknowledgement cannot tell us which document the next reader gets.
@@ -119,9 +124,14 @@ export function receiptEvidence(batch, samples, expected) {
     const visits = samples.map(sample => deliveryState(sample, batch.consumerBuild));
     // Agreement alone includes old builds and non-rendering pages. Keep it
     // distinct from a current acknowledgement with three usable page reads.
+    // A stale response or background revalidation can still carry the
+    // expected footer. Keep timing measurements separate from purge evidence.
+    const staleVisits = samples.flatMap((row, i) =>
+        ['STALE', 'UPDATING'].includes(cacheState(row?.cache)) ? [i + 1] : []);
     const currentPair = consumer.state === 'acknowledged' && visits.length === 3
-        && visits.every(state => state === 'matched');
-    return { consumer, pageVsConsumer: compareVisits(visits), visits, currentPair };
+        && visits.every(state => state === 'matched') && !staleVisits.length
+        && samples.every(row => cacheState(row.cache) !== 'UNKNOWN');
+    return { consumer, pageVsConsumer: compareVisits(visits), visits, currentPair, staleVisits };
 }
 
 export function mobileSummary(samples, expected) {
