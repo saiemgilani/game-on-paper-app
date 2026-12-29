@@ -14,6 +14,11 @@ const FIELDS = ['effective-directive', 'violated-directive', 'blocked-uri', 'sou
 // (some browsers name the scheme alone, without its colon)
 const EXTENSION = /^(?:(?:blob|filesystem):)?(?:chrome|moz|safari|safari-web|ms-browser)-extension(:|$)/i;
 
+// URL parsing strips embedded ASCII tabs and line breaks from schemes.
+function extensionURL(value: unknown): boolean {
+    return typeof value === 'string' && EXTENSION.test(value.trim().replace(/[\t\r\n]/g, ''));
+}
+
 // Per-isolate bucket, as api/client-log.ts keeps: 30 reports a minute per IP. Imperfect on Workers (memory is
 // per isolate), enough to keep one client from flooding the log.
 const buckets = new Map<string, { n: number; t0: number }>();
@@ -52,7 +57,7 @@ function record(value: unknown): value is Record<string, unknown> {
 // Both browser formats use the same allowlist and redaction. Never include
 // samples, policy strings, user agents or arbitrary fields from the envelope.
 function logViolation(r: Record<string, unknown>) {
-    if (['blocked-uri', 'source-file', 'document-uri'].some(f => typeof r[f] === 'string' && EXTENSION.test(r[f].trim()))) return false;
+    if (['blocked-uri', 'source-file', 'document-uri'].some(f => extensionURL(r[f]))) return false;
     const line: Record<string, string> = {};
     for (const f of FIELDS) {
         const value = r[f];
@@ -88,6 +93,8 @@ export const POST: APIRoute = async ({ request }) => {
             // A Reporting API batch still gets at most one log line per request.
             for (const report of payload) {
                 if (!record(report) || report.type !== 'csp-violation' || !record(report.body)) continue;
+                // An extension can report a violation on an ordinary web document.
+                if (extensionURL(report.url)) continue;
                 const body = report.body;
                 if (logViolation({
                     'effective-directive': body.effectiveDirective,

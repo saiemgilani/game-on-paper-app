@@ -64,6 +64,7 @@ test('rejects mismatched samples while keeping local CLS and blocked-page rules'
         expect(summarizeVitals([run, { ...run, cls: bad }, { ...run, lcp: bad }]))
             .toEqual({ runs: 1, error: 'incomplete Lighthouse sample' });
     }
+    expect(summarizeVitals([run, { ...run, lcp: 0 }])).toEqual({ runs: 1, error: 'incomplete Lighthouse sample' });
     expect(summarizeVitals([run, { error: 'left preview' }])).toEqual({ runs: 1, error: 'left preview' });
     expect(summarizeVitals([run, { blocked: true }])).toMatchObject({ unmeasured: true, runs: 1 });
     expect(summarizeVitals([{ blocked: true }])).toEqual({ blocked: true, runs: 0 });

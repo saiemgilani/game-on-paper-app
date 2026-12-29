@@ -13,7 +13,7 @@ vi.mock('astro:env/server', () => ({
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
-import { PRO_BUCKET, SESSION } from './helpers/memKV';
+import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import {
@@ -310,24 +310,30 @@ describe('licensed downloads', () => {
         }
         expect(PRO_BUCKET.m.size).toBe(0);
     });
-    test('HEAD checks access and closes the report without consuming quota', async () => {
+    test('HEAD checks metadata without opening the report or consuming quota', async ({ onTestFinished }) => {
         const { GET } = await import('../src/pages/pro/file/[...key]');
         const request = new Request('https://gameonpaper.com/pro/file/' + key, { method: 'HEAD' });
-        const cancel = vi.fn();
-        const body = new ReadableStream({ cancel });
-        const get = vi.spyOn(PRO_BUCKET, 'get').mockResolvedValueOnce({ key, size: 75, body } as any);
-        const probe = (pro: unknown) => (GET as any)({ params: { key }, request, locals: { pro } });
-        try {
-            expect((await probe(analyst)).status).toBe(403);
-            expect(get).not.toHaveBeenCalled();
-            const response = await probe({ email: 'coach@example.edu', ...live });
-            expect(response.status).toBe(200);
-            expect(response.headers.get('Content-Disposition')).toContain('2026-portal-board.csv');
-            expect(response.body).toBeNull();
-            expect(cancel).toHaveBeenCalledOnce();
-            expect(get).toHaveBeenCalledExactlyOnceWith(key);
-            expect(PRO_BUCKET.m.size).toBe(0);
-        } finally { get.mockRestore(); }
+        const get = vi.spyOn(PRO_BUCKET, 'get');
+        const head = vi.spyOn(PRO_BUCKET, 'head');
+        onTestFinished(() => { get.mockRestore(); head.mockRestore(); });
+        const pro = { email: 'coach@example.edu', ...live };
+        const probe = (viewer: unknown, name = key) => (GET as any)({ params: { key: name }, request, locals: { pro: viewer } });
+        expect((await probe(analyst)).status).toBe(403);
+        expect(head).not.toHaveBeenCalled();
+        await PRO_BUCKET.put(key, readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url), 'utf8'));
+        const response = await probe(pro);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Content-Disposition')).toContain('2026-portal-board.csv');
+        expect(response.headers.get('Content-Type')).toContain('text/csv');
+        expect(response.body).toBeNull();
+        expect(head).toHaveBeenCalledExactlyOnceWith(key);
+        expect((await probe(pro, 'pro/2026/portal/absent.csv')).status).toBe(404);
+        await PRO_BUCKET.put(key, '');
+        expect((await probe(pro)).status).toBe(503);
+        head.mockResolvedValueOnce({ key: 'wrong', size: 10, etag: 'v', uploaded: new Date() });
+        expect((await probe(pro)).status).toBe(503);
+        expect(get).not.toHaveBeenCalled();
+        expect([...PRO_BUCKET.m.keys()]).toEqual([key]);
     });
     test('ambiguous quota acknowledgments do not retry the debit or return the report', async () => {
         const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key: 'another counter', etag: 'v' });
@@ -337,6 +343,15 @@ describe('licensed downloads', () => {
             expect(await response.text()).toBe('Report unavailable');
             expect(put).toHaveBeenCalledTimes(1);
         } finally { put.mockRestore(); }
+    });
+    test('an echoed counter version is not a second download receipt', async ({ onTestFinished }) => {
+        const viewer = { email: 'coach@example.edu', ...live } as any;
+        await spend(viewer, 1);
+        const [path, { etag }] = [...PRO_BUCKET.m.entries()][0];
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key: path, etag });
+        onTestFinished(() => { put.mockRestore(); });
+        expect((await download(key)).status).toBe(503);
+        expect(put).toHaveBeenCalledTimes(1);
     });
     test('a previously opened report cannot consume a second download', async () => {
         const body = new ReadableStream();
@@ -440,7 +455,26 @@ describe('the portal board', () => {
         expect(await SESSION.get(key, 'json')).toEqual({ pos: 'WR' });
     });
 
-    test('Save and the digest filters land in KV and come back to the board view', async () => {
+    test('between portal windows a stale form cannot subscribe, but stopping remains available', async () => {
+        const { POST } = await import('../src/pages/pro/board');
+        const pro = { email: 'coach@example.edu', ...live };
+        const filters = 'pro:filters:' + pro.email;
+        await SESSION.put(filters, JSON.stringify({ pos: 'WR' }));
+        const post = (params: string) => (POST as any)({
+            request: new Request('https://gameonpaper.com/pro/board', { method: 'POST', body: new URLSearchParams(params) }), locals: { pro },
+        });
+        expect((await post('action=filters&pos=QB')).status).toBe(409);
+        for (const query of ['league=nfl', 'league=cfb&league=mbb', 'action=filters']) {
+            expect((await post('action=clear-filters&' + query)).status).toBe(400);
+        }
+        expect(await SESSION.get(filters, 'json')).toEqual({ pos: 'WR' });
+        expect((await post('action=clear-filters')).status).toBe(303);
+        expect(await SESSION.get(filters)).toBeNull();
+    });
+
+    test('Save and the digest filters land in KV and come back to the board view', async ({ onTestFinished }) => {
+        memEnv.PRO_DIGEST_ENABLED = '1';
+        onTestFinished(() => { delete memEnv.PRO_DIGEST_ENABLED; });
         const { POST } = await import('../src/pages/pro/board');
         const pro = { email: 'coach@example.edu', ...live };
         const post = (body: Record<string, string>) => (POST as any)({
@@ -530,6 +564,25 @@ describe('the pages', () => {
             const body = res ? await res.text() : '';
             expect(body, id).not.toContain('Download PDF');
         }
+    }, 60_000);
+
+    test('a saved digest can be stopped between windows, and only a live portal viewer sees the form', async ({ onTestFinished }) => {
+        await SESSION.put('pro:filters:' + pro.email, JSON.stringify({ pos: 'WR' }));
+        const page = () => render('../src/pages/pro/portal.astro', '/pro/portal');
+        const paused = await page();
+        expect(paused).toContain('Stop emails');
+        expect(paused).not.toContain('Email me new entrants');
+        memEnv.PRO_DIGEST_ENABLED = '1';
+        onTestFinished(() => { delete memEnv.PRO_DIGEST_ENABLED; });
+        expect(await page()).toContain('Email me new entrants');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import('../src/pages/pro/portal.astro');
+        const response = await container.renderToResponse(Page, {
+            request: new Request('https://gameonpaper.com/pro/portal'),
+            locals: { preview: true, pro: { ...pro, addons: ['dossier'] } } as any,
+        });
+        expect(response.status).toBe(302);
+        expect(response.headers.get('Location')).toBe('/pricing');
     }, 60_000);
 
     test('the board: filters from the query, profile links, the CSV link, Save buttons', async () => {
@@ -931,6 +984,17 @@ describe('tiers and add-ons (spec v2 section 3)', () => {
         expect(await claimDownload(coach, 'pro/2026/players/1.pdf', tomorrow)).toBe(true);  // not stuck for good
         err.mockRestore();
     }, 30_000);
+
+    test('a delayed claim across a UTC month boundary cannot roll back the newer receipt', async () => {
+        const viewer = { ...analyst, email: 'fan@example.com' };
+        const file = 'pro/2026/players/1.pdf';
+        const prior = new Date('2026-12-31T23:59:59Z');
+        const next = new Date('2027-01-01T00:00:00Z');
+        expect(await claimDownload(viewer, file, next)).toBe(true);
+        await expect(claimDownload(viewer, file, prior)).rejects.toThrow('Newer download counter');
+        await expect(readDownloadUsage(viewer.email, prior)).rejects.toThrow('Newer download counter');
+        expect(await readDownloadUsage(viewer.email, next)).toEqual({ today: 1, pdfs: 1 });
+    });
 
     test('malformed JSON counters are unknown to the account and consume no renewed allowance', async () => {
         const viewer = { ...analyst, email: 'fan@example.com' } as any;

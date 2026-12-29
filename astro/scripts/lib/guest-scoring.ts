@@ -11,14 +11,22 @@ export function guestScoring(scope: string, id: string) {
     };
     check(String(football ? capture.gameId : capture.espnGameId) === id, 'game ID');
     let home = 0, away = 0, leader = 0, changes = 0, scores = 0;
-    let homeLead = 0, awayLead = 0;
+    let homeLead = 0, awayLead = 0, ties = 0, period = 0, sequence = 0;
     const periods: { home: number; away: number }[] = [];
     for (const play of football ? capture.scoringPlays : capture.pbp) {
+        const current = football ? play.period.number : play.period_number;
+        check(Number.isInteger(current) && current > 0 && current >= period, 'period order');
+        period = current;
+        if (!football) {
+            check(Number.isInteger(play.game_play_number) && play.game_play_number > sequence, 'play order');
+            sequence = play.game_play_number;
+        }
         const h = football ? play.homeScore : play.home_score;
         const a = football ? play.awayScore : play.away_score;
         if (!football && h === home && a === away) continue;
         check(Number.isInteger(h) && Number.isInteger(a) && ((h > home && a === away) || (a > away && h === home)), 'score ' + (scores + 1));
         const next = Math.sign(h - a);
+        if (!next) ties++;
         if (next && leader && next !== leader) changes++;
         leader = next || leader;
         home = h;
@@ -26,7 +34,7 @@ export function guestScoring(scope: string, id: string) {
         homeLead = Math.max(homeLead, home - away);
         awayLead = Math.max(awayLead, away - home);
         scores++;
-        if (football) periods[play.period.number - 1] = { home, away };
+        if (football) periods[period - 1] = { home, away };
     }
     if (football) {
         const game = capture.header.competitions[0];
@@ -34,6 +42,7 @@ export function guestScoring(scope: string, id: string) {
         const sides = game.competitors;
         for (const side of ['home', 'away'] as const) {
             const team = sides.find((t: { homeAway: string }) => t.homeAway === side);
+            check(period <= team.linescores.length, side + ' period count');
             let total = 0;
             for (const [i, line] of team.linescores.entries()) {
                 const before = total;
@@ -44,7 +53,7 @@ export function guestScoring(scope: string, id: string) {
         }
     } else {
         const final = capture.schedule[0];
-        check(capture.league === scope && String(final.id) === id && final.status_type_completed === true, 'completed schedule');
+        check(capture.schedule.length === 1 && capture.league === scope && String(final.id) === id && final.status_type_completed === true, 'completed schedule');
         // Pro game and team IDs use a different namespace from ESPN.
         // Resolve from the captured mapping, preserving leading zeroes.
         const [mapping] = capture.resolve;
@@ -59,10 +68,11 @@ export function guestScoring(scope: string, id: string) {
             check(row?.game_id === gameId && row.season === final.season, 'flow game');
             check(String(row.team_id) === String(team(isHome ? 'home' : 'away')) &&
                 String(row.opp_team_id) === String(team(isHome ? 'away' : 'home')), 'opponents');
+            check(row.times_tied === ties && row.won === (isHome ? home > away : away > home), 'ties and winner');
             check(row?.largest_lead === (isHome ? homeLead : awayLead) &&
                 row.largest_deficit === (isHome ? awayLead : homeLead), 'lead margins');
             check(row?.pts === (isHome ? home : away) && row.opp_pts === (isHome ? away : home) && row.lead_changes === changes, 'game flow');
         }
     }
-    return { home, away, scores, changes, homeLead, awayLead };
+    return { home, away, scores, changes, ties, homeLead, awayLead };
 }

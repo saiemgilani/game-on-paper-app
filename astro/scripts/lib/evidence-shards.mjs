@@ -1,4 +1,4 @@
-import { entitlementRedirect, gradeVitals, ownerRoute, panelTier } from './flag-evidence-checks.mjs';
+import { entitlementRedirect, gradeVitals, measuredVitals, ownerRoute, panelTier } from './flag-evidence-checks.mjs';
 import { sessionHolds } from './journey.mjs';
 
 export const SHARDS = 4;
@@ -34,7 +34,6 @@ export function identity(commit, env = process.env) {
     return { build: commit + '-' + deploy, attempt, run, retry, base: BASE, runs: RUNS };
 }
 
-const metric = x => Number.isFinite(x) && x >= 0;
 
 // Only carry bounded counts from the shard, never raw reports, cookies or error strings.
 function failures(value, allowLocal = false) {
@@ -54,7 +53,7 @@ function failures(value, allowLocal = false) {
     // With three runs, a failing median means a majority failed that
     // metric. The combined count alone cannot tell us which one failed.
     const majority = n => n > RUNS / 2;
-    if (majority(clsBreaches) !== (gradeVitals(value.cls, 0) === 'fail')
+    if (majority(clsBreaches) !== (gradeVitals(value.cls, null, { local: true }) === 'fail')
         || majority(lcpBreaches) !== (gradeVitals(0, value.lcp) === 'fail')) {
         throw new Error('Lighthouse median contradicts metric counts');
     }
@@ -62,7 +61,7 @@ function failures(value, allowLocal = false) {
 }
 
 export function sample(path, value, ms) {
-    if (value?.runs !== RUNS || !metric(value.cls) || !metric(value.lcp)) return { path, retry: true };
+    if (value?.runs !== RUNS || !measuredVitals(value)) return { path, retry: true };
     return { path, cls: value.cls, lcp: value.lcp, runs: RUNS, ms, ...failures(value, true) };
 }
 
@@ -92,7 +91,7 @@ export function combineShards(plan, expected, parts, now) {
             const row = part.samples[i];
             if (row?.path !== path) throw new Error('Unexpected Lighthouse route in shard ' + index);
             if (row.retry === true) continue;
-            if (row.runs !== RUNS || !metric(row.cls) || !metric(row.lcp) || !Number.isSafeInteger(row.ms) || row.ms < 0) {
+            if (row.runs !== RUNS || !measuredVitals(row) || !Number.isSafeInteger(row.ms) || row.ms < 0) {
                 throw new Error('Invalid Lighthouse sample');
             }
             measured.set(path, { cls: row.cls, lcp: row.lcp, runs: RUNS, ms: row.ms, ...failures(row) });

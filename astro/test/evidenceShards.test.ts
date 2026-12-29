@@ -67,6 +67,13 @@ test('an unmeasured path explicitly returns to the serial pass, never borrowing 
     expect(sample(duke, { error: 'internal details' }, 0)).toEqual({ path: duke, retry: true });
 });
 
+test('zero paint retries at collection and fails validation in a submitted shard', () => {
+    expect(sample(duke, { ...captured[duke], lcp: 0 }, 32000)).toEqual({ path: duke, retry: true });
+    const reports = parts();
+    Object.assign(reports[0].samples[0], { lcp: 0 });
+    expect(() => combineShards(plan, key, reports, 10)).toThrow('Invalid Lighthouse sample');
+});
+
 test('a build change in any worker prevents publication', () => {
     const reports = parts();
     const conflict = { path: duke, reason: 'unexpected-build' };

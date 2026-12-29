@@ -57,7 +57,7 @@ export async function reserveRead(bucket: R2Bucket | undefined, id: string, seco
             try {
                 const written = await r2.put(path, JSON.stringify(entries), { onlyIf });
                 if (written !== null) {
-                    if (!versionedObject(written, path)) throw new Error('unverified reservation');
+                    if (!versionedObject(written, path, current?.etag)) throw new Error('unverified reservation');
                     return expiry;
                 }
             } catch (error) {

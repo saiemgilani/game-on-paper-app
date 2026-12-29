@@ -332,7 +332,9 @@ export function planCatalog() {
     const launchExample = (scope: Scope, name: string) => {
         const row = rows.find(r => r.scope === scope && r.name === name);
         if (!row) return null;
-        return { name, path: row.path, full: row.launch.label, guest: row.launch.tiers.find(t => t.tier === 'guest')!.access };
+        const guests = guestAccess(row);
+        return { name, path: row.path, full: row.launch.label, guest: guests.launch, guests,
+            plus: row.launch.tiers.find(t => t.tier === 'plus')!.access };
     };
     const valueReview = PLUS_EXPORT_LEAGUES.map(scope => {
         const sample = (name: string) => launchExample(scope, name);
@@ -347,6 +349,7 @@ export function planCatalog() {
                 ...(rapm ? ['Review RAPM separately from player BPM.'] : []),
             ].join(' ') };
     });
+    const nflProps = launchExample('nfl', 'Player props');
     const marketReview = BASKETBALL_LEAGUES.map(scope => ({
         scope, forecast: launchExample(scope, 'Pregame win probability')!,
         history: launchExample(scope, 'Simulated odds history')!,
@@ -425,12 +428,13 @@ export function planCatalog() {
         differences: surfaces.filter(surface => new Set(examples.map(r => r[surface])).size > 1),
         changes: examples.filter(r => r.preview !== r.launch).map(r => r.scope),
     }));
-    return { playerBoards: capturedPlayerBoards(), rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity };
+    return { playerBoards: capturedPlayerBoards(), rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, nflProps, guestParity };
 }
 
-export function markdown({ playerBoards, rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, guestParity }: ReturnType<typeof planCatalog>) {
+export function markdown({ playerBoards, rows, copy, review, descriptions, headlineReview, professional, guestChanges, guestBaseline, valueReview, marketReview, nflProps, guestParity }: ReturnType<typeof planCatalog>) {
     const example = (row: typeof valueReview[number]['war'] | null) => row
-        ? row.full + (row.guest === 'Teaser' ? ' (guest sample)' : '') + ' `' + row.path + '`' : 'No example';
+        ? row.full + ' · Guest ' + [row.guests.public, row.guests.preview, row.guest].join(' → ') +
+            ' · Plus ' + row.plus + ' `' + row.path + '`' : 'No example';
     const lines = [
         '# Access and plan review', '',
         'Full access for each example. Off means the feature is unavailable on that surface. Launch simulates Plus with preview flags still enabled.',
@@ -439,7 +443,7 @@ export function markdown({ playerBoards, rows, copy, review, descriptions, headl
         '## Draft free descriptions by league', '',
         'Each step shows public, preview and modeled launch access. Scoring plays and game flow use captured finals. Check live coverage separately.', '',
         '| League | At launch | Captured final (home–away) | Scores | Game | Compare teams |', '|---|---|---|---|---|---|',
-        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, r.scoring.home + '–' + r.scoring.away + ' · ' + r.scoring.scores + ' scores · ' + r.scoring.changes + ' lead changes · largest leads ' + r.scoring.homeLead + ' / ' + r.scoring.awayLead, ...r.steps.map(s =>
+        ...guestBaseline.map(r => '| ' + [r.scope.toUpperCase(), r.text, r.scoring.home + '–' + r.scoring.away + ' · ' + r.scoring.scores + ' scores · ' + r.scoring.changes + ' lead changes · ' + r.scoring.ties + ' ties · largest leads ' + r.scoring.homeLead + ' / ' + r.scoring.awayLead, ...r.steps.map(s =>
             '`' + s.path + '` ' + surfaces.map(surface => s[surface]).join(' / '))].join(' | ') + ' |'), '',
         '## Guest policy differences', '',
         'Each example shows public / preview / modeled launch. Omitted leagues have no example here.', '',
@@ -471,6 +475,7 @@ export function markdown({ playerBoards, rows, copy, review, descriptions, headl
         ...guestChanges.flatMap(r => r.seasons.map(s => '| ' + [r.name, s.season, s.full, s.shown, s.hidden,
             Math.max(s.full - 25, 0)].join(' | ') + ' |')), '',
         '## Player pages and boards at modeled launch', '',
+        'Guest access reads public → preview → modeled launch. Plus shows modeled launch access. Off means unavailable, even with an eligible plan.', '',
         '| League | Player WAR | WAR board | Player BPM | Impact board | Form | Review |', '|---|---|---|---|---|---|---|',
         ...valueReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.war), example(r.warBoard), example(r.bpm),
             r.impact ? r.impact.name + ' ' + example(r.impact) : 'No example', example(r.form), r.action].join(' | ') + ' |'), '',
@@ -479,6 +484,7 @@ export function markdown({ playerBoards, rows, copy, review, descriptions, headl
         '| League | Pregame model | Simulation history | Market lines | Player props |', '|---|---|---|---|---|',
         ...marketReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.forecast), example(r.history), example(r.lines),
             r.props ? example(r.props) : PROPS_LEAGUES.includes(r.scope) ? 'Verify coverage' : 'Unavailable'].join(' | ') + ' |'), '',
+        'NFL player props · ' + example(nflProps), '',
         '## Headline access for review', '',
         'Targets are proposals. Check whether a teaser gives a usable snapshot before changing it. Keep existing free views intact.',
         'Evaluate components, uncertainty, model history, custom windows and comparisons separately.', '',

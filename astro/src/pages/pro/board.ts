@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { parseBoardFilters, proAllows } from '../../utils/pro';
-import { readBoard, writeBoard, writeFilters } from '../../resources/pro';
+import { digestEnabled, readBoard, writeBoard, writeFilters } from '../../resources/pro';
 import { capRequest, tooLarge } from '../../utils/feedback';
 
 export const prerender = false;
@@ -21,7 +21,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
         form = await capped.formData();
     } catch { return new Response('Bad request', { status: 400 }); }
     // men's college basketball's board (pages/pro/mbb/portal.astro) has its own list and no digest
-    const mbb = form.get('league') === 'mbb';
+    const leagues = form.getAll('league');
+    if (leagues.length > 1 || form.getAll('action').length !== 1 ||
+        (leagues.length && leagues[0] !== 'cfb' && leagues[0] !== 'mbb')) return new Response('Bad request', { status: 400 });
+    const mbb = leagues[0] === 'mbb';
     if (mbb && !isFeatureEnabled('pro-mbb', locals)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     const league = mbb ? 'mbb' : 'cfb';
     const action = String(form.get('action') ?? '');
@@ -30,6 +33,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const keys = await readBoard(email, league);
         await writeBoard(email, action === 'add' ? [...keys, key] : keys.filter((k) => k !== key), league);
     } else if (action === 'filters' && !mbb) {
+        if (!digestEnabled()) return new Response('Morning email is off. Return to the portal board. Your saved filters are unchanged.', { status: 409, headers: { 'Cache-Control': 'no-store' } });
         await writeFilters(email, parseBoardFilters(Object.fromEntries(form)));
     } else if (action === 'clear-filters' && !mbb) {
         await writeFilters(email, null);

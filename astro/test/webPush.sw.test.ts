@@ -103,6 +103,21 @@ test('a final prefers a visible game tab and never targets an embedded scoreboar
     expect(embedded.opened).toEqual([url]);
 });
 
+test('a visible game section wins over a hidden duplicate, but never across queries', async () => {
+    const url = ORIGIN + '/nfl/game/401873094';
+    const section = vi.fn(), hidden = vi.fn(), other = vi.fn();
+    const w = worker([
+        { url, visibilityState: 'hidden', focus: hidden },
+        { url: url + '?admin_view=1#scoring', visibilityState: 'visible', focus: other },
+        { url: url + '#scoring', visibilityState: 'visible', focus: section },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: 'final-nfl-401873094' } });
+    expect(section).toHaveBeenCalledOnce();
+    expect(hidden).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test('a closed tab falls back to a new window and follow links stay on public pages', async () => {
     const url = ORIGIN + '/nfl/game/401772900';
     const w = worker([{ url, focus: async () => { throw new Error('tab closed'); } }]);

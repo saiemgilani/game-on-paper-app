@@ -35,7 +35,11 @@ const canonicalMetric = (key: string) => key.replace(/_rank$/, '').replace(/^opp
 // metric must still produce a free chart when a subscriber shares the link.
 export function seasonChartCompanions([x, ...rest]: string[]): string[] {
     if (!builderTeamAxis(x, '')) return [];
-    return rest.filter(key => key !== x && builderTeamAxis(key, '') && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
+    // Old saved boards can still sort by the opposite share. Plotting a
+    // share against its exact complement would draw the same line every year.
+    const opposite = x.replace(/^(rush|pass)(?=rate_(off|def)$)/, phase => phase === 'pass' ? 'rush' : 'pass');
+    return rest.filter(key => key !== x && key !== opposite && builderTeamAxis(key, '')
+        && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
 }
 
 export function seasonLeaderChart(league: FootballLeague, season: number, columns: string[]) {
@@ -97,6 +101,9 @@ export function teamLeaderColumns(metric: string, advanced: boolean, localSort: 
         if (others.filter(k => metrics.has(k)).length < 4) others.push(...group('EPAplay success yardsplay explosive plays'), 'net_adj_epa');
         // Pair raw and adjusted EPA on both unit boards. Keep every existing subscriber comparison.
         if (metric === 'EPAplay_def' || metric === 'EPAplay_off') others.unshift('adj_' + side + '_epa');
+        // A split count reflects both tempo and play selection. Compare it to
+        // its share of all plays, not the constant rate within that split.
+        if (base === 'plays' && split) others.unshift(split.slice(1) + 'rate_' + side);
     }
     return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, limit);
 }

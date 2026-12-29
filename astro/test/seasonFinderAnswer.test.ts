@@ -394,13 +394,17 @@ describe('POST /api/season-read', () => {
     test('a mismatched shard or unacknowledged version cannot authorize a paid read', async () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
-            for (const bad of [{ etag: '' }, { key: 'different' }]) {
+            for (const bad of [{ etag: '' }, { etag: '*' }, { etag: ' v ' }, { key: 'different' }]) {
                 const put = vi.fn(async (key: string) => ({ key, etag: 'v', ...bad }));
                 h.env.PRO_BUCKET = { get: async () => null, put };
                 expect((await post(QUESTION)).status).toBe(503);
                 expect(put).toHaveBeenCalledTimes(1);
             }
             const id = 'ab'.repeat(32);
+            const stale = vi.fn(async (key: string) => ({ key, etag: 'v' }));
+            const prior = async (key: string) => ({ key, etag: 'v', json: async () => ({}) });
+            expect(await reserveRead({ get: prior, put: stale } as unknown as R2Bucket, id, 660)).toBeNull();
+            expect(stale).toHaveBeenCalledTimes(1);
             const put = vi.fn();
             const get = async (key: string) => ({ key, etag: 'v', json: async () => ({ ['cd'.repeat(32)]: 1000 }) });
             expect(await reserveRead({ get, put } as unknown as R2Bucket, id, 660)).toBeNull();
@@ -583,11 +587,13 @@ describe('POST /api/season-read', () => {
     test('a mismatched monthly receipt cannot authorize a provider call or retry the debit', async () => {
         const now = new Date();
         const month = now.toISOString().slice(0, 7);
-        await PRO_BUCKET.put('quota/season-budget/current.json', JSON.stringify({ month, calls: 1, microUsd: 1000 }));
-        const put = vi.fn(async () => ({ key: 'another counter', etag: 'v' }));
-        const budget = await monthlyBudget({ ...PRO_BUCKET, put } as unknown as R2Bucket, now);
-        expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(false);
-        expect(put).toHaveBeenCalledTimes(1);
+        const original = await PRO_BUCKET.put('quota/season-budget/current.json', JSON.stringify({ month, calls: 1, microUsd: 1000 }));
+        for (const receipt of [original, { key: 'another counter', etag: 'v' }]) {
+            const put = vi.fn(async () => receipt);
+            const budget = await monthlyBudget({ ...PRO_BUCKET, put } as unknown as R2Bucket, now);
+            expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(false);
+            expect(put).toHaveBeenCalledTimes(1);
+        }
     });
 
     test('shared mode requires a seeded counter, keeps the estimate and never falls back to KV', async ({ onTestFinished }) => {

@@ -4,7 +4,7 @@ import { freemem, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchOptions } from './browser.mjs';
-import { gradeVitals, lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
+import { gradeVitals, measuredVitals, lighthouseChallenged, median, onPreview } from './flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('../..', import.meta.url));
 const say = m => console.log('[flag-evidence] ' + m);
@@ -148,8 +148,7 @@ function lighthouseRun(BASE, cli, url, port, reportPath) {
 // a complete median. Local builds only grade CLS, as in E3.
 export function summarizeVitals(runs, local = false) {
     if (runs.length && runs.every(r => r.blocked)) return { blocked: true, runs: 0 };
-    const metric = value => Number.isFinite(value) && value >= 0;
-    const valid = runs.filter(r => !r.error && !r.blocked && metric(r.cls) && (local || metric(r.lcp)));
+    const valid = runs.filter(r => !r.error && !r.blocked && measuredVitals(r, local));
     if (!valid.length || valid.length !== runs.length) {
         const error = runs.find(r => !r.blocked && r.error)?.error;
         if (!error && valid.length && runs.every(r => r.blocked || valid.includes(r))) {
@@ -161,7 +160,7 @@ export function summarizeVitals(runs, local = false) {
     return {
         cls: median(valid.map(r => r.cls)), lcp: median(valid.map(r => r.lcp)), runs: valid.length,
         breaches,
-        clsBreaches: valid.filter(r => gradeVitals(r.cls, 0) === 'fail').length,
+        clsBreaches: valid.filter(r => gradeVitals(r.cls, null, { local: true }) === 'fail').length,
         lcpBreaches: local ? null : valid.filter(r => gradeVitals(0, r.lcp) === 'fail').length,
     };
 }

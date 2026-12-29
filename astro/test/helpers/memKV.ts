@@ -41,6 +41,10 @@ function memR2() {
         m,
         lag: 0,
         pageSize: Infinity,
+        async head(k: string) {
+            const e = m.get(k);
+            return e ? { key: k, size: new TextEncoder().encode(e.v).byteLength, etag: e.etag, uploaded: e.uploaded } : null;
+        },
         async get(k: string) {
             const e = m.get(k);  // read now, answer after the lag
             // A zero-delay Windows timer can cost an entire clock tick per read.

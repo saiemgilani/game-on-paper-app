@@ -20,11 +20,9 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
     // probe must pass the same gates without consuming a download.
     const head = request?.method === 'HEAD';
     try {
-        file = isProKey(key) ? await proFile(key) : null;
+        file = isProKey(key) ? await proFile(key, head) : null;
         if (!file) return new Response('Not found', { status: 404, headers });
-        if (head) {
-            if (file.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
-        } else if (!(await claimDownload(locals.pro, key))) {
+        if (!head && !(await claimDownload(locals.pro, key))) {
             if (file.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
             return new Response('Download limit reached for today (or this month on Analyst). See /pricing.', { status: 429, headers });
         }
@@ -34,7 +32,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         if (file?.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
         return new Response('Report unavailable', { status: 503, headers });
     }
-    return new Response(head ? null : file.body, {
+    return new Response(file.body, {
         headers: {
             ...headers,
             'Content-Type': file.contentType,
