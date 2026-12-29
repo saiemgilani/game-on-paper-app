@@ -156,6 +156,21 @@ describe('propsView on real lines and the same games\' box scores', () => {
         for (const feed of [[row, conflict, other], [conflict, other, row]])
             expect(propsView(feed, game)).toEqual(propsView([other], game));
     });
+    test('a repeated athlete on one roster cannot switch a final between a count and a void', () => {
+        const game = nbaGame();
+        const row = NBA.find(r => game.away.players.some(p => !p.did_not_play && p.athlete_id === r.athlete_id))!;
+        const other = NBA.find(r => r.athlete_id !== row.athlete_id)!;
+        const duplicate = { ...game.away.players.find(p => p.athlete_id === row.athlete_id)!, did_not_play: true };
+        const expected = propsView([other], game);
+        expect(expected).not.toBeNull();
+        const bothTeams = { ...game, home: { ...game.home, players: [...game.home.players, duplicate] } };
+        expect(propsView([row, other], bothTeams)).toEqual(expected);
+        for (const players of [[duplicate, ...game.away.players], [...game.away.players, duplicate]]) {
+            const ambiguous = { ...game, away: { ...game.away, players } };
+            expect(propsView([row, other], ambiguous)).toEqual(expected);
+            expect(propsView([{ ...row, team_id: null }], ambiguous)).toBeNull();
+        }
+    });
     test('no matched line: no view; an unmatched name is left out', () => {
         expect(propsView([], nbaGame())).toBeNull();
         expect(propsView([{ ...NBA[0], athlete_id: null, team_id: null }], nbaGame())).toBeNull();

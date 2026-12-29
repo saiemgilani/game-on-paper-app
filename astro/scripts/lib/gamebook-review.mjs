@@ -22,10 +22,19 @@ function validPeriods(league, teams) {
 
 // A fragment or a different case for the host does not make a second
 // source. Non-URL references remain valid for privately held documents.
-function reference(source) {
+function reference(source, groupMirrors = false) {
     try {
         const url = new URL(source);
         url.hash = '';
+        // A school may redirect the same recap through its older HTTP,
+        // www or trailing-slash URL. Treat those as one citation while
+        // preserving article identifiers in paths and query parameters.
+        if (groupMirrors && (url.protocol === 'https:' || url.protocol === 'http:')) {
+            if (url.searchParams.get('print') === '1') url.searchParams.delete('print');
+            url.protocol = 'https:';
+            url.hostname = url.hostname.replace(/^www\./, '').replace(/\.$/, '');
+            url.pathname = url.pathname.replace(/\/+$/, '');
+        }
         // Analytics tags and query order cannot turn one gamebook into two.
         for (const key of [...url.searchParams.keys()]) {
             if (/^(?:utm_.*|gclid|fbclid)$/i.test(key)) url.searchParams.delete(key);
@@ -108,7 +117,7 @@ export function gamebookIndex(rows, leagues) {
         for (const book of [row, row.confirmation]) {
             for (const url of [book?.source, book?.originalSource]) {
                 if (typeof url !== 'string' || !publisher(url)) continue;
-                const ref = reference(url);
+                const ref = reference(url, true);
                 const previous = citations.get(ref);
                 if (previous && previous !== entry) previous.confirmed = entry.confirmed = false;
                 citations.set(ref, entry);

@@ -527,6 +527,7 @@ case "$url" in
     body=${STUB_LIGHT_BODY-$body} ;;
   */process)
     if [ -n "${STUB_SWITCH_DURING_PROCESS:-}" ]; then echo blue > "$TEST_SLOT_FILE"; fi
+    if [ -n "${STUB_PROCESS_TRANSFER_EXIT:-}" ]; then exit "$STUB_PROCESS_TRANSFER_EXIT"; fi
     code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;;
   https://site.api.espn.com/*) code=${STUB_ESPN_CODE:-200}; body=${STUB_ESPN_BODY-'{"header":{"id":"401856682"}}'} ;;  # ESPN, asked by the host
 esac
@@ -600,6 +601,11 @@ grep -q "^FAIL serving slot changed" "$T/out" || fail "recovery: slot change not
 echo green > "$T/active-slot"
 recovery "${final/true/false}" && fail "recovery: non-final passed"
 STUB_TRANSFER_EXIT=18 recovery "$final" && fail "recovery: failed curl transfer passed"
+STUB_PROCESS_TRANSFER_EXIT=18 recovery "$final" && fail "recovery: incomplete process transfer passed"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried an ambiguous process transfer"
+STUB_PROCESS_CODE=500 recovery "$final" && fail "recovery: processor error passed"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a processor error"
+ok "recovery: avoid duplicate processing after an ambiguous outcome"
 recovery "${final%?}" && fail "recovery: truncated JSON passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried invalid JSON"
 rc=0

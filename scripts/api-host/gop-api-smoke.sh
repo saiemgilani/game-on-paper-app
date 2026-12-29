@@ -164,6 +164,11 @@ check() {
         # A completed /process may already have appended per-game diagnostics.
         # Retrying a semantically invalid 200 can duplicate those rows.
         [ "$code" != 200 ] || break
+        # In recovery a transfer error may follow successful processing.
+        # Only the processor's explicit 503 refusals permit another request.
+        if [ "$recovery" = 1 ] && [ "${VERIFY:-}" = final ] && [ "$code" != 503 ]; then
+            break
+        fi
     done
     if [ -n "$problem" ] && [ -n "${ESPN_MAY_BE_DOWN:-}" ] && [ "$code" = 503 ] && grep -qF 'ESPN is unavailable' "$TMP/body" && espn_down; then
         SKIPS=$((SKIPS + 1))

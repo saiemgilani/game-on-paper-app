@@ -482,6 +482,11 @@ describe('independent final inventory', () => {
             expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
         }
         expect(JSON.stringify(verified)).not.toContain(confirmation.source);
+        const mirror = { ...copy, confirmation: { ...copy.confirmation,
+            originalSource: confirmation.source.replace('https://', 'http://www.') + '/?print=1&utm_campaign=away#score' } };
+        for (const rows of [[book, mirror], [mirror, book]]) {
+            expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
+        }
         const confirmed = (extra: object) => index([{ ...book, confirmation: { ...confirmation, ...extra } }]);
         const otherDay = '2026-12-14';
         expect(() => confirmed({ gameDate: otherDay })).toThrow('Conflicting gamebook confirmation');
