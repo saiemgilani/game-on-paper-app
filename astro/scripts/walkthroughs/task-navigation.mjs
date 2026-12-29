@@ -28,6 +28,11 @@ export default async function taskNavigation(page, base) {
         if (!/^\/nfl\/year\/\d{4}\/coaches\/fourth-downs/.test(await fourth.getAttribute('href'))) throw Error('Wrong fourth downs route');
         await search.press('Escape');
         if (!await source.evaluate(el => el === document.activeElement)) throw Error('No focus return from search');
+        await search.fill('Stats RB NFL');
+        const rusher = tools.getByRole('option', { name: /Rushing/ });
+        await rusher.waitFor({ timeout: 6000 });
+        if (!/^\/nfl\/year\/\d{4}\/players\/rushing/.test(await rusher.getAttribute('href'))) throw Error('Wrong rushing route');
+        await search.press('Escape');
         await search.fill('team stats');
         const team = tools.getByRole('option', { name: /Team Leaders/ });
         await team.waitFor({ timeout: 6000 });
@@ -54,6 +59,14 @@ export default async function taskNavigation(page, base) {
         await page.keyboard.press('Escape');
         if (!await players.evaluate(el => el === document.activeElement)) throw Error('Escape lost the task shortcuts');
         const filter = directory.getByRole('searchbox');
+        await filter.fill('NFL');
+        await players.click();
+        await page.keyboard.press('ArrowUp');
+        if (!await players.evaluate(el => el === document.activeElement)) throw Error('ArrowUp skipped the task shortcuts');
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.waitForFunction(() => document.activeElement === document.querySelector('[data-directory-filter] input'));
+        if (await filter.inputValue() !== 'NFL') throw Error('Resize cleared the filter');
+        await page.setViewportSize({ width: 320, height: 640 });
         await filter.fill('zzz-no-such-page');
         if (await directory.locator('a:visible').count()) throw Error('Directory filter left unmatched links visible');
         await filter.press('Escape');

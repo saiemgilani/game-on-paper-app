@@ -196,8 +196,10 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
     const update = (event: Event) => {
         if (event.type === 'offline' || event.type === 'online') offline = event.type === 'offline';
         else {
-            hidden = event.type === 'pagehide';
-            // A suspended page can miss the online event while in history.
+            // A tab can be suspended without a history transition. Recheck
+            // on foreground, but only pageshow can undo pagehide.
+            if (event.type === 'visibilitychange' && doc.visibilityState !== 'visible') return;
+            if (event.type !== 'visibilitychange') hidden = event.type === 'pagehide';
             if (!hidden) offline = view?.navigator.onLine === false;
         }
         if (offline || hidden) {
@@ -205,6 +207,7 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
             disconnect = undefined;
         } else disconnect ??= listen(url, receive, Socket);
     };
+    doc.addEventListener('visibilitychange', update);
     const events = ['offline', 'online', 'pagehide', 'pageshow'];
     for (const event of events) view?.addEventListener(event, update);
     return () => {
@@ -213,6 +216,7 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
         held.cancel();
         header.stop();
         picker?.removeEventListener('change', reschedule);
+        doc.removeEventListener('visibilitychange', update);
         for (const event of events) view?.removeEventListener(event, update);
     };
 }

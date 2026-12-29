@@ -83,6 +83,7 @@
     back.hidden = true;
     title.after(back);
     let previousJump;
+    const canReturnToJump = () => !back.hidden && back.getClientRects().length > 0;
     back.addEventListener('click', () => {
         directory.scrollTop = 0;
         previousJump?.focus();
@@ -128,15 +129,16 @@
         if (filter.hidden || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const typing = event.target === input;
         if (event.key === 'Escape') {
-            if (input.value && (typing || event.target.closest('[data-task] a'))) {
+            if (canReturnToJump() && (!typing || !input.value)) {
+                // A league name alone leaves the shortcuts available.
+                event.preventDefault();
+                back.click();
+            } else if (input.value && (typing || event.target.closest('[data-task] a'))) {
                 event.preventDefault();
                 input.value = '';
                 select('Directory');
                 directory.scrollTop = 0;
                 input.focus();
-            } else if (!back.hidden && back.getClientRects().length) {
-                event.preventDefault();
-                back.click();
             }
             return;
         }
@@ -147,6 +149,14 @@
         const matches = [...directory.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])')];
         const index = typing ? -1 : matches.indexOf(event.target);
         if (!typing && index < 0) return;
+        // Return to the originating shortcut before crossing into the
+        // preceding task. Desktop and filtered lists still move link by link.
+        if (event.key === 'ArrowUp' && canReturnToJump() &&
+            event.target === section(previousJump.dataset.jump).querySelector('a')) {
+            event.preventDefault();
+            back.click();
+            return;
+        }
         const next = index + (submit || event.key === 'ArrowDown' ? 1 : -1);
         const target = next === -1 ? input : matches[next];
         if (!target) return;
@@ -189,7 +199,20 @@
     for (const button of root.querySelectorAll('[data-open]')) {
         button.addEventListener('click', () => open(button));
     }
-    window.addEventListener('resize', () => directory.removeAttribute('data-anchored'));
+    // A wider viewport hides both phone controls. Some browsers already
+    // returned focus to the body by the time the resize event arrives.
+    let phoneControl;
+    directory.addEventListener('focusin', event => {
+        phoneControl = event.target === back || jumps?.contains(event.target) ? event.target : null;
+    });
+    window.addEventListener('resize', () => {
+        directory.removeAttribute('data-anchored');
+        if (!directory.open || filter.hidden || !phoneControl || phoneControl.getClientRects().length) return;
+        if (document.activeElement === phoneControl || document.activeElement === document.body) {
+            directory.scrollTop = 0;
+            input.focus();
+        }
+    });
     directory.addEventListener('click', event => {
         if (event.target.closest('a')) directory.close();
         if (event.target === directory) {

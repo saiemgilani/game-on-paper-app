@@ -380,6 +380,40 @@ describe('the page\'s script, with a broadcast delay', () => {
         stop();
     });
 
+    test('foregrounding a suspended tab recovers a missed online event once, without replaying old scores', () => {
+        const { doc, stop, header } = start(15);
+        const view = doc.defaultView!;
+        const first = Quiet.last;
+        const visibility = (value: DocumentVisibilityState) => {
+            Object.defineProperty(doc, 'visibilityState', { configurable: true, value });
+            doc.dispatchEvent(new view.Event('visibilitychange'));
+        };
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        first.onmessage({ data: JSON.stringify(line(POSTS[2])) });
+        view.dispatchEvent(new view.Event('offline'));
+        visibility('hidden');
+        expect(Quiet.last).toBe(first);
+        visibility('visible');
+        const resumed = Quiet.last;
+        expect(resumed).not.toBe(first);
+        visibility('visible');
+        expect(Quiet.last).toBe(resumed);
+        resumed.onmessage({ data: JSON.stringify(line(POSTS[0])) });
+        expect(header()).toContain('B 0');
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toContain('B 10');
+        view.dispatchEvent(new view.Event('pagehide'));
+        visibility('visible');
+        expect(Quiet.last).toBe(resumed);
+        view.dispatchEvent(new view.Event('pageshow'));
+        const last = Quiet.last;
+        expect(last).not.toBe(resumed);
+        view.dispatchEvent(new view.Event('offline'));
+        stop();
+        visibility('visible');
+        expect(Quiet.last).toBe(last);
+    });
+
     test('a phone returning online while the page is away waits for history restore', () => {
         const { doc, stop } = start(null);
         const view = doc.defaultView!;

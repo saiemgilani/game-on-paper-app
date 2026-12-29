@@ -99,6 +99,33 @@ test.each(['[data-task="Players"]', '#task-strip', '#task-strip [data-open="Dire
     expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
 });
 
+test('phone shortcuts support keyboard return and widening the directory recovers focus', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const win = doc.defaultView!;
+    const input = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
+    const jump = doc.querySelector<HTMLButtonElement>('[data-jump="Players"]')!;
+    const back = doc.querySelector<HTMLButtonElement>('#task-title + button')!;
+    // jsdom has no layout. Only the mobile back button has a box in this test.
+    Object.defineProperty(back, 'getClientRects', { value: () => back.hidden ? [] : [{}] });
+    input.value = 'NFL';
+    input.dispatchEvent(new win.Event('input'));
+    for (const key of ['ArrowUp', 'Escape']) {
+        jump.click();
+        expect(doc.activeElement).toBe(doc.querySelector('[data-task="Players"] a'));
+        win.dispatchEvent(new win.Event('resize'));
+        expect(doc.activeElement).toBe(doc.querySelector('[data-task="Players"] a'));
+        doc.activeElement!.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true }));
+        expect(doc.activeElement).toBe(jump);
+        expect(back.hidden).toBe(true);
+    }
+    jump.blur();
+    win.dispatchEvent(new win.Event('resize'));
+    expect(doc.activeElement).toBe(input);
+    expect(input.value).toBe('NFL');
+});
+
 test('directory keyboard reset, no-match and first-match behavior', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();
@@ -256,6 +283,12 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     }
     expect(toolSearch(doc, league + ' EPA rushing')[0]?.href).toBe(season + '/teams/offensive');
     expect(toolSearch(doc, 'stats quarterbacks')[0]?.href).toBe(season + '/players/passing');
+    for (const [phrase, route] of [
+        ['quarterback stats', 'passing'], ['stats rb', 'rushing'], ['running back stats', 'rushing'],
+        ['stats receiver', 'receiving'], ['wr stats', 'receiving'],
+    ]) {
+        expect(toolSearch(doc, phrase + ' ' + league)[0]?.href).toBe(season + '/players/' + route);
+    }
     expect(toolSearch(doc, 'stats quarterb')[0]?.href).toBe(season + '/players/passing');
     expect(toolSearch(doc, league + ' EPA rush')[0]?.href).toBe(season + '/teams/offensive');
     expect(toolSearch(doc, 'stats quarterb ' + league)[0]?.href).toBe(season + '/players/passing');

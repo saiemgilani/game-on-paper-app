@@ -258,15 +258,14 @@ self.addEventListener('notificationclick', (event) => {
         } catch { /* the home page */ }
     }
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).catch(() => []).then(async (open) => {
-        // Prefer the exact page, then an existing tab on another section
-        // of that game. Keep its scroll position and never cross queries.
-        // Focusing a nested frame would open the embedding page, not the
-        // game. Prefer a visible tab when several share the same destination.
-        const tabs = open.filter(client => client.frameType !== 'nested' && typeof client.url === 'string')
-            .sort((a, b) => Number(b.visibilityState === 'visible') - Number(a.visibilityState === 'visible'));
-        const matching = tabs.filter(client => client.url.split('#', 1)[0] === target.href);
-        const exact = tabs.filter(client => client.url === target.href);
-        for (const client of [...exact, ...matching.filter(client => client.url !== target.href)]) {
+        // A game already visible on a section beats a hidden duplicate.
+        // Break ties with the exact page. Never change queries or focus
+        // an embedding page, and respect any explicit destination fragment.
+        const matching = open.filter(client => client.frameType !== 'nested' && typeof client.url === 'string' &&
+            (client.url === target.href || client.url.split('#', 1)[0] === target.href));
+        matching.sort((a, b) => Number(b.visibilityState === 'visible') - Number(a.visibilityState === 'visible') ||
+            Number(b.url === target.href) - Number(a.url === target.href));
+        for (const client of matching) {
             try { return await client.focus(); } catch { /* the tab closed after matchAll */ }
         }
         return self.clients.openWindow(target.href);

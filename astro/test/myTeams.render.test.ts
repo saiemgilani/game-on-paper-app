@@ -54,6 +54,19 @@ test.each(['cfb', 'nfl'] as const)('%s browser pins and pin search work without 
     filter.dispatchEvent(new window.Event('input'));
     expect(boxes[0].parentElement!.hidden).toBe(false);
     expect(root.querySelectorAll('label[hidden]').length).toBeGreaterThan(0);
+    // A phone may have missed another tab's storage event while suspended.
+    const visibility = (value: DocumentVisibilityState) => {
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, value });
+        doc.dispatchEvent(new window.Event('visibilitychange'));
+    };
+    window.localStorage.setItem(key, JSON.stringify([original[1].split('/').at(-1)]));
+    visibility('hidden');
+    expect(boxes[0].checked).toBe(true);
+    visibility('visible');
+    expect(boxes[0].checked).toBe(false);
+    expect(boxes[1].checked).toBe(true);
+    expect(root.querySelector<HTMLAnchorElement>('li a')?.href).toBe(original[1]);
+    expect(filter.value).not.toBe('');
     expect([...doc.querySelectorAll<HTMLAnchorElement>(selectors)].map(a => a.href)).toEqual(original);
     window.close();
 }, 60_000);
