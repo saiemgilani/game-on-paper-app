@@ -83,6 +83,33 @@ def _binary_flag(series: pl.Series) -> bool:
         series.dtype.is_numeric() and ((series == 0) | (series == 1)).all()))
 
 
+def _drive_blockers(scrimmage: pl.DataFrame) -> list[str]:
+    """Mirror the extended fit's physical first-row field position per drive."""
+    ids = scrimmage["drive.id"]
+    if ids.null_count() or (ids.dtype == pl.String and (ids.str.strip_chars() == "").any()):
+        return ["Missing scrimmage drive IDs"]
+    starts = scrimmage.group_by("game_id", "pos_team_id", "drive.id").agg(
+        first=pl.col("game_play_number").first(),
+        earliest=pl.col("game_play_number").min(),
+        yards=pl.col("start.yardsToEndzone").first(),
+    )
+    blockers = []
+    # The extended trainer uses .any() on Boolean drive flags, not a
+    # numeric mean. Nulls can silently make a scoring opportunity disappear.
+    for name in ("scoring_opp", "drive.isScore"):
+        if scrimmage[name].dtype != pl.Boolean or scrimmage[name].null_count():
+            blockers.append(f"Invalid scrimmage drive flag: {name}")
+    if not starts["yards"].dtype.is_numeric() or not starts["yards"].is_between(0, 100).fill_null(False).all():
+        blockers.append("Invalid scrimmage drive starting field position")
+    # Reordering entire drives is harmless. Reordering snaps can change
+    # the fit while leaving the sorted play inventory digest unchanged.
+    changed = starts.filter(pl.col("first") != pl.col("earliest"))
+    if changed.height:
+        games = changed["game_id"].unique().sort()
+        blockers.append(f"Out-of-order drive starts in games: {games.head(10).to_list()} ({changed.height} drives)")
+    return blockers
+
+
 def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = None) -> list[str]:
     """Check the actual fit inputs, even when a ranking projection looks complete."""
     missing = sorted((set(BASE_COLUMNS) | set(EXT_COLUMNS)) - set(plays.columns))
@@ -117,6 +144,7 @@ def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = Non
     bad_flags = [field for field in flags if not _binary_flag(scrimmage[field])]
     if bad_flags:
         blockers.append(f"Invalid scrimmage indicators: {bad_flags}")
+    blockers.extend(_drive_blockers(scrimmage))
     return blockers
 
 

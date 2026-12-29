@@ -170,7 +170,9 @@ owner to reconcile the source and credit rules before filling either box.
 
 Add --opener-model model_pbp/model_pbp_2007.parquet from the same cut
 to compare the 172 model rows by play, quarter, score and priced team.
-Exclude six standalone timeouts from the 178 rows, retaining pass 3370.
+The timeout flags must cover the six standalone timeouts and the
+New Orleans pass on play 3370. Only the six standalone rows, each
+with zero EPA, are excluded from the 178 rows.
 Two end markers are unpriced and play 1 has zero EPA without possession.
 The model-only file sums all priced team rows, including special teams.
 The two input files each supply running home and away EPA totals for
@@ -211,7 +213,8 @@ ESPN's 14 pending the original play-by-play gamebook.
 
 The comparison keeps the ESPN box team and the opposing drive team in
 separate fields and identifies yardage before and after the spot review. It checks every attempt and completion against the drive
-team and each passer and receiver total. Do not add a play for skipped ID 192
+team and each passer and receiver total. Repeated passing lines for
+one athlete fail even when both totals agree. Do not add a play for skipped ID 192
 or change the original passing projection.
 
 The Paper Index trainer and preflight now use the same chronological
@@ -229,3 +232,10 @@ unexpected team IDs identify a release problem. Review
 exclude for low volume. This list is informational. Null means that
 coverage could not be established, while an empty list means no
 exclusions from that filter.
+
+The trainer derives starting field position from the first scrimmage
+row in each team drive. Keep that play first within its drive in the
+released Parquet. Reversing plays can leave the sorted play inventory
+unchanged while moving the starting field position. Check missing drive
+IDs, missing Boolean drive flags and invalid first yard lines at the
+producer before considering a refit.

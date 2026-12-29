@@ -228,6 +228,10 @@ def test_independent_2013_passing_totals_and_2007_opener():
         opener_crosswalk(espn, independent.slice(1))
     model = pl.read_parquet(FIXTURE.with_name("nfl_2007_model.parquet"))
     credits = model_ledger(mapped, model)
+    for play, field, value in [(3370, "timeout", 0), (1413, "epa", None)]:
+        changed = mapped.with_columns(pl.when(pl.col("play_id") == play).then(value).otherwise(pl.col(field)).alias(field))
+        with pytest.raises(ContractError, match="opener timeout"):
+            model_ledger(changed, model)
     assert credits.select("posteam", "priced_rows").rows() == [("IND", 79), ("NO", 90)]
     assert credits["model_epa_sum"].to_list() == pytest.approx([5.084179206052795, -26.20208632288268])
     assert credits["opposite_signs"].to_list() == [3, 4]
@@ -263,6 +267,10 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
         (3401260350191, 3401260350193, 24, -8, 24),
         (3401260350194, 3401260350195, 14, 14, 12),
     ]
+    # A stale line cannot be silently overwritten by a second copy of the passer.
+    duplicate = passing.filter(pl.col("game_id") == 340126035).head(1)
+    with pytest.raises(ContractError, match="duplicate exhibition passing line"):
+        replay(plays, summary, pl.concat([duplicate, passing]))
     assert rows.height == 6
     smith = rows.filter(pl.col("athlete_id") == 8416).row(0, named=True)
     assert smith == {"game_id": 340126035, "athlete_id": 8416, "box_team_id": 35, "drive_team_id": 36,
