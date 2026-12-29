@@ -85,7 +85,7 @@ function fakeFetch(index: EvidenceIndex = INDEX, cards?: Record<string, unknown>
     const urls: string[] = [];
     const real: Record<string, any> = { 'slate-sorts': CARD, nba: NBA_CARD };
     const card = (f: string) => cards ? cards[f]
-        : real[f] && { ...real[f], verdict_digest: index.flags?.[f]?.verdict_digest ?? real[f].verdict_digest };
+        : real[f] && { ...real[f], generated_at: index.flags?.[f]?.generated_at, verdict_digest: index.flags?.[f]?.verdict_digest ?? real[f].verdict_digest };
     const fn = (async (url: string) => {
         urls.push(String(url));
         if (url === `${FLAG_EVIDENCE_BASE}index.json`) return new Response(JSON.stringify(index));
@@ -884,6 +884,16 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, fetchFn: fakeFetch(B, { 'slate-sorts': CARD }) }))).toEqual({ sent: 0, failed: 0, ready: 1 });
         expect(box.sent).toEqual([]);
         expect([...kv.m.keys()].filter((k) => k.startsWith('flagnotify:'))).toEqual([]);
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
+    });
+    test('a matching digest cannot mix another flag or measurement into the mail', async () => {
+        const kv = fakeKv();
+        const box = mailbox();
+        for (const patch of [{ flag: 'nba' }, { generated_at: '2026-12-05T07:10:00Z' }, { generated_at: undefined }]) {
+            const fetchFn = fakeFetch(INDEX, { 'slate-sorts': { ...CARD, ...patch } });
+            expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, fetchFn }))).toMatchObject({ sent: 0 });
+        }
+        expect(box.sent).toEqual([]);
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
     });
     test('a card republished incomplete with the same digest (a screenshot missing) gets no email until it passes again', async () => {
