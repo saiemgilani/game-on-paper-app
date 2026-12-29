@@ -39,14 +39,19 @@ jobs:
     outputs:
       run: ${{ steps.changed.outputs.run }}
       shard: ${{ steps.changed.outputs.shard }}
+      # the deployment this run measures: the one that triggered it, or the one the daily run found serving.
+      # Blank on a dispatch, and on a daily run that cannot be tied to a deployment of this commit.
+      sha: ${{ steps.changed.outputs.sha }}
+      deploy: ${{ steps.changed.outputs.deploy }}
+      attempt: ${{ steps.changed.outputs.attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'workflow_run'
+        if: github.event_name != 'workflow_dispatch'
         with:
           persist-credentials: false
           sparse-checkout: astro/scripts
       - id: access
-        if: github.event_name == 'workflow_run'
+        if: github.event_name != 'workflow_dispatch'
         env:
           ACCESS_KEY: ${{ secrets.CF_EVIDENCE_BYPASS }}
         run: >-
@@ -62,7 +67,21 @@ jobs:
           START: ${{ github.event.workflow_run.run_started_at }}
           DEPLOY_ID: ${{ github.event.workflow_run.id }}
         run: |
-          if [ "$EVENT" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          pin() { printf 'sha=%s\ndeploy=%s\nattempt=%s\n' "$1" "$2" "$3" >> "$GITHUB_OUTPUT"; }
+          if [ "$EVENT" != workflow_run ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            # The daily run measures every flag, more than one runner finishes before its deadline. Split it as a
+            # deploy's run is split, once production is known to serve this commit. Otherwise keep the serial path.
+            if [ "$EVENT" = schedule ] && [ "$PRODUCTION_ENABLED" = true ] && deploys="$(node astro/scripts/deployed-build.mjs --history)"; then
+              latest="$(jq -er '.[0].build' <<< "$deploys" | tr -d '\r')"
+              if [ "${latest%-*}" = "$GITHUB_SHA" ]; then
+                pin "$GITHUB_SHA" "${latest##*-}" "$(jq -er '.[0].attempt' <<< "$deploys" | tr -d '\r')"
+                echo "shard=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+            exit 0
+          fi
+          pin "$SHA" "$DEPLOY_ID" "$ATTEMPT"
           # Use the same attempt-specific deploy-web completions as publication and the live verifier.
           deploys="$(node astro/scripts/deployed-build.mjs --history)"
           latest="$(jq -er '.[0].build' <<< "$deploys" | tr -d '\r')"
@@ -156,8 +175,8 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # a deploy-triggered run checks the commit production now serves
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # a run tied to a deployment checks the commit production now serves
+          ref: ${{ needs.gate.outputs.sha || github.sha }}
           persist-credentials: false
 
       - name: History of main for the PR search (E6), not every branch
@@ -178,12 +197,12 @@ jobs:
       # another hour of measurements for a build that cannot be published.
       - name: Recheck the queued deployment
         id: queued
-        if: github.event_name == 'workflow_run'
+        if: needs.gate.outputs.deploy != ''
         env:
           REPLACEMENT: ${{ needs.settle.outputs.replacement }}
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_BUILD: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}
-          EXPECTED_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          EXPECTED_BUILD: ${{ needs.gate.outputs.sha }}-${{ needs.gate.outputs.deploy }}
+          EXPECTED_ATTEMPT: ${{ needs.gate.outputs.attempt }}
         run: |
           if [[ -n "$REPLACEMENT" ]]; then
             latest="$(jq -er '[.build, .attempt] | @tsv' <<< "$REPLACEMENT")"
@@ -239,8 +258,8 @@ jobs:
           # unset = no session, and they stay not measured
           JOURNEY_KEY: ${{ secrets.JOURNEY_KEY }}
           FLAG_EVIDENCE_STEP_MINUTES: '200'
-          FLAG_EVIDENCE_DEPLOY_ID: ${{ github.event.workflow_run.id }}
-          FLAG_EVIDENCE_DEPLOY_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          FLAG_EVIDENCE_DEPLOY_ID: ${{ needs.gate.outputs.deploy }}
+          FLAG_EVIDENCE_DEPLOY_ATTEMPT: ${{ needs.gate.outputs.attempt }}
           SHARDED: ${{ needs.gate.outputs.shard }}
           GH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
@@ -377,7 +396,7 @@ jobs:
         env:
           FLAG_EVIDENCE_ASTRO_ROOT: ${{ github.workspace }}/astro
           PUSH_TOKEN: ${{ github.token }}
-          EXPECTED_DEPLOY: ${{ github.event_name == 'workflow_run' && format('{0}-{1} {2}', github.event.workflow_run.head_sha, github.event.workflow_run.id, github.event.workflow_run.run_attempt) || '' }}
+          EXPECTED_DEPLOY: ${{ needs.gate.outputs.deploy != '' && format('{0}-{1} {2}', needs.gate.outputs.sha, needs.gate.outputs.deploy, needs.gate.outputs.attempt) || '' }}
           FLAGS_INPUT: ${{ inputs.flags }}
         run: |
           src="$RUNNER_TEMP/flag-evidence"
@@ -545,19 +564,19 @@ jobs:
       replacement: ${{ steps.wait.outputs.replacement }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'workflow_run'
+        if: needs.gate.outputs.deploy != ''
         with:
           persist-credentials: false
           sparse-checkout: astro/scripts
       - id: wait
-        if: github.event_name == 'workflow_run'
+        if: needs.gate.outputs.deploy != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_BUILD: ${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}
-          EXPECTED_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          EXPECTED_BUILD: ${{ needs.gate.outputs.sha }}-${{ needs.gate.outputs.deploy }}
+          EXPECTED_ATTEMPT: ${{ needs.gate.outputs.attempt }}
         run: node astro/scripts/evidence-rollout.mjs
-      - if: github.event_name != 'workflow_run'
-        run: echo "Scheduled and manual measurements start immediately."
+      - if: needs.gate.outputs.deploy == ''
+        run: echo "A measurement not tied to a deployment starts immediately."
 
   lighthouse:
     name: lighthouse-${{ matrix.index }}
@@ -579,7 +598,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ needs.gate.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -595,8 +614,8 @@ jobs:
         env:
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
           FLAG_EVIDENCE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
-          FLAG_EVIDENCE_DEPLOY_ID: ${{ github.event.workflow_run.id }}
-          FLAG_EVIDENCE_DEPLOY_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          FLAG_EVIDENCE_DEPLOY_ID: ${{ needs.gate.outputs.deploy }}
+          FLAG_EVIDENCE_DEPLOY_ATTEMPT: ${{ needs.gate.outputs.attempt }}
           VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
           VISUAL_CHECK_NO_SANDBOX: '1'
           INDEX: ${{ matrix.index }}

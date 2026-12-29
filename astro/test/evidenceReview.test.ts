@@ -230,6 +230,30 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     ]);
 }, 30_000);
 
+// The daily run of December 29, 2026 (ba548624, deploy 52442587955) ran on one machine and left 147 of 296 cards unmeasured.
+test.skipIf(!tools && !process.env.CI)('the daily run splits like a deploy run once production serves its commit, and stays serial otherwise', async () => {
+    const sha = 'ba54862449dffbdbe98d016b32e3286e6018bb18';
+    const check = async (event: string, build: string, { enabled = 'true', read = 'echo "$DEPLOYS"' } = {}) => (await promisify(execFile)(workflowBash,
+        ['-eo', 'pipefail', '-c', `node() { ${read}; }\n` + gate.replaceAll('>> "$GITHUB_OUTPUT"', '')], { encoding: 'utf8', env: {
+            ...workflowEnv(), EVENT: event, GITHUB_SHA: sha, PRODUCTION_ENABLED: enabled, GITHUB_STEP_SUMMARY: '/dev/null',
+            DEPLOYS: JSON.stringify([{ build, attempt: 2, success: true }, { build: 'd6668e5-1', attempt: 1, success: true }]),
+        } })).stdout.trim().split('\n');
+    const build = sha + '-52442587955';
+    const serial = ['run=true'];
+    await Promise.all([
+        expect(check('schedule', build)).resolves.toEqual(['run=true', 'sha=' + sha, 'deploy=52442587955', 'attempt=2', 'shard=true']),
+        // main is ahead of production, no key for production, deployment history unreadable
+        expect(check('schedule', 'd6668e5b0a0e6f0f4b0c1b9f0b8d2a4b6c8e0f12-52423158110')).resolves.toEqual(serial),
+        expect(check('schedule', build, { enabled: 'false' })).resolves.toEqual(serial),
+        expect(check('schedule', build, { read: 'return 1' })).resolves.toEqual(serial),
+        expect(check('workflow_dispatch', build)).resolves.toEqual(serial),
+    ]);
+}, 30_000);
+
+test('every step after the gate reads the deployment it pinned, never the triggering event', () => {
+    expect(workflow.split('\n  evidence:\n')[1]).not.toContain('workflow_run');
+});
+
 test.skipIf(!tools && !process.env.CI)('a deployment overtaking queued shards skips the serial browser pass, including same-build retries', async () => {
     const step = workflow.split('      - name: Recheck the queued deployment')[1].split('        run: |\n')[1]
         .split('      - name: Install')[0].replace(/^          /gm, '');
