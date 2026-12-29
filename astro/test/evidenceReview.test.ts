@@ -251,7 +251,13 @@ test.skipIf(!tools && !process.env.CI)('the daily run splits like a deploy run o
 }, 30_000);
 
 test('every step after the gate reads the deployment it pinned, never the triggering event', () => {
-    expect(workflow.split('\n  evidence:\n')[1]).not.toContain('workflow_run');
+    const [head, rest] = workflow.split('\n  evidence:\n');
+    expect(rest).not.toContain('workflow_run');
+    // a misspelled output is an empty string to GitHub, which would quietly skip the deployment checks
+    const declared = [...head.matchAll(/^      (\w+): \$\{\{ steps\.changed\.outputs\.(\w+) \}\}$/gm)].map(([, name, step]) => { expect(step).toBe(name); return name; });
+    expect(declared).toEqual(['run', 'shard', 'sha', 'deploy', 'attempt']);
+    const read = new Set([...rest.matchAll(/needs\.gate\.outputs\.(\w+)/g)].map(([, name]) => name));
+    expect([...read].sort()).toEqual([...declared].sort());
 });
 
 test.skipIf(!tools && !process.env.CI)('a deployment overtaking queued shards skips the serial browser pass, including same-build retries', async () => {
