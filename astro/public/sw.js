@@ -138,6 +138,18 @@ function record(event, req, res) {
 
 const stall = () => new Promise((resolve) => setTimeout(resolve, STALL_MS));
 
+// After a network failure, a hung Cache Storage lookup must not also
+// strand the fallback. This timer never races a healthy network request.
+async function fallbackRead(read) {
+    let timer;
+    try {
+        const deadline = new Promise(resolve => { timer = setTimeout(resolve, 3000); });
+        return await Promise.race([read, deadline]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 async function page(req, event) {
     // Preload is only an optimization. Its rejection must not strand an
     // online reader on a saved score. HTTP errors are still real answers.
@@ -151,12 +163,13 @@ async function page(req, event) {
     try {
         const first = await Promise.race([network, copy.then(() => undefined)]);
         if (first && first.status < 500) return first;
+        if (first) return (await fallbackRead(copy)) ?? first;
         const kept = await copy;
         if (!kept) return await network;
-        const response = first ?? await Promise.race([network, stall()]);
+        const response = await Promise.race([network, stall()]);
         return !response || response.status >= 500 ? kept : response;
     } catch {
-        return (await copy) ?? (await lookup(SHELL_CACHE, OFFLINE_URL)) ?? Response.error();
+        return (await fallbackRead(copy)) ?? (await fallbackRead(lookup(SHELL_CACHE, OFFLINE_URL))) ?? Response.error();
     }
 }
 

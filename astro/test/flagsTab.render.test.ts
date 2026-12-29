@@ -154,6 +154,13 @@ test('the measured deployment and current Worker are distinct from the index rev
     deploymentTracker(commit, base, conflict).forRoutes([route]);
     expect(conflict).toHaveBeenCalledTimes(4);
     const card = { ...entry, servedVersions: { [route]: [build] } };
+    for (const extra of [
+        { servedVersions: { [route]: [build, build] } },
+        { servedVersions: { [route]: [build], '/extra': [build] } },
+        { routes: [route, route] },
+    ]) {
+        expect(await evidenceRevision({ ...card, ...extra }, manifest, commit, build)).toBe('Unverified');
+    }
     const index = { method: entry.method, flags: { example: card } };
     expect(currentDeployment(index, build)).toBe(true);
     expect(currentDeployment(index, commit + '-50992480070')).toBe(false);

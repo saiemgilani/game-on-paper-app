@@ -3,15 +3,19 @@
 
 The baseline is from 81dbaf1e. Only prior.home_team_spread was refreshed from
 06d88c0c, using the same ESPN capture and the locked SportsDataverse dependency.
-plays[].home_win_prob and plays[].wp_delta were refreshed for sportsdataverse 485a7c6
-(its NBA in-game WP model change); every other field still matches the 81dbaf1e baseline.
+The historical WP values predate the clock model. Recompute only those two fields
+from the frozen inputs and independent coefficients, retaining exact dictionary equality.
 """
 
 import base64
 import gzip
 import importlib
 import json
+import math
 import pathlib
+
+import numpy as np
+from scipy.special import expit
 
 FIX = pathlib.Path(__file__).parent / "fixtures"
 SUMMARY = FIX / "nba_summary_401585607.json.gz"
@@ -47,6 +51,40 @@ def _body(monkeypatch):
     return r.get_json()
 
 
+def _clock_baseline():
+    """SDV #2222, NBA 401585607. Keep coefficients independent of the installed SDK.
+
+    Different BLAS kernels change the last bit of some probabilities. Evaluate
+    the reference locally so even the downstream deltas can be compared exactly.
+    """
+    baseline = json.loads(SNAP.read_text(encoding="utf-8"))
+    plays = baseline["plays"]
+    assert len(plays) == 450 and plays[-1]["type_text"] == "End Game"
+    prior = baseline["prior"]["home_win_prob"]
+    log_odds = math.log(prior / (1 - prior))
+    seconds = np.array([p["start_game_seconds_remaining"] for p in plays])
+    margin = np.array([p["home_score"] - p["away_score"] for p in plays])
+    lead = margin / np.sqrt(seconds + 1)
+    fraction = seconds / 2880
+    prior_fraction = np.maximum(seconds, 60) / 2880
+    terms = np.column_stack((
+        lead, lead * np.sqrt(fraction), lead * fraction,
+        log_odds * np.sqrt(prior_fraction), log_odds * prior_fraction,
+    ))
+    weights = np.array([
+        3.52336358006018, 6.321879018714001, -7.042551827547288,
+        2.169056118856894, -0.9885754594584841,
+    ])
+    probabilities = expit(terms @ weights)
+    probabilities[-1] = 1.0  # Orlando won at home
+    previous = prior
+    for play, probability in zip(plays, probabilities.tolist(), strict=True):
+        play["home_win_prob"] = probability
+        play["wp_delta"] = probability - previous
+        previous = probability
+    return baseline
+
+
 def test_nba_process_payload_is_unchanged(monkeypatch):
     body = _body(monkeypatch)
     # BB-G35 added one per-play key, the assister of a made shot (athlete_id_2); everything else is the snapshot's
@@ -56,4 +94,4 @@ def test_nba_process_payload_is_unchanged(monkeypatch):
     body["plays"] = [{k: v for k, v in p.items() if k != "athlete_id_2"} for p in body["plays"]]
     kept = {k: v for k, v in body.items() if k not in ADDED_IN_PR0}
     assert SNAP.exists(), "PR 0 snapshot missing; never regenerate"
-    assert kept == json.loads(SNAP.read_text(encoding="utf-8"))
+    assert kept == _clock_baseline()

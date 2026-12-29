@@ -86,8 +86,8 @@ def test_nba_payload_carries_the_game_excitement_of_its_own_wp(monkeypatch):
     # sdv-py #1190 adds the winner's WP low (winner_team_id, winner_low_wp/period/clock), GOP Q41
     assert set(ex) == {"gei", "lead_changes", "max_swing_pts", "completed", "winner_team_id", "winner_low_wp", "winner_low_period", "winner_low_clock"}
     assert ex["completed"] is True  # a final: the last play swings to the result
-    # sdv-py game_excitement on this capture at the pinned lock (353e42b2); a WP refit moves these with the PR 0 snapshot
-    assert ex["gei"] == pytest.approx(3.5370793861546774) and ex["max_swing_pts"] == pytest.approx(9.34339165687561)
+    # sdv-py game_excitement on this capture with the NBA clock model (sdv-py #2222)
+    assert ex["gei"] == pytest.approx(3.384201026064092) and ex["max_swing_pts"] == pytest.approx(7.929388267293625)
     # the leader flips the payload's own plays show (a tie is not a lead)
     signs = [s for s in ((p["home_score"] or 0) - (p["away_score"] or 0) for p in body["plays"]) if s]
     assert ex["lead_changes"] == sum((a > 0) != (b > 0) for a, b in zip(signs, signs[1:]))
