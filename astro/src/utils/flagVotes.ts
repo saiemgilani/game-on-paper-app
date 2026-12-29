@@ -153,6 +153,14 @@ export function tabDigest(cardDigest: string, note: string | null, gates: Record
 
 const ageMs = (iso: string | undefined, now: number) => now - evidenceTime(iso);
 
+// One E10 verdict for the detail badge and the promotion blockers.
+export function cardAge(iso: string, now: number) {
+    const ms = ageMs(iso, now);
+    if (!Number.isFinite(ms)) return { hours: null, blocker: 'E10: invalid card timestamp' };
+    if (ms < 0) return { hours: null, blocker: 'E10: the card timestamp is in the future' };
+    return { hours: Math.round(ms / 3_600_000), blocker: ms > CARD_MAX_AGE_MS ? 'E10: the card is older than 48 h' : null };
+}
+
 /** current: counts; stale: the evidence changed or 14 days passed; held: the card is incomplete, so it waits */
 export type VoteStatus = 'current' | 'stale' | 'held';
 export function voteStatus(v: Vote, digest: string, cardState: string | undefined, now: number): VoteStatus {
@@ -212,10 +220,8 @@ export function checkBlockers(card: Pick<Card, 'automated_state' | 'checks' | 'g
         // a lag past its expected date is no longer a known lag
         else if (note.lag.expected < new Date(now).toISOString().slice(0, 10)) out.push(`E1 warn: the known-lag date ${note.lag.expected} has passed; update the caveat`);
     }
-    const age = ageMs(card.generated_at, now);
-    if (!Number.isFinite(age)) out.push('E10: invalid card timestamp');
-    else if (age < 0) out.push('E10: the card timestamp is in the future');
-    else if (!(age <= CARD_MAX_AGE_MS)) out.push('E10: the card is older than 48 h');
+    const { blocker } = cardAge(card.generated_at, now);
+    if (blocker) out.push(blocker);
     for (const [g, cleared] of Object.entries(gates)) if (!cleared) out.push(`E8: gate ${g} not cleared`);
     for (const b of note?.backfill ?? []) if (b.when === 'before' && !b.done) out.push(`E9: backfill before promotion: ${b.item}`);
     return out;

@@ -29,7 +29,7 @@ import { hasCurrentVote } from '../src/utils/flagReadyNotify';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import {
-    checkBlockers, EVIDENCE_BASE, feedbackForFlag, gateKey, gateStamps, gateStates, gopPrNumbers, noteStamp, parseGate, parseNote, readFlag, tabDigest, tally, voteKey, voteStatus,
+    cardAge, checkBlockers, EVIDENCE_BASE, feedbackForFlag, gateKey, gateStamps, gateStates, gopPrNumbers, noteStamp, parseGate, parseNote, readFlag, tabDigest, tally, voteKey, voteStatus,
     whatChanged, WRITE_LIMIT,
     type Card, type Note, type Override, type Vote,
 } from '../src/utils/flagVotes';
@@ -71,6 +71,14 @@ describe('staleness', () => {
         // a blocked night (incomplete card) never stales a vote: it waits for a complete card that matches it
         expect(voteStatus(vote({}), 'd2', 'incomplete', NOW)).toBe('held');
         expect(voteStatus(vote({ decision: 'withdraw' }), 'd1', 'passing', NOW)).toBe('stale');
+    });
+    test('the badge and promotion check use the same exact E10 boundary', () => {
+        for (const generated_at of ['2026-12-05', new Date(NOW + 1).toISOString(), new Date(NOW - 2 * DAY - 1).toISOString()]) {
+            const { blocker } = cardAge(generated_at, NOW);
+            expect(blocker).toMatch(/^E10:/);
+            expect(checkBlockers(card({ generated_at }), {}, null, NOW)).toEqual([blocker]);
+        }
+        expect(cardAge(new Date(NOW - 2 * DAY).toISOString(), NOW)).toEqual({ hours: 48, blocker: null });
     });
     test('future and malformed approvals cannot qualify, while blocks still stand', () => {
         const v = vote({ ts: new Date(NOW + 1).toISOString() });

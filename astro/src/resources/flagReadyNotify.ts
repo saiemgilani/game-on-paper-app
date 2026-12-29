@@ -90,7 +90,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         const blocked = votes.some((v) => (v as { decision?: unknown } | null)?.decision === 'block');
         const overrides = blocked ? await readAll(overrideKeyPrefix(flag)) : [];
         // A reviewer may vote after the run starts, between two recipients.
-        return hasCurrentVote(votes, digest, d.now ?? Date.now(), overrides, ownerUser);
+        return hasCurrentVote(votes, digest, Date.now(), overrides, ownerUser);
     };
 
     const index = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex;

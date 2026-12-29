@@ -903,14 +903,14 @@ describe('the hourly run', () => {
         expect(box.tried).toEqual([]);
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
     });
-    test('a vote cast while a flag is being mailed stops the rest of its emails', async () => {
+    test.each([undefined, Date.now() - 60_000])('a vote stops remaining emails even after scheduled time %s', async (now) => {
         const kv = fakeKv(); const box = mailbox();
         const send = async (m: any) => {
             await box.send(m);
-            kv.m.set(`${voteKeyPrefix('slate-sorts')}saiem`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: Date.now() }));
+            kv.m.set(`${voteKeyPrefix('slate-sorts')}saiem`, JSON.stringify({ decision: 'approve', digest: DIGEST, ts: new Date().toISOString() }));
             return true;
         };
-        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send }))).toEqual({ sent: 1, failed: 0, ready: 1 });
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send, now }))).toEqual({ sent: 1, failed: 0, ready: 1 });
         expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com']);
     });
     test('nothing is read, sent or logged with no address set (FLAG_REVIEW_EMAILS or the Accounts tab), or without named accounts or the namespace', async () => {
