@@ -124,6 +124,7 @@ describe('a season', () => {
         const full = ROWS.find(r => r.season === 2023 && r.team === 'KC' && r.share === 1)!;
         expect(ttl(ROWS.filter(r => r !== colts))).toBe(60);
         expect(ttl(ROWS.map(r => r === colts ? { ...r, share: 0.5 } : r))).toBe(60);
+        expect(ttl(ROWS.map(r => r === colts ? { ...r, weeks: '10-18' } : r))).toBe(60);
         expect(ttl(ROWS.map(r => r === full ? { ...r, share: 0.5 } : r))).toBe(60);
     });
     test('season rows distinguish known open weeks from incomplete publication', async () => {
@@ -131,6 +132,11 @@ describe('a season', () => {
         const path = '/nfl/coordinators?season=2023&side=defense';
         expect((await open(path)).text).toContain('No coordinator listed after week 2');
         const bears = ROWS.find(r => r.season === 2023 && r.team === 'CHI' && r.side === 'defense')!;
+        feed.rows = ROWS.map(r => r === bears ? { ...r, weeks: '3-4' } : r);
+        expect(coordinatorTTL({ data: feed.rows as Parameters<typeof coordinatorTTL>[0]['data'] })).toBe(60);
+        const moved = (await open(path)).text;
+        expect(moved).toContain('Incomplete coordinator credits');
+        expect(moved).not.toContain('No coordinator listed after week 2');
         feed.rows = ROWS.map(r => r === bears ? { ...r, share: null } : r);
         expect((await open(path)).text).toContain('Incomplete coordinator credits');
         feed.rows = ROWS.map(r => r === bears ? { ...r, coach_name: null, coach_id: null, share: null } : r);

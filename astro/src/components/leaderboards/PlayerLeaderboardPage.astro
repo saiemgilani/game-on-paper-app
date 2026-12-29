@@ -1,6 +1,6 @@
 ---
 import PrintExport from "../PrintExport.astro";
-import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
+import { SELECT_NAV, boardOverrides, carryAdminParams } from "../../utils/adminView";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveLeagueAverages, retrievePlayerSummaries, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from "../../utils/leagueAverages";
@@ -229,7 +229,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
                 <BoardTools on={menuRow}>
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(menuRow ? { compact: true } : {})} />
+                <PlayerMetricDropdown client:idle {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(menuRow ? { compact: true } : {})} />
                 {classOn && season >= ROSTER_DETAIL_FIRST_SEASON && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
                         <div class="row">

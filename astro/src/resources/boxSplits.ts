@@ -33,7 +33,8 @@ export function splitCheck(season: number, gameId: string): TableCheck {
         const seen = new Set<string>();
         for (const row of data) {
             if (row.season !== season || !id(row.game_id, true) || String(row.game_id) !== gameId
-                || !id(row.team_id) || !id(row.player_id)) return false;
+                || !id(row.team_id) || !id(row.player_id)
+                || typeof row.seconds !== 'number' || !Number.isFinite(row.seconds) || row.seconds < 0) return false;
             if (row.family === 'period') {
                 if (!Number.isSafeInteger(row.period) || Number(row.period) < 1 || row.split !== 'p' + row.period) return false;
             } else if (row.family !== 'garbage' || row.period !== null

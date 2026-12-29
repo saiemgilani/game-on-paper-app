@@ -11,21 +11,14 @@ import { retrieveRowsFrom } from './sdv';
 // both sides may exist before all of the coordinator credits arrive.
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
-    const shares = new Map<string, number | null>();
+    const shares = new Map<string, CoordinatorRow[]>();
     for (const row of rows) {
         const key = row.season + '/' + row.team_id;
         if (!sides.has(key)) sides.set(key, new Set());
         sides.get(key)!.add(row.side);
         const unit = key + '/' + row.side;
-        const prior = shares.get(unit);
-        if (row.coach_name === null) {
-            // A vacancy stands alone and carries no credit.
-            if (prior !== undefined || row.share !== null || row.coach_id) return false;
-            shares.set(unit, null);
-        } else {
-            if (prior === null || row.share === null || !row.coach_id) return false;
-            shares.set(unit, (prior ?? 0) + row.share);
-        }
+        if (!shares.has(unit)) shares.set(unit, []);
+        shares.get(unit)!.push(row);
     }
     return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'))
         && [...shares].every(([unit, value]) => completeUnitCredit(unit, value));

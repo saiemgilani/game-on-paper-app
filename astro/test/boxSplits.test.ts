@@ -126,7 +126,7 @@ describe('retrieveBoxSplits', () => {
         expect(check({ data: [], count: 0, next: null })).toBe(true);
         expect(check({ data: [], count: 0, next: 'more' })).toBe(false);
         expect(check({ data: [data[0], data[0]], count: 2, next: null })).toBe(false);
-        for (const bad of [{ game_id: sample.espnGameId }, { season: sample.season - 1 }, { period: 0 }])
+        for (const bad of [{ game_id: sample.espnGameId }, { season: sample.season - 1 }, { period: 0 }, { seconds: null }, { seconds: -1 }, { seconds: "60" }])
             expect(check({ data: [{ ...data[0], ...bad }], count: 1, next: null })).toBe(false);
     });
     test('an unmapped game is no rows and no split read; a failed or capped read rejects', async () => {
@@ -209,6 +209,18 @@ describe('prepareBasketballGame', () => {
         const r = await go(fakeAstro({ preview: true }, '?period=2').astro) as any;
         expect(r.boxSplits.asked).toBe(2);
         expect(r.boxSplits.rows).toHaveLength(FIX.nba.splits.length);
+    });
+    test.each(['nba', 'mbb'] as const)('a missing %s player leaves only balanced periods available', async league => {
+        const sample = FIX[league];
+        const period = league === 'nba' ? 2 : 3; // the college capture went to overtime
+        const dropped = sample.splits.find((row: BoxSplitRow) => row.period === period && row.seconds > 0);
+        api.splits = sample.splits.filter((r: BoxSplitRow) => r !== dropped);
+        const rows = await read(league);
+        expect(api.calls.find(c => c.table === 'game_player_box_splits')).toMatchObject({ ttl: 60 });
+        expect(new Set(rows.filter(r => r.period === period).map(r => r.team_id)).size).toBe(2);
+        expect(boxSplitView(rows, players(gameOf(league)), period)).toMatchObject({
+            pick: null, periods: league === 'nba' ? [1, 3, 4] : [1, 2], garbageMinutes: null,
+        });
     });
     test('one-sided periods retry without hiding complete quarters or offering a partial split', async () => {
         const home = FIX.nba.crosswalk[0].nba_home_team_id;

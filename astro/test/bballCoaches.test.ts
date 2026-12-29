@@ -146,6 +146,17 @@ const render = (data: BasketballCoachesParams) => container.renderToString(Baske
 const seasonsOf = (league: 'nba' | 'wnba') => (league === 'nba' ? [2027, 2026, 2025] : [2026, 2025]);
 
 describe('the template', () => {
+    test('preview links retain the review context without changing the canonical path', async () => {
+        const page = await container.renderToString(BasketballCoachesRoute, {
+            props: { data: { league: 'nba', seasons: seasonsOf('nba'), season: 2025, board: 'ratings', sort: 'net_rtg', rows: fx.nba.seasons } },
+            request: new Request('https://gameonpaper.com/preview/nba/coaches?season=2025&admin_view=preview&other=ignored'),
+            locals: { league: 'nba', preview: true } as App.Locals,
+        });
+        expect(page).toContain('href="/preview/nba/team/1610612760?admin_view=preview"');
+        expect(page).toMatch(/href="\/preview\/nba\/coaches\?season=2025&amp;sort=[^"]+&amp;admin_view=preview"/);
+        expect(page).toContain('rel="canonical" href="https://gameonpaper.com/nba/coaches?season=2025"');
+    });
+
     test("a season board: the producer's ranks and percentile shading, pace plain, the partial rows unranked, the notice", async () => {
         const html = await render({ league: 'nba', seasons: seasonsOf('nba'), season: 2025, board: 'ratings', sort: 'net_rtg', rows: fx.nba.seasons });
         expect(html).toContain('2024-25 NBA Head Coaches: Ratings');

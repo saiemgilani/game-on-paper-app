@@ -8,7 +8,7 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import type { SDVPlayerSummary } from "../../resources/sdv";
 import type { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
-import { carryAdminParams } from "../../utils/adminView";
+import { boardOverrides, carryAdminParams } from "../../utils/adminView";
 import { keepPreviewSurface } from "../../utils/preview";
 import { leaguePath } from "../../utils/league";
 import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
@@ -91,7 +91,7 @@ const floor = metrics[metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-12">
-                <PlayerMetricDropdown client:idle season={null} category={category} metric={metric} league={league} allTime={true} {...(box ? { box: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} />
+                <PlayerMetricDropdown client:idle {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} season={null} category={category} metric={metric} league={league} allTime={true} {...(box ? { box: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} />
             </div>
         </div>
     </div>

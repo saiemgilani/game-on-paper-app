@@ -3,6 +3,7 @@
     import { SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics, playerMetricsFor, sortableMetrics } from "../../utils/constants";
     import { LEAGUES, leaguePath } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
+    import { keepPreviewSurface } from "../../utils/preview";
     import { track } from "../../utils/track";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
@@ -18,7 +19,7 @@
     // season board's `&class=<fr|so|jr|sr>`, kept across a season, category, metric or filter change.
     // `allTimeMark`: ' (Plus)' after All-Time once Plus gates that board (utils/plus.ts plusMark), as in the Header.
     // `compact` ('leaderboards-v2', season boards): shorter placeholders, which set a select's width, so the menus share lines on a phone
-    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, box = false, classSearch = '', allTimeMark = '', compact = false } = $props()
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, box = false, classSearch = '', keepSearch = '', allTimeMark = '', compact = false } = $props()
     const seasons = $derived(LEAGUES[league].seasons);
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
@@ -28,9 +29,13 @@
     // a week board keeps its week across a category, metric or filter change; a season change drops it
     const weekSearch = (s) => (weekly?.week && s == season ? `&week=${weekly.week}` : '');
 
+    function navigate(path) {
+        window.location.href = keepPreviewSurface(leaguePath(league, path) + keepSearch, window.location.pathname);
+    }
+
     function onChangeFilter(e) {
         track('Leaderboard Filter');
-        window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}${classSearch}${weekSearch(season)}`);
+        navigate(`/year/${season}/players/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}${classSearch}${weekSearch(season)}`);
     }
 
     function onChangeSeason(e) {
@@ -48,7 +53,7 @@
     function onChangeValue(s, c, m) {
 		// the all-time board has no filter, so it drops one; a season board keeps it
 		const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
-		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}${classSearch}${weekSearch(s)}`);
+		navigate((s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}${classSearch}${weekSearch(s)}`);
     }
 
 </script>

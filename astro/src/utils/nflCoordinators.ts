@@ -31,21 +31,26 @@ export interface CoordinatorRow {
 // The checked publication has no assignment for these weeks. The season
 // view and cache must agree on which partial credits are the finished record.
 const OPEN_WEEKS = new Map([
-    ['2022/11/offense', { share: 16 / 17, note: 'No coordinator listed for week 9' }],
-    ['2023/3/defense', { share: 2 / 17, note: 'No coordinator listed after week 2' }],
+    ['2022/11/offense', { weeks: ['1-8', '10-18'], share: 8 / 17, note: 'No coordinator listed for week 9' }],
+    ['2023/3/defense', { weeks: ['1-2'], share: 2 / 17, note: 'No coordinator listed after week 2' }],
 ]);
 
-export function completeUnitCredit(unit: string, share: number | null): boolean {
+export function completeUnitCredit(unit: string, rows: readonly CoordinatorRow[]): boolean {
     const gap = OPEN_WEEKS.get(unit);
-    return share === null ? !gap : Math.abs((gap?.share ?? 1) - share) < 1e-9;
+    if (rows.length === 1 && rows[0].coach_name === null)
+        return !gap && rows[0].coach_id === null && rows[0].share === null;
+    if (rows.some(r => !r.coach_name || !r.coach_id || r.share == null || r.share <= 0)) return false;
+    // A matching total alone cannot confirm which weeks have no assignment.
+    if (gap) return rows.length === gap.weeks.length && gap.weeks.every(weeks =>
+        rows.some(row => row.weeks === weeks && Math.abs(row.share! - gap.share) < 1e-9));
+    return Math.abs(rows.reduce((sum, row) => sum + row.share!, 0) - 1) < 1e-9;
 }
 
 export function unitCreditNote(people: readonly CoordinatorRow[]): string | undefined {
     const row = people[0];
     if (!row) return;
     const unit = row.season + '/' + row.team_id + '/' + row.side;
-    const share = people.reduce((sum, p) => sum + (p.share ?? 0), 0);
-    if (!completeUnitCredit(unit, share) || people.some(p => p.share === null)) return 'Incomplete coordinator credits';
+    if (!completeUnitCredit(unit, people)) return 'Incomplete coordinator credits';
     return OPEN_WEEKS.get(unit)?.note;
 }
 

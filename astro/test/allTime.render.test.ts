@@ -96,6 +96,18 @@ describe('the page files', () => {
     }, 60_000);
 });
 
+test('only an authenticated admin carries review overrides into the player dropdown', async () => {
+    const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+    const board = (adminAuthed: boolean) => container.renderToString(Page, {
+        props: { category: 'passing', metric: 'TEPA', rows: fx.nfl_passing, stamp: null },
+        request: new Request('https://gameonpaper.com/preview/nfl/all-time/players/passing?admin_view=preview&flags=pro:off&unrelated=drop'),
+        locals: { league: 'nfl', preview: true, adminAuthed } as App.Locals,
+    });
+    const island = (html: string) => html.match(/<astro-island[^>]*PlayerMetricDropdown[^>]*>/)?.[0];
+    expect(island(await board(true))).toContain('&quot;keepSearch&quot;:[0,&quot;&amp;admin_view=preview&amp;flags=pro%3Aoff&quot;]');
+    expect(island(await board(false))).not.toContain('keepSearch');
+});
+
 describe('the season board', () => {
     test('offers the All-Time option to the public viewer; the flag-off override drops it', async () => {
         const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');

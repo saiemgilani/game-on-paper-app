@@ -6,7 +6,7 @@ import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverage
 import { seasonBoardLink } from "../../utils/seasonBoardLink";
 import { boardChartAxes, builderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
-import { adminParams, carryAdminParams, SELECT_NAV } from "../../utils/adminView";
+import { boardOverrides, carryAdminParams, SELECT_NAV } from "../../utils/adminView";
 import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, LUCK, SITUATIONAL, SPECIAL_TEAMS, TURNOVER_LUCK, flaggedTeamCategories, readTeamRows, siteRankedColumns, type TeamBoardRead, type TeamRowsRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
 import { CFB_THIN_FUMBLE_SEASONS, teamCategoryFirstSeason } from "../../utils/constants";
@@ -114,7 +114,6 @@ const filterName = nflFilterOn ? (filter.conference ? `the ${filter.conference.n
 const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(slug)}`);
 const leaders = isFeatureEnabled("team-leaders", Astro.locals) && (league === "cfb" || league === "nfl")
     ? seasonBoardLink(league, season, category, metric, filter) : null;
-const overrides = Astro.locals.adminAuthed === true ? new URLSearchParams(adminParams(Astro.url.search)).toString() : "";
 const nflConference = nflFilterOn ? filter.conference?.slug : undefined;
 const dropdownFilter = filterOn ? {
     conferences,
@@ -219,7 +218,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             <div class="ms-auto col-lg-6 col-xs-12">
                 <BoardTools on={menuRow}>
                 <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})}
-                    {...(nflConference ? { nflConference } : {})} {...(overrides ? { keepSearch: "&" + overrides } : {})} {...(menuRow ? { compact: true } : {})} />
+                    {...(nflConference ? { nflConference } : {})} {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} {...(menuRow ? { compact: true } : {})} />
                 {nflFilterOn && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
                         <div class="row">

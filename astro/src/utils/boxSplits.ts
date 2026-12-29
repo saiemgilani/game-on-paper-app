@@ -60,15 +60,22 @@ function playerTotalsMatch(rows: readonly BoxSplitRow[]): boolean {
 }
 
 /** A period may publish for one team first. Keep the other periods usable during the retry. */
-export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'family' | 'period'>[], requiredPeriods: number) {
-    const teams = new Map<number, Set<string>>();
+export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'family' | 'period' | 'seconds'>[], requiredPeriods: number) {
+    // One dropped player can leave both teams represented. The published
+    // stints use the same game clock on each side, including overtime.
+    const teams = new Map<number, Map<string, number>>();
     for (const row of rows) {
         if (row.family !== 'period' || row.period == null) continue;
-        const ids = teams.get(row.period) ?? new Set<string>();
-        ids.add(String(row.team_id));
-        teams.set(row.period, ids);
+        const seconds = teams.get(row.period) ?? new Map<string, number>();
+        const id = String(row.team_id);
+        seconds.set(id, (seconds.get(id) ?? 0) + row.seconds);
+        teams.set(row.period, seconds);
     }
-    const periods = [...teams.keys()].filter(p => teams.get(p)!.size === 2).sort((a, b) => a - b);
+    const periods = [...teams.keys()].filter(p => {
+        const sides = teams.get(p)!;
+        const [a, b] = sides.values();
+        return sides.size === 2 && a > 0 && b > 0 && Math.abs(a - b) < 1;
+    }).sort((a, b) => a - b);
     const pending = periods.length < requiredPeriods || periods.length !== teams.size || periods.some((p, i) => p !== i + 1);
     return { periods, pending };
 }

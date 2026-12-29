@@ -5,7 +5,8 @@
 // whose first option is Career, a board select, sortable column headings, the cohort ranked and the rest below a
 // divider. Every rank and percentile is the producer's; cells are shaded by its percentile on the green-purple ramp
 // (pace is ranked, never shaded). The coverage notice is required: an ambiguous team-season has no row at all.
-import { SELECT_NAV } from '../../utils/adminView';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { keepPreviewSurface } from '../../utils/preview';
 import PhoneFold from '../leaderboards/PhoneFold.astro';
 import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
@@ -36,6 +37,8 @@ const defaults = { season: '', board: DEFAULT_BBALL_COACH_BOARD, sort: def.defau
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
 // on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface) stay on it, as the standings selects do
 const NAV = SELECT_NAV;
+// Preserve the same view for copied links, keyboard navigation and new tabs.
+const keep = (target: string) => keepPreviewSurface(carryAdminParams(target, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
 
 const heading = careers ? `${shortName} Head Coach Careers: ${def.title}` : `${label} ${shortName} Head Coaches: ${def.title}`;
 const title = `${heading} | Game on Paper`;
@@ -140,7 +143,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                 <th class="text-center"><abbr title="Wins and losses in those games">W-L</abbr></th>
                                 {def.columns.map((c) => (
                                     <th class="text-center" aria-sort={ariaSort(c.key)} data-flag={ariaSort(c.key) && 'coach-sort-dir'}>
-                                        <a class="text-reset text-decoration-none" href={sortHref(c)}><abbr title={sourcing.college && c.key === 'pace' ? 'Possessions per 40 minutes' : c.hover}>{c.label}</abbr></a>
+                                        <a class="text-reset text-decoration-none" href={keep(sortHref(c))}><abbr title={sourcing.college && c.key === 'pace' ? 'Possessions per 40 minutes' : c.hover}>{c.label}</abbr></a>
                                         <i class={`bi bi-arrow-${arrow}`} hidden={c.key !== sortColumn.key}></i>
                                     </th>
                                 ))}
@@ -172,7 +175,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                         ) : (
                                             <td class="text-left text-nowrap">
                                                 {team && href ? (
-                                                    <a href={href}><img class={`team-logo-${team.espn_id} me-2`} width="20" height="20" src={smallTeamLogo(league, team.espn_id, season)} alt="" loading="lazy" />{name}</a>
+                                                    <a href={keep(href)}><img class={`team-logo-${team.espn_id} me-2`} width="20" height="20" src={smallTeamLogo(league, team.espn_id, season)} alt="" loading="lazy" />{name}</a>
                                                 ) : team ? (
                                                     <Fragment><img class={`team-logo-${team.espn_id} me-2`} width="20" height="20" src={smallTeamLogo(league, team.espn_id, season)} alt="" loading="lazy" />{name}</Fragment>
                                                 ) : name}
