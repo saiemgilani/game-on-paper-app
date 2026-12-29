@@ -185,6 +185,10 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 || !Number.isFinite(evidenceTime(card.generated_at))
                 || (entry.method === 'local-build'
                     ? card.method !== entry.method || card.commit !== entry.commit
+                        // Archived local indexes predate route lists. When present
+                        // the list must describe the exact pages in this review.
+                        || (entry.routes !== undefined && (!Array.isArray(entry.routes) || !entry.routes.length
+                            || JSON.stringify(entry.routes) !== JSON.stringify(card.manifest?.routes)))
                     : !sameProductionBuild(entry, card))) {
                 console.info(`flag-ready ${flag}: the card and the index differ; next run`);
                 continue;
