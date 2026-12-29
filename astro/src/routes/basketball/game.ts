@@ -29,7 +29,7 @@ import { RATED_PRIOR_TTL, retrieveRatedPrior, type RatedPrior } from '../../reso
 import { retrieveGarbageTime, type GarbageReads } from '../../resources/garbageTime';
 import { PUBLICATION_RETRY_SECONDS } from '../../resources/sdv/publication';
 import { retrieveBoxSplits } from '../../resources/boxSplits';
-import { pickFrom, splitCoverage, type BoxSplitPick, type BoxSplitRow } from '../../utils/boxSplits';
+import { pickFrom, splitClock, splitCoverage, type BoxSplitPick, type BoxSplitRow } from '../../utils/boxSplits';
 import { hasGameReport, retrieveGameItg, type GameItg } from '../../resources/insideTheGame';
 import { leagueContextFromRows } from '../../nba/adapters';
 import type { LeagueContext } from '../../nba/dashboard';
@@ -262,7 +262,7 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     // the toggle sits beside the Impact box: no box, no toggle and no read
     const withGarbage = withImpact && isFeatureEnabled('bball-garbage-time', Astro.locals);
     // ACC-2026-0227: the Players panel's box by period; it needs neither the toggle nor the Impact box
-    const splitPeriods = Math.max(r.game.regulation, r.game.periods);
+    const clock = splitClock(league, r.game.season, r.game.regulation, r.game.periods);
     const withBoxSplits = final && isFeatureEnabled('bball-box-splits', Astro.locals);
     const withLeaders = final && isFeatureEnabled('bball-game-leaders', Astro.locals);
     const withShooting = final && isFeatureEnabled('bball-game-shooting', Astro.locals);
@@ -303,7 +303,7 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
         withStory ? readPanel('game story', league, r.game, r.game.season, (lg, _s, id) => retrieveGameStory(BASKETBALL[lg].gamesSource, id).then((s) => s ?? false)) : undefined,
         withItg ? readPanel('Inside the Game report', league, r.game, r.game.season, (lg, s, id) => retrieveGameItg(lg, s, id)) : undefined,
         withTwoForOne ? readPanel('2-for-1 possessions', league, r.game, r.game.season, (lg, s, id) => retrieveTwoForOneGame(lg, s, id)) : undefined,
-        withBoxSplits ? readPanel('player box splits', league, r.game, r.game.season, (l, s, g, h, a) => retrieveBoxSplits(l, s, g, h, a, splitPeriods)) : undefined,
+        withBoxSplits ? readPanel('player box splits', league, r.game, r.game.season, (l, s, g, h, a) => retrieveBoxSplits(l, s, g, h, a, clock)) : undefined,
     ]);
     // a story row whose teams or final score differ from the game's header (a stale or partial ingest) counts as no row:
     // the processor's story stays, and a recent final waits for tonight's build (utils/gameStory storyMatchesHeader)
@@ -313,7 +313,7 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
     if (impact === null || impact?.inGame === null || flow === null || epv === null || garbage === null || season === null || shooting === null || stints === null || shift === null || averages === null || expected === null || counted === null || playerSeason === null || playerProps === null || story === null || itg === null || twoForOne === null || boxSplits === null) uncacheable(Astro);
     // An empty or partial split read retries in a minute. The document
     // must not hide that retry behind a final or season cache window.
-    else if (boxSplits && splitCoverage(boxSplits, splitPeriods).pending)
+    else if (boxSplits && splitCoverage(boxSplits, clock).pending)
         setCache(Astro, { maxAge: PUBLICATION_RETRY_SECONDS, swr: 0, tags: [league] });
     // season averages move with every game (and arrive after it): a final that reads them follows the nightly ingest too
     // a season with no league curve yet (fgPct null: no total row) draws no signature: held for the season window too; so is a

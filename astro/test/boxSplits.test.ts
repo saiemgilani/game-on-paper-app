@@ -34,7 +34,7 @@ import NbaGamePage from '../src/components/nba/game/NbaGamePage.astro';
 import { retrieveBoxSplits, splitCheck } from '../src/resources/boxSplits';
 import { fromDataApi, type NbaGame } from '../src/resources/nbaGame';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
-import { boxSplitView, pickFrom, type BoxSplitPick, type BoxSplitRow } from '../src/utils/boxSplits';
+import { boxSplitView, pickFrom, splitClock, type BoxSplitPick, type BoxSplitRow } from '../src/utils/boxSplits';
 import { FLAGS } from '../src/utils/features';
 import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
@@ -43,6 +43,8 @@ type Lg = 'nba' | 'mbb';
 const payload = (lg: Lg) => JSON.parse(readFileSync(new URL(`./fixtures/${lg}/game_${FIX[lg].espnGameId}_api.json`, import.meta.url)).toString());
 const gameOf = (lg: Lg): NbaGame => fromDataApi(payload(lg), lg);
 const read = (lg: Lg) => { api.fix = FIX[lg]; return retrieveBoxSplits(lg, FIX[lg].season, FIX[lg].espnGameId, FIX[lg].homeId, FIX[lg].awayId); };
+const nbaClock = splitClock('nba', FIX.nba.season);
+const mbbClock = splitClock('mbb', FIX.mbb.season, 2, 3);
 const players = (g: NbaGame) => ({ home: g.home.players, away: g.away.players });
 beforeEach(() => { api.calls.length = 0; api.fix = FIX.nba; api.splits = null; api.fail = false; });
 
@@ -102,7 +104,7 @@ describe('retrieveBoxSplits', () => {
         api.fix = { ...nba, roster: { home: nba.roster.home, away: [...nba.roster.away, record] } };
         const got = await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId);
         const game = gameOf('nba');
-        const line = boxSplitView(got, players(game), home.period)?.lines?.home.find(r => r.player_id === home.player_id);
+        const line = boxSplitView(got, players(game), home.period, nbaClock)?.lines?.home.find(r => r.player_id === home.player_id);
         expect(line?.label).toBe(game.home.players.find(p => String(p.athlete_id) === home.espn)!.name);
         expect(got).toEqual(original);
     });
@@ -153,7 +155,7 @@ describe('boxSplitView', () => {
         }
     });
     test('garbage time: 3.9 minutes of the play-in, and the two halves of the split make the whole box', async () => {
-        const got = await read('nba'), game = gameOf('nba'), view = boxSplitView(got, players(game), 'out')!;
+        const got = await read('nba'), game = gameOf('nba'), view = boxSplitView(got, players(game), 'out', nbaClock)!;
         expect(view.garbageMinutes).toBeCloseTo(3.87, 2);
         expect(view.periods).toEqual([1, 2, 3, 4]);
         const out = [...view.lines!.home, ...view.lines!.away].reduce((t, r) => t + r.points, 0);
@@ -166,25 +168,25 @@ describe('boxSplitView', () => {
     test('no choice the game cannot answer', async () => {
         const nba = await read('nba'), mbb = await read('mbb');
         const n = players(gameOf('nba')), m = players(gameOf('mbb'));
-        expect(boxSplitView([], n, 1)).toBeUndefined();
-        expect(boxSplitView(nba, n, 7)).toMatchObject({ pick: null, lines: null });
-        expect(boxSplitView(mbb, m, 'out')).toMatchObject({ periods: [1, 2, 3], garbageMinutes: null, pick: null, lines: null }); // one overtime, no garbage time
+        expect(boxSplitView([], n, 1, nbaClock)).toBeUndefined();
+        expect(boxSplitView(nba, n, 7, nbaClock)).toMatchObject({ pick: null, lines: null });
+        expect(boxSplitView(mbb, m, 'out', mbbClock)).toMatchObject({ periods: [1, 2, 3], garbageMinutes: null, pick: null, lines: null }); // one overtime, no garbage time
         // some of the game unclassified: "out" would leave out more than garbage time
         const cut = nba.filter((r, i) => !(r.split === 'not_garbage_time' && i === nba.findIndex((x) => x.split === 'not_garbage_time')));
-        expect(boxSplitView(cut, n, 'out')).toMatchObject({ garbageMinutes: null, pick: null });
+        expect(boxSplitView(cut, n, 'out', nbaClock)).toMatchObject({ garbageMinutes: null, pick: null });
         // the same for one basket with no flag, its minutes all there
         const at = nba.findIndex((x) => x.split === 'not_garbage_time' && x.points >= 2);
         const basket = nba.map((r, i) => (i === at ? { ...r, points: r.points - 2, fgm: r.fgm - 1, fga: r.fga - 1 } : r));
-        expect(boxSplitView(basket, n, 'out')).toMatchObject({ garbageMinutes: null, pick: null });
+        expect(boxSplitView(basket, n, 'out', nbaClock)).toMatchObject({ garbageMinutes: null, pick: null });
         // The game totals still match after a basket is credited to a teammate.
         const other = nba.findIndex((r, i) => i !== at && r.split === 'not_garbage_time' && r.team_id === nba[at].team_id);
         expect(other).toBeGreaterThanOrEqual(0);
         const moved = basket.map((r, i) => i === other ? { ...r, points: r.points + 2, fgm: r.fgm + 1, fga: r.fga + 1 } : r);
-        expect(boxSplitView(moved, n, 'out')).toMatchObject({ garbageMinutes: null, pick: null });
-        expect(boxSplitView(moved, n, 1)?.lines).toBeTruthy();
+        expect(boxSplitView(moved, n, 'out', nbaClock)).toMatchObject({ garbageMinutes: null, pick: null });
+        expect(boxSplitView(moved, n, 1, nbaClock)?.lines).toBeTruthy();
         // a player neither the crosswalk nor the box can name still counts, last on his team
         const anon = nba.map((r) => (r.espn === nba[0].espn ? { ...r, espn: null } : r));
-        const lines = boxSplitView(anon, n, 1)!.lines![nba[0].side];
+        const lines = boxSplitView(anon, n, 1, nbaClock)!.lines![nba[0].side];
         expect(lines.at(-1)!.label).toBe('Name not matched');
     });
     test('the address: a period wins over garbage time, anything else is the whole game', () => {
@@ -218,8 +220,24 @@ describe('prepareBasketballGame', () => {
         const rows = await read(league);
         expect(api.calls.find(c => c.table === 'game_player_box_splits')).toMatchObject({ ttl: 60 });
         expect(new Set(rows.filter(r => r.period === period).map(r => r.team_id)).size).toBe(2);
-        expect(boxSplitView(rows, players(gameOf(league)), period)).toMatchObject({
+        expect(boxSplitView(rows, players(gameOf(league)), period, league === 'nba' ? nbaClock : mbbClock)).toMatchObject({
             pick: null, periods: league === 'nba' ? [1, 3, 4] : [1, 2], garbageMinutes: null,
+        });
+    });
+    test.each([
+        { league: 'nba', period: 1, missing: ['1627777', '203914'], clock: nbaClock },
+        { league: 'mbb', period: 3, missing: ['10241414', '9997926'], clock: mbbClock },
+    ] as const)('symmetric $league omissions are short against the period clock', async ({ league, period, missing, clock }) => {
+        const removed = FIX[league].splits.filter((r: BoxSplitRow) =>
+            r.period === period && missing.some(id => id === String(r.player_id)));
+        expect(removed).toHaveLength(2);
+        expect(removed[0].seconds).toBe(removed[1].seconds);
+        expect(removed[0].team_id).not.toBe(removed[1].team_id);
+        api.splits = FIX[league].splits.filter((row: BoxSplitRow) => !removed.includes(row));
+        const rows = await read(league);
+        expect(api.calls.find(c => c.table === 'game_player_box_splits')).toMatchObject({ ttl: 60 });
+        expect(boxSplitView(rows, players(gameOf(league)), period, clock)).toMatchObject({
+            pick: null, periods: league === 'nba' ? [2, 3, 4] : [1, 2], garbageMinutes: null,
         });
     });
     test('one-sided periods retry without hiding complete quarters or offering a partial split', async () => {
@@ -228,7 +246,7 @@ describe('prepareBasketballGame', () => {
         const { astro, cache } = fakeAstro({ preview: true }, '?period=2');
         const result = await go(astro) as any;
         expect(result.boxSplits.rows.some((r: any) => r.period === 2)).toBe(true);
-        expect(boxSplitView(result.boxSplits.rows, players(gameOf('nba')), 2)).toEqual({
+        expect(boxSplitView(result.boxSplits.rows, players(gameOf('nba')), 2, nbaClock)).toEqual({
             periods: [1, 3, 4], pick: null, garbageMinutes: null, lines: null,
         });
         expect(cache.at(-1)).toMatchObject({ maxAge: 60, swr: 0 });
@@ -275,7 +293,7 @@ describe('the Players panel', () => {
         expect(html).toContain('id="box-splits-note"');
         for (const side of ['away', 'home'] as const) {
             const t = table(html, `box-${side}-split`);
-            const lines = boxSplitView(splits, players(game), 2)!.lines![side];
+            const lines = boxSplitView(splits, players(game), 2, nbaClock)!.lines![side];
             expect(t.match(/<tr/g)).toHaveLength(1 + lines.length);
             expect(lines.reduce((s, r) => s + r.points, 0)).toBe(game[side].linescores[1]);
         }
