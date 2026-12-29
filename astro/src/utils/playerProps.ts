@@ -240,14 +240,20 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
         const player = players.get(key);
         if (player) for (const stat of stats) player.stats[stat] = null;
     }
-    // An opponent's row is no evidence of coverage. Even within a
-    // populated team table, a missing participant is not a recorded zero.
+    // Only a usable, attributed count establishes coverage. A malformed
+    // row or a valid receptions total cannot establish receiving yards.
+    const coverage = new Set<string>();
+    for (const { team, stats } of players.values()) {
+        for (const { stat } of NFL_PROP_STATS) {
+            if (stats[stat] != null) coverage.add(`${team}|${stat}`);
+        }
+    }
     for (const [key, player] of players) {
-        const gap = (role: string, rows: { pos_team?: unknown }[] | null) =>
-            appearances.has(`${key}|${role}`) || !rows?.some(r => num(r.pos_team) === player.team);
-        if (player.stats.pass_yds === undefined && gap('pass', passing)) player.stats.pass_yds = player.stats.pass_tds = null;
-        if (player.stats.rush_yds === undefined && gap('rush', rushing)) player.stats.rush_yds = null;
-        if (player.stats.rec_yds === undefined && gap('receiver', receiving)) player.stats.receptions = player.stats.rec_yds = null;
+        for (const { stat } of NFL_PROP_STATS) {
+            if (player.stats[stat] !== undefined) continue;
+            const role = stat.startsWith('pass_') ? 'pass' : stat === 'rush_yds' ? 'rush' : 'receiver';
+            if (appearances.has(`${key}|${role}`) || !coverage.has(`${player.team}|${stat}`)) player.stats[stat] = null;
+        }
     }
     const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
     return { status: { completed }, home: side(homeId), away: side(awayId) };

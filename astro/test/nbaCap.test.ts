@@ -327,6 +327,19 @@ describe('readCapFile: the private release asset', () => {
         github(file(), { releaseStatus: 503 });
         expect(await readCapFile(1_000 + 24 * 60 * 60 * 1000), 'never older than a day').toEqual({ ok: false, reason: 'unavailable' });
     });
+    test.each([{ teams: [] }, { seasons: [] }, { seasons: [null] }, { seasons: [2027, 2027] }])(
+        'an unusable release (%j) cannot displace a healthy cached file', async patch => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const healthy = file();
+            github(healthy);
+            expect(await readCapFile(100)).toEqual({ ok: true, file: healthy });
+            github({ ...healthy, ...patch });
+            expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({
+                ok: true, stale: true, file: healthy, failure: 'invalid-file',
+            });
+            resetCapMemo();
+            expect(await inspectCapFile(100)).toEqual({ ok: false, reason: 'unavailable', failure: 'invalid-file' });
+        });
     test('views that land together share one read', async () => {
         const { fetchMock } = github(file());
         const [a, b, c] = await Promise.all([readCapFile(1_000), readCapFile(1_000), readCapFile(1_000)]);

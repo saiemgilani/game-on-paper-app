@@ -149,7 +149,9 @@ describe('the NFL props view', () => {
         expect(box.away.players.find(p => p.athlete_id === YOUNG)?.stats.pass_yds).toBeNull();
         expect(box.home.players.find(p => p.athlete_id === MAYFIELD)?.stats.pass_yds).toBe(322);
     });
-    test.each([{ receiver: undefined }, { receiver: {} }, { receiver: [null] }])('unusable receiving data (%j) leaves passing intact', ({ receiver }) => {
+    test.each([{ receiver: undefined }, { receiver: {} }, { receiver: [null] },
+        { receiver: [{ pos_team: CAR }] }, { receiver: [{ pos_team: CAR, receiver_player_name: 'Jalen Coker' }] },
+    ])('unusable receiving data (%j) leaves passing intact', ({ receiver }) => {
         const game = structuredClone(games.nfl);
         game.advBoxScore.receiver = receiver;
         const box = nflPropsBox(game, TB, CAR, true);
@@ -174,6 +176,14 @@ describe('the NFL props view', () => {
         expect(NFL_PROPS_OPTIONS.actual!(young, 'rec_yds')).toBeNull();
         expect(NFL_PROPS_OPTIONS.actual!(young, 'receptions')).toBeNull();
         expect(NFL_PROPS_OPTIONS.actual!(young, 'pass_yds')).toBe(304);
+    });
+    test('a published reception count cannot establish missing receiving yardage', () => {
+        const game = structuredClone(games.nfl);
+        for (const r of game.advBoxScore.receiver) if (Number(r.pos_team) === Number(CAR)) r.Yds = null;
+        const box = nflPropsBox(game, TB, CAR, true);
+        const young = box.away.players.find(p => p.athlete_id === YOUNG)!;
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'rec_yds')).toBeNull();
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'receptions')).toBe(0);
     });
     test('a player with a row counts 0 for a stat they have none for', () => {
         const box = nflPropsBox(games.nfl, TB, CAR, true);
