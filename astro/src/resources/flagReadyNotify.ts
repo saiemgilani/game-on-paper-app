@@ -181,6 +181,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             // the digest leaves out the screenshots, so a card republished between the two reads can keep it and be
             // incomplete: it must say passing too
             if (card?.flag !== flag || card.verdict_digest !== digest || card.generated_at !== entry.generated_at
+                || typeof card.commit !== 'string' || !/^[a-f0-9]{40}$/.test(card.commit)
                 || !Number.isFinite(evidenceTime(card.generated_at))
                 || (entry.method === 'local-build'
                     ? card.method !== entry.method || card.commit !== entry.commit

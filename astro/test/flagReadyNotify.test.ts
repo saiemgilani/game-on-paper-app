@@ -886,6 +886,17 @@ describe('the hourly run', () => {
         expect([...kv.m.keys()].filter((k) => k.startsWith('flagnotify:'))).toEqual([]);
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toMatchObject({ sent: 3 });
     });
+    test('local mail requires a verified commit even if both publications omit it', async () => {
+        const kv = fakeKv();
+        const box = mailbox();
+        for (const commit of [undefined, 'bad', CARD.commit.slice(0, 39)]) {
+            const index = indexOf({ 'slate-sorts': { commit } });
+            const fetchFn = fakeFetch(index, { 'slate-sorts': { ...CARD, commit } });
+            expect((await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, fetchFn }))).sent).toBe(0);
+        }
+        expect(box.sent).toEqual([]);
+    });
+
     test('production mail requires observations for the same deployment on every route', async () => {
         const kv = fakeKv();
         const box = mailbox();
