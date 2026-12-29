@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/betting?season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/mbb/teams/betting?season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-betting-record",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog, at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -116,7 +116,7 @@
      "read": "nba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:00:48.919906+00:00",
+     "ingested_at": "2026-12-29T16:00:55.255736+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "wnba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:03:00.151851+00:00",
+     "ingested_at": "2026-12-29T16:03:09.240260+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -192,23 +192,23 @@
     {
      "route": "/nba/teams/betting?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2203.7419999999993,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/mbb/teams/betting?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2161.7349499999996,
+     "lcp_ms": 2217.0552,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/teams/betting?season=2026",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2191.4624000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
@@ -226,8 +226,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -240,7 +240,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

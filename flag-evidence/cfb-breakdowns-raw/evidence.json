@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/year/2025/team/84": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-breakdowns-raw",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0026: hovering an opponent-adjusted cell of a college team's Adjusted Breakdowns also shows the raw number it started from (components/team/AdjustedBreakdownsTable.astro). It needs 'cfb-adjusted-breakdowns'. Off: the hover as it was, and the same read.",
  "manifest": {
@@ -66,19 +66,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/year/2025/team/84: CLS 0.008, LCP 2723 ms",
    "routes": [
     {
      "route": "/year/2025/team/84",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2450.0496,
+     "lcp_ms": 2723.2709999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls_observed": 0.006791326916849669,
+     "status": "warn"
     }
    ]
   },
@@ -95,8 +95,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -107,7 +107,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -141,5 +141,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "27f0dff5a0c16449481885d0a9afa7312c844ace1e8191259e3a3829d1be110a"
+ "verdict_digest": "88038bb2905e919456c9c29cfe4f054694de743c47f1d5765f92e4607d934a23"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/play": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/wnba/play": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-mini-games",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "The daily mini games (ACC-2026-0542): /nba/play and /wnba/play, four games a day a league (mystery player, over or under, fill the grid, perfect five), the same for everyone, dealt from finished seasons' averages (player_stats_base, player_bio). ?date= opens one of the last 30 days. Moves stay in the browser. Free. The Season menu links it. Off: the routes are the site's 404 and the menu has no link.",
  "manifest": {
@@ -111,29 +111,29 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/play: CLS 0.008, LCP 2523 ms",
    "routes": [
     {
      "route": "/nba/play",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2188.5733499999997,
+     "lcp_ms": 2523.0193999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     },
     {
      "route": "/wnba/play",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2315.2999999999997,
+     "lcp_ms": 2317.6794,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -229,5 +229,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3297ef322a386690b073f3382e5a43e0c416182c3923ebfd8f46bbc7d73b6508"
+ "verdict_digest": "7f3ffd843df91d33a7204959345d6062fca48918881a2bf97faaf8ccc034b585"
 }

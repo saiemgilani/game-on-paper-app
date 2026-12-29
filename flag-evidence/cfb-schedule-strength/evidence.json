@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/schedule-strength": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/schedule-strength?season=2025&sort=record": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-schedule-strength",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0551: how hard each FBS team's schedule has been, by side of the ball, and what is left of it (/schedule-strength, utils/scheduleStrength.ts). Off: a 404.",
  "manifest": {
@@ -110,23 +110,23 @@
     {
      "route": "/schedule-strength",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2345.24625,
+     "lcp_ms": 2298.4442000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.007913661948963584,
      "status": "pass"
     },
     {
      "route": "/schedule-strength?season=2025&sort=record",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2385.507075,
+     "lcp_ms": 2365.355266967773,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -155,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

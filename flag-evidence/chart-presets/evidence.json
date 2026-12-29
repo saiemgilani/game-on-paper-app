@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/builder": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/charts/builder": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "chart-presets",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0609: on /charts/builder and the /nfl twin, ten ready-made charts as links above the builder, and a sentence that says which teams are plotted, what each axis is and which way is better. Rendered on the server; the island is unchanged.",
  "manifest": {
@@ -101,8 +101,8 @@
    "routes": [
     {
      "route": "/charts/builder",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2014.4314500000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2062.6094000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,12 +113,12 @@
     {
      "route": "/nfl/charts/builder",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2037.6944999999998,
+     "lcp_ms": 2204.84065,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/tournaments/early?season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/mbb/tournaments/early/2026-southwest-maui-invitational": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-early-events",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Early-season tournaments (ACC-2026-0526) inside each college league's flag: /<mbb|wbb>/tournaments/early lists a season's events with their fields and winners, and /tournaments/early/<season>-<event> shows one event's brackets by round, each game against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:08:29.797553+00:00",
+     "ingested_at": "2026-12-29T16:09:12.595894+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:13:38.330489+00:00",
+     "ingested_at": "2026-12-29T16:15:04.757820+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -75,7 +75,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T22:30:15.739774+00:00",
+     "ingested_at": "2026-12-29T16:04:36.043779+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -83,7 +83,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T22:31:25.812603+00:00",
+     "ingested_at": "2026-12-29T16:11:00.507262+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -134,19 +134,19 @@
    "routes": [
     {
      "route": "/mbb/tournaments/early?season=2026",
-     "cls": 0,
-     "lcp_ms": 2222.3722499999994,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2234.8966,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0004097785314795266,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/mbb/tournaments/early/2026-southwest-maui-invitational",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2229.0588,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2357.2806,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -169,8 +169,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

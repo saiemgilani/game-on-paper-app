@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/team/1610612751/cap": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "nba-cap-value",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Salary beside value on that sheet (ACC-2026-0474), inside 'nba-team-cap-sheet': a Worth column after this season's salaries, what each player's wins above replacement (nba_stats.player_war) would cost at the season's league rate (utils/nbaCapValue.ts), with a team total. Seen by whoever sees the sheet, and gone when admin_only_fields holds the salaries or the cap. Off: no read and the sheet is today's, byte for byte.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:01:32.218891+00:00",
+     "ingested_at": "2026-12-29T16:01:42.368407+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -99,7 +99,7 @@
      "failed_runs": null,
      "failed_cls": null,
      "failed_lcp": null,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "fail",
      "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
     }
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

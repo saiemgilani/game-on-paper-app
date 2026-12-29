@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/lineups/build?ids=1629008,1628369,1627759,1628401": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/lineups/build?team=BOS": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-lineup-builder",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the five's projected offense, defense and net, a team's best fives around fewer than four, the best fifths for four (by rating or, with 'bball-skills', by one skill), and the five's own season together (current_impact, player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -60,7 +60,7 @@
      "read": "nba_stats/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:01:09.929697+00:00",
+     "ingested_at": "2026-12-29T16:01:17.818880+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T19:20:52.231005+00:00",
+     "ingested_at": "2026-12-29T16:00:47.956966+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -119,24 +119,24 @@
    "routes": [
     {
      "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2314.8494,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2187.93735,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/nba/lineups/build?team=BOS",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2349.76995,
+     "lcp_ms": 2172.7646999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -162,8 +162,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -175,7 +175,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

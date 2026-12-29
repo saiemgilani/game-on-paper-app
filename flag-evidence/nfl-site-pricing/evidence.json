@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nfl/pricing": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
  "manifest": {
@@ -38,13 +38,23 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean",
+   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3; Cloudflare Turnstile console probe x16, not counted)",
    "loads": [
     {
      "route": "/nfl/pricing",
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -53,25 +63,35 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "ok": true,
      "problems": []
     }
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nfl/pricing: CLS 0.008, LCP 2640 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/nfl/pricing",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2639.5414500000006,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2320.0708999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
@@ -90,8 +110,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -102,7 +122,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -136,5 +156,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "fd13c1422963f5b7456d9f1eba96b14222cddf7309c2497ba4b2b8aaf91e48b4"
+ "verdict_digest": "dc365cb0005126e9b7e1e09a7470f56848bfdfe9ab24a26ff9957b512668ee30"
 }

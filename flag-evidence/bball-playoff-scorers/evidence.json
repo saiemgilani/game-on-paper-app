@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/series/scorers?season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/series/scorers?view=windows&season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-playoff-scorers",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.",
  "manifest": {
@@ -55,7 +55,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:00:10.466967+00:00",
+     "ingested_at": "2026-12-29T16:00:15.063061+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -107,18 +107,18 @@
     {
      "route": "/nba/series/scorers?season=2026",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2228.6466,
+     "lcp_ms": 2460.7699999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nba/series/scorers?view=windows&season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2227.2598,
+     "cls": 0,
+     "lcp_ms": 2355.0769999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -145,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -157,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

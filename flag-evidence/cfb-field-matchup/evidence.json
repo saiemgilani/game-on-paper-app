@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/field-matchup": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/field-matchup?team=333&opponent=2&season=2025": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-field-matchup",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0583: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup, utils/fieldMatchup.ts). Off: a 404.",
  "manifest": {
@@ -154,8 +154,8 @@
    "routes": [
     {
      "route": "/field-matchup",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2003.4973500000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2185.53975,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,12 +166,12 @@
     {
      "route": "/field-matchup?team=333&opponent=2&season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2064.174,
+     "lcp_ms": 2176.0450499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
@@ -188,8 +188,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -200,7 +200,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

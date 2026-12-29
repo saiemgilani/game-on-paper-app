@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/watch": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/watch": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "football-game-watch",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0606: up to six games on one page (/watch and /nfl/watch) with the score, ESPN's win chance and the last play that moved the win chance ten points: chosen teams, a conference, or the closest games (utils/gameWatch.ts). A Plus page while 'gop-plus' is on. Reads the scoreboard and the shared live copies, never the processor. Off: a 404, and no link.",
  "manifest": {
@@ -86,24 +86,24 @@
    "routes": [
     {
      "route": "/watch",
-     "cls": 0.007507604165545341,
-     "lcp_ms": 2011.7349000000004,
+     "cls": 0.000004586834635022056,
+     "lcp_ms": 2153.75505,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.007118791629915067,
      "status": "pass"
     },
     {
      "route": "/nfl/watch",
      "cls": 0.007503992033270261,
-     "lcp_ms": 2163.9404999999992,
+     "lcp_ms": 2036.259,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -121,8 +121,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -133,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/lines": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/lines?season=2025&week=8": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-line-board",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0577: our spread, total and win chance for each game between two FBS teams with a line since 2024 beside the market's open and close, every pick graded, with the season's record (/lines, utils/lineBoard.ts; bowls: utils/bowlLines.ts). Results on a page only: the lines are never sold or served as data. Off: a 404.",
  "manifest": {
@@ -114,28 +114,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/lines: CLS 0.008, LCP 2591 ms; /lines?season=2025&week=8: CLS 0.008, LCP 2637 ms",
+   "reason": "/lines?season=2025&week=8: CLS 0.008, LCP 2528 ms",
    "routes": [
     {
      "route": "/lines",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2590.5900500000007,
+     "lcp_ms": 2425.2780000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     },
     {
      "route": "/lines?season=2025&week=8",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2637.0559999999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2528.058,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -150,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

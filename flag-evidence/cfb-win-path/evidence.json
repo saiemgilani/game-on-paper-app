@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/wins": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/team/84/wins?season=2025": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-win-path",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus) (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.",
  "manifest": {
@@ -119,18 +119,18 @@
     {
      "route": "/team/61/wins",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2443.7806249999994,
+     "lcp_ms": 2350.53715,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/team/84/wins?season=2025",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2192.5401,
+     "cls": 0.00793603434149474,
+     "lcp_ms": 2334.6874500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -154,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

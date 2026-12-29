@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/series?season=2025": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/series/2025-11-25": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/mbb/tournaments?season=2025": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-series",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
  "manifest": {
@@ -82,7 +82,7 @@
      "read": "wnba/playoff_series_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:04:05.750522+00:00",
+     "ingested_at": "2026-12-29T16:04:15.543762+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -90,7 +90,7 @@
      "read": "wnba/playoff_series_teams",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:04:05.529035+00:00",
+     "ingested_at": "2026-12-29T16:04:15.350307+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -98,7 +98,7 @@
      "read": "wnba/playoff_series_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:04:05.640406+00:00",
+     "ingested_at": "2026-12-29T16:04:15.447723+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -106,7 +106,7 @@
      "read": "mbb/tournament_run_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:08:43.073304+00:00",
+     "ingested_at": "2026-12-29T16:09:28.821952+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -130,7 +130,7 @@
      "read": "wbb/tournament_run_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:13:47.497758+00:00",
+     "ingested_at": "2026-12-29T16:15:16.352119+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -254,18 +254,18 @@
     {
      "route": "/nba/series?season=2025",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2312.31315,
+     "lcp_ms": 2188.7844000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007139568679488044,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/nba/series/2025-11-25",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2186.89095,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2273.3399999999992,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -276,12 +276,12 @@
     {
      "route": "/mbb/tournaments?season=2025",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2337.139800000001,
+     "lcp_ms": 2283.1139999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -319,8 +319,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -338,7 +338,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

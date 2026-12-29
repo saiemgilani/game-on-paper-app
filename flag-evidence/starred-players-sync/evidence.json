@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/players/1629008": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "starred-players-sync",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Starred basketball players kept on a Plus account, so they show in every browser the reader signs in on (/plus/api/players/<league>, ACC-2026-0509). Off, stars stay in the browser they were made in.",
  "manifest": {
@@ -97,28 +97,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008: CLS 0.008, LCP 2656 ms",
+   "reason": "/nba/players/1629008: CLS 0.008, LCP 2853 ms",
    "routes": [
     {
      "route": "/nba/players",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2221.27,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/players/1629008",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2655.8840000000005,
+     "lcp_ms": 2348.65475,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/1629008",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2852.869399999999,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -139,8 +139,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -151,7 +151,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

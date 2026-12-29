@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/data-sources": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/data-sources": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "data-checks",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0487: on /data-sources and /nfl/data-sources, how many of the season's games passed every play-by-play check, the problems found most often, and a Source column on the data-status table. The results are the public summary file on sportsdataverse-data's espn_cfb_qa and espn_nfl_qa releases (resources/dataChecks.ts); when it can't be read the section is left out. On promotion: purge-game-cache tags=data-sources. Off: both pages are byte-for-byte today's and nothing is read.",
  "manifest": {
@@ -87,19 +87,19 @@
    "routes": [
     {
      "route": "/data-sources",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2157.8667,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2188.5099,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nfl/data-sources",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2184.71415,
+     "cls": 0,
+     "lcp_ms": 2171.2285500000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,8 +120,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -132,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

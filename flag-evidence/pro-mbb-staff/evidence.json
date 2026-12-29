@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/mbb/staff": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "pro-mbb-staff",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0541: /pro/mbb/staff, a college staff's sheets for one game: a scouting report on the opponent, a pregame sheet, a postgame sheet and a rotation builder, all from the tables the free pages read. Pro and Program tiers, inside 'pro-mbb' and 'mbb'. Off: the path is the site's 404 and ProNav's row is as before.",
  "manifest": {
@@ -55,7 +55,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:04:15.288312+00:00",
+     "ingested_at": "2026-12-29T16:04:26.752356+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -63,7 +63,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T22:30:15.739774+00:00",
+     "ingested_at": "2026-12-29T16:04:36.043779+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -71,7 +71,7 @@
      "read": "mbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T18:14:37.929054+00:00",
+     "ingested_at": "2026-12-29T17:23:24.134738+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -87,7 +87,7 @@
      "read": "mbb/team_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:08:16.745510+00:00",
+     "ingested_at": "2026-12-29T16:08:55.543815+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -95,7 +95,7 @@
      "read": "mbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:05:30.789683+00:00",
+     "ingested_at": "2026-12-29T16:05:58.756260+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -111,7 +111,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:08:29.797553+00:00",
+     "ingested_at": "2026-12-29T16:09:12.595894+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -129,7 +129,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/report-error": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/teams": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "data-error-report",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0614: a footer line on every page and the form it opens, /report-error: which page, which number, what it should be, where to check. It files a `data` post in the feedback forum, marked as a public, unverified report, and asks for no name, address or browser. Limits: 5 posts a minute per IP (DATA_REPORT_RATE), Turnstile, 40 a day for the site. Needs DISCORD_INBOX_WEBHOOK_URL. On promotion: the footer is on every cached page, so it appears as each one turns over; purge-game-cache with tags=league-flip to not wait, and tags=game-completed for finals. Off: no footer line, /report-error is the 404, and every page is byte-for-byte today's.",
  "manifest": {
@@ -46,7 +46,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2; Cloudflare Turnstile console probe x8, not counted)",
+   "reason": "4 loads clean (2 loads reported Cloudflare Turnstile console probe x8; ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/report-error",
@@ -54,10 +54,6 @@
      "http": 200,
      "errors": [],
      "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
-      },
       {
        "text": "Cloudflare Turnstile console probe",
        "count": 4
@@ -72,6 +68,10 @@
      "http": 200,
      "errors": [],
      "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      },
       {
        "text": "Cloudflare Turnstile console probe",
        "count": 4
@@ -99,30 +99,30 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/teams: CLS 0.076, LCP 2264 ms",
    "routes": [
     {
      "route": "/report-error",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2462.3244,
+     "lcp_ms": 2342.4515499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/teams",
-     "cls": 0,
-     "lcp_ms": 2142.0384000000004,
+     "cls": 0.0764881570411273,
+     "lcp_ms": 2264.1480500000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls_observed": 0.006777151251800504,
+     "status": "warn"
     }
    ]
   },
@@ -195,8 +195,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -208,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -266,5 +266,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "611938cd5e5cd3907b2610e3343a1a465deb8d23fd29ffb0902e8e14cb1c5df3"
+ "verdict_digest": "5256fa689969e1668b9bfe6c72e13b3aacf8715cfdcf868e663c726318ca6123"
 }

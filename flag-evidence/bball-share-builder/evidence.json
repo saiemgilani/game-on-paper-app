@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/mbb/game/401920536": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/players/1629029?season=2027": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/team/1610612751?season=2027": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-share-builder",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0171 (A): a \"Graphic\" button on the basketball player, team and final game pages (nba/wnba/mbb/wbb, so inside each league's flag) that builds a 1080x1350 portrait graphic in the browser from the page's own numbers: the shooting card, the team's ratings card (with 'bball-team-season''s row) or a final's score, light or dark, to download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read of its own. Off: the pages are today's, byte for byte.",
  "manifest": {
@@ -49,7 +49,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "8 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -64,6 +64,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -80,6 +86,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -143,12 +155,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3354 ms; /mbb/game/401920536: CLS 0.008, LCP 3207 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2522 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2937 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3232 ms; /mbb/game/401920536: CLS 0.000, LCP 2917 ms; /nba/players/1629029?season=2027: CLS 0.008, LCP 3026 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2898 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3231.62475,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3353.6113000000005,
+     "lcp_ms": 2917.2904999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -157,20 +180,9 @@
      "status": "warn"
     },
     {
-     "route": "/mbb/game/401920536",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3207.2575499999994,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
-    },
-    {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2521.7578999999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 3026.4810999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -181,7 +193,7 @@
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 2936.5175,
+     "lcp_ms": 2898.4677000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -209,8 +221,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -221,7 +233,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

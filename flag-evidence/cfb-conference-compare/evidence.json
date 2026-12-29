@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/conference/sec?vs=big-ten": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-conference-compare",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0548: the conference hub's Compare section also shows each side's middle team, top teams, record against everyone else and the games between the two (utils/conferenceCompare.ts). It needs 'cfb-conference-hub'. Off: the section as it was, without the schedule reads.",
  "manifest": {
@@ -75,19 +75,19 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/conference/sec?vs=big-ten: CLS 0.008, LCP 2550 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/conference/sec?vs=big-ten",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2549.7265000000007,
+     "lcp_ms": 2281.7556,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -148,5 +148,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "47b5d21d51cf0e786d1671b3686d32d9dffe8496e7b5fa5af110ba1ae0045792"
+ "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
 }

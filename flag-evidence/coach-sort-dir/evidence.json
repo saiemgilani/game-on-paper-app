@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/coaches/efficiency?dir=asc": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/coaches?sort=def_rtg&dir=desc": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "coach-sort-dir",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0627: the head coach boards sort both ways, football's and basketball's. A click on the sorted column's heading turns it round (?dir=asc|desc, left out when the column runs its own way), the arrow and aria-sort say which way, and rank 1 and the shading stay with the best value. \"Went When Told Kick\" opens highest first. The All-Time view is cut after sorting, so turned round it lists the other end. Off: ?dir= is ignored, a second click changes nothing, and every coach board is byte-for-byte today's.",
  "manifest": {
@@ -65,7 +65,7 @@
      "read": "nba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-28T16:00:49.476662+00:00",
+     "ingested_at": "2026-12-29T16:00:55.558228+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -132,19 +132,19 @@
    "routes": [
     {
      "route": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2300.4248500000003,
+     "cls": 0.007645713241282825,
+     "lcp_ms": 2332.4225,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/coaches/efficiency?dir=asc",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2194.5031499999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2171.31615,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -154,8 +154,8 @@
     },
     {
      "route": "/nba/coaches?sort=def_rtg&dir=desc",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2336.11905,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2017.8777,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -182,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

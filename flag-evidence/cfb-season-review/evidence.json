@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/review": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/team/61/review?season=2025": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-season-review",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0587: a college team's season review (/team/<id>/review): its record, every game with its net EPA per play and excitement, its ranks, its luck (Plus) and what came back the year after (utils/seasonReview.ts), linked from the team page. Off: a 404 and no link.",
  "manifest": {
@@ -60,7 +60,7 @@
      "read": "cfb/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T11:31:34.830377+00:00",
+     "ingested_at": "2026-12-29T19:45:57.220002+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -122,29 +122,29 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/team/61/review: CLS 0.004, LCP 2589 ms",
    "routes": [
     {
      "route": "/team/61/review",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2206.80615,
+     "cls": 0.003974580118111565,
+     "lcp_ms": 2588.7854999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0070878159890622044,
+     "status": "warn"
     },
     {
      "route": "/team/61/review?season=2025",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2163.945,
+     "lcp_ms": 2253.1668500000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -163,8 +163,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -176,7 +176,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -234,5 +234,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3e56b29bc7717501e0d7ca6a46194236a9f43544bc92825ff198dae2d484c4ff"
+ "verdict_digest": "b8508905f9ae28668039b1894b11d3d0da979c308b48ec537557d6e89de38a55"
 }

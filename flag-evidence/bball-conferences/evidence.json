@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/conferences?season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/mbb/conferences?season=2026&conference=mbb:big-ten": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-conferences",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "The conference board (ACC-2026-0506), /<mbb|wbb>/conferences?season=&conference=, inside each college league's flag: every conference's average, best and worst quarter by adjusted net rating with a dot for each team, and one conference's standings with its conference-only record and margin. From team_strength, the conference reference and the season schedule. The Season menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T22:30:15.739774+00:00",
+     "ingested_at": "2026-12-29T16:04:36.043779+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -69,7 +69,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T22:31:25.812603+00:00",
+     "ingested_at": "2026-12-29T16:11:00.507262+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -152,19 +152,19 @@
    "routes": [
     {
      "route": "/mbb/conferences?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2338.0756,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2242.8232,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/mbb/conferences?season=2026&conference=mbb:big-ten",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2230.3052000000007,
+     "lcp_ms": 2304.67,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -199,8 +199,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -211,7 +211,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

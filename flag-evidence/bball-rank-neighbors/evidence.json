@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/mbb/team/150?season=2027": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-rank-neighbors",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Nearby ranks on the basketball team pages (BB-G12, football's 'rank-neighbors'), inside each league's flag: for each of twelve measures, the teams ranked within five places, the page's own row marked, by team_strength's ranks (all four leagues). Player lists wait for a producer-ranked player table with a minimum. Off: no read, the page is today's.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:00:11.566857+00:00",
+     "ingested_at": "2026-12-29T16:00:16.140031+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:02:49.870075+00:00",
+     "ingested_at": "2026-12-29T16:02:56.664507+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T22:30:15.739774+00:00",
+     "ingested_at": "2026-12-29T16:04:36.043779+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T22:31:25.812603+00:00",
+     "ingested_at": "2026-12-29T16:11:00.507262+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -141,12 +141,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2937 ms; /mbb/team/150?season=2027: CLS 0.008, LCP 2800 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2898 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2840 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 2936.5175,
+     "lcp_ms": 2898.4677000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -156,13 +156,13 @@
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2800.181850000001,
+     "cls": 0,
+     "lcp_ms": 2840.2405,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -192,8 +192,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -213,7 +213,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

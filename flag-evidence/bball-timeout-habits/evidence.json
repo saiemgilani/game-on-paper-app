@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/timeouts?season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/teams/timeouts?season=2026&view=coaches": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-timeout-habits",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Timeout habits (ACC-2026-0538), /nba/teams/timeouts: how many timeouts each team, or each coach, uses, how early the first one comes, how often a run against the team gets one, and how many are left late. Habits, never ranked. The rows ship with the site (static/nba-timeout-habits-*.json). Off: the site's 404 and no menu entry.",
  "manifest": {
@@ -81,7 +81,7 @@
     {
      "route": "/nba/teams/timeouts?season=2026",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2216.7862,
+     "lcp_ms": 2362.9012,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -91,8 +91,8 @@
     },
     {
      "route": "/nba/teams/timeouts?season=2026&view=coaches",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2311.7906000000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2188.1829000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

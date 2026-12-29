@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/metrics/offense-epa-per-play": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/metrics/passing-epa": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/metrics/offense-epa-per-play": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/metrics": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "metric-pages",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Metric pages (/metrics and /nfl/metrics, utils/metricPages.ts): each stat of the season leaderboards at an address of its own, with what it means, the five best seasons and a link to each season's leaderboard. Free. Off: a 404.",
  "manifest": {
@@ -150,8 +150,8 @@
    "routes": [
     {
      "route": "/metrics/offense-epa-per-play",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2287.9010999999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2209.70795,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -161,35 +161,35 @@
     },
     {
      "route": "/metrics/passing-epa",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2209.3635000000004,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2204.30545,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/metrics/offense-epa-per-play",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2155.34565,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2117.02255,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/nfl/metrics",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2155.2644999999998,
+     "lcp_ms": 2043.3455,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
@@ -209,8 +209,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -222,7 +222,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/players/1629029?season=2027": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-play-styles",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its runner-up on /nba/team/[id]. The WNBA's player chips need 'wnba-play-styles' too; no team offense archetype. Off: no read and both pages are today's, byte for byte.",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "nba_stats/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:01:09.929697+00:00",
+     "ingested_at": "2026-12-29T16:01:17.818880+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -53,7 +53,7 @@
      "read": "mbb/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:06:43.029011+00:00",
+     "ingested_at": "2026-12-29T16:07:20.071017+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wbb/player_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:12:01.417272+00:00",
+     "ingested_at": "2026-12-29T16:13:26.427916+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -69,7 +69,7 @@
      "read": "nba_stats/team_play_styles",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:01:10.029249+00:00",
+     "ingested_at": "2026-12-29T16:01:17.943151+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -140,12 +140,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2937 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2522 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2898 ms; /nba/players/1629029?season=2027: CLS 0.008, LCP 3026 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 2936.5175,
+     "lcp_ms": 2898.4677000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -155,8 +155,8 @@
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2521.7578999999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 3026.4810999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -195,8 +195,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -211,7 +211,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

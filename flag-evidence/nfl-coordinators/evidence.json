@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/coordinators": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/coordinators?side=defense&season=2024": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/coordinators?view=all": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "nfl-coordinators",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.",
  "manifest": {
@@ -108,12 +108,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/coordinators?side=defense&season=2024: CLS 0.008, LCP 2621 ms",
+   "reason": "/nfl/coordinators?side=defense&season=2024: CLS 0.008, LCP 2601 ms",
    "routes": [
     {
      "route": "/nfl/coordinators",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2285.45755,
+     "lcp_ms": 2275.4530999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -123,24 +123,24 @@
     },
     {
      "route": "/nfl/coordinators?side=defense&season=2024",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2620.713,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2601.3644,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/nfl/coordinators?view=all",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2183.8095000000003,
+     "lcp_ms": 2165.38575,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

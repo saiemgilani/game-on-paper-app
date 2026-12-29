@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/compare?ids=1610612738,1610612752&season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/mbb/teams/compare?ids=150,153&season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-series-history",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.",
  "manifest": {
@@ -121,8 +121,8 @@
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2331.3693,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2338.37005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -132,8 +132,8 @@
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2026",
-     "cls": 0,
-     "lcp_ms": 2323.7610999999993,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2174.3523000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

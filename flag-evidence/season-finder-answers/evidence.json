@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?ask=running+backs+with+2000+yards+since+2014": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/search/team-seasons?ask=best+offenses+since+2015": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "season-finder-answers",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Written answer above a season finder's table (ACC-2026-0457): a sentence or two saying who tops the list a question found, by how much, and who was next, with links. The site writes it from the table by fixed patterns, no AI. Needs 'season-finder-ask'. Off: the table alone.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T11:31:40.437600+00:00",
+     "ingested_at": "2026-12-29T19:46:59.288936+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -110,24 +110,24 @@
    "routes": [
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
-     "cls": 0.007507604165545341,
-     "lcp_ms": 2150.10975,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2195.850000000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.0000016630008656243466,
      "status": "pass"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "cls": 0.007503992033270261,
-     "lcp_ms": 2157.022499999999,
+     "lcp_ms": 2154.1017,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.0000016630008656243466,
      "status": "pass"
     }
    ]
@@ -145,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -157,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

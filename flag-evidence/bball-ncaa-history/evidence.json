@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/tournaments/ncaa": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/wbb/tournaments/ncaa?season=1987": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-ncaa-history",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "NCAA tournament history (ACC-2026-0536) inside each college league's flag: /<mbb|wbb>/tournaments/ncaa, one season's bracket with every seed and score (men from 1985, women from 1982) and each season's title game, from ncaa_tournament_games. The Tournaments page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.",
  "manifest": {
@@ -93,24 +93,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb/tournaments/ncaa: CLS 0.008, LCP 2582 ms",
    "routes": [
     {
      "route": "/mbb/tournaments/ncaa",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2357.8851999999997,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2581.5157999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wbb/tournaments/ncaa?season=1987",
-     "cls": 0,
-     "lcp_ms": 2197.9379999999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2165.2110000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -134,8 +134,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -146,7 +146,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -204,5 +204,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "8d7b736805eb848e61b984c296cc2ac654af6c647f7f631639407c0875f1c3ff"
+ "verdict_digest": "8e5c6767196210ae750280bb76ceb220873473746763f26b60d02c56133a378c"
 }

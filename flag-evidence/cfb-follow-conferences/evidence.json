@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/standings": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/rivalries": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-follow-conferences",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0509: follow college conferences and rivalries, free and kept in the browser. Their games come first on the scoreboard and week pages, followed conferences first on /standings, followed rivalries first on /rivalries (utils/followGroups.client.ts). Off: none of it.",
  "manifest": {
@@ -101,13 +101,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/standings: CLS 0.008, LCP 2523 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2320.8634,
+     "lcp_ms": 2235.3532,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007085245896815331,
+     "status": "pass"
+    },
+    {
+     "route": "/standings",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2330.217,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,20 +127,9 @@
      "status": "pass"
     },
     {
-     "route": "/standings",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2522.9988000000003,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
      "route": "/rivalries",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2201.2958,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2252.0378250000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -246,5 +246,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "c494d05274de6498d92222ffdcfd22ffc83d3c150801e015f9a8f519bac9dd2e"
+ "verdict_digest": "d1aaafc5e9587fd5a873067c72d34a0fb7712f67645abc868d66ce7221f0ae82"
 }

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-player-scores",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "Player Score on a college player's page: his season's EPA above the position's average per game, on a scale whose 50 is the typical power conference starter (utils/playerScores.ts). What it is made of is a Plus section once Plus launched. Off: no panel.",
  "manifest": {
@@ -75,19 +75,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2626 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2422.8440000000005,
+     "cls": 0,
+     "lcp_ms": 2626.4900000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls_observed": 0.007085245896815331,
+     "status": "warn"
     }
    ]
   },
@@ -104,8 +104,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -116,7 +116,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -150,5 +150,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "27757df201d035ca7c20f61f485325e36249e3415870cdefbd1c3a9223bfde1e"
+ "verdict_digest": "928a32ef6a8d25d72c6def2d4a38f7f67f7a8ec82f48dac26e98157934f150e1"
 }

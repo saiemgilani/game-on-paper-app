@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909279?period=1": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/wbb/game/401919954?garbage=out": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-box-splits",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "The player box by part of the game (ACC-2026-0227), on a finished game's page: a select shows one period, or the game without garbage time (game_player_box_splits). Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nba_stats/game_player_box_splits",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:01:51.130777+00:00",
+     "ingested_at": "2026-12-29T16:02:01.473164+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "wnba_stats/game_player_box_splits",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:03:38.018905+00:00",
+     "ingested_at": "2026-12-29T16:03:47.483848+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "mbb/game_player_box_splits",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:08:05.535666+00:00",
+     "ingested_at": "2026-12-29T16:08:44.111769+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -75,7 +75,7 @@
      "read": "wbb/game_player_box_splits",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:13:11.590260+00:00",
+     "ingested_at": "2026-12-29T16:14:39.587554+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909279?period=1",
@@ -163,6 +163,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -179,6 +185,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -186,12 +198,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909279?period=1: CLS 0.008, LCP 3032 ms; /wbb/game/401919954?garbage=out: CLS 0.008, LCP 2772 ms",
+   "reason": "/nba/game/401909279?period=1: CLS 0.000, LCP 3169 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 2881 ms",
    "routes": [
     {
      "route": "/nba/game/401909279?period=1",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 3032.4272000000005,
+     "cls": 0,
+     "lcp_ms": 3168.6839999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -201,8 +213,8 @@
     },
     {
      "route": "/wbb/game/401919954?garbage=out",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2771.6026,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2881.3804999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -228,8 +240,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -240,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

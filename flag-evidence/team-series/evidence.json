@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/series?team=61&vs=57": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nfl/series?team=9&vs=3": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "team-series",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0547: /series and the /nfl twin, the record between any two teams with every final we hold (college from 2001, the NFL from its schedule table's first season), read from the league's schedule table (utils/teamGames.ts). Listed in the menu and the sitemap only once public. Off: the site's 404.",
  "manifest": {
@@ -102,7 +102,7 @@
     {
      "route": "/series?team=61&vs=57",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2201.8896000000004,
+     "lcp_ms": 2259.21705,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -113,12 +113,12 @@
     {
      "route": "/nfl/series?team=9&vs=3",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2108.6662499999998,
+     "lcp_ms": 2196.4866,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
@@ -130,8 +130,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -143,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

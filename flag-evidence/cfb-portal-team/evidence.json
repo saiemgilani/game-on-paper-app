@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/portal?season=2026&team=61": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-portal-team",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.",
  "manifest": {
@@ -71,13 +71,13 @@
    "routes": [
     {
      "route": "/portal?season=2026&team=61",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2223.6369,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2266.5104250000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -95,19 +95,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1036
+    1036,
+    1212
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
@@ -141,5 +142,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+ "verdict_digest": "4215e0179d1176b03a641e24bee61df464925b8356287a1fc5c964c34d8f0aa3"
 }

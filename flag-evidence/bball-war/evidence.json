@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/nba/players/1629008?season=2026": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "bball-war",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90% interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads \"Impact WAR\". Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -77,7 +77,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:01:32.218891+00:00",
+     "ingested_at": "2026-12-29T16:01:42.368407+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -85,7 +85,7 @@
      "read": "nba_stats/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:01:31.153433+00:00",
+     "ingested_at": "2026-12-29T16:01:41.259585+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "wnba_stats/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:03:26.016821+00:00",
+     "ingested_at": "2026-12-29T16:03:35.550294+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -101,7 +101,7 @@
      "read": "wnba_stats/epv_player_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T16:03:25.140612+00:00",
+     "ingested_at": "2026-12-29T16:03:34.643259+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -109,7 +109,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:06:51.777464+00:00",
+     "ingested_at": "2026-12-29T16:07:28.510303+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -117,7 +117,7 @@
      "read": "mbb/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T17:02:54.402694+00:00",
+     "ingested_at": "2026-12-29T17:02:35.623258+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -125,7 +125,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:12:09.737274+00:00",
+     "ingested_at": "2026-12-29T16:13:31.199159+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -133,7 +133,7 @@
      "read": "wbb/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T17:05:25.633760+00:00",
+     "ingested_at": "2026-12-29T17:05:04.110993+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -216,12 +216,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2522 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2713 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 3026 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 3026 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2521.7578999999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 3026.4810999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -232,12 +232,12 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0,
-     "lcp_ms": 2713.043,
+     "lcp_ms": 3026.2034999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -276,8 +276,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -290,7 +290,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",

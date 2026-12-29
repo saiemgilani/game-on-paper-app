@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/players/4890973?season=2024": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ],
   "/players/5079720?season=2025": [
-   "99907d32c39f4023d2682f23e6091dcf06b4e435-52542746746"
+   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
   ]
  },
  "flag": "cfb-player-schedule-adjustment",
- "generated_at": "2026-12-29T14:52:04.041Z",
+ "generated_at": "2026-12-29T18:52:33.728Z",
  "base": "https://gameonpaper.com",
- "commit": "99907d32c39f4023d2682f23e6091dcf06b4e435",
+ "commit": "f83955a7e742945050025014247aed5cd1af4549",
  "method": "production-preview",
  "summary": "ACC-2026-0300: Adjusted for Schedule on a college player's season page: his EPA per play passing, rushing or receiving beside the same number with the strength of the defenses he faced taken out (utils/cfbPlayerSchedule.ts). From 2014. Receiving failed its forecast tests; the owner chose to show it labeled as evening out schedules (2026-12-26). Free. Off: no panel and no read.",
  "manifest": {
@@ -134,39 +134,39 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/players/5079720?season=2025: CLS 0.008, LCP 2600 ms",
+   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2626 ms; /players/4890973?season=2024: CLS 0.008, LCP 2576 ms; /players/5079720?season=2025: CLS 0.008, LCP 2611 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2422.8440000000005,
+     "cls": 0,
+     "lcp_ms": 2626.4900000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls_observed": 0.007085245896815331,
+     "status": "warn"
     },
     {
      "route": "/players/4890973?season=2024",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2318.2380000000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2575.6550499999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006753837518480187,
-     "status": "pass"
+     "cls_observed": 0.007090722753494606,
+     "status": "warn"
     },
     {
      "route": "/players/5079720?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2599.6047000000003,
+     "lcp_ms": 2610.8618,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -182,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "99907d32c39f4023d2682f23e6091dcf06b4e435",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52542746795"
+    "sha": "f83955a7e742945050025014247aed5cd1af4549",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
    }
   },
   "E6": {
@@ -194,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T14:52:04.041Z"
+   "generated_at": "2026-12-29T18:52:33.728Z"
   },
   "E5": {
    "status": "n/a",
