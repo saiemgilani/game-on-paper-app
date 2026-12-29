@@ -142,10 +142,15 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         // Avoid re-announcing the same pinned count on every tab switch.
         if (notice.textContent !== message) notice.textContent = message;
     }
+    // A foreground or storage event can arrive before Web Locks grants a
+    // pending write. The last writer rereads storage and renders the merged
+    // selection, so earlier renders must not reset the checkboxes.
+    const pending = new Set<() => void>();
     // One atomic write keeps clear all-or-nothing and remains compatible
     // with older tabs. Re-read inside the lock, even before a storage event.
     function save(id?: string, checked = false) {
         const update = () => {
+            if (!pending.delete(update)) return;
             if (!memoryOnly) {
                 const fresh = load();
                 if (!memoryOnly) ids = fresh;
@@ -157,8 +162,9 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
                 try { storage().setItem(key, JSON.stringify([...ids])); }
                 catch { memoryOnly = true; }
             }
-            render();
+            if (!pending.size) render();
         };
+        pending.add(update);
         // A browser without Web Locks can still use this page's pins.
         if (memoryOnly) return update();
         try {
@@ -174,7 +180,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         }
     }
     function sync() {
-        if (memoryOnly) return;
+        if (memoryOnly || pending.size) return;
         const fresh = load();
         if (!memoryOnly) ids = fresh;
         render();

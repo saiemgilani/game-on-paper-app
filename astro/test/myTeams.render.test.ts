@@ -33,6 +33,40 @@ async function scoreboard(league: 'cfb' | 'nfl', locals: Record<string, unknown>
     });
     return html.replace(/ uid="[^"]*"/g, '');  // Astro's island ids are random per render
 }
+test.each(['cfb', 'nfl'] as const)('%s foreground sync preserves queued pin edits and another tab’s pins', async league => {
+    const html = await scoreboard(league, { preview: true, flagOverrides: { 'gop-plus': false } });
+    const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/#game-pins' });
+    const doc = window.document;
+    const key = 'gop:pins:' + league + ':2026';
+    const queue: (() => void)[] = [];
+    Object.defineProperty(window.navigator, 'locks', { value: {
+        request: (name: string, write: () => void) => new Promise<void>(resolve => {
+            expect(name).toBe(key);
+            queue.push(() => { write(); resolve(); });
+        }),
+    } });
+    initGamePins(doc, () => window.localStorage);
+    const boxes = doc.querySelectorAll<HTMLInputElement>('#game-pins input[type="checkbox"]');
+    const ids = [...doc.querySelectorAll<HTMLAnchorElement>('.game-compact-list a.game-banner')]
+        .map(link => link.pathname.split('/').at(-1));
+    boxes[0].click();
+    boxes[1].click();
+    expect(queue).toHaveLength(2);
+    window.localStorage.setItem(key, JSON.stringify([ids[2]]));
+    Object.defineProperty(doc, 'visibilityState', { value: 'visible' });
+    doc.dispatchEvent(new window.Event('visibilitychange'));
+    expect(boxes[0].checked).toBe(true);
+    queue.shift()!();
+    expect(boxes[1].checked).toBe(true);
+    queue.shift()!();
+    expect(JSON.parse(window.localStorage.getItem(key)!)).toEqual([ids[2], ids[0], ids[1]]);
+    expect(boxes[2].checked).toBe(true);
+    window.localStorage.clear();
+    doc.dispatchEvent(new window.Event('visibilitychange'));
+    expect(boxes[0].checked).toBe(false);
+    window.close();
+}, 60_000);
+
 test.each(['cfb', 'nfl'] as const)('%s browser pins and pin search work without My teams or a subscription', async league => {
     const html = await scoreboard(league, { preview: true, flagOverrides: { 'gop-plus': false } });
     const { window } = new JSDOM(html, { url: 'https://gameonpaper.com' + (league === 'cfb' ? '/' : '/nfl') + '#game-pins' });
