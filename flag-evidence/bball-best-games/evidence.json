@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/best-games": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/mbb/best-games": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "bball-best-games",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
@@ -103,7 +103,7 @@
      "read": "wbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-27T16:37:06.796824+00:00",
+     "ingested_at": "2026-12-28T20:05:42.883024+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -194,24 +194,24 @@
    "routes": [
     {
      "route": "/nba/best-games",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2251.891,
+     "cls": 0,
+     "lcp_ms": 2312.07805,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/best-games",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2386.4376,
+     "cls": 0,
+     "lcp_ms": 2010.3036,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -237,8 +237,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -254,7 +254,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players/ratings": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nba/players/ratings?season=2024&date=2024-01-02": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/wnba/players/ratings": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "bball-past-ratings",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "Ratings by date (ACC-2026-0426), /<nba|wnba>/players/ratings?season=&date=: every player's daily rating as it stood on a past rating date, ranked among those with enough possessions by then, beside where the player is now (current_impact, player_impact). The ratings follow 'bball-current-impact' / 'wnba-current-impact': once Plus launches a viewer without it gets the Plus card. The Leaderboards menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -141,7 +141,7 @@
     {
      "route": "/nba/players/ratings",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2324.2868,
+     "lcp_ms": 2309.75,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -151,24 +151,24 @@
     },
     {
      "route": "/nba/players/ratings?season=2024&date=2024-01-02",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2362.5625999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2312.2356,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/wnba/players/ratings",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2319.59565,
+     "lcp_ms": 2364.8925999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -194,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

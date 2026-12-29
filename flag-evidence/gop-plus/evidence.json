@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/pricing": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/year/2025/teams/deserved-wins": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/search/seasons": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/all-time/players/passing": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "gop-plus",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374), and the changelog gains the basketball Plus note (ContentPage.astro plusBasketball; also purge after a basketball league or part flag changes). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
  "manifest": {
@@ -68,6 +68,10 @@
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 2
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
       }
      ],
      "ok": true,
@@ -82,6 +86,10 @@
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
       }
      ],
      "ok": true,
@@ -108,6 +116,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -122,7 +136,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 12
       }
      ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
@@ -150,28 +164,28 @@
    ]
   },
   "E3": {
-   "reason": "/pricing: CLS 0.008, LCP 2657 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "reason": "/search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2656.8118999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2498.175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0070878159890622044,
-     "status": "warn"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/year/2025/teams/deserved-wins",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2288.07215,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2315.2114999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007142138771734917,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
@@ -185,19 +199,19 @@
     {
      "route": "/all-time/players/passing",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2171.2572,
+     "lcp_ms": 2342.68095,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "57 tests turn it on",
+   "reason": "58 tests turn it on",
    "covering": [
     "astro/test/account.test.ts",
     "astro/test/adminAccess.test.ts",
@@ -249,6 +263,7 @@
     "astro/test/taskNavigation.render.test.ts",
     "astro/test/teamLeaders.test.ts",
     "astro/test/teamMetricPolicy.test.ts",
+    "astro/test/teamSimilarSeasons.test.ts",
     "astro/test/teamTonight.test.ts",
     "astro/test/tradeBuilder.test.ts",
     "astro/test/usageLeaderboard.render.test.ts",
@@ -313,6 +328,7 @@
     "astro/test/taskNavigation.render.test.ts",
     "astro/test/teamLeaders.test.ts",
     "astro/test/teamMetricPolicy.test.ts",
+    "astro/test/teamSimilarSeasons.test.ts",
     "astro/test/teamTonight.test.ts",
     "astro/test/tradeBuilder.test.ts",
     "astro/test/usageLeaderboard.render.test.ts",
@@ -323,8 +339,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -354,7 +370,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

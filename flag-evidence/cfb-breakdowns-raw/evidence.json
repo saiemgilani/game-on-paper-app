@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/year/2025/team/84": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "cfb-breakdowns-raw",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0026: hovering an opponent-adjusted cell of a college team's Adjusted Breakdowns also shows the raw number it started from (components/team/AdjustedBreakdownsTable.astro). It needs 'cfb-adjusted-breakdowns'. Off: the hover as it was, and the same read.",
  "manifest": {
@@ -66,19 +66,19 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/year/2025/team/84: CLS 0.008, LCP 2651 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/year/2025/team/84",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2650.83695,
+     "cls": 0,
+     "lcp_ms": 2487.9635999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     }
    ]
   },
@@ -95,8 +95,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -107,7 +107,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",
@@ -141,5 +141,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "88038bb2905e919456c9c29cfe4f054694de743c47f1d5765f92e4607d934a23"
+ "verdict_digest": "27f0dff5a0c16449481885d0a9afa7312c844ace1e8191259e3a3829d1be110a"
 }

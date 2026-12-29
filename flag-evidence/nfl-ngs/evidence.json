@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/ngs/passing": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nfl/year/2025/ngs/receiving": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nfl/year/2019/ngs/rushing": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "nfl-ngs",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "The NFL Next Gen Stats player boards (ACC-2026-0181, owner 2026-12-06): /nfl/year/<y>/ngs/<passing|receiving|rushing> from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing, 2016 on (utils/ngs.ts). The season board is free; a week's board (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). NGS is NFL-owned data: do not promote this with 'gop-plus' on before counsel answers whether Plus may show NGS-derived boards (ACC-2026-0185). Off: the routes 404 and the NFL player boards do not link them, as today.",
  "manifest": {
@@ -73,7 +73,7 @@
      "read": "nfl/team_info",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-28T15:45:40.408627+00:00",
+     "ingested_at": "2026-12-28T23:31:40.561314+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -140,35 +140,35 @@
    "routes": [
     {
      "route": "/nfl/year/2025/ngs/passing",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2146.89885,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2157.39225,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/ngs/receiving",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2187.7356,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2144.88765,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2019/ngs/rushing",
      "cls": 0,
-     "lcp_ms": 2024.8250000000003,
+     "lcp_ms": 2157.78525,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -191,8 +191,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -203,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pricing": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "pro",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -41,7 +41,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
+   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3; Cloudflare Turnstile console probe x20, not counted)",
    "loads": [
     {
      "route": "/pricing",
@@ -52,6 +52,10 @@
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 2
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 12
       }
      ],
      "ok": true,
@@ -66,6 +70,10 @@
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
+      },
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
       }
      ],
      "ok": true,
@@ -74,19 +82,19 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/pricing: CLS 0.008, LCP 2657 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2656.8118999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2498.175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0070878159890622044,
-     "status": "warn"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -170,8 +178,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -193,7 +201,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",
@@ -227,5 +235,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "26a02b4c3597bdbe9fa58a3ceb0b20a19508fd8bbe089540a3fd94bd86016c42"
+ "verdict_digest": "7d3e46b7d12f532ca64ae4531b642d3941463d1fbb2a4ffec27a4cedb924d8a2"
 }

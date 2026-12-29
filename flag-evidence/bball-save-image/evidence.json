@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/teams/compare?ids=1610612751,1610612738&season=2026": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/mbb/teams/compare?ids=150,153&season=2026": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nba/game/401909088": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "bball-save-image",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "Save image (ACC-2026-0517): a button on the breadcrumb's line of the basketball pages (layouts/GenericPage.astro; on the game pages 'print-export' has the canvas charts, this the rest) that saves a table or drawn chart as a PNG with the page's title, address and day (utils/saveImage.ts). Client-side only: no read, nothing sent, no library. Tables stop at 50 rows and say so; team logos are left out. Off: not a byte.",
  "manifest": {
@@ -46,7 +46,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean",
+   "reason": "6 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
@@ -93,6 +93,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -100,23 +106,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3289 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3390 ms",
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
      "cls": 0,
-     "lcp_ms": 2339.4376999999995,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
-    },
-    {
-     "route": "/mbb/teams/compare?ids=150,153&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2315.3096000000005,
+     "lcp_ms": 2298.3882,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -125,14 +120,25 @@
      "status": "pass"
     },
     {
-     "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 3288.6018000000013,
+     "route": "/mbb/teams/compare?ids=150,153&season=2026",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2142.6942,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0,
+     "lcp_ms": 3389.7637499999987,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -162,8 +168,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -176,7 +182,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

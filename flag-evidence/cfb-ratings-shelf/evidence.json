@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/team/333": [
-   "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/year/2025/team/2390": [
-   "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af-52388595122"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "cfb-ratings-shelf",
- "generated_at": "2026-12-28T21:40:57.169Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value and rank, and how its weekly rank moved (utils/ratingsShelf.ts). Six rows from one season-wide cfb/ratings read and the team's cfb/ratings_weekly rows: opponent-adjusted EPA per play and per drive, net, offense and defense. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: no read, the page byte for byte.",
  "manifest": {
@@ -104,28 +104,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/333: CLS 0.000, LCP 2892 ms; /year/2025/team/2390: CLS 0.000, LCP 2828 ms",
+   "reason": "/year/2025/team/333: CLS 0.000, LCP 2883 ms; /year/2025/team/2390: CLS 0.000, LCP 2879 ms",
    "routes": [
     {
      "route": "/year/2025/team/333",
      "cls": 0,
-     "lcp_ms": 2891.5348000000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
-     "route": "/year/2025/team/2390",
-     "cls": 0,
-     "lcp_ms": 2828.2225000000008,
+     "lcp_ms": 2882.5032999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "cls": 0,
+     "lcp_ms": 2878.5905,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006777151251800504,
      "status": "warn"
     }
    ]
@@ -149,8 +149,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "26673ae6d68ccdcec4b2ef61220e267cf0c6b1af",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52388595414"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T21:40:57.169Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

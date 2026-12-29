@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/talent": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/talent?view=coach": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "cfb-talent-results",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "Talent against results (/talent): each FBS team's recruiting talent beside its adjusted net EPA a play, the season's line through them and every team's distance from it (utils/talentResults.ts), its players drafted the next spring, and the head coaches by their average distance (?view=coach, utils/coachTalent.ts). Off: a 404.",
  "manifest": {
@@ -129,23 +129,23 @@
     {
      "route": "/talent",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2291.8469999999998,
+     "lcp_ms": 2269.86915,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
+    },
+    {
+     "route": "/talent?view=coach",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2334.11435,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/talent?view=coach",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2192.21205,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -173,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

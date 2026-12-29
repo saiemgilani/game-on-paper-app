@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/roles": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/roles?view=targets": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "cfb-role-changes",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games (utils/roleChanges.ts). Off: a 404.",
  "manifest": {
@@ -105,12 +105,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/roles?view=targets: CLS 0.008, LCP 2544 ms",
+   "reason": "/roles?view=targets: CLS 0.008, LCP 2604 ms",
    "routes": [
     {
      "route": "/roles",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2259.73515,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2286.99,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,13 +120,13 @@
     },
     {
      "route": "/roles?view=targets",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2544.276,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2603.6851499999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -140,8 +140,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/kneel": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/charts/trends": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nfl/charts/trends": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "compact-view",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser (components/CompactView.astro). Off: no switch, no script and no style.",
  "manifest": {
@@ -46,7 +46,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean",
+   "reason": "6 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/kneel",
@@ -61,6 +61,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -105,7 +111,7 @@
     {
      "route": "/kneel",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2230.0528499999996,
+     "lcp_ms": 2207.832,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -115,19 +121,19 @@
     },
     {
      "route": "/charts/trends",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2191.90425,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2054.4900000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/charts/trends",
-     "cls": 0.008585287794023087,
-     "lcp_ms": 2189.2122000000004,
+     "cls": 0.008581675661748007,
+     "lcp_ms": 2184.2988,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -154,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -166,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

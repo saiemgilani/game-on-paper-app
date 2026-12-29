@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/glossary": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/wnba/data-sources": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/mbb/changelog": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/wbb/data-sources": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "bball-site-pages",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "The basketball leagues' copies of the pages the site shares (/nba/glossary, /wnba/about, /mbb/pricing, /wbb/data-sources, /nba/changelog; utils/sitePages.ts, pages/[league]/): the Header, Footer and Plus links keep a basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the links go to the college pages, as before (ACC-2026-0390).",
  "manifest": {
@@ -37,7 +37,7 @@
    "static: glossary.json",
    "static: pages/changelog/*.md"
   ],
-  "selector": "a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])",
+  "selector": "a[href$=\"/changelog\"]:not([href=\"/changelog\"])",
   "prs": [
    853
   ]
@@ -50,136 +50,72 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/glossary @ mobile: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"]); /nba/glossary @ desktop: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"]); /wnba/data-sources @ mobile: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"]); /wnba/data-sources @ desktop: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"]); /mbb/changelog @ mobile: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"]); /mbb/changelog @ desktop: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"]); /wbb/data-sources @ mobile: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"]); /wbb/data-sources @ desktop: no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])",
+   "status": "pass",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/nba/glossary",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/glossary",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wnba/data-sources",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wnba/data-sources",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/changelog",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/changelog",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/data-sources",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/data-sources",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-site-pages"
-      ],
-      "first_errors": 0
-     },
-     "ok": false,
-     "problems": [
-      "no a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -190,40 +126,40 @@
     {
      "route": "/nba/glossary",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2196.052,
+     "lcp_ms": 2165.6277,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/wnba/data-sources",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2176.9510499999997,
+     "cls": 0.00793603434149474,
+     "lcp_ms": 2330.9904,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/changelog",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 1996.96875,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2167.466,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/wbb/data-sources",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 1965.5428,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2164.8409500000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -250,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -262,7 +198,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",
@@ -367,6 +303,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "2f1432fa424bd8209843deb9d119c9e8bf6809f6b7237401b88d46a0dab5201d"
+ "automated_state": "passing",
+ "verdict_digest": "dc365cb0005126e9b7e1e09a7470f56848bfdfe9ab24a26ff9957b512668ee30"
 }

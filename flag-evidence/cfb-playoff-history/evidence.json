@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/playoff/history": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/playoff/history?season=2024": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "cfb-playoff-history",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.",
  "manifest": {
@@ -91,55 +91,58 @@
    "routes": [
     {
      "route": "/playoff/history",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2427.2226,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2429.0053000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006777151251800504,
+     "status": "pass"
+    },
+    {
+     "route": "/playoff/history?season=2024",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2494.6209,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
      "status": "pass"
-    },
-    {
-     "route": "/playoff/history?season=2024",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2196.73875,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
-     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/bestDeservingFlagOff.render.test.ts"
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/cfbWhatIf.test.ts"
    ],
    "naming": [
     "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/cfbWhatIf.test.ts",
     "astro/test/cfpHistory.test.ts",
     "astro/test/explicitRoutes.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     1036,
-    1073
+    1073,
+    1200
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",
@@ -197,5 +200,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6dc1e075cb88f3bf588a792151e945cfb2686d59970c36024edba510d4a43105"
+ "verdict_digest": "51412f58c653930e57b67caf2f7a2c30b2b982beab191efafbc62656a78f41fc"
 }

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/teams/preseason": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/wbb/teams/preseason?sort=moved": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "bball-preseason",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "Preseason outlook (ACC-2026-0316), /<mbb|wbb>/teams/preseason: every team before its season, a rating with its likely range, a projected record, the share of minutes back and the top player kept, added and lost (preseason_outlook), and where it stands now (team_strength). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -57,7 +57,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:04:21.898685+00:00",
+     "ingested_at": "2026-12-28T22:30:15.739774+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -65,7 +65,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-28T16:09:45.013735+00:00",
+     "ingested_at": "2026-12-28T22:31:25.812603+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -74,7 +74,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/mbb/teams/preseason",
@@ -105,6 +105,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -112,28 +118,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/wbb/teams/preseason?sort=moved: CLS 0.008, LCP 2502 ms",
+   "reason": "/mbb/teams/preseason: CLS 0.010, LCP 2527 ms; /wbb/teams/preseason?sort=moved: CLS 0.008, LCP 2597 ms",
    "routes": [
     {
      "route": "/mbb/teams/preseason",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2488.9487,
+     "cls": 0.009728597424661492,
+     "lcp_ms": 2526.6078000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     },
     {
      "route": "/wbb/teams/preseason?sort=moved",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2501.861100000001,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2597.01765,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -152,8 +158,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -164,7 +170,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

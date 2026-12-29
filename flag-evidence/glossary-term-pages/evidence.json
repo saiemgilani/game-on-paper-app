@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/glossary/expected-points-added-epa": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nfl/glossary/expected-points-added-epa": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/glossary": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "glossary-term-pages",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0120: a page for each glossary term, /glossary/<slug> (and under each league's header, like /glossary): the definition, the season leaderboards that show it and the terms next to it, with a link to it from the term's entry on /glossary and from the \"?\" beside a leaderboard column (utils/metricHelp.ts; the NFL boards' own help has no link). The glossary keeps every definition; the slugs are fixed in static/glossary*.json. A definition under 200 characters gets a page that search engines are told to skip. On promotion: the sitemap lists the pages by itself. The leaderboards are held up to three days: after a demotion purge tags=season,nba,wnba,mbb,wbb too, or their links lead to the 404. Off: the pages are the 404 and /glossary and the leaderboards are byte-for-byte today's.",
  "manifest": {
@@ -105,8 +105,8 @@
    "routes": [
     {
      "route": "/glossary/expected-points-added-epa",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2177.3686499999994,
+     "cls": 0.007963633625608826,
+     "lcp_ms": 2162.1330000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,24 +116,24 @@
     },
     {
      "route": "/nfl/glossary/expected-points-added-epa",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2040.2739,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2168.2576,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007142138771734917,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/glossary",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2156.39325,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2153.1235500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -158,8 +158,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

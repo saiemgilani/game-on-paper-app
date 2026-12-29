@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/leaders/special-teams": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/leaders/special-teams?view=punting&season=2025": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/leaders/special-teams?view=kick-returns": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nfl/leaders/special-teams": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "special-teams-leaders",
- "generated_at": "2026-12-28T22:36:46.739Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "0d4c5607e033e6478c8cceae502f801bbdf2b637",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the Special Teams Leaders boards, /leaders/special-teams and the /nfl twin: kicking, punting, kick and punt returns (?view=), all-time or one season (?season=), from usage_st_* (utils/specialTeams.ts). Listed in the Leaderboards menu and the sitemap only once public. Off: both pages are the site's 404. All-time is Plus, as above.",
  "manifest": {
@@ -178,19 +178,8 @@
    "routes": [
     {
      "route": "/leaders/special-teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2161.8024,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.0070878159890622044,
-     "status": "pass"
-    },
-    {
-     "route": "/leaders/special-teams?view=punting&season=2025",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2389.388725,
+     "lcp_ms": 2377.0688,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -199,25 +188,36 @@
      "status": "pass"
     },
     {
-     "route": "/leaders/special-teams?view=kick-returns",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2317.5365,
+     "route": "/leaders/special-teams?view=punting&season=2025",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2369.858550000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/leaders/special-teams?view=kick-returns",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2222.5424,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007142138771734917,
      "status": "pass"
     },
     {
      "route": "/nfl/leaders/special-teams",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2346.3329999999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2321.044000000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007139568679488044,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -244,8 +244,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0d4c5607e033e6478c8cceae502f801bbdf2b637",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52397782118"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -258,7 +258,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T22:36:46.739Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

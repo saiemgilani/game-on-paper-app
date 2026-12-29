@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/leaders/teams": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/leaders/teams?view=programs&sort=EPAplay_def": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "0d4c5607e033e6478c8cceae502f801bbdf2b637-52397782115"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "team-leaders",
- "generated_at": "2026-12-28T22:36:46.739Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "0d4c5607e033e6478c8cceae502f801bbdf2b637",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs), from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag is public; in preview it is reached by URL. Off: both pages are the site's 404. All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).",
  "manifest": {
@@ -144,18 +144,18 @@
     {
      "route": "/leaders/teams",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2324.2745999999997,
+     "lcp_ms": 2311.5159999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2343.93445,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2286.5053499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,23 +166,23 @@
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2340.995175,
+     "lcp_ms": 2088.2380249999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2166.54,
+     "lcp_ms": 2309.5374500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -213,8 +213,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0d4c5607e033e6478c8cceae502f801bbdf2b637",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52397782118"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -228,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T22:36:46.739Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

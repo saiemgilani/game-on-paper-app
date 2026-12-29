@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/playoff/pick": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/playoff/pick?season=2024": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "cfb-bracket-picker",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "ACC-2026-0590: fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link (/playoff/pick, utils/bracketPick.ts), linked from /playoff. Off: a 404 and no link.",
  "manifest": {
@@ -109,8 +109,8 @@
    "routes": [
     {
      "route": "/playoff/pick",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 1848.25,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2242.6566,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,22 +120,23 @@
     },
     {
      "route": "/playoff/pick?season=2024",
-     "cls": 0.00793603434149474,
-     "lcp_ms": 2192.0679999999998,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2313.995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/bestDeservingFlagOff.render.test.ts"
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/cfbWhatIf.test.ts"
    ],
    "naming": [
     "astro/test/bestDeservingFlagOff.render.test.ts",
@@ -144,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -156,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",

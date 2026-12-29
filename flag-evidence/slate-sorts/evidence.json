@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/?sort=quality": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ],
   "/?sort=wp": [
-   "c62aa995d3ec79deba20bbd5fc926c5bca035ad2-52346529004"
+   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
   ]
  },
  "flag": "slate-sorts",
- "generated_at": "2026-12-28T17:39:35.474Z",
+ "generated_at": "2026-12-29T00:26:24.196Z",
  "base": "https://gameonpaper.com",
- "commit": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
+ "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
  "method": "production-preview",
  "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only: the NFL's is 'nfl-slate-sorts', which is public. Off: `?sort=` is never read and the scoreboard is unchanged.",
  "manifest": {
@@ -109,13 +109,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/?sort=wp: CLS 0.008, LCP 2534 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2334.3232500000004,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2280.2057999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -125,25 +125,25 @@
     },
     {
      "route": "/?sort=quality",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2180.866,
+     "cls": 0,
+     "lcp_ms": 2158.5780999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007139568679488044,
+     "status": "pass"
+    },
+    {
+     "route": "/?sort=wp",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2130.6932,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
      "status": "pass"
-    },
-    {
-     "route": "/?sort=wp",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2533.75995,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
     }
    ]
   },
@@ -168,8 +168,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c62aa995d3ec79deba20bbd5fc926c5bca035ad2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52346529038"
+    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
    }
   },
   "E6": {
@@ -185,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-28T17:39:35.474Z"
+   "generated_at": "2026-12-29T00:26:24.196Z"
   },
   "E5": {
    "status": "n/a",
@@ -267,5 +267,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "2a7c50ac5207522f6a9b2e20a3a4e6ae5b50824e199f3915124d5f61370d6864"
+ "verdict_digest": "dfcc1807073218742bbc8795041fef24f7b21e66c7900c387636cf7772a3ae91"
 }
