@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/coaches/staff": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ],
   "/nba/coaches/staff?coach=2166": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ]
  },
  "flag": "bball-coach-staff",
- "generated_at": "2026-12-29T00:26:24.196Z",
+ "generated_at": "2026-12-29T03:54:37.542Z",
  "base": "https://gameonpaper.com",
- "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
+ "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
  "summary": "Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -94,12 +94,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/coaches/staff: CLS 0.008, LCP 2578 ms",
+   "reason": "/nba/coaches/staff: CLS 0.008, LCP 2576 ms",
    "routes": [
     {
      "route": "/nba/coaches/staff",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2578.0219499999994,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2575.9425,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -109,13 +109,13 @@
     },
     {
      "route": "/nba/coaches/staff?coach=2166",
-     "cls": 0,
-     "lcp_ms": 2199.9480000000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2174.2365,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -133,8 +133,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
+    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
    }
   },
   "E6": {
@@ -146,7 +146,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T00:26:24.196Z"
+   "generated_at": "2026-12-29T03:54:37.542Z"
   },
   "E5": {
    "status": "n/a",

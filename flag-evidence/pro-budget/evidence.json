@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/budget": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ]
  },
  "flag": "pro-budget",
- "generated_at": "2026-12-29T00:26:24.196Z",
+ "generated_at": "2026-12-29T03:54:37.542Z",
  "base": "https://gameonpaper.com",
- "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
+ "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
  "summary": "The football roster budget (/pro/budget, ACC-2026-0476): an amount split by position beside the usual shares of school pay, how many players it covers, and what strong rooms have been worth. Read from gop-pro budget.py's pro/<season>/budget.json. Pro and Program tiers, inside 'pro'. Off: the page is the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes and counsel's answer on pay figures (NM-0116).",
  "manifest": {
@@ -98,8 +98,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
+    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
    }
   },
   "E6": {
@@ -110,7 +110,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T00:26:24.196Z"
+   "generated_at": "2026-12-29T03:54:37.542Z"
   },
   "E5": {
    "status": "n/a",

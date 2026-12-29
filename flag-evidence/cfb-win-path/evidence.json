@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/wins": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ],
   "/team/84/wins?season=2025": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ]
  },
  "flag": "cfb-win-path",
- "generated_at": "2026-12-29T00:26:24.196Z",
+ "generated_at": "2026-12-29T03:54:37.542Z",
  "base": "https://gameonpaper.com",
- "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
+ "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
  "summary": "ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus) (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:06.379845+00:00",
+     "ingested_at": "2026-12-29T04:47:18.818167+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -51,7 +51,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T15:03:34.007987+00:00",
+     "ingested_at": "2026-12-29T04:52:53.912550+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +59,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T15:03:44.466432+00:00",
+     "ingested_at": "2026-12-29T04:49:58.730073+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "cfb/paper_index_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T15:01:36.580243+00:00",
+     "ingested_at": "2026-12-29T04:55:45.642326+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -119,7 +119,7 @@
     {
      "route": "/team/61/wins",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2481.6503999999995,
+     "lcp_ms": 2249.5394499999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -130,12 +130,12 @@
     {
      "route": "/team/84/wins?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2390.02535,
+     "lcp_ms": 2161.43505,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -154,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
+    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
    }
   },
   "E6": {
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T00:26:24.196Z"
+   "generated_at": "2026-12-29T03:54:37.542Z"
   },
   "E5": {
    "status": "n/a",

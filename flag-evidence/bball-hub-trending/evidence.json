@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ],
   "/mbb": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ]
  },
  "flag": "bball-hub-trending",
- "generated_at": "2026-12-29T00:26:24.196Z",
+ "generated_at": "2026-12-29T03:54:37.542Z",
  "base": "https://gameonpaper.com",
- "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
+ "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
  "summary": "\"Last seven days\" on that hub (ACC-2026-0510; again only where 'bball-hub' is on): the five results that beat the pregame projection by the most (`{league}.schedule` against `rated_priors`, the pregame card's margin) and the five best games by game score (`player_box`). Off: the hub is byte for byte what it was, with none of the three reads.",
  "manifest": {
@@ -193,8 +193,8 @@
    "routes": [
     {
      "route": "/nba",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2011.5479999999998,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2319.8246,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -204,13 +204,13 @@
     },
     {
      "route": "/mbb",
-     "cls": 0,
-     "lcp_ms": 2014.752,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1857.60275,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -230,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
+    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
    }
   },
   "E6": {
@@ -242,7 +242,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T00:26:24.196Z"
+   "generated_at": "2026-12-29T03:54:37.542Z"
   },
   "E5": {
    "status": "n/a",

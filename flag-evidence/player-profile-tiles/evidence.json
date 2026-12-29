@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/players/5197065?season=2025": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ],
   "/nfl/players/3117251?season=2025": [
-   "2446d0fd5085d591d2ca84f3a3a11af20a552262-52414463113"
+   "ba54862449dffbdbe98d016b32e3286e6018bb18-52442587955"
   ]
  },
  "flag": "player-profile-tiles",
- "generated_at": "2026-12-29T00:26:24.196Z",
+ "generated_at": "2026-12-29T03:54:37.542Z",
  "base": "https://gameonpaper.com",
- "commit": "2446d0fd5085d591d2ca84f3a3a11af20a552262",
+ "commit": "ba54862449dffbdbe98d016b32e3286e6018bb18",
  "method": "production-preview",
  "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's.",
  "manifest": {
@@ -36,14 +36,14 @@
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nfl/usage_players?season=2026: NFL schedule: 9 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+   "status": "pass",
+   "reason": "4 reads current",
    "reads": [
     {
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:15.049396+00:00",
+     "ingested_at": "2026-12-29T04:56:28.299714+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -51,7 +51,7 @@
      "read": "nfl/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-28T01:01:01.309370+00:00",
+     "ingested_at": "2026-12-29T03:31:24.428743+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,17 +74,17 @@
     },
     {
      "excludedGames": 49,
-     "expected": 589,
+     "expected": 596,
      "extra": 0,
      "missing": 0,
      "changed": 0,
      "unattributedTouches": 0,
      "overcreditedSides": 0,
      "read": "nfl/usage_players?season=2026",
-     "status": "fail",
-     "reason": "NFL schedule: 9 missing, 0 one-sided, 0 unexpected games; 589 player-team rows matched counted games",
+     "status": "pass",
+     "reason": "596 player-team rows matched counted games",
      "completedGames": 239,
-     "missingGames": 9,
+     "missingGames": 0,
      "partialGames": 0,
      "unexpectedGames": 0,
      "parity": "pass"
@@ -137,23 +137,23 @@
     {
      "route": "/players/5197065?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2433.4659999999994,
+     "lcp_ms": 2442.8241,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/players/3117251?season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2314.0742000000005,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2362.516,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007601195627430788,
+     "cls_observed": 0.0069703914124507075,
      "status": "pass"
     }
    ]
@@ -170,8 +170,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6668e5081fc2d7ab5c947841d9c80fb21b7e2e1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52421555976"
+    "sha": "ba54862449dffbdbe98d016b32e3286e6018bb18",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52442587914"
    }
   },
   "E6": {
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T00:26:24.196Z"
+   "generated_at": "2026-12-29T03:54:37.542Z"
   },
   "E5": {
    "status": "n/a",
@@ -240,6 +240,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "d078a37428a47d1af9a32bf826ea5ee329ef60579e15fb31759473a5e8b14c6c"
+ "automated_state": "passing",
+ "verdict_digest": "8060360b04ce144c601890455335d79d16e066f35f472f1ccec60df87695ed67"
 }
