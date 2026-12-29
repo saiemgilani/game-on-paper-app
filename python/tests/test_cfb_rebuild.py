@@ -562,6 +562,10 @@ def test_scenario_requires_the_original_retained_plays():
     for field in ("EPA", "wpa"):
         assert verified["release_rankings"][field]["rank_without_additions"] == rankings[field]["rank"]
     assert trial["rankings"] == verified["release_rankings"]
+    cutoff = verified["release_rankings"]["EPA"]
+    assert cutoff["tied_plays"] == 1
+    assert cutoff["nearest_worse"]["id"] == 401874412619
+    assert cutoff["nearest_better"]["EPA"] > cutoff["target"]
     assert verified["additional_games"] == trial["additional_games"] == 1
     assert verified["additional_losses_above_target"] == trial["additional_losses_above_target"]
     assert trial["additional_losses_above_target"] == {
@@ -709,6 +713,9 @@ def test_independent_raw_drive_and_season_story_controls():
         score_replay(raw.slice(1), season, scoring)
     with pytest.raises(ContractError, match="unexpected scoring"):
         score_replay(raw, season, {"scoringPlays": scoring["scoringPlays"][:3]})
+    scoring["scoringPlays"][3]["clock"] = scoring["scoringPlays"][2]["clock"]
+    with pytest.raises(ContractError, match="scoring team or clock"):
+        score_replay(raw, season, scoring)
     assert drive_differences(raw.slice(1), season)[0]["different_play_ids"]
 
     plays = pl.read_parquet(FIXTURE.parent / "game_story" / "cfb_story_controls.parquet")
@@ -751,10 +758,13 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     fresh = json.loads(gzip.decompress(FIXTURE.with_name("cfb_source.json.gz").read_bytes()))["stories"]
     stale = json.loads(gzip.decompress(FIXTURE.with_name("cfb_served_stories.json.gz").read_bytes()))
     plays = pl.read_parquet(FIXTURE.parent / "game_story" / "cfb_story_controls.parquet")
+    schedule = capture()["schedule"]
     reads = []
     def read(path):
         reads.append(path)
         game = path.split("game_id=")[1].split("&")[0]
+        if path.startswith("schedule?"):
+            return [row for row in schedule if row["game_id"] == int(game)]
         if path.startswith("pbp?"):
             return plays.filter(pl.col("game_id") == int(game)).to_dicts()
         source = stale if len(reads) > switch else fresh
@@ -774,3 +784,9 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     reads.clear()
     switch *= 2
     assert all(report["passed"] for report in cfb_source.verify_refresh())
+    # UAB led at the last captured snap but lost the game.
+    final = next(row for row in schedule if row["game_id"] == 302450005)
+    final.update(home_points=28, away_points=26)
+    reads.clear()
+    wrong = cfb_source.verify_refresh()[1]
+    assert wrong["moment_matches_play"] and not wrong["schedule_matches"] and not wrong["passed"]

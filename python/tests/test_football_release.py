@@ -230,6 +230,13 @@ def test_independent_2013_passing_totals_and_2007_opener():
     credits = model_ledger(mapped, model)
     assert credits.select("posteam", "priced_rows").rows() == [("IND", 79), ("NO", 90)]
     assert credits["model_epa_sum"].to_list() == pytest.approx([5.084179206052795, -26.20208632288268])
+    assert credits["opposite_signs"].to_list() == [3, 4]
+    assert credits["nflverse_epa_sum"].diff().drop_nulls().item() == pytest.approx(-28.582744169943606)
+    for field in ("total_home_epa", "total_away_pass_epa", "total_home_rush_epa"):
+        with pytest.raises(ContractError, match="running"):
+            model_ledger(mapped, model.with_columns(pl.col(field).shift(1)))
+        with pytest.raises(ContractError, match="running"):
+            model_ledger(mapped.with_columns(pl.col(field).shift(1)), model)
     with pytest.raises(ContractError, match="sequence"):
         model_ledger(mapped, model.slice(1))
     with pytest.raises(ContractError, match="pricing"):
@@ -246,7 +253,11 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     passing = passing_projection(capture()["passing"])
     rows = replay(plays.reverse(), summary, passing)
     assert rows.height == 6
-    assert rows.filter(pl.col("athlete_id") == 8416).row(0) == (340126035, 8416, 35, 36, 22, 116)
+    smith = rows.filter(pl.col("athlete_id") == 8416).row(0, named=True)
+    assert smith == {"game_id": 340126035, "athlete_id": 8416, "box_team_id": 35, "drive_team_id": 36,
+                     "completions": 9, "attempts": 22, "touchdowns": 1, "interceptions": 1,
+                     "play_yards_before_spot_review": 84, "yards": 116}
+    assert rows.filter(pl.col("play_yards_before_spot_review") != pl.col("yards")).height == 1
     assert rows.filter(pl.col("athlete_id") == 2580)["attempts"].item() == 19
     with pytest.raises(ContractError, match="source"):
         replay(plays.slice(1), summary, passing)

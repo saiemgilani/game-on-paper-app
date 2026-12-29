@@ -7,6 +7,7 @@ from pathlib import Path
 import polars as pl
 
 from tools.cfb_coverage import matches_control, read_digest, revisions, rows
+from tools.cfb_rebuild import SCHEDULE, story_final_matches
 from tools.nfl_usage import ContractError, Row
 
 # Pinned SDK replay over captured plays, documented in docs/cfb-rebuild-controls.md.
@@ -118,10 +119,12 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
     windows = []
     corrected = season.select(DRIVE_COLUMNS)
     # These three early changes already include the later TD's entire credit.
-    for field, start, end in (
-        ("awayScore", 302450005052, 302450005068),
-        ("homeScore", 302450005077, 302450005078),
-        ("homeScore", 302450005094, 302450005095),
+    # The September FAU scoring summary independently fixes the scoring
+    # team, quarter, clock and score after each conversion attempt.
+    for field, start, end, team, quarter, clock, score in (
+        ("awayScore", 302450005052, 302450005068, "2226", 2, "3:36", (14, 12)),
+        ("homeScore", 302450005077, 302450005078, "5", 2, "0:46", (21, 12)),
+        ("homeScore", 302450005094, 302450005095, "5", 3, "11:50", (28, 12)),
     ):
         if min((i for i in events if i >= start), default=None) != end:
             raise ContractError("unexpected scoring play")
@@ -130,7 +133,14 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
         totals = (
             season.filter(pl.col("id") == end).select("homeScore", "awayScore").row(0)
         )
-        if (events[end]["homeScore"], events[end]["awayScore"]) != totals:
+        event = events[end]
+        if (
+            event["team"]["id"],
+            event["period"]["number"],
+            event["clock"]["displayValue"],
+        ) != (team, quarter, clock):
+            raise ContractError("scoring team or clock differs from school summary")
+        if (event["homeScore"], event["awayScore"]) != totals or totals != score:
             raise ContractError("scoring total disagrees")
         window = pl.col("id").is_between(start, end - 1)
         corrected = corrected.with_columns(
@@ -139,6 +149,8 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
         windows.append(
             {
                 "field": field,
+                "quarter": quarter,
+                "clock": clock,
                 "first_early_play": start,
                 "scoring_play": end,
                 "before": before,
@@ -251,7 +263,17 @@ def verify_refresh() -> list[Row]:
         plays = snapshot(
             f"pbp?season={season}&game_id={game}&select={','.join(CONTEXT_FIELDS)},wpa,EPA"
         )
-        reports.append(served_check(game, frames, plays))
+        schedule = snapshot(
+            f"schedule?season={season}&game_id={game}&select={','.join(SCHEDULE)}"
+        )
+        report = served_check(game, frames, plays)
+        report["schedule_matches"] = (
+            len(schedule) == 1
+            and len(frames["summary"]) == 1
+            and story_final_matches(game, schedule[0], frames["summary"][0])
+        )
+        report["passed"] = report["passed"] and report["schedule_matches"]
+        reports.append(report)
     # Avoid a second pass on known failures. Only a successful snapshot could
     # otherwise be mistaken for evidence that a refresh completed.
     if all(r["passed"] for r in reports):

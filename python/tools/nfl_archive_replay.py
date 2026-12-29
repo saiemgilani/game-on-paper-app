@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import polars as pl
@@ -110,7 +111,16 @@ WEEK_FIELDS = [
     "passing_tds",
     "passing_interceptions",
 ]
+CREDIT_FIELDS = [
+    "epa",
+    *[
+        f"total_{side}_{phase}epa"
+        for side in ("home", "away")
+        for phase in ("", "pass_", "rush_")
+    ],
+]
 OPEN_FIELDS = [
+    *CREDIT_FIELDS,
     "game_id",
     "play_id",
     "qtr",
@@ -190,9 +200,36 @@ MODEL_FIELDS = [
     "posteam",
     "total_home_score",
     "total_away_score",
-    "epa",
+    *CREDIT_FIELDS,
     "play_type",
 ]
+
+
+def _check_running_credits(game: pl.DataFrame) -> None:
+    """Reconcile both teams at every step, before and after filtering timeouts."""
+    totals = {"": 0.0, "pass_": 0.0, "rush_": 0.0}
+    for row in game.select("play_id", "posteam", "play_type", *CREDIT_FIELDS).iter_rows(
+        named=True
+    ):
+        value = row["epa"]
+        if value is not None and value != 0:
+            if row["posteam"] not in ("IND", "NO") or not math.isfinite(value):
+                raise ContractError("invalid opener team credit")
+            signed = value if row["posteam"] == "IND" else -value
+            totals[""] += signed
+            if row["play_type"] == "pass":
+                totals["pass_"] += signed
+            elif row["play_type"] == "run":
+                totals["rush_"] += signed
+        for phase, total in totals.items():
+            for side, expected in (("home", total), ("away", -total)):
+                observed = row[f"total_{side}_{phase}epa"]
+                if observed is None or not math.isclose(
+                    observed, expected, rel_tol=0, abs_tol=1e-10
+                ):
+                    raise ContractError(
+                        f"running {side} {phase}EPA disagrees at play {row['play_id']}"
+                    )
 
 
 def model_ledger(opener: pl.DataFrame, model: pl.DataFrame) -> pl.DataFrame:
@@ -220,10 +257,22 @@ def model_ledger(opener: pl.DataFrame, model: pl.DataFrame) -> pl.DataFrame:
         priced
     ).equals(retained["posteam"].filter(priced)):
         raise ContractError("opener model credits disagree")
+    _check_running_credits(game)
+    _check_running_credits(opener)
+    compared = game.with_columns(retained["epa"].alias("nflverse_epa"))
+    if not compared["nflverse_epa"].is_null().equals(game["epa"].is_null()):
+        raise ContractError("opener pricing coverage differs")
     return (
-        game.filter(pl.col("posteam").is_not_null() & pl.col("epa").is_not_null())
+        compared.filter(pl.col("posteam").is_not_null() & pl.col("epa").is_not_null())
         .group_by("posteam")
-        .agg(pl.len().alias("priced_rows"), pl.col("epa").sum().alias("model_epa_sum"))
+        .agg(
+            pl.len().alias("priced_rows"),
+            pl.col("epa").sum().alias("model_epa_sum"),
+            pl.col("nflverse_epa").sum().alias("nflverse_epa_sum"),
+            ((pl.col("nflverse_epa") * pl.col("epa")) < 0)
+            .sum()
+            .alias("opposite_signs"),
+        )
         .sort("posteam")
     )
 
@@ -286,7 +335,9 @@ def main() -> None:
     if ledger is not None:
         ledger.write_parquet(args.directory / "opener-2007-model-only.parquet")
     if opener is not None:
-        opener.write_parquet(args.directory / "opener-2007-crosswalk.parquet")
+        opener.drop(CREDIT_FIELDS).write_parquet(
+            args.directory / "opener-2007-crosswalk.parquet"
+        )
     passing.write_parquet(args.directory / "passing-2013-comparison.parquet")
     teams.write_parquet(args.directory / "epa-2007-comparison.parquet")
 

@@ -3,52 +3,142 @@
     {
       "id": "302450005027",
       "homeScore": 7,
-      "awayScore": 0
+      "awayScore": 0,
+      "clock": {
+        "displayValue": "4:58"
+      },
+      "period": {
+        "number": 1
+      },
+      "team": {
+        "id": "5"
+      }
     },
     {
       "id": "302450005039",
       "homeScore": 14,
-      "awayScore": 0
+      "awayScore": 0,
+      "clock": {
+        "displayValue": "0:42"
+      },
+      "period": {
+        "number": 1
+      },
+      "team": {
+        "id": "5"
+      }
     },
     {
       "id": "302450005049",
       "homeScore": 14,
-      "awayScore": 6
+      "awayScore": 6,
+      "clock": {
+        "displayValue": "11:59"
+      },
+      "period": {
+        "number": 2
+      },
+      "team": {
+        "id": "2226"
+      }
     },
     {
       "id": "302450005068",
       "homeScore": 14,
-      "awayScore": 12
+      "awayScore": 12,
+      "clock": {
+        "displayValue": "3:36"
+      },
+      "period": {
+        "number": 2
+      },
+      "team": {
+        "id": "2226"
+      }
     },
     {
       "id": "302450005078",
       "homeScore": 21,
-      "awayScore": 12
+      "awayScore": 12,
+      "clock": {
+        "displayValue": "0:46"
+      },
+      "period": {
+        "number": 2
+      },
+      "team": {
+        "id": "5"
+      }
     },
     {
       "id": "302450005079",
       "homeScore": 21,
-      "awayScore": 12
+      "awayScore": 12,
+      "clock": {
+        "displayValue": "0:46"
+      },
+      "period": {
+        "number": 2
+      },
+      "team": {
+        "id": "5"
+      }
     },
     {
       "id": "302450005095",
       "homeScore": 28,
-      "awayScore": 12
+      "awayScore": 12,
+      "clock": {
+        "displayValue": "11:50"
+      },
+      "period": {
+        "number": 3
+      },
+      "team": {
+        "id": "5"
+      }
     },
     {
       "id": "302450005096",
       "homeScore": 28,
-      "awayScore": 12
+      "awayScore": 12,
+      "clock": {
+        "displayValue": "11:50"
+      },
+      "period": {
+        "number": 3
+      },
+      "team": {
+        "id": "5"
+      }
     },
     {
       "id": "302450005108",
       "homeScore": 28,
-      "awayScore": 18
+      "awayScore": 18,
+      "clock": {
+        "displayValue": "6:19"
+      },
+      "period": {
+        "number": 3
+      },
+      "team": {
+        "id": "2226"
+      }
     },
     {
       "id": "302450005118",
       "homeScore": 28,
-      "awayScore": 25
+      "awayScore": 25,
+      "clock": {
+        "displayValue": "2:28"
+      },
+      "period": {
+        "number": 3
+      },
+      "team": {
+        "id": "2226"
+      }
     }
   ]
 }

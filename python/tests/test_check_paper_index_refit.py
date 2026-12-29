@@ -163,3 +163,18 @@ def test_replay_rejects_stanford_score_discrepancy_even_with_no_missing_wpa():
     assert "Terminal teams or scores disagree with the schedule: [401858308]" in play_blockers(
         2026, [final], None, plays,
     )
+
+
+
+def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
+    plays = pl.read_parquet(CAPTURE)
+    assert not refit.trainer_blockers(plays)
+    assert not refit.trainer_blockers(plays.with_columns(pl.col("scrimmage_play", "havoc").cast(pl.Int8)))
+    for altered, reason in (
+        (plays.drop("drive.id"), "Missing trainer columns"),
+        (plays.with_columns(pl.lit(None).cast(pl.Boolean).alias("EPA_success")), "Invalid scrimmage indicators"),
+        (plays.with_columns(pl.col("pos_team_id").reverse()), "Trainer possession"),
+        (plays.with_columns(pl.col("homeTeamId").alias("pos_team_id")), "Missing or unexpected scrimmage team"),
+    ):
+        assert play_inventory(altered) == play_inventory(plays)
+        assert any(reason in problem for problem in refit.trainer_blockers(altered))

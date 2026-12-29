@@ -362,8 +362,21 @@ recounts the rank without additions before accepting the proposed file.
 
 The served command separates missing frames from changed ones. Check
 coverage_matches for the two partial markers, period counts and overtime
-status. A passing result must repeat across both sweeps of all 21 pages
+status. A passing result must repeat across both sweeps of all 24 pages
 with stable publication metadata. A changing refresh requires a new check.
 A failed first sweep returns its diagnostics without repeating it.
 The cfb_served_stories fixture preserves the earlier response with two
 absent bundles and the older overtime story. It makes no current claim.
+
+The extra three pages are schedule finals. A partial summary must match
+the official teams, scores and result. In 302450005 UAB led 28–26 when
+the feed stopped but lost 31–32. The
+[2010 school game notes, page 36](https://s3.us-east-2.amazonaws.com/sidearm.nextgen.sites/usf.sidearmsports.com/documents/2010/9/29/713903.pdf#page=36)
+also confirm the scoring teams and post-conversion totals at 3:36 and
+0:46 of the second quarter and 11:50 of the third. The score replay
+checks each clock and quarter independently of the play identifiers.
+
+The proposed-release report gives the nearest strictly worse and better
+plays on either side of Indiana's unrounded value. The tie count includes
+Indiana. In the December 27 projection six WPA values display as -0.32
+to two decimals, but only one has the target's exact value.

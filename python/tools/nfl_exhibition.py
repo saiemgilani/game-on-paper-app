@@ -46,20 +46,27 @@ def _credits(pbp: pl.DataFrame) -> tuple[dict[str, list[Row]], dict[str, list[Ro
     for index, play in enumerate(plays):
         if not play["pass_attempt"]:
             continue
+        play["original_yards"] = play["yds_receiving"]
         # The interception's direction was parsed into the passer name.
         if play["id"] == 3401260350049:
             play["passer_player_name"] = "D.Brees"
         if play["id"] == 3401260350191:
             following = plays[index + 1]
-            # RICE 42 to SANDERS 34. Both snaps are in the same drive.
+            # The NFL Record & Fact Book independently reports a 24-yard
+            # Smith-to-Gordon gain from Rice's own 42 on the first snap.
             if (
                 following["drive.id"] != play["drive.id"]
                 or following["pos_team_id"] != play["pos_team_id"]
             ):
                 raise ContractError("discontinuous exhibition drive")
-            play["yds_receiving"] = (
-                play["start.yardsToEndzone"] - following["start.yardsToEndzone"]
-            )
+            if (
+                play["passer_player_name"],
+                play["receiver_player_name"],
+                play["start.yardsToEndzone"],
+                following["start.yardsToEndzone"],
+            ) != ("A.Smith", "Josh Gordon", 58, 34):
+                raise ContractError("drive differs from the NFL Pro Bowl summary")
+            play["yds_receiving"] = 24
         attempts[play["passer_player_name"]].append(play)
         if play["completion"]:
             catches[play["receiver_player_name"]].append(play)
@@ -125,7 +132,13 @@ def replay(pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame) -> pl.DataFra
                             "athlete_id": athlete,
                             "box_team_id": box,
                             "drive_team_id": drive,
+                            "completions": sum(p["completion"] for p in rows),
                             "attempts": len(rows),
+                            "touchdowns": sum(p["pass_td"] for p in rows),
+                            "interceptions": sum(p["int"] for p in rows),
+                            "play_yards_before_spot_review": sum(
+                                p["original_yards"] for p in rows
+                            ),
                             "yards": sum(p["yds_receiving"] for p in rows),
                         }
                     )
