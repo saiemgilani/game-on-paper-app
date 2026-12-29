@@ -75,6 +75,19 @@ const NONE: ShiftReads = { stints: [], minutes: {} };
 
 describe('the stints reads', () => {
     beforeEach(() => { api.calls = []; rowsFn.fn = null; });
+    test.each(['nba', 'wnba'] as const)('%s stints need a valid game ID but can use the ESPN rosters without a stats team ID', async league => {
+        const c = CAPTURES[league];
+        const expected = await stintRows(league);
+        expect(expected.stints.length).toBeGreaterThan(0);
+        const row = c.crosswalk![0];
+        const read = () => retrieveShiftReads(league, c.season, c.espnGameId, c.homeId, c.awayId);
+        api.cap = { ...c, crosswalk: [{ ...row, [league + '_home_team_id']: null }] };
+        expect(await read()).toEqual(expected);
+        api.calls = [];
+        api.cap = { ...c, crosswalk: [{ ...row, [league + '_game_id']: '0' }] };
+        expect(await read()).toEqual(NONE);
+        expect(api.calls.map(call => call.table)).toEqual(['schedule_crosswalk']);
+    });
     for (const league of LEAGUES) {
         test(`${league}: one season-filtered, capped stints read, each mapped row whole with its side`, async () => {
             const c = CAPTURES[league];

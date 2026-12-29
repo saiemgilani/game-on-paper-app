@@ -181,7 +181,20 @@ export const titleCase = (raw: string) => raw.replace(/[._]+/g, ' ').toLowerCase
  * read under way: on a cold cache each sent its own, and a Worker holds only six connections open, so the copies made
  * every other panel's read wait. Shared within the request only: a Worker may not await another request's I/O.
  */
-export const retrieveProGame = shareGameRead(readProGame);
+const retrieveProMapping = shareGameRead(readProGame);
+
+/** Stints and game reports have their own team sources. Keep the valid
+ * game ID usable while the same shared read retries the team mapping. */
+export async function retrieveProGameId(league: BasketballLeague, season: number, espnGameId: string): Promise<string | null> {
+    return (await retrieveProMapping(league, season, espnGameId))?.gameId ?? null;
+}
+
+export async function retrieveProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
+    const mapping = await retrieveProMapping(league, season, espnGameId);
+    if (!mapping) return null;
+    if (!mapping.teams) throw new Error('Invalid team mapping for pro game');
+    return { gameId: mapping.gameId, teams: mapping.teams };
+}
 
 interface ProGame { gameId: string; teams: { home: number; away: number } }
 
@@ -196,26 +209,23 @@ function positiveId(value: unknown): value is string | number {
         && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 }
 
-function proMapping(row: ProCrosswalk | undefined, prefix: string): ProGame | null {
+function proMapping(row: ProCrosswalk | undefined, prefix: string) {
     const id = row?.[prefix + '_game_id'];
     if (!positiveId(id)) return null;
     const home = row?.[prefix + '_home_team_id'];
     const away = row?.[prefix + '_away_team_id'];
-    return { gameId: String(id), teams: { home: positiveId(home) ? Number(home) : 0, away: positiveId(away) ? Number(away) : 0 } };
+    const teams = positiveId(home) && positiveId(away) && validBoxTeams(Number(home), Number(away))
+        ? { home: Number(home), away: Number(away) } : null;
+    return { gameId: String(id), teams };
 }
 
-async function readProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
+async function readProGame(league: BasketballLeague, season: number, espnGameId: string) {
     const p = league; // the crosswalk's prefix: nba_game_id / wnba_game_id
     const [x] = await retrieveRowsFrom<ProCrosswalk>(BASKETBALL[league].gamesSource, 'schedule_crosswalk',
         { season: String(season), espn_game_id: espnGameId, select: `${p}_game_id,${p}_home_team_id,${p}_away_team_id`, limit: '1' },
         // The split page can retry in a minute only if its game ID can too.
-        ({ data: [row] }) => {
-            const mapping = proMapping(row, p);
-            return mapping && validBoxTeams(mapping.teams.home, mapping.teams.away) ? TTL : PUBLICATION_RETRY_SECONDS;
-        }, true, NBA_READ_TIMEOUT_MS);
-    const mapping = proMapping(x, p);
-    if (mapping && !validBoxTeams(mapping.teams.home, mapping.teams.away)) throw new Error('Invalid team mapping for pro game');
-    return mapping;
+        ({ data: [row] }) => proMapping(row, p)?.teams ? TTL : PUBLICATION_RETRY_SECONDS, true, NBA_READ_TIMEOUT_MS);
+    return proMapping(x, p);
 }
 
 /**

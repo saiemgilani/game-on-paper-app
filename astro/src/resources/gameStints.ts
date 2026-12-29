@@ -1,7 +1,7 @@
 /**
  * BB-G38 ('bball-shot-filters'): the ON/OFF shot filter's reads, sdv-db's game_stints (BB-D32) in the league's season
  * schema, mapped to ESPN athlete ids so the filter names the same players as the page's box. The pros' stints are keyed
- * by stats.nba.com / stats.wnba.com ids: the game through the games schema's schedule_crosswalk (retrieveProGame, the
+ * by stats.nba.com / stats.wnba.com ids: the game through the games schema's schedule_crosswalk (retrieveProGameId, the
  * Impact box's own read) and the players through its player_crosswalk. College stints are keyed by the stats.ncaa.org
  * contest and player ids: the contest from ncaa_player_box (the Impact box's own query, so one cache entry) and the
  * players through ncaa_player_crosswalk (BB-D37). Every read is season-filtered and capped, and strict: an outage is never
@@ -9,7 +9,7 @@
  */
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
-import { retrieveCollegeBox, retrieveGamePlayerImpact, retrieveProGame } from './impactBox';
+import { retrieveCollegeBox, retrieveGamePlayerImpact, retrieveProGameId } from './impactBox';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 
@@ -62,7 +62,7 @@ const seasonRead = (season: number) => <T>(source: Parameters<typeof retrieveRow
 
 /** The game id the producer's per-game tables use (the pros' stats game id, college's stats.ncaa.org contest id); null when the ESPN game is not mapped. */
 export async function retrieveProducerGameId(league: BasketballLeague, season: number, espnGameId: string): Promise<string | null> {
-    if (PRO_LEAGUES.includes(league)) return (await retrieveProGame(league, season, espnGameId))?.gameId ?? null;
+    if (PRO_LEAGUES.includes(league)) return retrieveProGameId(league, season, espnGameId);
     const box = await retrieveCollegeBox(league, season, espnGameId);
     return box[0]?.contest_id ? String(box[0].contest_id) : null;
 }
