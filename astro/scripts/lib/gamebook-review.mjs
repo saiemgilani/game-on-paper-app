@@ -95,7 +95,12 @@ function confirmationAgrees(row) {
 export function gamebookIndex(rows, leagues) {
     if (!Array.isArray(rows) || !rows.length || rows.length > 500) throw new Error('Invalid gamebook list');
     const books = new Map();
-    const citations = new Map();
+    const claims = new Map();
+    function claim(key, entry) {
+        const previous = claims.get(key);
+        if (previous && previous !== entry) previous.confirmed = entry.confirmed = false;
+        claims.set(key, entry);
+    }
     for (const row of rows) {
         const { league, gameId, teams, source, winnerId } = row ?? {};
         if (!leagues.has(league) || !id(gameId) || typeof source !== 'string' || !source.trim()
@@ -112,15 +117,15 @@ export function gamebookIndex(rows, leagues) {
             throw new Error('Conflicting gamebook confirmation');
         const entry = { teams, gameDate: row.gameDate ?? row.confirmation?.gameDate, confirmed: independent(row) };
         books.set(key, entry);
+        // Distinct links can still describe the same game under two IDs.
+        // Hold a same-day rematch for review even if the team order flips.
+        if (entry.gameDate) claim([league, entry.gameDate, ...[a.id, b.id].sort()].join('/'), entry);
         // A copied citation can agree with multiple transcriptions. Require
         // manual review of every affected game, regardless of input order.
         for (const book of [row, row.confirmation]) {
             for (const url of [book?.source, book?.originalSource]) {
                 if (typeof url !== 'string' || !publisher(url)) continue;
-                const ref = reference(url, true);
-                const previous = citations.get(ref);
-                if (previous && previous !== entry) previous.confirmed = entry.confirmed = false;
-                citations.set(ref, entry);
+                claim(reference(url, true), entry);
             }
         }
     }

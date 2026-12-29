@@ -298,6 +298,13 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
         with pytest.raises(ContractError, match="duplicate exhibition stat label"):
             replay(plays, summary, passing)
         labels[average] = "AVG"
+        # Keep the total unchanged but copy the wrong player's rate.
+        stats = stat["athletes"][0]["stats"]
+        saved = stats[average]
+        stats[average] = stat["athletes"][1]["stats"][average]
+        with pytest.raises(ContractError, match="exhibition average"):
+            replay(plays, summary, passing)
+        stats[average] = saved
     summary["boxscore"]["players"][0]["statistics"][1]["athletes"][0]["stats"][4] = "16"
     with pytest.raises(ContractError, match="receiving"):
         replay(plays, summary, passing)

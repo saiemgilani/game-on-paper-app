@@ -578,6 +578,12 @@ ok "recovery: reject failed prerequisites before processing"
 BUSY='{"status":"busy","message":"Processor busy, retry shortly."}'
 STUB_PROCESS_CODE=503 recovery "$BUSY" && fail "recovery: a busy processor passed"
 [ "$(grep -c '/process$' "$T/calls")" = 3 ] || fail "recovery: busy response did not retry"
+for ambiguous in '{"status":"busy"}' '{"status":"busy","message":"backend unavailable"}' \
+    "${BUSY%?},\"plays\":[]}" "{\"status\":\"bad\",${BUSY#?}"; do
+    STUB_PROCESS_CODE=503 recovery "$ambiguous" && fail "recovery: ambiguous refusal passed"
+    [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried an ambiguous refusal"
+done
+ok "recovery: only an unambiguous processor refusal allows another request"
 STUB_SWITCH_DURING_PROCESS=1 STUB_PROCESS_CODE=503 recovery "$BUSY" && fail "recovery: retired pool passed on retry"
 grep -q '^FAIL serving slot changed' "$T/out" || fail "recovery: missed slot change on retry"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a retired pool"

@@ -473,10 +473,18 @@ describe('independent final inventory', () => {
         expect(JSON.stringify(verified)).not.toContain(book.source);
         expect(JSON.stringify(verified)).not.toContain(gameId);
         const { confirmation, ...singleBook } = book;
-        const copy = { ...book, gameId: String(Number(gameId) + 1),
+        const otherDay = '2026-12-14';
+        const duplicate = { ...book, gameId: String(Number(gameId) + 1), teams: [...book.teams].reverse(),
             source: book.source + '/other', originalSource: book.source + '/other',
             confirmation: { ...confirmation, source: confirmation.source + '/other',
-                originalSource: confirmation.source + '?utm_medium=link#result' } };
+                originalSource: confirmation.source + '/other' } };
+        for (const rows of [[book, duplicate], [duplicate, book]]) {
+            expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
+        }
+        const distinct = { ...duplicate, gameDate: otherDay, confirmation: { ...duplicate.confirmation, gameDate: otherDay } };
+        expect([...index([book, distinct]).values()].map(entry => entry.confirmed)).toEqual([true, true]);
+        const copy = { ...distinct, confirmation: { ...distinct.confirmation,
+            originalSource: confirmation.source + '?utm_medium=link#result' } };
         expect([...index([copy]).values()][0].confirmed).toBe(true);
         for (const rows of [[book, copy], [copy, book]]) {
             expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
@@ -488,7 +496,6 @@ describe('independent final inventory', () => {
             expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
         }
         const confirmed = (extra: object) => index([{ ...book, confirmation: { ...confirmation, ...extra } }]);
-        const otherDay = '2026-12-14';
         expect(() => confirmed({ gameDate: otherDay })).toThrow('Conflicting gamebook confirmation');
         expect(() => index([{ ...singleBook, gameDate: '2026-02-30' }])).toThrow('Invalid gamebook entry');
         const rematch = { ...book, gameDate: otherDay, confirmation: { ...confirmation, gameDate: otherDay } };

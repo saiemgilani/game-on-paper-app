@@ -71,9 +71,14 @@ export function splitClock(league: BasketballLeague, season: number | null, regu
 export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'family' | 'period' | 'seconds'>[], clock: ReturnType<typeof splitClock>) {
     // One dropped player can leave both teams represented. The published
     // stints use the same game clock on each side, including overtime.
+    const length = (period: number) => 60 * (period <= clock.regulation ? clock.periodMinutes : clock.overtimeMinutes);
+    const overrun = new Set<number>();
     const teams = new Map<number, Map<string, number>>();
     for (const row of rows) {
         if (row.family !== 'period' || row.period == null) continue;
+        // A misattributed stint can leave both team totals intact but
+        // give one player more time than elapsed in the period.
+        if (row.seconds - length(row.period) >= 1) overrun.add(row.period);
         const seconds = teams.get(row.period) ?? new Map<string, number>();
         const id = String(row.team_id);
         seconds.set(id, (seconds.get(id) ?? 0) + row.seconds);
@@ -82,9 +87,8 @@ export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'fami
     const periods = [...teams.keys()].filter(p => {
         const sides = teams.get(p)!;
         // Equal totals can still be short when both sides lose a row.
-        const minutes = p <= clock.regulation ? clock.periodMinutes : clock.overtimeMinutes;
-        const expected = 5 * 60 * minutes;
-        return sides.size === 2 && [...sides.values()].every(total => Math.abs(total - expected) < 1);
+        const expected = 5 * length(p);
+        return !overrun.has(p) && sides.size === 2 && [...sides.values()].every(total => Math.abs(total - expected) < 1);
     }).sort((a, b) => a - b);
     const pending = periods.length < clock.requiredPeriods || periods.length !== teams.size || periods.some((p, i) => p !== i + 1);
     return { periods, pending };
