@@ -6,12 +6,13 @@
  * strict: an outage is never shown as a game with no splits.
  */
 import type { TableCheck } from './sdv/response';
-import { publicationTTL } from './sdv/publication';
+import { regulationFor } from '../basketball/config';
+import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveCollegeBox, retrieveProGame, titleCase, validBoxTeams } from './impactBox';
 import { retrieveEspnRosters } from './gameStints';
-import type { BoxSplitRow } from '../utils/boxSplits';
+import { splitCoverage, type BoxSplitRow } from '../utils/boxSplits';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 
 /** The tables are rebuilt once a day: the season pages' window. */
@@ -46,7 +47,7 @@ export function splitCheck(season: number, gameId: string): TableCheck {
 }
 
 /** The game's split rows, each with its player's ESPN athlete id or, unmapped, the producer's name; [] when the game or its splits are not built. */
-export async function retrieveBoxSplits(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number): Promise<BoxSplitRow[]> {
+export async function retrieveBoxSplits(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number, requiredPeriods = regulationFor(league, season).periods): Promise<BoxSplitRow[]> {
     const pro = PRO_LEAGUES.includes(league);
     const game = pro ? await retrieveProGame(league, season, espnGameId) : null;
     const names = pro ? [] : await retrieveCollegeBox(league, season, espnGameId);
@@ -59,7 +60,9 @@ export async function retrieveBoxSplits(league: BasketballLeague, season: number
         throw new Error('Invalid team mapping for box splits');
     const [rows, espn] = await Promise.all([
         retrieveRowsFrom<Omit<BoxSplitRow, 'espn' | 'side' | 'name'>>(leagueSource(league), 'game_player_box_splits',
-            { season: String(season), game_id: String(gameId), family__ne: 'all', select: SELECT, limit: String(SPLIT_LIMIT) }, publicationTTL(TTL), true, NBA_READ_TIMEOUT_MS, splitCheck(season, String(gameId))),
+            { season: String(season), game_id: String(gameId), family__ne: 'all', select: SELECT, limit: String(SPLIT_LIMIT) },
+            ({ data }) => splitCoverage(data, requiredPeriods).pending ? PUBLICATION_RETRY_SECONDS : TTL,
+            true, NBA_READ_TIMEOUT_MS, splitCheck(season, String(gameId))),
         retrieveEspnRosters(league, season, homeId, awayId),
     ]);
     if (rows.length >= SPLIT_LIMIT) throw new Error(`game_player_box_splits: ${rows.length} rows, at the ${SPLIT_LIMIT} cap`);

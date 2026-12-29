@@ -8,6 +8,8 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import type { SDVPlayerSummary } from "../../resources/sdv";
 import type { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import { carryAdminParams } from "../../utils/adminView";
+import { keepPreviewSurface } from "../../utils/preview";
 import { leaguePath } from "../../utils/league";
 import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
 import PhoneFold from "./PhoneFold.astro";
@@ -59,6 +61,7 @@ const ranked = Astro.locals.plusTeaser === true
     ? rankedPlayerRows(rows ?? [], metric, playerBoardSort(category, metric, false, box).ranked).length : 0;
 const teaser = teaserCutsBoard(ranked);
 const remaining = ranked - PLUS_TEASER_ROWS;
+const seasonHref = keepPreviewSurface(carryAdminParams(leaguePath(league, `/year/${METRIC_YEAR}/players/${category}?sort=${encodeURIComponent(metric)}`), Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
 
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "All-Time", active: false },
@@ -84,6 +87,7 @@ const floor = metrics[metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
                 }
                 {box && <BoxColumnsNote category={category} league={league} seasons={(rows ?? []).map((r) => Number(r.season))} />}
                 </PhoneFold>
+                {teaser && <p class="mb-2 text-small">Showing {PLUS_TEASER_ROWS} of {ranked} player-seasons. <a href={seasonHref}>View {METRIC_YEAR} {category} leaders</a></p>}
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-12">

@@ -287,6 +287,8 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         const w = await render({ league: 'wbb', seasons: [2026, 2025], season: 2025, board: 'four-factors', sort: 'efg_pct', rows: college.wbb.seasons });
         expect(w).toContain('2024-25 WBB Head Coaches: Four Factors');
         expect(w).toContain('Geno Auriemma');
+        expect(w).toContain('PBP G counts credited games');
+        expect(w).toMatch(/data-phone-fold[\s\S]*id="coach-coverage"[\s\S]*<\/details>/);
         expect(w).toContain('>PBP G</abbr>');
         expect(w).toContain('<td class="text-center numeral">—</td>');
         const c = await render({ league: 'mbb', seasons: [2026, 2025, 2014], season: null, board: 'ratings', sort: 'net_rtg', rows: college.mbb.careers });

@@ -16,7 +16,8 @@ vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => nu
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (source: { schema: string }, table: string, query: Record<string, string>, ttl: (page: { data: unknown[] }) => number) => {
-        api.calls.push({ schema: source.schema, table, query, ...(table === 'schedule_crosswalk' ? { ttl: ttl({ data: api.fix.crosswalk }) } : {}) });
+        api.calls.push({ schema: source.schema, table, query, ...(table === 'schedule_crosswalk' ? { ttl: ttl({ data: api.fix.crosswalk }) }
+            : table === 'game_player_box_splits' ? { ttl: ttl({ data: api.splits ?? api.fix.splits }) } : {}) });
         if (api.fail && table === 'game_player_box_splits') throw new Error('down');
         if (table === 'game_player_box_splits') return api.splits ?? api.fix.splits;
         if (table === 'schedule_crosswalk') return api.fix.crosswalk;
@@ -197,6 +198,18 @@ describe('prepareBasketballGame', () => {
         const r = await go(fakeAstro({ preview: true }, '?period=2').astro) as any;
         expect(r.boxSplits.asked).toBe(2);
         expect(r.boxSplits.rows).toHaveLength(FIX.nba.splits.length);
+    });
+    test('one-sided periods retry without hiding complete quarters or offering a partial split', async () => {
+        const home = FIX.nba.crosswalk[0].nba_home_team_id;
+        api.splits = FIX.nba.splits.filter((r: any) => r.period !== 2 || String(r.team_id) === String(home));
+        const { astro, cache } = fakeAstro({ preview: true }, '?period=2');
+        const result = await go(astro) as any;
+        expect(result.boxSplits.rows.some((r: any) => r.period === 2)).toBe(true);
+        expect(boxSplitView(result.boxSplits.rows, players(gameOf('nba')), 2)).toEqual({
+            periods: [1, 3, 4], pick: null, garbageMinutes: null, lines: null,
+        });
+        expect(cache.at(-1)).toMatchObject({ maxAge: 60, swr: 0 });
+        expect(api.calls.find(c => c.table === 'game_player_box_splits')).toMatchObject({ ttl: 60 });
     });
     test('an empty split partition keeps the final and retries the document without stale time', async () => {
         api.splits = [];

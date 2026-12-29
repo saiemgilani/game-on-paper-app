@@ -230,12 +230,12 @@ describe('the read and the route', () => {
         const a = fakeAstro('/portal');
         expect((await preparePortalTotals(a.astro, DEC_24)).season).toBe(2026);
         expect(a.cache).toContainEqual(expect.objectContaining({ maxAge: 60, swr: 0 }));
-        const view = fakeAstro('/portal?pos=QB');
+        const view = fakeAstro('/preview/portal?pos=QB');
         const props = await preparePortalTotals(view.astro, DEC_24);
         const page = await container.renderToString(PortalTotalsPage, { props: { ...props }, request: new Request(view.astro.url), locals: view.astro.locals });
         expect(page).toContain('No entries yet for 2027.');
-        expect(page).toContain('/portal?season=2026&amp;pos=QB');
-        expect(page).toContain('/portal?pos=QB&amp;sort=net#portal-teams');
+        expect(page).toContain('href="/preview/portal?season=2026&amp;pos=QB"');
+        expect(page).toContain('href="/preview/portal?pos=QB&amp;sort=net#portal-teams"');
         const past = fakeAstro('/portal?season=2026');
         await preparePortalTotals(past.astro, DEC_24);
         expect(past.cache).toContainEqual(expect.objectContaining({ maxAge: 3600 }));

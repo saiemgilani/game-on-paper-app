@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { METRIC_YEAR } from '../src/utils/constants';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { modifyMetricForCategory } from '../src/utils/misc';
 import { PLUS_TEASER_ROWS } from '../src/utils/plus';
@@ -164,6 +165,8 @@ describe('an all-time board as a teaser', () => {
         const teaser = await page(true);
         const shown = (html: string) => html.split('<tr>').filter((r) => r.includes('text-right numeral') && !r.includes('data-sizer')).length;
         expect(shown(teaser)).toBe(PLUS_TEASER_ROWS);
+        expect(teaser).toContain(`Showing ${PLUS_TEASER_ROWS} of ${passing2024.length} player-seasons.`);
+        expect(teaser).toContain(`href="/year/${METRIC_YEAR}/players/passing?sort=TEPA"`);
         expect(teaser).toContain(`See the remaining ${passing2024.length - PLUS_TEASER_ROWS} player-seasons with Game on Paper Plus.`);
         expect(jsonLd(teaser).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(false);
         const full = await page(false);
