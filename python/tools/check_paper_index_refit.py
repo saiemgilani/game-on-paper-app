@@ -21,7 +21,7 @@ import requests
 from tools.cfb_coverage import index, read_digest, rows
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
-from tools.fit_paper_index import BASE_COLUMNS, EXT_COLUMNS, MIN_PLAYS_PER_TEAM, SPLITS, fetch_release_assets, valid_refit_split
+from tools.fit_paper_index import BASE_COLUMNS, EXT_COLUMNS, MIN_PLAYS_PER_TEAM, SPLITS, _cast_ids, fetch_release_assets, valid_refit_split
 from tools.football_extremes import validate
 
 
@@ -95,8 +95,10 @@ def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = Non
     blockers = []
     # Count both sides even when no scrimmage rows survive in a game.
     # A third team in one game cannot compensate for a missing side elsewhere.
-    sides = [selected & pl.col("pos_team_id").eq_missing(pl.col(k)) for k in ("homeTeamId", "awayTeamId")]
-    coverage = plays.group_by("game_id").agg(
+    # Compare the trainer's exact join keys. Numeric equality can silently
+    # count 84.0 as team 84 even though the trainer joins "84.0" to "84".
+    sides = [selected & (pl.col("pos_team_id") == pl.col(k)) for k in ("homeTeamId", "awayTeamId")]
+    coverage = _cast_ids(plays).group_by("game_id").agg(
         sides[0].sum().alias("home"), sides[1].sum().alias("away"), selected.sum().alias("total"),
     ).sort("game_id")
     invalid = coverage.filter((pl.col("home") == 0) | (pl.col("away") == 0)

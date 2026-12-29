@@ -188,6 +188,8 @@ def test_refit_reports_each_game_below_the_fit_floor_without_changing_the_floor(
     excluded = []
     assert not refit.trainer_blockers(short, exclusions=excluded)
     assert excluded == [{"game_id": 401769076, "home": 19, "away": 20, "total": 39}]
+    float_ids = plays.with_columns(pl.col("pos_team_id").cast(pl.Float64))
+    assert "401769076" in refit.trainer_blockers(float_ids)[0]
     # Both IDs are present, but the trainer cannot join one to this game.
     bad = plays.with_columns(pl.when(pl.col("pos_team_id") == 2390)
                              .then(25).otherwise(pl.col("pos_team_id")).alias("pos_team_id"))
