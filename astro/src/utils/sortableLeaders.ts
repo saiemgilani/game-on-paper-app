@@ -396,15 +396,14 @@ export function setupLeaderNavigation(root: HTMLElement) {
     const carry = (target: string, changeMetric: boolean) => {
         const url = new URL(target, win.location.href);
         const q = new URLSearchParams(win.location.search);
-        // The picker drops an empty hide= after applying it. Restore the
-        // explicit override so opening a season in another tab also shows all.
-        if (!q.has('hide') && root.querySelector('[data-columns-list] input[data-key]')) {
-            q.set('hide', hiddenLeaderColumns(root).join('.'));
-        }
         for (const key of ['q', 'conference', 'hide', ...(changeMetric ? [] : ['lsort', 'ldir'])]) {
             const value = q.get(key);
             if (value !== null) url.searchParams.set(key, value);
-            else url.searchParams.delete(key);
+            else if (key === 'hide' && root.querySelector('[data-columns-list] input[data-key]')) {
+                // The browser picker consumes an empty hide=. Carry its rendered
+                // state so opening another season also preserves show-all.
+                url.searchParams.set(key, hiddenLeaderColumns(root).join('.'));
+            } else url.searchParams.delete(key);
         }
         return url.pathname + url.search;
     };

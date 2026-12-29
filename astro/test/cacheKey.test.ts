@@ -13,6 +13,12 @@ describe('keyedRequest', () => {
         expect(keyed('/year/2025/team/61?x=1&utm_source=x&fbclid=abc')).toBe('/year/2025/team/61?x=1');
         expect(keyed('/game/401856682?cachebust=123')).toBe('/game/401856682');
     });
+    test('browser column choices share the same leaderboard HTML', () => {
+        const board = '/leaders/teams?season=2025&sort=play_stuffed_off_rush';
+        for (const columns of ['', 'conference.first.last']) {
+            expect(keyed(board + '&hide=' + columns)).toBe(keyed(board));
+        }
+    });
     test('keeps every read parameter, in name order, repeated values in their order', () => {
         expect(keyed('/nba/team/2?season=2026&s=9&p=3&p=1&side=defense')).toBe('/nba/team/2?p=3&p=1&s=9&season=2026&side=defense');
         expect(keyed('/game/matchup?homeTeamId=59&awaySeason=2026')).toBe('/game/matchup?awaySeason=2026&homeTeamId=59');
