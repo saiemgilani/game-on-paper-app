@@ -298,6 +298,9 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 if (action === 'remove') win.localStorage.removeItem(key);
                 showSaved();
                 if (action) status.textContent = action === 'save' ? 'Board saved on this device' : 'Saved board removed';
+                // A change in another tab supersedes our save confirmation.
+                // Don't dismiss a selected copy link while the user still needs it.
+                else if (fallback.hidden) status.textContent = '';
                 if (action === 'remove') save.focus();
             } catch {
                 status.textContent = 'Device storage unavailable. Copy the board link instead.';
@@ -307,7 +310,7 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         update();
         save.addEventListener('click', () => update('save'));
         remove.addEventListener('click', () => update('remove'));
-        win.addEventListener('storage', event => { if (!event.key || event.key === key) update(); });
+        win.addEventListener('storage', event => { if (event.key === null || event.key === key) update(); });
         // Back may restore a document that missed a replacement or removal in another view.
         win.addEventListener('pageshow', event => { if (event.persisted) { reset(); update(); } });
     }
@@ -393,9 +396,14 @@ export function setupLeaderNavigation(root: HTMLElement) {
     const carry = (target: string, changeMetric: boolean) => {
         const url = new URL(target, win.location.href);
         const q = new URLSearchParams(win.location.search);
+        // The picker drops an empty hide= after applying it. Restore the
+        // explicit override so opening a season in another tab also shows all.
+        if (!q.has('hide') && root.querySelector('[data-columns-list] input[data-key]')) {
+            q.set('hide', hiddenLeaderColumns(root).join('.'));
+        }
         for (const key of ['q', 'conference', 'hide', ...(changeMetric ? [] : ['lsort', 'ldir'])]) {
             const value = q.get(key);
-            if (value) url.searchParams.set(key, value);
+            if (value !== null) url.searchParams.set(key, value);
             else url.searchParams.delete(key);
         }
         return url.pathname + url.search;

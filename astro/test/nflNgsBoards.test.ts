@@ -70,6 +70,11 @@ describe('the NGS boards (pure)', () => {
         const weekly = page(fx.receiving_week3, 3);
         const week = ngsBoardCheck(2025, 3);
         expect(week(weekly)).toBe(true);
+        const reg = fx.receiving_week3.find((r: { season_type: string }) => r.season_type === 'REG');
+        expect(week(page([...fx.receiving_week3, reg], 3))).toBe(false);
+        expect(week(page([{ ...reg, player_gsis_id: ' ' }], 3))).toBe(false);
+        const pre = fx.receiving_week3.filter((r: { season_type: string }) => r.season_type === 'PRE');
+        expect(ngsBoardCheck(2025, 19)(page(pre, 19))).toBe(false);
         expect(free(weekly)).toBe(false);
         expect(week(season)).toBe(false);
         expect(ngsBoardCheck(2025, 2)(weekly)).toBe(false);

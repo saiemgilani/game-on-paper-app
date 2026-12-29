@@ -11,7 +11,7 @@ import { seasonBoardLink } from '../src/utils/seasonBoardLink';
 import { selectElement } from '../src/utils/selectElement';
 import { setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
 import { renderLocals } from './helpers/renderLocals';
-import { checkEveryColumn } from './helpers/columnPicker';
+import { checkEveryColumn, openPicker } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
 import {
@@ -155,6 +155,26 @@ test('a saved play selection sort keeps its former column in the query and displ
     }
 });
 
+test.each(['cfb-summaries-2024', 'nfl-summaries-2025'])('%s split counts pair with their actual share of plays', file => {
+    const rows: TeamLeaderRow[] = JSON.parse(readFileSync(new URL('./fixtures/' + file + '.json', import.meta.url), 'utf8')).team_summaries;
+    expect(rows).toHaveLength(4);
+    for (const side of ['off', 'def']) {
+        for (const phase of ['pass', 'rush']) {
+            const count = 'plays_' + side + '_' + phase;
+            const share = phase + 'rate_' + side;
+            for (const row of rows) expect(row[share]).toBeCloseTo(Number(row[count]) / Number(row['plays_' + side]), 10);
+            for (const advanced of [true, false]) {
+                const display = teamLeaderColumns(count, advanced);
+                expect(display.slice(0, 2)).toEqual([count, share]);
+                expect(seasonChartCompanions(display)[0]).toBe(share);
+            }
+        }
+        const legacy = teamLeaderColumns('rushrate_' + side, true, 'passrate_' + side);
+        expect(legacy).toContain('passrate_' + side);
+        expect(seasonChartCompanions(legacy)).not.toContain('passrate_' + side);
+    }
+});
+
 test('play selection pairs with efficiency and volume for that type of play', () => {
     for (const side of ['off', 'def']) {
         for (const phase of ['pass', 'rush']) {
@@ -282,9 +302,11 @@ describe('render', () => {
 
     test('season shortcuts reset local sort and a shared view copies no admin state', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
-        const url = 'https://gameonpaper.com/nfl/leaders/teams?season=2025&conference=NFC+West&lsort=plays_def&ldir=asc&admin_view=preview&flags=gop-plus:on';
+        const url = 'https://gameonpaper.com/nfl/leaders/teams?season=2025&conference=NFC+West&hide=&lsort=plays_def&ldir=asc&admin_view=preview&flags=gop-plus:on';
         const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
-        const { window } = new JSDOM(html, { url });
+        const picker = await openPicker(html, { url, stored: { 'gop-hidden-columns:team-leaders': ['def-plays'] } });
+        expect(picker.hide()).toBeNull(); // the picker consumed the shared show-all override
+        const { window } = picker.dom;
         const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
         setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
         setupLeaderNavigation(root);
@@ -306,9 +328,13 @@ describe('render', () => {
         shortcuts[3].focus();
         expect(new URL(shortcuts[3].href).searchParams.get('conference')).toBe('NFC West');
         expect(new URL(shortcuts[3].href).searchParams.has('lsort')).toBe(false);
+        expect(new URL(shortcuts[3].href).searchParams.get('hide')).toBe('');
         root.querySelector<HTMLButtonElement>('[data-copy-board]')!.click();
         const field = root.querySelector<HTMLInputElement>('[data-board-link]')!;
         expect(field.hidden).toBe(false);
+        window.dispatchEvent(new window.StorageEvent('storage'));
+        expect(field.hidden).toBe(false);
+        expect(root.querySelector('[data-copy-status]')!.textContent).toBe('Copy the selected link');
         expect(Object.fromEntries(new URL(field.value).searchParams)).toEqual({
             season: '2025', conference: 'NFC West', lsort: 'plays_def', ldir: 'asc', hide: '',
         });
@@ -329,6 +355,7 @@ describe('render', () => {
         query.value = rows[0].pos_team;
         save.click();
         expect(open.textContent).toContain('“' + query.value + '”');
+        expect(root.querySelector('[data-copy-status]')!.textContent).toBe('Board saved on this device');
         expect(root.querySelector('#leader-controls [data-sort-column]')).toBeTruthy();
         open.focus();
         expect(window.document.activeElement).toBe(open);
@@ -338,6 +365,7 @@ describe('render', () => {
         window.localStorage.setItem('gop:team-leaders:/nfl/leaders/teams', prior.search);
         window.dispatchEvent(new window.StorageEvent('storage'));
         expect(open.textContent).toContain('2023');
+        expect(root.querySelector('[data-copy-status]')!.textContent).toBe('');
         expect(open.textContent).not.toContain('NFC West');
         window.localStorage.clear();
         window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));

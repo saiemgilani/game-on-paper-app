@@ -20,9 +20,20 @@ export const ngsTTL = ({ data }: { data: Record<string, unknown>[] }) =>
 // Preseason shares week numbers with regular games and is dropped by ngsRows.
 export function ngsBoardCheck(season: number, week: number | null): TableCheck {
     const type = week !== null && week > nflRegularSeasonWeeks(season) ? 'POST' : 'REG';
-    return ({ data, count, next }) => next === null && count === data.length && data.length < BOARD_LIMIT
-        && data.every(row => row.season === season && row.week === (week ?? 0)
-            && (row.season_type === type || (week !== null && row.season_type === 'PRE')));
+    return ({ data, count, next }) => {
+        if (next !== null || count !== data.length || data.length >= BOARD_LIMIT) return false;
+        const seen = new Set<string>();
+        for (const row of data) {
+            if (row.season !== season || row.week !== (week ?? 0)) return false;
+            // The same player can appear in both PRE and REG for a week number.
+            if (week !== null && type === 'REG' && row.season_type === 'PRE') continue;
+            if (row.season_type !== type || typeof row.player_gsis_id !== 'string' || !row.player_gsis_id.trim()) return false;
+            const key = row.player_gsis_id.trim() + ':' + row.team_id;
+            if (seen.has(key)) return false;
+            seen.add(key);
+        }
+        return true;
+    };
 }
 
 /** A board's rows: the season's (week 0, regular season) or one week's (preseason rows are dropped by utils/ngs.ts ngsRows). */
