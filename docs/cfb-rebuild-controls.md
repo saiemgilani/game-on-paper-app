@@ -352,7 +352,7 @@ drives command with the ESPN summary. The season scores advance on
 Deferring those changes reproduces the entire raw drive projection.
 The command still exits 1 on the original disagreement. No source rows
 or publication checks change. The scoring fixture retains only the
-summary's scoring IDs and totals.
+summary's scoring IDs, teams, quarters, clocks and totals.
 
 The served check also compares play order, teams and score timing on
 every control play, with a separate moment check for order and score.
@@ -386,7 +386,10 @@ to two decimals, but only one has the target's exact value.
 - For stories compare `moment_comparison.served_id` with the play IDs at
   the largest absolute WPA. The IDs are strings to preserve precision.
   The two home-perspective WPA fields distinguish a changed value on the
-  same play from a changed selection. A repriced play can pass
+  same play from a changed selection. Compare `served_winner_wpa` with
+  `play_winner_wpa` separately. UAB led 28–26 when the feed ended but
+  lost 31–32, so the winner's WPA has the opposite sign from home WPA.
+  A repriced play can pass
   `moment_matches_play` and still fail `moment_is_leader`. A duplicate
   play ID cannot confirm either result. Equal magnitudes keep every
   candidate. A second sweep that differs identifies the affected query.
@@ -394,11 +397,16 @@ to two decimals, but only one has the target's exact value.
   reports just the rows still differing within the three known windows.
   An aligned pair produces an empty list. Within a scoring window a
   partial correction can shift the scoring boundary, but a score that
-  rises and then drops before the touchdown fails. Unrelated changes still fail
+  rises and then drops before the touchdown fails. Compare the previous
+  scoring event with the pre-window score too. Keep conversion 079 even
+  though it repeats touchdown 078's totals. Unrelated changes still fail
   and each export must independently satisfy the original digest.
 - For Indiana retain the exact digest of the proposed repair. A failed
   comparison reports incompatible game or play key types before joining
   the proposed and frozen files. Otherwise it identifies the first
   missing or extra game and play ID,
   or the first changed row and its fields, on the retained projection.
+  In an added game each ESPN play ID must begin with the game's ID,
+  as in both archived seasons. A play copied from a frozen game could
+  otherwise count toward the rank twice under different composite keys.
   Correct the producing data before comparing the ranks again.

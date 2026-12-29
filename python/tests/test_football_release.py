@@ -232,6 +232,16 @@ def test_independent_2013_passing_totals_and_2007_opener():
         changed = mapped.with_columns(pl.when(pl.col("play_id") == play).then(value).otherwise(pl.col(field)).alias(field))
         with pytest.raises(ContractError, match="opener timeout"):
             model_ledger(changed, model)
+    for name in ("qtr", "total_home_score", "total_away_score"):
+        changed = mapped.with_columns(pl.when(pl.col("play_id") != 3430).then(pl.col(name)).alias(name))
+        with pytest.raises(ContractError, match="timeout position or scoreboard"):
+            model_ledger(changed, model)
+    # Retained sequence, timeout IDs and team totals all remain identical.
+    index = mapped["play_id"].index_of(1413)
+    assert index is not None
+    misplaced = pl.concat([mapped[:index], mapped.slice(index, 2).reverse(), mapped[index + 2:]])
+    with pytest.raises(ContractError, match="timeout position or scoreboard"):
+        model_ledger(misplaced, model)
     assert credits.select("posteam", "priced_rows").rows() == [("IND", 79), ("NO", 90)]
     assert credits["model_epa_sum"].to_list() == pytest.approx([5.084179206052795, -26.20208632288268])
     assert credits["opposite_signs"].to_list() == [3, 4]
