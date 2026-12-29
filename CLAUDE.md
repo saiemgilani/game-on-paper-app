@@ -220,6 +220,8 @@ and has its own digest. Its KV and R2 start empty, apart from synthetic fixtures
 written by `scripts/seed-local-stores.mjs` before the preview serves; a failed seed leaves them empty and the
 run unseeded): a page reading only seeded sources (`SEEDED_SOURCES`) is graded, its E2 reason saying it ran
 against fixtures, and one reading any other KV or R2 source is left not measured.
+The daily run and the run after a deploy split Lighthouse over four runners, once production serves the commit; one
+runner reaches its deadline with about half the cards unmeasured.
 A deploy that changes registry TypeScript files or the compatibility modules starts a full run (it
 waits for a running one, never cancels it); for one flag's card sooner, run it
 by hand with a flag list (`workflow_dispatch`).
