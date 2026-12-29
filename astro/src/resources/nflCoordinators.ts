@@ -3,17 +3,12 @@ import { coordinatorCheck } from './sdv/coachChecks';
 import { withDeadline } from './footballBestGames';
 import { leagueSource } from '../utils/league';
 import { COORDINATOR_COLUMNS, COORDINATOR_LIMIT as LIMIT } from './sdv/footballChecks';
-import type { CoordinatorRow } from '../utils/nflCoordinators';
+import { completeUnitCredit, type CoordinatorRow } from '../utils/nflCoordinators';
 import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
 import { retrieveRowsFrom } from './sdv';
 
 // A vacant assignment still has a unit row. For a shared assignment
 // both sides may exist before all of the coordinator credits arrive.
-// Two past units never add up to 1: nobody is named for week 9 of the 2022
-// Colts offense or for the 2023 Bears defense after week 2. Their exact credit
-// counts as complete. A rebuild that leaves another such gap adds it here.
-const OPEN_WEEKS = new Map([['2022/11/offense', 16 / 17], ['2023/3/defense', 2 / 17]]);
-
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
     const shares = new Map<string, number | null>();
@@ -33,7 +28,7 @@ export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
         }
     }
     return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'))
-        && [...shares].every(([unit, value]) => value === null || Math.abs((OPEN_WEEKS.get(unit) ?? 1) - value) < 1e-9);
+        && [...shares].every(([unit, value]) => completeUnitCredit(unit, value));
 }
 
 export const coordinatorTTL = ({ data }: { data: CoordinatorRow[] }) =>

@@ -15,6 +15,8 @@ import { setCache, uncacheable } from './basketball/cache';
 
 export interface PortalParams {
     season: number;
+    /** The default is showing the last season until new entries arrive. */
+    fallback?: boolean;
     /** newest first */
     seasons: number[];
     /** today, Eastern */
@@ -64,7 +66,7 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
         else uncacheable(Astro);
         const totals = portalTotals(rows, season, easternDay, position);
         const picked: PortalTeamCount | undefined = isFeatureEnabled('cfb-portal-team', Astro.locals) ? totals.teams.find((t) => String(t.id) === params.get('team')) : undefined;
-        return { ...view, season, totals, team: picked ? { id: picked.id, name: picked.name, totals: portalTotals(rows, season, easternDay, null, picked.id) } : null };
+        return { ...view, season, fallback, totals, team: picked ? { id: picked.id, name: picked.name, totals: portalTotals(rows, season, easternDay, null, picked.id) } : null };
     } catch (e) {
         // the API's answer by its status alone: its text is never copied into the log, since the table is a paid one
         console.error(`ERROR while reading the ${season} portal totals: ${e instanceof SDVRequestError ? `HTTP ${e.status}` : 'unavailable'}`);

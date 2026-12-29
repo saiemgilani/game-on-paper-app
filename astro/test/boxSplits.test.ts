@@ -48,13 +48,13 @@ beforeEach(() => { api.calls.length = 0; api.fix = FIX.nba; api.splits = null; a
 describe('retrieveBoxSplits', () => {
     test('missing NBA mapping retries with the split page until the real game ID arrives', async () => {
         const { nba } = FIX;
-        for (const crosswalk of [[], [{ ...nba.crosswalk[0], nba_game_id: null }]]) {
+        for (const crosswalk of [[], ...[null, '0', ' ', '-1', '1e3'].map(nba_game_id => [{ ...nba.crosswalk[0], nba_game_id }])]) {
             api.fix = { ...nba, crosswalk };
             expect(await retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId)).toEqual([]);
             expect(api.calls.at(-1)).toMatchObject({ table: 'schedule_crosswalk', ttl: 60 });
         }
         const mapping = nba.crosswalk[0];
-        for (const id of [null, '0', -1, mapping.nba_away_team_id]) {
+        for (const id of [null, '0', '1e3', -1, mapping.nba_away_team_id]) {
             api.fix = { ...nba, crosswalk: [{ ...mapping, nba_home_team_id: id }] };
             await expect(retrieveBoxSplits('nba', nba.season, nba.espnGameId, nba.homeId, nba.awayId)).rejects.toThrow('Invalid team mapping');
             expect(api.calls.at(-1)).toMatchObject({ table: 'schedule_crosswalk', ttl: 60 });

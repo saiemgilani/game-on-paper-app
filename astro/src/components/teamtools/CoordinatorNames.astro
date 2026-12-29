@@ -2,11 +2,12 @@
 /** Who ran a unit: each coordinator linked to a page of seasons, with the weeks when the job changed hands. Nobody listed: the head coach instead. */
 import { cleanField } from '../../utils/teamDisplay';
 import { carryAdminParams } from '../../utils/adminView';
-import { coordinatorsPath, type CoordinatorRow } from '../../utils/nflCoordinators';
+import { coordinatorsPath, unitCreditNote, type CoordinatorRow } from '../../utils/nflCoordinators';
 import { keepPreviewSurface } from '../../utils/preview';
 
 interface Props { people: readonly CoordinatorRow[]; head: string | null }
 const { people, head } = Astro.props;
+const note = unitCreditNote(people);
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 ---
@@ -16,3 +17,4 @@ const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.u
         {p.coach_id ? <a href={keep(coordinatorsPath({ coach: p.coach_id }))}>{cleanField(p, 'coach_name')}</a> : cleanField(p, 'coach_name')}
         {p.weeks && p.weeks !== 'shared' && <Fragment>{' '}<small class="text-muted">weeks {p.weeks}</small></Fragment>}
     </div>)}
+{note && <small class="text-muted d-block">{note}</small>}

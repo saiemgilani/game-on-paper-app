@@ -55,8 +55,10 @@ const dataset = datasetJsonLd({
 
 // 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate)
 // counted on the rows the table shows: a missing or empty read, or a board no longer than the teaser, is shown as it is
-const teaser = Astro.locals.plusTeaser === true
-    && teaserCutsBoard(rankedPlayerRows(rows ?? [], metric, playerBoardSort(category, metric, false, box).ranked).length);
+const ranked = Astro.locals.plusTeaser === true
+    ? rankedPlayerRows(rows ?? [], metric, playerBoardSort(category, metric, false, box).ranked).length : 0;
+const teaser = teaserCutsBoard(ranked);
+const remaining = ranked - PLUS_TEASER_ROWS;
 
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "All-Time", active: false },
@@ -92,5 +94,5 @@ const floor = metrics[metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
     {rows === null
         ? <div class="container"><p class="m-0 mb-3 text-muted text-small" id="all-time-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
         : <PlayerLeaderboardTable category={category} metric={metric} rows={rows} allTime={true} {...(box ? { box: true } : {})} {...(teaser ? { limit: PLUS_TEASER_ROWS } : {})} />}
-    {teaser && <PlusTeaser rest="the rest of the top 100" />}
+    {teaser && <PlusTeaser rest={`the remaining ${remaining} player-season${remaining === 1 ? '' : 's'}`} />}
 </GenericPage>

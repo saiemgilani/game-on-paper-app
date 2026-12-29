@@ -189,16 +189,33 @@ export function validBoxTeams(home: number, away: number): boolean {
     return home !== away && Number.isSafeInteger(home) && home > 0 && Number.isSafeInteger(away) && away > 0;
 }
 
+// Use the same decoder for cache duration and all game sections. A game
+// number can start with zeroes; never convert it to the team's numeric ID type.
+function positiveId(value: unknown): value is string | number {
+    return (typeof value === 'string' || typeof value === 'number') && /^[0-9]+$/.test(String(value))
+        && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+}
+
+function proMapping(row: ProCrosswalk | undefined, prefix: string): ProGame | null {
+    const id = row?.[prefix + '_game_id'];
+    if (!positiveId(id)) return null;
+    const home = row?.[prefix + '_home_team_id'];
+    const away = row?.[prefix + '_away_team_id'];
+    return { gameId: String(id), teams: { home: positiveId(home) ? Number(home) : 0, away: positiveId(away) ? Number(away) : 0 } };
+}
+
 async function readProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
     const p = league; // the crosswalk's prefix: nba_game_id / wnba_game_id
     const [x] = await retrieveRowsFrom<ProCrosswalk>(BASKETBALL[league].gamesSource, 'schedule_crosswalk',
         { season: String(season), espn_game_id: espnGameId, select: `${p}_game_id,${p}_home_team_id,${p}_away_team_id`, limit: '1' },
         // The split page can retry in a minute only if its game ID can too.
-        ({ data: [row] }) => row?.[`${p}_game_id`] &&
-            validBoxTeams(Number(row[`${p}_home_team_id`]), Number(row[`${p}_away_team_id`]))
-            ? TTL : PUBLICATION_RETRY_SECONDS, true, NBA_READ_TIMEOUT_MS);
-    if (!x?.[`${p}_game_id`]) return null;
-    return { gameId: String(x[`${p}_game_id`]), teams: { home: Number(x[`${p}_home_team_id`]), away: Number(x[`${p}_away_team_id`]) } };
+        ({ data: [row] }) => {
+            const mapping = proMapping(row, p);
+            return mapping && validBoxTeams(mapping.teams.home, mapping.teams.away) ? TTL : PUBLICATION_RETRY_SECONDS;
+        }, true, NBA_READ_TIMEOUT_MS);
+    const mapping = proMapping(x, p);
+    if (mapping && !validBoxTeams(mapping.teams.home, mapping.teams.away)) throw new Error('Invalid team mapping for pro game');
+    return mapping;
 }
 
 /**

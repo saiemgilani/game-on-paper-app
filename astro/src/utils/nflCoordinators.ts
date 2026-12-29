@@ -28,6 +28,27 @@ export interface CoordinatorRow {
     rank: number; last_rank: number | null; talent_rank: number | null;
 }
 
+// The checked publication has no assignment for these weeks. The season
+// view and cache must agree on which partial credits are the finished record.
+const OPEN_WEEKS = new Map([
+    ['2022/11/offense', { share: 16 / 17, note: 'No coordinator listed for week 9' }],
+    ['2023/3/defense', { share: 2 / 17, note: 'No coordinator listed after week 2' }],
+]);
+
+export function completeUnitCredit(unit: string, share: number | null): boolean {
+    const gap = OPEN_WEEKS.get(unit);
+    return share === null ? !gap : Math.abs((gap?.share ?? 1) - share) < 1e-9;
+}
+
+export function unitCreditNote(people: readonly CoordinatorRow[]): string | undefined {
+    const row = people[0];
+    if (!row) return;
+    const unit = row.season + '/' + row.team_id + '/' + row.side;
+    const share = people.reduce((sum, p) => sum + (p.share ?? 0), 0);
+    if (!completeUnitCredit(unit, share) || people.some(p => p.share === null)) return 'Incomplete coordinator credits';
+    return OPEN_WEEKS.get(unit)?.note;
+}
+
 export const SORTS = ['above', 'rating', 'change'] as const;
 export type CoordinatorSort = (typeof SORTS)[number];
 const VALUE: Record<CoordinatorSort, (r: CoordinatorRow) => number | null> = { above: (r) => r.above_expected, rating: (r) => r.rating, change: (r) => r.change };
