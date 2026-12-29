@@ -242,6 +242,15 @@ def _require_unchanged(reference: pl.DataFrame, candidate: pl.DataFrame, reason:
     left, right = (frame.select(COLUMNS).sort(keys) for frame in (reference, candidate))
     if left.equals(right):
         return
+    # Anti-joins require identical key dtypes. Non-key numeric widths can
+    # still be compared by value, but e.g. string EPA cannot.
+    incompatible = [
+        name for name, dtype in left.schema.items()
+        if dtype != right[name].dtype
+        and (name in keys or not (dtype.is_numeric() and right[name].dtype.is_numeric()))
+    ]
+    if incompatible:
+        raise ContractError(f"{reason}: incompatible column types in {incompatible}")
     for before, after in ((left, right), (right, left)):
         difference = before.select(keys).join(after.select(keys), on=keys, how="anti")
         if difference.height:

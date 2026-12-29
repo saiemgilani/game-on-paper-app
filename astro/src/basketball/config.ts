@@ -244,7 +244,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
         // the NBA board refreshes every minute all year (utils/config.ts NBA_SCOREBOARD_REFRESH; a test pins they agree)
         scoreboardRefresh: 60,
         darkLogo: { kind: 'abbr', logoLeague: 'nba', abbrs: NBA_DARK_LOGO_ABBRS },
-        wpModelNote: "The current NBA model uses score margin, time remaining and pregame win probability.",
+        wpModelNote: "The current NBA model uses score margin, time remaining and pregame win probability. Archived games may show probabilities from an earlier model.",
         featuredTeam: { statsTeamId: NETS_TEAM_ID, espnTeamId: 17, menuLabel: 'Nets', tricode: netsTricode },
         // court.ts draws the 1997-98-on line (seasonRange.ts: 1996-97's 22 ft line is not drawn, and is not listed)
         courts: [{ from: 1998, court: COURT }],

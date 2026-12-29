@@ -13,7 +13,7 @@ import requests
 from tools import cfb_coverage
 from tools.cfb_coverage import live_control, stories, story_source
 from tools.cfb_play_controls import STANFORD, play_control
-from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, _verify_repair, candidate, rehearse, scenario, story_controls
+from tools.cfb_rebuild import _conditional, _query_pin, _rankings, _served, _require_unchanged, _verify_repair, candidate, rehearse, scenario, story_controls
 from tools.cfb_shootouts import COLUMNS, CONTROLS, check_sequence, shootout
 from tools.nfl_usage import ContractError, Row, ServingHTTPError
 
@@ -531,6 +531,11 @@ def test_scenario_requires_the_original_retained_plays():
         raw = stream.getvalue()
         return _verify_repair(raw, hashlib.sha256(raw).hexdigest(), reference, changes)
 
+    sample = changes.filter(pl.col("game_id") == STANFORD).head(2)
+    assert sample.height == 2
+    for field in ("EPA", "game_id"):
+        with pytest.raises(ContractError, match=f"repair controls: incompatible column types.*{field}"):
+            _require_unchanged(sample, sample.with_columns(pl.col(field).cast(pl.String)), "repair controls")
     release = pl.concat([changes, target], how="vertical_relaxed").reverse()
     verified = verify(release)
     assert verified["matched_plays"] == 546 and verified["additional_plays"] == 0

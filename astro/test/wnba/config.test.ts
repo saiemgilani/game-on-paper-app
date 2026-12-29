@@ -87,7 +87,7 @@ describe('the wnba league entry', () => {
         expect([threeBreakY(courtFor('wnba', 2003)), threeBreakY(courtFor('wnba', 2008))]).toEqual([0, 0]); // one arc to the rim line before 2013
     });
     test('the WP note names the model by what sdv-py records; the NBA sentence is unchanged (D21, D37, R13)', () => {
-        expect(BASKETBALL.nba.wpModelNote).toBe("The current NBA model uses score margin, time remaining and pregame win probability.");
+        expect(BASKETBALL.nba.wpModelNote).toBe("The current NBA model uses score margin, time remaining and pregame win probability. Archived games may show probabilities from an earlier model.");
         expect(BASKETBALL.wnba.wpModelNote).toBe(
             "Game on Paper's WNBA in-game model (sdv-py wnba_in_game_wp.ubj): score margin, time remaining, the pregame prior and possession. The pregame home edge was fitted on 220 of 264 2024 WNBA games.",
         );
