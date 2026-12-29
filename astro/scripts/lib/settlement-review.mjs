@@ -133,7 +133,7 @@ export function reviewHeld(window, held, records, schedule, stamp, priors, books
             // A schedule disagreement cannot be resolved by comparing the
             // book to just one of the conflicting sources.
             const outcome = ['review-reversed-score', 'review-designation', 'review-settlement'].includes(result.action)
-                ? gamebookReview(books, window.league, record.gameId, event.header.competitions[0].competitors)
+                ? gamebookReview(books, window.league, record.gameId, event.header.competitions[0].competitors, day)
                 : 'unresolved';
             counts[outcome]++;
             // Agreement with ESPN is distinct from a second school source.

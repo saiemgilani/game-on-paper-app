@@ -1,6 +1,8 @@
 // Private, read-only cross-check. No source URL is ever requested. Only
 // aggregate counts leave the process, even on invalid or contradictory input.
 const id = value => typeof value === 'string' && /^[1-9]\d{0,14}$/.test(value);
+const gameDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
 // Some school books supply a line score. Verify the transcription before
 // comparing the final. Overtime periods must be present for both teams.
@@ -56,7 +58,7 @@ function publisher(source) {
 // school's own reporting. The URLs remain offline and never leave the index.
 function independent(row) {
     const other = row.confirmation;
-    if (!other || row.publisherTeamId === other.publisherTeamId
+    if (!other || !row.gameDate || row.gameDate !== other.gameDate || row.publisherTeamId === other.publisherTeamId
         || ![row, other].every(book => row.teams.some(team => team.id === book.publisherTeamId))
         || row.kind !== 'school-box' || other.kind !== 'school-recap') return false;
     const sources = [row, other].map(book => publisher(book.source));
@@ -68,6 +70,7 @@ function independent(row) {
 function confirmationAgrees(row) {
     const other = row.confirmation;
     if (typeof other?.source !== 'string' || !other.source.trim() || reference(other.source) === reference(row.source)
+        || (Object.hasOwn(other, 'gameDate') && (!gameDate(other.gameDate) || (row.gameDate && other.gameDate !== row.gameDate)))
         || ['league', 'gameId', 'winnerId'].some(k => Object.hasOwn(other, k) && other[k] !== row[k])
         || !Array.isArray(other.teams) || other.teams.length !== 2) return false;
     // Compare by team even if one book lists the home team first.
@@ -87,6 +90,7 @@ export function gamebookIndex(rows, leagues) {
     for (const row of rows) {
         const { league, gameId, teams, source, winnerId } = row ?? {};
         if (!leagues.has(league) || !id(gameId) || typeof source !== 'string' || !source.trim()
+            || (Object.hasOwn(row, 'gameDate') && !gameDate(row.gameDate))
             || !Array.isArray(teams) || teams.length !== 2 || !teams.every(t => id(t?.id)
                 && Number.isSafeInteger(t.score) && t.score >= 0)) throw new Error('Invalid gamebook entry');
         const [a, b] = teams;
@@ -97,7 +101,7 @@ export function gamebookIndex(rows, leagues) {
         // use it to replace an incomplete book or identify a private game.
         if (Object.hasOwn(row, 'confirmation') && !confirmationAgrees(row))
             throw new Error('Conflicting gamebook confirmation');
-        const entry = { teams, confirmed: independent(row) };
+        const entry = { teams, gameDate: row.gameDate ?? row.confirmation?.gameDate, confirmed: independent(row) };
         books.set(key, entry);
         // A copied citation can agree with multiple transcriptions. Require
         // manual review of every affected game, regardless of input order.
@@ -114,11 +118,14 @@ export function gamebookIndex(rows, leagues) {
     return books;
 }
 
-export function gamebookReview(books, league, gameId, competitors) {
-    const teams = books.get(league + '/' + gameId)?.teams;
-    if (!teams) return 'missing';
+export function gamebookReview(books, league, gameId, competitors, easternDay) {
+    const book = books.get(league + '/' + gameId);
+    if (!book) return 'missing';
+    // Rematches can have the same score. Match the Eastern game day,
+    // not a story's publication date or the UTC date of a late tip.
+    if (book.gameDate && book.gameDate !== easternDay) return 'conflicting';
     // reviewFinal already verified a public final. A home/away designation
     // change must not transfer either team's points to the other.
-    return teams.every(t => competitors.some(c => t.id === c.team.id && t.score === Number(c.score)))
+    return book.teams.every(t => competitors.some(c => t.id === c.team.id && t.score === Number(c.score)))
         ? 'agreed' : 'conflicting';
 }

@@ -1,14 +1,31 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, test, vi } from 'vitest';
 import { collegeRegularReport, seasonContext } from '../scripts/lib/basketball-season-report.mjs';
 import { assetState, coachAction, coachPublication, coachReport, compareSettlements, deploymentTimestamp, finalSchedulePath, predictionReport, predictionReview, readCollegeMetadata, readSchedule, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { coachCoverage } from '../scripts/lib/coach-coverage.mjs';
 import { collegeHolds } from '../scripts/lib/college-holds.mjs';
-import { gamebookIndex } from '../scripts/lib/gamebook-review.mjs';
+import { gamebookIndex, gamebookReview } from '../scripts/lib/gamebook-review.mjs';
 import schoolBooks from './fixtures/college-gamebooks.json';
 import capturedFinals from './fixtures/college-neutral-finals.json';
 import endMarkers from './fixtures/settlement-end-markers.json';
 import { collegeWindow, collegeWindows, finalRequests, readCollegeWindow, readFinal, reviewFinal } from '../scripts/lib/settlement-review.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
+
+test('Towson beat Stony Brook 69–57 twice in 2026. Only the March game matches the school book', () => {
+    const { schedule } = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/best-games-mbb-2026.json.gz', import.meta.url))).toString());
+    const march = schoolBooks.find(book => book.gameId === '401812096')!;
+    for (const [id, outcome] of [[401812096, 'agreed'], [401812064, 'conflicting']] as const) {
+        const game = schedule.find((g: { id: number }) => g.id === id);
+        const competitors = ['home', 'away'].map(side => ({
+            team: { id: String(game[side + '_id']) }, score: String(game[side + '_score']),
+        }));
+        expect(competitors.map(c => c.score).sort()).toEqual(['57', '69']);
+        // Simulate assigning the March publication to February's ESPN ID.
+        const books = gamebookIndex([{ ...march, gameId: String(id) }], new Set(['mbb']));
+        expect(gamebookReview(books, 'mbb', String(id), competitors, game.game_date)).toBe(outcome);
+    }
+});
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
 // The capture predates kickoff. Score and time mutations exercise guards only.
@@ -466,6 +483,14 @@ describe('independent final inventory', () => {
         }
         expect(JSON.stringify(verified)).not.toContain(confirmation.source);
         const confirmed = (extra: object) => index([{ ...book, confirmation: { ...confirmation, ...extra } }]);
+        const otherDay = '2026-12-14';
+        expect(() => confirmed({ gameDate: otherDay })).toThrow('Conflicting gamebook confirmation');
+        expect(() => index([{ ...singleBook, gameDate: '2026-02-30' }])).toThrow('Invalid gamebook entry');
+        const rematch = { ...book, gameDate: otherDay, confirmation: { ...confirmation, gameDate: otherDay } };
+        expect((await check(rematch)).heldReview).toMatchObject({ gamebooks: { conflicting: 1, agreed: 0, confirmed: 0 } });
+        const { gameDate: _, ...undated } = confirmation;
+        const partial = { ...book, confirmation: undated };
+        expect((await check(partial)).heldReview).toMatchObject({ gamebooks: { agreed: 1, confirmed: 0 } });
         expect(() => confirmed({ source: book.source })).toThrow();
         expect(() => confirmed({ source: book.source + '#final' })).toThrow();
         expect(() => confirmed({ source: book.source + '?utm_source=recap#box' })).toThrow();

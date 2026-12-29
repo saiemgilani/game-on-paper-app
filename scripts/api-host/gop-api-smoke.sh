@@ -175,6 +175,21 @@ check "nginx /healthz (local)" 10 "" --resolve "${HOSTNAME_FQDN}:443:127.0.0.1" 
 VERIFY=heavy check "app /healthcheck ($SLOT heavy, $HEAVY_PORT)" 30 '"ok"' "http://127.0.0.1:${HEAVY_PORT}/healthcheck"
 VERIFY=light check "app /healthcheck ($SLOT light, $LIGHT_PORT)" 10 '"ok"' "http://127.0.0.1:${LIGHT_PORT}/healthcheck"
 
+# Processing can append diagnostics. During recovery, never run it against
+# an unverified or already retired pool. Still check both health endpoints
+# above so the owner can diagnose a split release from one report.
+if [ "$recovery" = 1 ]; then
+    if [ "$FAILS" -gt 0 ]; then
+        echo "FAIL recovery prerequisites -> processor not requested"
+        exit 1
+    fi
+    current=$(serving_slot) || current=
+    if [ "$current" != "$SLOT" ]; then
+        echo "FAIL serving slot changed or could not be reverified before processing. Rerun against the active release."
+        exit 1
+    fi
+fi
+
 # The data route: a full process of one final game (ESPN fetch, sportsdataverse-py, the response the game page
 # renders), wanting plays and the advanced box score (orjson's compact JSON: a non-empty list, a non-empty object).
 # The processor always fetches ESPN, so an ESPN outage is its 503, skipped when ESPN fails this host too. The token
