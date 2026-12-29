@@ -116,7 +116,7 @@ async function worker(replacement?: { path: string; response: Response }) {
         await Promise.all(waits);  // the copies are kept behind the answer
         return res;
     };
-    return { net, stores, get, respond, settle: () => Promise.all(waits) };
+    return { net, stores, api, get, respond, settle: () => Promise.all(waits) };
 }
 
 function shell(stores: Map<string, Map<string, Response>>) {
@@ -382,6 +382,27 @@ describe('public/sw.js', () => {
             w.net.mockImplementationOnce(down);
             expect((await w.get('/game/1', nav))!.type).toBe('error');
         } finally { failing.open = false; }
+    });
+
+    test('a pending page-cache lookup cannot hold a live final or authoritative removal', async () => {
+        const w = await worker();
+        const open = w.api.open;
+        for (const response of [finalPage('fresh'), new Response(null, { status: 410 })]) {
+            let release!: () => void;
+            const pending = new Promise<void>(resolve => { release = resolve; });
+            w.api.open = async name => {
+                const cache = await open(name);
+                return { ...cache, match: async key => { await pending; return cache.match(key); } };
+            };
+            try {
+                const result = w.respond('/game/1', { ...nav, preloadResponse: Promise.resolve(response) });
+                expect(await result).toBe(response);
+            } finally {
+                release();
+                await w.settle();
+            }
+        }
+        expect(w.stores.get('gop-pages-v1')!.size).toBe(0);
     });
 
     test('a stalled network shows the kept final after 30 s, past an uncached render; a page with no copy keeps waiting', async () => {

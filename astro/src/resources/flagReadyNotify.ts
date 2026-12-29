@@ -87,7 +87,9 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         const votes = await readAll(voteKeyPrefix(flag));
         // overrides only matter under a block; skipping the list otherwise spares KV's daily list budget
         const blocked = votes.some((v) => (v as { decision?: unknown } | null)?.decision === 'block');
-        return hasCurrentVote(votes, digest, now, blocked ? await readAll(overrideKeyPrefix(flag)) : [], ownerUser);
+        const overrides = blocked ? await readAll(overrideKeyPrefix(flag)) : [];
+        // A reviewer may vote after the run starts, between two recipients.
+        return hasCurrentVote(votes, digest, d.now ?? Date.now(), overrides, ownerUser);
     };
 
     const index = await getJson(fetchFn, `${FLAG_EVIDENCE_BASE}index.json`) as EvidenceIndex;

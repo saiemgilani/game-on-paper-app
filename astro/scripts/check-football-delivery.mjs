@@ -2,14 +2,14 @@
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
 import { readFileSync } from 'node:fs';
-import { allowResource, cacheState, consumerSummary, deliveryState, firstScreenReady, layoutShiftWindow, mobileSummary, receiptComparison } from './lib/football-delivery.mjs';
+import { allowResource, cacheState, consumerState, deliveryState, firstScreenReady, layoutShiftWindow, mobileSummary, receiptEvidence } from './lib/football-delivery.mjs';
 
 const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
     console.error('Usage: node scripts/check-football-delivery.mjs <full-sha>-<deploy-run> [purge-batch.json]');
     process.exit(2);
 }
-let consumer, batch;
+let batch;
 if (purgeFile !== undefined) {
     try {
         batch = JSON.parse(readFileSync(purgeFile, 'utf8').replace(/^\uFEFF/, ''));
@@ -17,9 +17,9 @@ if (purgeFile !== undefined) {
         console.error('Expected a local JSON object from a purge-batch summary.');
         process.exit(2);
     }
-    consumer = consumerSummary(batch, expected);
-    console.error('Purge consumer:', consumer.state);
-    if (consumer.state !== 'acknowledged') process.exitCode = 1;
+    const state = consumerState(batch, expected);
+    console.error('Purge consumer:', state);
+    if (state !== 'acknowledged') process.exitCode = 1;
 }
 const origin = 'https://gameonpaper.com';
 const routes = ['/game/401729745', '/nfl/year/2025/team/12'];
@@ -107,8 +107,8 @@ try {
     }
     for (const [path, samples] of readings) {
         const summary = mobileSummary(samples, expected);
-        const pageVsConsumer = consumer ? receiptComparison(batch, samples, expected) : undefined;
-        console.log(JSON.stringify({ path, expected, consumer, pageVsConsumer, samples, ...summary }));
+        const receipt = receiptEvidence(batch, samples, expected);
+        console.log(JSON.stringify({ path, expected, ...receipt, samples, ...summary }));
         if (!summary.complete) process.exitCode = 1;
     }
 } finally { await browser.close(); }

@@ -11,6 +11,7 @@
 // a name keeps them across a move from the secret to the tab; a removed name is not reused for another person, who
 // would inherit them.
 
+import { currentVoteTime, voteLifetime } from '../../scripts/lib/evidence-verdict.mjs';
 import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
 import { flagStatePath } from '../features/flags/registry';
 import type { FeatureState } from './features';
@@ -102,7 +103,7 @@ export const overrideKeyPrefix = (flag: string) => `flagoverride:${flag}:`;
  */
 export const MAX_EMAILS_PER_RUN = 2;
 /** a vote older than this is stale (spec §3(b)), and the reviewers hear about the flag again */
-export const VOTE_STALE_MS = 14 * 24 * 60 * 60 * 1000;
+export const VOTE_STALE_MS = voteLifetime;
 /** the decisions that are a verdict; a withdrawn vote is not one */
 const VOTE_DECISIONS = new Set(['approve', 'abstain', 'block']);
 /**
@@ -258,8 +259,7 @@ export function hasCurrentVote(votes: unknown[], digest: string, now: number, ov
         if (decision === 'block' && !lifted(v as Record<string, unknown>)) return true;
         if (typeof decision !== 'string' || !VOTE_DECISIONS.has(decision)) return false;
         if ((typeof cd === 'string' ? cd : d) !== digest) return false;
-        const at = typeof ts === 'number' ? ts : typeof ts === 'string' ? Date.parse(ts) : NaN;
-        return Number.isFinite(at) && now - at <= VOTE_STALE_MS;
+        return currentVoteTime(ts, now);
     });
 }
 

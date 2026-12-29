@@ -145,17 +145,19 @@ async function page(req, event) {
     // the copy follows the network's answer, even one that comes after a kept copy was shown
     event.waitUntil(network.then((res) => record(event, req, res), () => undefined));
     // An older worker's entry may no longer meet the conditions for an offline final.
-    const cached = await lookup(PAGE_CACHE, req, { ignoreVary: true });
-    const kept = reusableFinal(cached) ? cached : undefined;
-    let res;
+    const copy = lookup(PAGE_CACHE, req, { ignoreVary: true }).then(res => reusableFinal(res) ? res : undefined);
+    // A slow Cache Storage read must not delay a successful online navigation
+    // (or an authoritative 404/410). Only wait for a copy when it could help.
     try {
-        res = kept ? await Promise.race([network, stall()]) : await network;
+        const first = await Promise.race([network, copy.then(() => undefined)]);
+        if (first && first.status < 500) return first;
+        const kept = await copy;
+        if (!kept) return await network;
+        const response = first ?? await Promise.race([network, stall()]);
+        return !response || response.status >= 500 ? kept : response;
     } catch {
-        return kept ?? (await lookup(SHELL_CACHE, OFFLINE_URL)) ?? Response.error();
+        return (await copy) ?? (await lookup(SHELL_CACHE, OFFLINE_URL)) ?? Response.error();
     }
-    // a stalled network, or a server error while a settled final is kept: the copy (a 404 and the like stand)
-    if (!res || (res.status >= 500 && kept)) return kept;
-    return res;
 }
 
 // An edge challenge can be a 200 document even for a hashed script.

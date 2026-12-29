@@ -149,6 +149,10 @@ describe('which flags are ready', () => {
     test('a vote counts only on the evidence it was cast on, as a verdict, for 14 days', () => {
         const now = Date.UTC(2026, 11, 5);
         expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts: now }], DIGEST, now)).toBe(true);
+        for (const ts of [now + 1, new Date(now + 1).toISOString(), '2026-12-05']) {
+            expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts }], DIGEST, now)).toBe(false);
+            expect(hasCurrentVote([{ decision: 'block', digest: DIGEST, ts }], DIGEST, now)).toBe(true);
+        }
         // a vote with no readable ts has an unknown age, so it is not current
         expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST }], DIGEST, now)).toBe(false);
         expect(hasCurrentVote([{ decision: 'approve', digest: DIGEST, ts: 'soon' }], DIGEST, now)).toBe(false);

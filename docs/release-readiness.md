@@ -505,12 +505,15 @@ from `astro`. The optional private input is one summary object from the consumer
 without the log envelope, tags or records. Check its timestamp against the deployment
 first. Acknowledgement covers only that batch. A different consumer revision,
 exhaustion, retries or invalid counters keep the combined check open even if the
-pages match. A missing log leaves consumer delivery unverified. No live purge is sent.
+pages match. A missing log explicitly reports consumer delivery as unverified. With a valid log,
+`visits` compares each sample with the consumer build and `states` compares it
+with the target deployment. No live purge is sent.
 
 Keep the CFB and NFL samples separate. Inspect TTFB, response-to-paint, LCP type
 and the cache result. Mixed cache states have no pooled median. UNKNOWN records
 no recognized cache signal. Three matching visits are a spot check only.
-Compare `worstWindow` against `largestShift`. The highest-scoring group
+Use `worstClsVisit` (counting from one) to inspect the worst visit even when
+the median is low. Compare its `worstWindow` against `largestShift`. The highest-scoring group
 of shifts can occur before or after the largest individual shift. The times
 in milliseconds and affected areas help locate the interval in a trace.
 Moving elements alone cannot establish the cause. If a challenge intervenes,

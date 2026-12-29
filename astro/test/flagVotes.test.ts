@@ -72,6 +72,17 @@ describe('staleness', () => {
         expect(voteStatus(vote({}), 'd2', 'incomplete', NOW)).toBe('held');
         expect(voteStatus(vote({ decision: 'withdraw' }), 'd1', 'passing', NOW)).toBe('stale');
     });
+    test('future and malformed approvals cannot qualify, while blocks still stand', () => {
+        const v = vote({ ts: new Date(NOW + 1).toISOString() });
+        expect(voteStatus(v, 'd1', 'passing', NOW)).toBe('stale');
+        expect(whatChanged(v, v.basis!, NOW)).toContain('vote timestamp in the future');
+        expect(voteStatus(v, 'd1', 'passing', NOW + 1)).toBe('current');
+        for (const ts of [v.ts, '2026-12-05', '2026-12-05T00:00:00']) {
+            expect(tally({ ...base, votes: [vote({ ts })] }).state).toBe('ready for votes');
+            const block = vote({ ts, user: 'jack', role: 'reviewer', decision: 'block', reason: 'review needed' });
+            expect(tally({ ...base, votes: [vote({}), block] }).state).toBe('ready for votes');
+        }
+    });
     test('a held approve does not count; a held block still stands; both count as current on a matching complete card', () => {
         const inc = card({ automated_state: 'incomplete' });
         const block = vote({ user: 'jack', name: 'Jack', role: 'reviewer', decision: 'block', reason: 'r', spotcheck: '' });
