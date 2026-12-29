@@ -109,6 +109,7 @@ try {
         const summary = mobileSummary(samples, expected);
         const receipt = receiptEvidence(batch, samples, expected);
         console.log(JSON.stringify({ path, expected, ...receipt, samples, ...summary }));
-        if (!summary.complete) process.exitCode = 1;
+        // A timing median may still be useful when the browser lacks layout-shift support.
+        if (!summary.complete || !summary.layoutMeasured) process.exitCode = 1;
     }
 } finally { await browser.close(); }

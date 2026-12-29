@@ -127,7 +127,7 @@ const note = [
                             <td class="text-center numeral text-nowrap">{seasonSpan(p.first, p.last)}</td>
                             <td class="text-center numeral">{signed(p.rating)}</td>
                             <td class="text-center numeral">{signed(p.above)}</td>
-                            <td class="text-center numeral text-nowrap">{p.better} of {p.rated}</td>
+                            <td class="text-center numeral text-nowrap">{p.rated ? `${p.better} of ${p.rated}` : '—'}</td>
                             <td class="text-left text-nowrap">{p.teams.map((t) => cleanTextForTeam(teamAbbr('nfl', t.id, t.abbr), t.id)).join(', ')}</td>
                         </tr>
                     ))}</tbody>
@@ -168,3 +168,8 @@ const note = [
         )}
     </div>
 </GenericPage>
+<style is:global>
+    @media (max-width: 767.98px) {
+        [data-flag="nfl-coordinators"] .form-select-sm { min-height: 2.75rem; }
+    }
+</style>

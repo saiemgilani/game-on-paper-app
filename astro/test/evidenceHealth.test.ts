@@ -51,6 +51,13 @@ describe('published evidence age', () => {
 
     test('a full publication requires one real UTC matrix timestamp, even on a repeated build', () => {
         const next = new Date(time + 1000).toISOString();
+        const stamped = publicationIndex({}, run, false);
+        for (const updated of [undefined, 'bad', new Date(time - 1).toISOString(), new Date(time + 2000).toISOString()]) {
+            expect(publicationHealth({ ...stamped, generated_at: updated }, build, time + 1000).status)
+                .toBe('awaiting full production evidence');
+        }
+        expect(publicationHealth({ ...stamped, flags: { nba: { ...card, generated_at: next } } }, build, time + 1000).status)
+            .toBe('awaiting full production evidence');
         const mixed = { ...run, flags: { nba: { ...card, generated_at: next } } };
         expect(() => publicationIndex({}, mixed, false)).toThrow('unverified');
         const full = publicationIndex({}, run, false);

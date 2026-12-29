@@ -13,6 +13,7 @@ import PortalBoardTeaser from "./PortalBoardTeaser.astro";
 import type { PortalParams } from "../../routes/portalTotals";
 import { sdvIngestStamp } from "../../resources/sdv";
 import { withParams } from "../../nba/links";
+import { keepPreviewSurface } from "../../utils/preview";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { assetUrl } from "../../utils/assetUrl";
 import { isFeatureEnabled } from "../../utils/features";
@@ -44,7 +45,8 @@ const href = (patch: { season?: number; team?: number | null; position?: string 
 };
 // a header link leaves the select's own carrying of an admin's overrides behind, so it takes them along itself (with the path:
 // carryAdminParams resolves a bare query against the site root)
-const sortHref = (key: PortalSort) => carryAdminParams(`/portal${href({ sort: key, ascending: key === sort && !ascending })}#portal-teams`, Astro.url.search);
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+const sortHref = (key: PortalSort) => keep(`/portal${href({ sort: key, ascending: key === sort && !ascending })}#portal-teams`);
 const COLUMNS: { key: PortalSort; label: string; hover: string }[] = [
     { key: 'losses', label: 'Losses', hover: 'Players who left, without those who withdrew' },
     { key: 'gains', label: 'Gains', hover: 'Players committed from another team, FCS and below included' },
@@ -85,7 +87,7 @@ const description = `How many players each FBS team has lost and gained in the $
 const breadcrumbs: PageBreadcrumb[] = [{ title: "Transfer Portal", url: "/portal", active: true }];
 // a past season is its own page to a search engine; a position or a sort is not
 const canonical = withParams("/portal", { season: String(season) }, { season: String(seasons[0]) });
-const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(season)}/team/${id}`, Astro.url.search);
+const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${id}`);
 ---
 
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/portal" breadcrumbs={breadcrumbs} canonicalPath={canonical}>
@@ -95,7 +97,7 @@ const teamHref = (id: number) => carryAdminParams(`/year/${portalTeamSeason(seas
             <div class="col-12">
                 <h1 class="fs-3 m-0">{h1}</h1>
                 <p class="m-0 mb-2 text-muted text-small">{windowText} Source: {PORTAL_SOURCE.name}.</p>
-                {fallback && <p class="text-muted text-small mb-2" id="portal-fallback">No entries yet for {seasons[0]}. <a href={carryAdminParams(`/portal${href({ season })}`, Astro.url.search)}>Stay on {season}</a> when new entries arrive.</p>}
+                {fallback && <p class="text-muted text-small mb-2" id="portal-fallback">No entries yet for {seasons[0]}. <a href={keep(`/portal${href({ season })}`)}>Stay on {season}</a> when new entries arrive.</p>}
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2" id="portal-controls">
                     <select id="portal-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>

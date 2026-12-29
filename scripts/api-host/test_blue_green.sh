@@ -522,7 +522,9 @@ body=${STUB_BODY-'{"status":"ok"}'}
 code=200
 # the processor's compact JSON for a final: a non-empty plays list and the advanced box score
 case "$url" in
-  *:3011/healthcheck) body=${STUB_LIGHT_BODY-$body} ;;
+  *:3011/healthcheck)
+    if [ -n "${STUB_SWITCH_DURING_HEALTH:-}" ]; then echo blue > "$TEST_SLOT_FILE"; fi
+    body=${STUB_LIGHT_BODY-$body} ;;
   */process)
     if [ -n "${STUB_SWITCH_DURING_PROCESS:-}" ]; then echo blue > "$TEST_SLOT_FILE"; fi
     code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;;
@@ -562,9 +564,21 @@ sdk=0123456789abcdef0123456789abcdef01234567
 recovery "$final" "$sdk" || fail "recovery: correct SDK did not match"
 recovery "$final" "${sdk/0123/1123}" && fail "recovery: both pools used the wrong SDK"
 grep -q 'pool SDK differs' "$T/out" || fail "recovery: wrong SDK not identified"
+grep -q '/process$' "$T/calls" && fail "recovery: processed on wrong SDK"
 recovery "$final" short && fail "recovery: accepted a short expected SDK"
 recovery "${final/true/true,\"state\":\"in\"}" && fail "recovery: live status passed"
 STUB_LIGHT_BODY="${healthy/0123/1123}" recovery "$final" && fail "recovery: mismatched pools passed"
+grep -q '/process$' "$T/calls" && fail "recovery: processed on mismatched pools"
+STUB_SWITCH_DURING_HEALTH=1 recovery "$final" && fail "recovery: a retired pool processed"
+grep -q '^FAIL serving slot changed' "$T/out" || fail "recovery: missed early slot change"
+grep -q '/process$' "$T/calls" && fail "recovery: requested a final after retiring the pool"
+echo green > "$T/active-slot"
+ok "recovery: reject failed prerequisites before processing"
+STUB_SWITCH_DURING_PROCESS=1 STUB_PROCESS_CODE=503 recovery 'busy' && fail "recovery: retired pool passed on retry"
+grep -q '^FAIL serving slot changed' "$T/out" || fail "recovery: missed slot change on retry"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a retired pool"
+echo green > "$T/active-slot"
+ok "recovery: recheck the serving slot before retrying a busy processor"
 recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried a wrong game"
 # Optional per-play game IDs are checked whenever present.

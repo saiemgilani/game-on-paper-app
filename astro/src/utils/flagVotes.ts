@@ -21,6 +21,7 @@
 // Each vote also stores the card's `verdict_digest` as `card_digest`: the ready-to-proof emails
 // (utils/flagReadyNotify.ts) go quiet for a flag once someone has a current vote on its card's digest, or while a block stands.
 
+import { servesBuild } from '../../scripts/lib/evidence-coverage.mjs';
 import { currentVoteTime, evidenceTime, voteLifetime } from '../../scripts/lib/evidence-verdict.mjs';
 import { env } from 'cloudflare:workers';
 import type { AdminUser } from './adminSession';
@@ -102,6 +103,8 @@ export async function evidenceRevision(entry: IndexEntry | undefined, manifest: 
             observed[r].some(v => typeof v !== 'string' || !/^[a-f0-9]{40}-[0-9]+$/.test(v)))) return 'Unverified';
         const versions = new Set(entry.routes.flatMap(r => observed[r]));
         if (versions.size !== 1) return 'Mixed deployment';
+        // Match the promotion gate even when duplicate observations all name the same build.
+        if (!servesBuild(entry, [...versions][0])) return 'Unverified';
         if (deployed && !versions.has(deployed)) return 'Earlier deployment';
         if (![...versions][0].startsWith(entry.commit + '-')) return 'Different revision';
     }

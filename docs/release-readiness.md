@@ -233,6 +233,12 @@ with the reporting school's ESPN team ID in `publisherTeamId` and its
 original HTTP(S) publication URL in `originalSource`. Set `kind` to
 `school-box` on the primary book and `school-recap` on the opponent's
 own reporting. Use this designation only after checking authorship.
+Record the date played in Eastern time as `gameDate` (YYYY-MM-DD) on
+both entries. Use the game date even if the recap ran the next morning.
+For example, a tip at midnight UTC on December 14 belongs to December 13
+in the Eastern scoreboard window. An undated account can agree on scores
+but cannot confirm the game. Two conflicting dates stop the input check.
+Matching books for a different scoreboard day count as conflicting.
 If one school reproduces the other's account, record the actual original.
 For an unknown origin or a shared statistics feed, leave provenance unset.
 
@@ -245,9 +251,11 @@ Missing evidence, offline citations, mirrored articles and two matching
 box scores alone can still agree. They do not count as confirmed.
 The operator must verify syndication and independence. The command cannot
 authenticate the supplied declarations.
-See the two public examples in
+Towson beat Stony Brook 69–57 on both February 12 and March 3, 2026.
+The March gamebook alone cannot confirm the February result. See
+the three public examples in
 `astro/test/fixtures/college-gamebooks.json`. Their identity and dates do
-not establish that either game is in the private sample. Each league needs its own requested window. Duplicate games,
+not establish that any game is in the private sample. Each league needs its own requested window. Duplicate games,
 ambiguous teams, ties and contradictory winners fail before any reads.
 The operator verifies provenance. The command never fetches the reference.
 Read `heldReview.gamebooks` for in-window agreement, conflict, missing books

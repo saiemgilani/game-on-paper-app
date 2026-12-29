@@ -4,7 +4,7 @@
 // the box score's count. Final: O / U / P where it landed. Live: the count so far against the line, O once it is cleared.
 // A player who did not play keeps the row, greyed as the box score's DNP rows are, with no count (Nov 17 decisions, #456).
 // The view is utils/playerProps.ts's; null `view` is a failed read. The NFL game page renders it too ('nfl-props',
-// ACC-2026-0367) with its own columns (`stats`: NFL_PROP_STATS) and its header's teams.
+// ACC-2026-0367) with its own columns (`stats`: NFL_PROP_STATS) and its header's teams. Yardage can fall during play.
 import { PROP_STATS, type PropPlayer, type PropsView, type PropResult, type PropStatDef } from '../../../utils/playerProps';
 import { fmtPct } from '../../../nba/format';
 import { cleanAbbreviation } from '../../../utils/misc';
@@ -23,7 +23,11 @@ const pct = (line: number, actual: number) => Math.max(0, Math.min(100, Math.rou
 ---
 {!view ? (<p class="text-muted small mb-0" id="props-unavailable">Player lines are temporarily unavailable.</p>) : (
 <Fragment>
-<p class="text-muted small">Closing lines (the median across books) with the implied chance of the over, vig removed.{view.final ? ' O / U: where the final box score landed.' : ' Live: the count so far against each line.'}</p>
+<p class="text-muted small">
+  Closing lines (the median across books) with the implied chance of the over, vig removed.
+  {view.final ? ' O / U shows where the final box score landed.' : ' Live results show the count so far against each line.'}
+  {!view.final && cols.some(({ stat }) => stat.endsWith('_yds')) && ' Yardage can decrease, so yardage results appear after the final.'}
+</p>
 <div class="row" id="player-props">
   {sides.map(({ s, abbr, players }) => (
     <div class="col-12 col-xl-6">
@@ -38,8 +42,8 @@ const pct = (line: number, actual: number) => Math.max(0, Math.min(100, Math.rou
               <td class="text-end text-nowrap">{c ? (
                 <Fragment>
                   <div>{c.line}{c.overProb != null && <span class="text-muted small" title="Implied chance of the over"> {fmtPct(c.overProb, 0)}</span>}</div>
-                  <div class="small">{c.actual == null ? <span class="text-muted">–</span> : c.actual}{c.result && <span class:list={['badge ms-1', mark[c.result].cls]} title={mark[c.result].title}>{mark[c.result].text}</span>}</div>
-                  {!view.final && c.actual != null && !c.result && (
+                  <div class="small">{c.actual == null ? <span class="text-muted">{view.final && !p.dnp ? 'No count' : '–'}</span> : c.actual}{c.result && <span class:list={['badge ms-1', mark[c.result].cls]} title={mark[c.result].title}>{mark[c.result].text}</span>}</div>
+                  {!view.final && c.actual != null && !c.result && c.line > 0 && c.actual >= 0 && c.actual <= c.line && (
                     <div class="progress" style="height: 3px" role="progressbar" aria-label={`${p.name} ${stat} toward the line`} aria-valuenow={c.actual} aria-valuemin="0" aria-valuemax={c.line}><div class="progress-bar" style={`width: ${pct(c.line, c.actual)}%`}></div></div>
                   )}
                 </Fragment>

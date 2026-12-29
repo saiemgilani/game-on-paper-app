@@ -6,6 +6,7 @@
 // divider. Every rank and percentile is the producer's; cells are shaded by its percentile on the green-purple ramp
 // (pace is ranked, never shaded). The coverage notice is required: an ambiguous team-season has no row at all.
 import { SELECT_NAV } from '../../utils/adminView';
+import PhoneFold from '../leaderboards/PhoneFold.astro';
 import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
@@ -75,14 +76,17 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
             <div class="col-lg-7 col-xs-12 mb-xs-3">
                 <h3>{heading}</h3>
                 <p class="m-0 mb-2 text-muted">{sourcing.scope}</p>
-                <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it{dir && ', and again to reverse it'}.</p>
+                {showPbp && <p class="m-0 mb-2 text-muted text-small">PBP G counts credited games with play-by-play.</p>}
                 {shortSeason && <p class="m-0 mb-2 text-muted text-small" id="coach-short-season">{shortSeason}</p>}
-                {sourcing.college ? (
-                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons are left out{careers ? ', so careers count only the credited games' : ''}.</p>
-                ) : (
-                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when its games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
-                )}
+                <PhoneFold>
+                    <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
+                    <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it{dir && ', and again to reverse it'}.</p>
+                    {sourcing.college ? (
+                        <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons are left out{careers ? ', so careers count only the credited games' : ''}.</p>
+                    ) : (
+                        <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when its games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
+                    )}
+                </PhoneFold>
             </div>
             <div class="ms-auto col-lg-5 col-xs-12">
                 <form class="mb-3 d-flex justify-content-xs-start justify-content-lg-end coach-board-form" id="coach-board-form">
@@ -117,7 +121,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                     <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${label} season yet`}. {sourcing.empty}</p>
                 )}
                 {rows.length > 0 && (
-                <ColumnPicker board={`coaches/${board}`} /><div class="table-responsive">
+                <ColumnPicker board={`coaches/${board}`} /><div class="table-responsive" tabindex="0" role="region" aria-label={heading}>
                     <table class="table table-sm table-responsive coach-board" data-board={board} data-sort={sortColumn.key}>
                         <thead>
                             <tr>

@@ -2,6 +2,7 @@
   {
     "league": "mbb",
     "gameId": "401917571",
+    "gameDate": "2026-12-13",
     "source": "https://mcneesesports.com/sports/mens-basketball/stats/2026-2027/lmu/boxscore/13763",
     "originalSource": "https://mcneesesports.com/sports/mens-basketball/stats/2026-2027/lmu/boxscore/13763",
     "publisherTeamId": "2377",
@@ -9,6 +10,7 @@
     "winnerId": "2377",
     "confirmation": {
       "source": "https://lmulions.com/news/2026/12/13/turnovers-lead-to-jack-jones-classic-loss",
+      "gameDate": "2026-12-13",
       "originalSource": "https://lmulions.com/news/2026/12/13/turnovers-lead-to-jack-jones-classic-loss",
       "publisherTeamId": "2351",
       "kind": "school-recap",
@@ -22,6 +24,7 @@
   {
     "league": "wbb",
     "gameId": "401911743",
+    "gameDate": "2026-12-05",
     "source": "https://uconnhuskies.com/sports/womens-basketball/stats/2026/maryland/boxscore/25606",
     "originalSource": "https://uconnhuskies.com/sports/womens-basketball/stats/2026/maryland/boxscore/25606",
     "publisherTeamId": "41",
@@ -29,6 +32,7 @@
     "winnerId": "41",
     "confirmation": {
       "source": "https://umterps.com/news/2026/12/5/womens-basketball-wbb-vs-connecticut-recap",
+      "gameDate": "2026-12-05",
       "originalSource": "https://umterps.com/news/2026/12/5/womens-basketball-wbb-vs-connecticut-recap",
       "publisherTeamId": "120",
       "kind": "school-recap",
@@ -37,6 +41,28 @@
     "teams": [
       { "id": "120", "score": 72, "periods": [16, 22, 15, 19] },
       { "id": "41", "score": 81, "periods": [18, 23, 19, 21] }
+    ]
+  },
+  {
+    "league": "mbb",
+    "gameId": "401812096",
+    "gameDate": "2026-03-03",
+    "source": "https://stonybrookathletics.com/sports/mens-basketball/stats/2025-26/towson/boxscore/12282",
+    "originalSource": "https://stonybrookathletics.com/sports/mens-basketball/stats/2025-26/towson/boxscore/12282",
+    "publisherTeamId": "2619",
+    "kind": "school-box",
+    "winnerId": "119",
+    "confirmation": {
+      "source": "https://towsontigers.com/news/2026/3/3/mens-basketball-towson-defeats-stony-brook-earns-seven-seed-in-caa-tournament.aspx",
+      "originalSource": "https://towsontigers.com/news/2026/3/3/mens-basketball-towson-defeats-stony-brook-earns-seven-seed-in-caa-tournament.aspx",
+      "gameDate": "2026-03-03",
+      "publisherTeamId": "119",
+      "kind": "school-recap",
+      "teams": [{ "id": "119", "score": 69 }, { "id": "2619", "score": 57 }]
+    },
+    "teams": [
+      { "id": "2619", "score": 57, "periods": [36, 21] },
+      { "id": "119", "score": 69, "periods": [27, 42] }
     ]
   }
 ]

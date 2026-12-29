@@ -1,5 +1,6 @@
 // 'nba-team-cap-sheet' (ACC-0375): the admin-only strip, the private release read, the middleware gate, the route's
 // viewer split (owner D5) and the render, on the synthetic fixture (test/fixtures/nba-team-cap.json).
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -33,7 +34,7 @@ const release = { tag_name: 'nba_cap_sheets', draft: false };
 const uploaded = { name: 'gop_team_cap.json', url: ASSET_URL, state: 'uploaded', size: 1 };
 
 /** A GitHub that serves `body` as the asset: the release JSON, a 302 from the asset URL, the signed storage URL. */
-function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string } = {}) {
+function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string; digest?: string | null } = {}) {
     const calls: { url: string; headers: Record<string, string>; redirect?: string }[] = [];
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
@@ -41,7 +42,7 @@ function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string
         if (url === CAP_RELEASE_URL) {
             return opts.releaseStatus ? new Response('nope', { status: opts.releaseStatus })
                 : Response.json({ ...release, assets: [{ name: 'other.json', url: `${ASSET_URL}0` },
-                    { ...uploaded, url: opts.assetUrl ?? ASSET_URL, size: new TextEncoder().encode(JSON.stringify(body)).length }] });
+                    { ...uploaded, url: opts.assetUrl ?? ASSET_URL, digest: opts.digest, size: new TextEncoder().encode(JSON.stringify(body)).length }] });
         }
         if (url === (opts.assetUrl ?? ASSET_URL)) return new Response(null, { status: 302, headers: { Location: STORAGE_URL } });
         if (url === STORAGE_URL) return Response.json(body);
@@ -261,6 +262,22 @@ describe('readCapFile: the private release asset', () => {
         expect(await inspectCapFile(100)).toMatchObject({ failure: 'asset-lookup' });
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+    test('an equally sized replacement cannot supersede the verified asset', async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const healthy = file();
+        const digest = 'sha256:' + createHash('sha256').update(JSON.stringify(healthy)).digest('hex');
+        github(healthy, { digest });
+        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy });
+        const changed = { ...healthy, as_of_date: '2026-12-14' };
+        github(changed, { digest });
+        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'asset-read' });
+        expect(JSON.stringify(err.mock.calls)).not.toContain(digest);
+        const { fetchMock } = github(changed, { digest: digest.slice(0, -1) });
+        expect(await inspectCapFile(100 + CAP_TTL_MS + 60_000)).toMatchObject({ stale: true, failure: 'asset-lookup' });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        github(changed, { digest: null });
+        expect(await inspectCapFile(100 + CAP_TTL_MS + 120_000)).toEqual({ ok: true, file: changed });
+    });
     test('only a published release and a complete upload can populate the cache', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         for (const [metadata, failure, count] of [
@@ -327,7 +344,8 @@ describe('readCapFile: the private release asset', () => {
         github(file(), { releaseStatus: 503 });
         expect(await readCapFile(1_000 + 24 * 60 * 60 * 1000), 'never older than a day').toEqual({ ok: false, reason: 'unavailable' });
     });
-    test.each([{ teams: [] }, { seasons: [] }, { seasons: [null] }, { seasons: [2027, 2027] }])(
+    test.each([{ teams: [] }, { seasons: [] }, { seasons: [null] }, { seasons: [2027, 2027] },
+        { season: 2026 }, { as_of_date: '2026-02-29' }, { as_of_date: '' }])(
         'an unusable release (%j) cannot displace a healthy cached file', async patch => {
             vi.spyOn(console, 'error').mockImplementation(() => {});
             const healthy = file();

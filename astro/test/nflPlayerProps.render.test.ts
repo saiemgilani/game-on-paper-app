@@ -92,6 +92,26 @@ const render = async (lg: Lg, locals: Record<string, unknown>) => {
 };
 
 describe('the NFL props view', () => {
+    test('live yards can fall back below a line while cumulative counts still show overs', async () => {
+        const game = games.nfl;
+        const etienne = 4685350;
+        const carries = game.plays.filter((p: any) => Number(p.rusher_player_id) === etienne);
+        expect(carries.map((p: any) => p.statYardage)).toEqual([1, -4]);
+        const lines = [...ROWS, row(etienne, 29, 'Trevor Etienne', 'rush_yds', 0.5)];
+        const view = propsView(lines, nflPropsBox(game, TB, CAR, false), NFL_PROPS_OPTIONS)!;
+        const young = view.away.find(p => p.athleteId === YOUNG)!;
+        expect(young.cells.pass_yds).toMatchObject({ actual: 304, result: null });
+        expect(young.cells.pass_tds?.result).toBe('over');
+        expect(view.away.find(p => p.athleteId === COKER)?.cells.rec_yds).toMatchObject({ actual: 162, result: null });
+        expect(view.away.find(p => p.athleteId === HUBBARD)?.cells.rush_yds).toMatchObject({ actual: 198, result: null });
+        const final = propsView(lines, nflPropsBox(game, TB, CAR, true), NFL_PROPS_OPTIONS)!;
+        expect(final.away.find(p => p.athleteId === etienne)?.cells.rush_yds).toMatchObject({ actual: -3, result: 'under' });
+        const { default: Panel } = await import('../src/components/nba/game/NbaPlayerProps.astro');
+        const html = await container.renderToString(Panel, { props: { view, game: nflPropsBox(game, TB, CAR, false), stats: NFL_PROPS_OPTIONS.stats } });
+        expect(html).toContain('Yardage can decrease');
+        expect(html).not.toContain('aria-valuenow="-3"');
+        expect(html).not.toContain('aria-valuenow="304"');
+    });
     test('an ambiguous same-team name never awards the box to the last ID in the plays', () => {
         const g = games.nfl;
         const pass = g.plays.find((p: any) => Number(p.passer_player_id) === YOUNG);
@@ -211,6 +231,7 @@ describe("the NFL game page's props panel", () => {
         expect(read.fn).toHaveBeenCalledWith(2026, '401873094');
         expect(html).toContain('data-flag="nfl-props"');
         expect(html).toContain('Bryce Young');
+        expect(html).toContain('No count');
         expect(html).toContain('Pass yds');
     }, 60_000);
     test('a failed read (the table is not loaded: 404) drops the panel and keeps the page', async () => {

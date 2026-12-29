@@ -101,8 +101,10 @@ const distinct = (xs: unknown[]): boolean => new Set(xs).size === xs.length;
  * duplicate teams, players or seasons (the page would show whichever came first), is unavailable instead.
  */
 export function isCapFile(v: unknown): v is CapFile {
-    if (!isObj(v) || typeof v.as_of_date !== 'string'
+    if (!isObj(v) || typeof v.as_of_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.as_of_date)
+        || !Number.isFinite(Date.parse(v.as_of_date)) || new Date(v.as_of_date).toISOString().slice(0, 10) !== v.as_of_date
         || !Array.isArray(v.seasons) || !v.seasons.length || !v.seasons.every(Number.isSafeInteger) || !distinct(v.seasons)
+        || !v.seasons.includes(v.season)
         || !Array.isArray(v.teams) || !v.teams.length
         || !Array.isArray(v.admin_only_fields) || !v.admin_only_fields.every((f: unknown) => typeof f === 'string')) return false;
     const teams: any[] = v.teams;

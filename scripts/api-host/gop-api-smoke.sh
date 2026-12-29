@@ -131,12 +131,21 @@ espn_down() {
     [ "${c%% *}" != 200 ] || ! grep -qF '"header"' "$TMP/espn" || ! grep -qF "\"$GAME_ID\"" "$TMP/espn"
 }
 check() {
-    local name=$1 max=$2 expect=$3 out code secs problem i want
+    local name=$1 max=$2 expect=$3 out code secs problem i want current
     shift 3
     for i in $(seq 1 "${TRIES:-1}"); do
         [ "$i" = 1 ] || sleep 10
         problem=""
         rm -f "$TMP/body" || exit 1
+        # A deploy can retire the pool during a retry delay. Verify the
+        # serving slot immediately before each recovery processor request.
+        if [ "$recovery" = 1 ] && [ "$VERIFY" = final ]; then
+            current=$(serving_slot) || current=
+            if [ "$current" != "$SLOT" ]; then
+                echo "FAIL serving slot changed or could not be reverified before processing. Rerun against the active release."
+                exit 1
+            fi
+        fi
         out=$(curl -sS -m "$max" -o "$TMP/body" -w '%{http_code} %{time_total}' "$@" 2>"$TMP/err") || out="000 0"
         code=${out%% *}
         secs=${out##* }
@@ -174,6 +183,14 @@ check "nginx /healthz (local)" 10 "" --resolve "${HOSTNAME_FQDN}:443:127.0.0.1" 
 # 30 s: the heavy pool runs one request per worker, so this can wait behind a game
 VERIFY=heavy check "app /healthcheck ($SLOT heavy, $HEAVY_PORT)" 30 '"ok"' "http://127.0.0.1:${HEAVY_PORT}/healthcheck"
 VERIFY=light check "app /healthcheck ($SLOT light, $LIGHT_PORT)" 10 '"ok"' "http://127.0.0.1:${LIGHT_PORT}/healthcheck"
+
+# Processing can append diagnostics. During recovery, never run it against
+# an unverified or already retired pool. Still check both health endpoints
+# above so the owner can diagnose a split release from one report.
+if [ "$recovery" = 1 ] && [ "$FAILS" -gt 0 ]; then
+    echo "FAIL recovery prerequisites -> processor not requested"
+    exit 1
+fi
 
 # The data route: a full process of one final game (ESPN fetch, sportsdataverse-py, the response the game page
 # renders), wanting plays and the advanced box score (orjson's compact JSON: a non-empty list, a non-empty object).

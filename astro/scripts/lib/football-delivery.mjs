@@ -117,7 +117,11 @@ export function receiptEvidence(batch, samples, expected) {
     const consumer = consumerSummary(batch, expected);
     if (consumer.state === 'unverified') return { consumer, pageVsConsumer: 'unverified' };
     const visits = samples.map(sample => deliveryState(sample, batch.consumerBuild));
-    return { consumer, pageVsConsumer: compareVisits(visits), visits };
+    // Agreement alone includes old builds and non-rendering pages. Keep it
+    // distinct from a current acknowledgement with three usable page reads.
+    const currentPair = consumer.state === 'acknowledged' && visits.length === 3
+        && visits.every(state => state === 'matched');
+    return { consumer, pageVsConsumer: compareVisits(visits), visits, currentPair };
 }
 
 export function mobileSummary(samples, expected) {
@@ -133,7 +137,7 @@ export function mobileSummary(samples, expected) {
     // need not be from the same sample.
     const validCls = samples.every(row => Number.isFinite(row.cls) && row.cls >= 0);
     const worstCls = validCls ? Math.max(...samples.map(row => row.cls)) : null;
-    return { states, complete: true,
+    return { states, complete: true, layoutMeasured: validCls,
         medianCls: validCls ? median(samples.map(row => row.cls)) : null,
         worstCls,
         // One-based visit number points back to the actual window and LCP,

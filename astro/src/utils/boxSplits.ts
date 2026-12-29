@@ -59,16 +59,30 @@ function playerTotalsMatch(rows: readonly BoxSplitRow[]): boolean {
         COUNTS.every(k => Math.abs(sum(periods, k) - sum(splits, k)) < 1));
 }
 
-/** Undefined when the game has no split rows: no choice to offer. A pick the game does not have is the whole game. */
-export function boxSplitView(rows: readonly BoxSplitRow[], players: Record<'home' | 'away', NbaPlayerRow[]>, asked: BoxSplitPick): BoxSplitView | undefined {
+/** A period may publish for one team first. Keep the other periods usable during the retry. */
+export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'family' | 'period'>[], requiredPeriods: number) {
+    const teams = new Map<number, Set<string>>();
+    for (const row of rows) {
+        if (row.family !== 'period' || row.period == null) continue;
+        const ids = teams.get(row.period) ?? new Set<string>();
+        ids.add(String(row.team_id));
+        teams.set(row.period, ids);
+    }
+    const periods = [...teams.keys()].filter(p => teams.get(p)!.size === 2).sort((a, b) => a - b);
+    const pending = periods.length < requiredPeriods || periods.length !== teams.size || periods.some((p, i) => p !== i + 1);
+    return { periods, pending };
+}
+
+/** Without a two-sided period there is no choice to offer. An unavailable pick shows the whole game. */
+export function boxSplitView(rows: readonly BoxSplitRow[], players: Record<'home' | 'away', NbaPlayerRow[]>, asked: BoxSplitPick, requiredPeriods = 2): BoxSplitView | undefined {
     const byPeriod = rows.filter((r) => r.family === 'period' && r.period != null);
-    if (!byPeriod.length) return undefined;
-    const periods = [...new Set(byPeriod.map((r) => Number(r.period)))].sort((a, b) => a - b);
+    const { periods, pending } = splitCoverage(byPeriod, requiredPeriods);
+    if (!periods.length) return undefined;
     const kept = rows.filter((r) => r.split === 'not_garbage_time'), garbage = rows.filter((r) => r.split === 'garbage_time');
     const left = sum(garbage, 'seconds');
     // an action with no flag is in neither row: some total then falls short of the periods, and "out" would leave out more than garbage time
     const whole = COUNTS.every((k) => Math.abs(sum(kept, k) + sum(garbage, k) - sum(byPeriod, k)) < 1);
-    const garbageMinutes = left > 0 && whole && playerTotalsMatch(rows) ? left / 600 : null; // ten players on the floor
+    const garbageMinutes = !pending && left > 0 && whole && playerTotalsMatch(rows) ? left / 600 : null; // ten players on the floor
     const pick = typeof asked === 'number' ? (periods.includes(asked) ? asked : null) : asked === 'out' && garbageMinutes != null ? asked : null;
     if (pick == null) return { periods, garbageMinutes, pick, lines: null };
     const of = pick === 'out' ? kept : byPeriod.filter((r) => Number(r.period) === pick);

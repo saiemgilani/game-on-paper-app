@@ -69,6 +69,12 @@ describe('anonymous delivery evidence', () => {
         });
         expect(receiptEvidence(batch, [sample, { ...sample, version: build + '1' }, challenge], build))
             .toMatchObject({ pageVsConsumer: 'different-consumer', visits: ['matched', 'different-build', 'unverified'] });
+        const trio = [sample, sample, sample];
+        expect(receiptEvidence(batch, trio, build).currentPair).toBe(true);
+        expect(receiptEvidence(batch, [sample], build).currentPair).toBe(false);
+        expect(receiptEvidence(batch, trio, build + '1').currentPair).toBe(false);
+        expect(receiptEvidence({ ...batch, retrying: 1 }, trio, build).currentPair).toBe(false);
+        expect(receiptEvidence(batch, [...trio.slice(1), { ...sample, visualReady: false }], build).currentPair).toBe(false);
         const receipt = consumerSummary({ ...batch, oldestSeconds: 75, request: 'private' }, build);
         expect(receipt).toEqual({ state: 'acknowledged', acknowledged: 2, recovered: 1,
             retrying: 0, exhausted: 0, oldestSeconds: 75 });
@@ -111,7 +117,9 @@ describe('anonymous delivery evidence', () => {
         expect(mobileSummary(readings.map(row => ({ ...row, cls: 0 })), build))
             .toMatchObject({ worstCls: 0, worstClsVisit: null });
         expect(mobileSummary([sample, ...readings.slice(1)], build)).toMatchObject({ worstCls: null, worstClsVisit: null });
-        expect(mobileSummary([sample, ...readings.slice(1)], build).medianCls).toBeNull();
+        expect(mobileSummary(readings, build).layoutMeasured).toBe(true);
+        expect(mobileSummary([sample, ...readings.slice(1)], build)).toMatchObject({ layoutMeasured: false, medianCls: null });
+        expect(mobileSummary(Array(3).fill({ ...sample, cls: 0 }), build)).toMatchObject({ layoutMeasured: true, worstCls: 0 });
     });
 
     it('computes response-to-paint within each visit before taking the median', () => {

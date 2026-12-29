@@ -63,13 +63,14 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
         }
         const release = await rel.json() as {
             tag_name: string; draft: boolean;
-            assets?: { name: string; url: string; state: string; size: number }[];
+            assets?: { name: string; url: string; state: string; size: number; digest?: string | null }[];
         };
         if (release.tag_name !== CAP_TAG || release.draft !== false) throw new Error('Unexpected cap release');
         stage = 'asset-lookup';
         const matches = release.assets?.filter(a => a.name === CAP_ASSET);
         const asset = matches?.length === 1 ? matches[0] : null;
         if (asset?.state !== 'uploaded' || !Number.isSafeInteger(asset.size) || asset.size <= 0
+            || (asset.digest != null && (typeof asset.digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(asset.digest)))
             || typeof asset.url !== 'string' || !/^https:\/\/api\.github\.com\/repos\/sportsdataverse\/nba-cap-data\/releases\/assets\/[1-9]\d*$/.test(asset.url))
             throw new Error('Unexpected cap release asset');
         // The asset URL answers 302 to a signed storage URL; follow it by hand so the token never goes past GitHub's API.
@@ -86,6 +87,13 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
         if (!res.ok) throw new Error(`asset answered ${res.status}`);
         const body = await res.arrayBuffer();
         if (body.byteLength !== asset.size) throw new Error('Incomplete asset');
+        // A replacement can have exactly the same length. When GitHub
+        // supplies a digest, verify the downloaded bytes before decoding.
+        if (asset.digest) {
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+            const hex = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+            if (asset.digest !== 'sha256:' + hex) throw new Error('Asset does not match release');
+        }
         stage = 'invalid-file';
         const file: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
         if (!isCapFile(file)) throw new Error('asset is not a cap file');

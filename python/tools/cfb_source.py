@@ -6,7 +6,7 @@ from pathlib import Path
 
 import polars as pl
 
-from tools.cfb_coverage import matches_control, read_digest, revisions, rows
+from tools.cfb_coverage import finite, matches_control, read_digest, revisions, rows
 from tools.cfb_rebuild import SCHEDULE, story_final_matches
 from tools.nfl_usage import ContractError, Row
 
@@ -142,20 +142,28 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
             raise ContractError("scoring team or clock differs from school summary")
         if (event["homeScore"], event["awayScore"]) != totals or totals != score:
             raise ContractError("scoring total disagrees")
+        # A producer rerun may already agree with the pinned season on
+        # some or all of the rows. Explain only the remaining differences.
         window = pl.col("id").is_between(start, end - 1)
+        delayed = sorted(raw.filter(window & (pl.col(field) == before))["id"].to_list())
+        if not delayed:
+            continue
         corrected = corrected.with_columns(
-            pl.when(window).then(before).otherwise(pl.col(field)).alias(field)
+            pl.when(pl.col("id").is_in(delayed))
+            .then(before)
+            .otherwise(pl.col(field))
+            .alias(field)
         )
         windows.append(
             {
                 "field": field,
                 "quarter": quarter,
                 "clock": clock,
-                "first_early_play": start,
+                "first_early_play": delayed[0],
                 "scoring_play": end,
                 "before": before,
                 "after": after,
-                "rows": end - start,
+                "rows": len(delayed),
             }
         )
     if not corrected.sort("game_id", "id").equals(
@@ -234,6 +242,19 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
         and type(moment.get("wpa")) in (int, float)
         and values[0] == moment["wpa"]
     )
+    # A missing bundle can still have a valid source play. Keep the
+    # play IDs lossless in JSON, and never break a tie by response order.
+    priced = [p for p in plays if p.get("game_id") == game and finite(p.get("wpa"))]
+    peak = max((abs(p["wpa"]) for p in priced), default=None)
+    report["moment_comparison"] = {
+        "served_id": str(moment["play_id"])
+        if moment.get("play_id") is not None
+        else None,
+        "served_home_wpa": moment.get("wpa"),
+        "play_home_wpa": values[0] if len(values) == 1 else None,
+        "largest_abs_wpa": peak,
+        "candidate_ids": sorted(str(p["id"]) for p in priced if abs(p["wpa"]) == peak),
+    }
     report["passed"] = (
         report["passed"]
         and report["coverage_matches"]
@@ -277,11 +298,15 @@ def verify_refresh() -> list[Row]:
     # Avoid a second pass on known failures. Only a successful snapshot could
     # otherwise be mistaken for evidence that a refresh completed.
     if all(r["passed"] for r in reports):
-        if (
-            any(read_digest(rows(path)) != digest for path, digest in first.items())
-            or revisions() != before
-        ):
-            raise ContractError("CFB story refresh changed during verification")
+        for path, digest in first.items():
+            if read_digest(rows(path)) != digest:
+                raise ContractError(
+                    f"CFB story refresh changed during verification: {path}"
+                )
+        if revisions() != before:
+            raise ContractError(
+                "CFB story refresh changed during verification: publication metadata"
+            )
     return reports
 
 

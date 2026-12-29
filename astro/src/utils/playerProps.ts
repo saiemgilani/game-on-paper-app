@@ -43,7 +43,7 @@ interface PropCell {
     overProb: number | null
     /** the box score's count (so far, when live); null when the player has no box row or did not play */
     actual: number | null
-    /** final: where it landed; live: 'over' once the line is cleared (it cannot come back), else null */
+    /** Final result, or a live over for a cumulative count. Yardage can decrease. */
     result: PropResult | null
 }
 /** `dnp`: never checked in (ESPN's DNP; on a final, no box row too); the row is greyed, its lines void (Nov 17 decisions, #456) */
@@ -147,7 +147,10 @@ export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: Props
         const player = players[s].get(id) ?? { athleteId: id, name: box?.name ?? r.player_name, dnp, cells: {} };
         const actual = box && !dnp ? actualOf(box, def.stat) : null;
         // Nov 17 decisions (#456): the no-vig chance from the two prices shown; the producer's over_prob when a side is missing
-        player.cells[def.stat] = { line, overProb: noVigOver(num(r.over_price), num(r.under_price)) ?? num(r.over_prob), actual, result: propResult(actual, line, final) };
+        // A loss on the next carry or catch can take a live total back
+        // below the line. Display yards throughout, compare at the final.
+        const result = !final && def.stat.endsWith('_yds') ? null : propResult(actual, line, final);
+        player.cells[def.stat] = { line, overProb: noVigOver(num(r.over_price), num(r.under_price)) ?? num(r.over_prob), actual, result };
         players[s].set(id, player);
         seen.add(def.stat);
     }

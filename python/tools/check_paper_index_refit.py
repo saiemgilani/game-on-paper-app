@@ -21,7 +21,7 @@ import requests
 from tools.cfb_coverage import index, read_digest, rows
 from tools.cfb_play_controls import GAMES, play_control
 from tools.cfb_shootouts import COLUMNS
-from tools.fit_paper_index import BASE_COLUMNS, EXT_COLUMNS, SPLITS, fetch_release_assets, valid_refit_split
+from tools.fit_paper_index import BASE_COLUMNS, EXT_COLUMNS, MIN_PLAYS_PER_TEAM, SPLITS, _cast_ids, fetch_release_assets, valid_refit_split
 from tools.football_extremes import validate
 
 
@@ -83,25 +83,40 @@ def _binary_flag(series: pl.Series) -> bool:
         series.dtype.is_numeric() and ((series == 0) | (series == 1)).all()))
 
 
-def trainer_blockers(plays: pl.DataFrame) -> list[str]:
+def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = None) -> list[str]:
     """Check the actual fit inputs, even when a ranking projection looks complete."""
     missing = sorted((set(BASE_COLUMNS) | set(EXT_COLUMNS)) - set(plays.columns))
     if missing:
         return [f"Missing trainer columns: {missing}"]
     if not _binary_flag(plays["scrimmage_play"]):
         return ["Invalid scrimmage play selection"]
-    scrimmage = plays.filter(pl.col("scrimmage_play").cast(pl.Boolean))
+    selected = pl.col("scrimmage_play").cast(pl.Boolean)
+    scrimmage = plays.filter(selected)
     blockers = []
-    if scrimmage.select("game_id", "pos_team_id").n_unique() != 2 * plays["game_id"].n_unique():
-        blockers.append("Missing or unexpected scrimmage team")
+    # Count both sides even when no scrimmage rows survive in a game.
+    # A third team in one game cannot compensate for a missing side elsewhere.
+    # Compare the trainer's exact join keys. Numeric equality can silently
+    # count 84.0 as team 84 even though the trainer joins "84.0" to "84".
+    sides = [selected & (pl.col("pos_team_id") == pl.col(k)) for k in ("homeTeamId", "awayTeamId")]
+    coverage = _cast_ids(plays).group_by("game_id").agg(
+        sides[0].sum().alias("home"), sides[1].sum().alias("away"), selected.sum().alias("total"),
+    ).sort("game_id")
+    invalid = coverage.filter((pl.col("home") == 0) | (pl.col("away") == 0)
+                              | (pl.col("home") + pl.col("away") != pl.col("total")))
+    if invalid.height:
+        blockers.append(f"Missing or unexpected scrimmage team in games: {invalid['game_id'].to_list()}")
+    if exclusions is not None:
+        # The fit already excludes short games. Make those visible without
+        # making its filter a new requirement for the producer release.
+        exclusions.extend(coverage.filter(pl.min_horizontal("home", "away") < MIN_PLAYS_PER_TEAM).to_dicts())
     if scrimmage["pos_team_id"].ne_missing(scrimmage["start.pos_team.id"]).any():
         blockers.append("Trainer possession differs from the starting offense")
     # The trainer computes means on these indicators. Nulls silently
     # change the denominator even with a matching play inventory.
     flags = ["EPA_success", "EPA_explosive", "havoc", "is_pos_team_turnover"]
-    invalid = [field for field in flags if not _binary_flag(scrimmage[field])]
-    if invalid:
-        blockers.append(f"Invalid scrimmage indicators: {invalid}")
+    bad_flags = [field for field in flags if not _binary_flag(scrimmage[field])]
+    if bad_flags:
+        blockers.append(f"Invalid scrimmage indicators: {bad_flags}")
     return blockers
 
 
@@ -139,6 +154,7 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
     name = f"play_by_play_{season}.parquet"
     asset = assets.get(name)
     identity = None
+    exclusions: list[dict] | None = None
     if not asset or not asset.get("updated_at") or asset.get("size", 0) <= 0:
         blockers.append(f"Missing release asset {name}")
     else:
@@ -163,7 +179,11 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
                 available = pl.read_parquet_schema(data)
                 fields = sorted(((set(BASE_COLUMNS) | set(EXT_COLUMNS)) & set(available)) - set(COLUMNS))
                 plays = pl.read_parquet(io.BytesIO(data), columns=[*COLUMNS, *fields])
-                blockers.extend(trainer_blockers(plays))
+                excluded: list[dict] = []
+                issues = trainer_blockers(plays, exclusions=excluded)
+                blockers.extend(issues)
+                if not issues:
+                    exclusions = excluded
                 if expected_inventory != play_inventory(plays):
                     blockers.append("Missing or mismatched independent play inventory")
                 blockers.extend(play_blockers(season, games, final.get("game_id"), plays))
@@ -175,6 +195,7 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
     return {
         "season": season, "championship_game": final.get("game_id"),
         "release": identity, "digest": asset.get("digest") if asset else None, "train": list(train), "holdout": list(holdout),
+        "below_trainer_play_floor": exclusions,
         "blockers": blockers, "ready_for_review": not blockers,
     }
 

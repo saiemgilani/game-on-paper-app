@@ -134,7 +134,7 @@ const colors = isFeatureEnabled('game-colours', Astro.locals) ? pickBasketballGa
 const gt = garbage && garbageView(garbage.reads, impact, garbage.out, league, game.regulation, pickRegulation(cfg.regulation, game.season, game.regulation).periodMinutes);
 const split = gt?.rates ? gt : undefined;
 // ACC-2026-0227: undefined with the flag off or no split rows (the panel as without it), null when the read failed
-const boxSplit = boxSplits && (boxSplits.rows ? boxSplitView(boxSplits.rows, { home: game.home.players, away: game.away.players }, boxSplits.asked) : null);
+const boxSplit = boxSplits && (boxSplits.rows ? boxSplitView(boxSplits.rows, { home: game.home.players, away: game.away.players }, boxSplits.asked, Math.max(game.regulation, game.periods)) : null);
 // ACC-2026-0227 ('bball-minutes-box'): the player box for picked minutes, from the shift chart's stints; null (no panel) when the plays do not add up to the box
 const minutesPack = shift && PRO_LEAGUES.includes(league) && isFeatureEnabled('bball-minutes-box', Astro.locals)
     ? packMinutes(game, shift, courtFor(league, game.season), pickRegulation(cfg.regulation, game.season, game.regulation).periodMinutes, league)

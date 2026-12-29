@@ -236,6 +236,36 @@ def _rankings(season: pl.DataFrame, corrected: pl.DataFrame) -> Row:
     return rankings
 
 
+def _require_unchanged(reference: pl.DataFrame, candidate: pl.DataFrame, reason: str) -> None:
+    """Show the first divergent identity or field without dumping a season."""
+    keys = ["game_id", "id"]
+    left, right = (frame.select(COLUMNS).sort(keys) for frame in (reference, candidate))
+    if left.equals(right):
+        return
+    # Anti-joins require identical key dtypes. Non-key numeric widths can
+    # still be compared by value, but e.g. string EPA cannot.
+    incompatible = [
+        name for name, dtype in left.schema.items()
+        if dtype != right[name].dtype
+        and (name in keys or not (dtype.is_numeric() and right[name].dtype.is_numeric()))
+    ]
+    if incompatible:
+        raise ContractError(f"{reason}: incompatible column types in {incompatible}")
+    for before, after in ((left, right), (right, left)):
+        difference = before.select(keys).join(after.select(keys), on=keys, how="anti")
+        if difference.height:
+            action = "missing" if before is left else "unexpected"
+            raise ContractError(f"{reason}: {action} game/play {difference.sort(keys).row(0)}")
+    if left.height != right.height:
+        raise ContractError(f"{reason}: inconsistent play multiplicity")
+    changed = left.select(pl.any_horizontal([left[k].ne_missing(right[k]) for k in COLUMNS])).to_series()
+    if not changed.any():
+        raise ContractError(f"{reason}: inconsistent column types")
+    first = changed.arg_true()[0]
+    fields = [k for k in COLUMNS if left[k][first] != right[k][first]]
+    raise ContractError(f"{reason}: game/play {left.select(keys).row(first)} differs in {fields}")
+
+
 def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: pl.DataFrame) -> Row:
     """Require the proposed season itself to contain the entire replay, with no substitutions."""
     if hashlib.sha256(raw).hexdigest() != digest:
@@ -256,14 +286,12 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
         raise ContractError("team identity changes in proposed repair")
     missing = baseline.select(keys).join(release.select(keys), on=keys, how="anti")
     if missing.height:
-        raise ContractError(f"repair lost {missing.height} frozen plays")
+        raise ContractError(f"repair lost {missing.height} frozen plays, first game/play {missing.sort(keys).row(0)}")
     actual = release.filter(pl.col("game_id").is_in(GAMES))
-    if not actual.sort(keys).equals(corrected.select(COLUMNS).sort(keys)):
-        raise ContractError("repair does not match all replay controls")
+    _require_unchanged(corrected, actual, "repair does not match all replay controls")
     retained = baseline.filter(~pl.col("game_id").is_in(GAMES)).select(COLUMNS)
     unchanged = release.join(retained.select(["game_id"]).unique(), on="game_id", how="semi")
-    if not unchanged.sort(keys).equals(retained.sort(keys)):
-        raise ContractError("repair changed a frozen game outside the replay controls")
+    _require_unchanged(retained, unchanged, "repair changed a frozen game outside the replay controls")
     added = release.join(baseline.select("game_id").unique(), on="game_id", how="anti")
     rankings = extremes(release, _target(release))
     crossings = {field: added.filter(pl.col(field) < rankings[field]["target"])

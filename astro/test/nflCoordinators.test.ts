@@ -169,6 +169,12 @@ describe('a season', () => {
 });
 
 describe('coordinators over several seasons', () => {
+    test('missing expectations keep career unit ratings without a bogus comparison', async () => {
+        feed.rows = ROWS.map(r => r.coach_name === 'Steve Spagnuolo' ? { ...r, above_expected: null, expected: null } : r);
+        const { page, props } = await open('/nfl/coordinators?view=all&side=defense');
+        expect(props.board?.kind === 'all' && props.board.people[0]).toMatchObject({ name: 'Steve Spagnuolo', seasons: 8, rated: 0, above: null });
+        expect(page).not.toMatch(/NaN|0 of 0/);
+    });
     test('needs three seasons, counts part of a season as part, and is not a ranking', async () => {
         const people = coordinatorCareers(ROWS as any, 'defense');
         expect(people.map((p) => p.name)).toContain('Steve Spagnuolo');
