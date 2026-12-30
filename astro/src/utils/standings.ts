@@ -79,13 +79,33 @@ function hasText(value: unknown): value is string {
     return typeof value === 'string' && value.trim().length > 0;
 }
 
+function recordParts(record: unknown): number[] | null {
+    if (typeof record !== 'string' || !/^\d+-\d+(?:-\d+)?$/.test(record)) return null;
+    const [wins, losses, ties = 0] = record.split('-').map(Number);
+    return [wins, losses, ties].every(Number.isSafeInteger) ? [wins, losses, ties] : null;
+}
+
+// Only the summary labels are unique. Scalars recur after the first block.
+function validRecords(row: StandingsRow, league: League): boolean {
+    const total = recordParts(row.overall), conference = recordParts(row.conference);
+    if (!total || !conference || conference.some((count, i) => count > total[i])) return false;
+    if (league === 'nfl') {
+        const division = recordParts(row.division);
+        if (!division || division.some((count, i) => count > conference[i])) return false;
+    }
+    if (!/^[+-]?\d+$/.test(row.pointDifferential) || Number(row.pointDifferential) !== row.pointsFor - row.pointsAgainst) return false;
+    if (row.streak === '-') return true;
+    const streak = /^([WLT])([1-9]\d*)$/.exec(row.streak);
+    return !!streak && Number(streak[2]) <= total['WLT'.indexOf(streak[1])];
+}
+
 // The scalar stats repeat in every split. Validate the first block before
 // "overall" so a valid Home total cannot mask missing or corrupt points.
-function validEntry(entry: ESPNStandingsEntry): boolean {
+function validEntry(entry: ESPNStandingsEntry, league: League = 'cfb'): boolean {
     if (!hasText(entry.team?.location) || !Array.isArray(entry.stats) || entry.stats.some(s => !s)) return false;
     const overall = entry.stats.findIndex(s => s.name === 'overall');
-    if (overall < 0 || !hasText(entry.stats[overall].displayValue) ||
-        !hasText(entry.stats.find(s => s.name === 'vs. Conf.')?.displayValue)) return false;
+    const required = league === 'nfl' ? ['overall', 'vs. Conf.', 'vs. Div.'] : ['overall', 'vs. Conf.'];
+    if (required.some(name => entry.stats!.filter(stat => stat.name === name).length !== 1)) return false;
     const block = entry.stats.slice(0, overall);
     for (const name of ['pointsFor', 'pointsAgainst', 'playoffSeed', 'pointDifferential', 'streak']) {
         const value = block.find(s => s.name === name)?.displayValue;
@@ -93,7 +113,7 @@ function validEntry(entry: ESPNStandingsEntry): boolean {
         if (name === 'pointDifferential' || name === 'streak') continue;
         if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) return false;
     }
-    return true;
+    return validRecords(parseStandingsEntry(entry, league), league);
 }
 
 function validField(group: ESPNConferenceStandings, expected: number[]): boolean {
@@ -162,7 +182,7 @@ function independentFields(results: (ESPNConferenceStandings | null)[], ids: str
             // seasons. Deduplicate only within the same season.
             const key = typeof id === 'string' && /^[1-9]\d*$/.test(id) ? year + '/' + id : null;
             if (!key || teams.has(key) ||
-                (expected && !expected.includes(Number(id))) || !validEntry(entry) ||
+                (expected && !expected.includes(Number(id))) || !validEntry(entry, league) ||
                 (league === 'nfl' && (!hasText(entry.team?.shortDisplayName ?? entry.team?.displayName ?? entry.team?.abbreviation)
                     || !hasText(entry.stats?.find(s => s.name === 'vs. Div.')?.displayValue)))) {
                 complete = false;
@@ -296,7 +316,7 @@ export function parseStandingsEntry(entry: ESPNStandingsEntry, league: League = 
 export function sortStandings(rows: StandingsRow[], league: League = 'cfb'): StandingsRow[] {
     // "W-L" or, in the NFL, "W-L-T": a tie is half a win, the league's own rule
     const winPct = (rec: string) => {
-        const [w, l, t = 0] = rec.split("-").map(Number);
+        const [w, l, t] = recordParts(rec) ?? [0, 0, 0];
         const games = w + l + t;
         return Number.isFinite(games) && games > 0 ? (w + t / 2) / games : 0;
     };
