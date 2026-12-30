@@ -264,9 +264,9 @@ const breadcrumbs: PageBreadcrumb[] = [
                                         if (query) url.searchParams.set("q", query);
                                         const sort = state.get("lsort");
                                         const dir = state.get("ldir");
-                                        if (/^[a-zA-Z0-9_]{1,64}$/.test(sort ?? "") && (dir === "asc" || dir === "desc")) {
+                                        if (/^[a-zA-Z0-9_]{1,64}$/.test(sort ?? "") && (dir === null || dir === "asc" || dir === "desc")) {
                                             url.searchParams.set("lsort", sort);
-                                            url.searchParams.set("ldir", dir);
+                                            if (dir) url.searchParams.set("ldir", dir);
                                         }
                                     }
                                     url.searchParams.set("hide", hidden.join("."));

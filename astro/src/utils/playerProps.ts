@@ -262,6 +262,14 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     const passing = table(box?.pass);
     const rushing = table(box?.rush);
     const receiving = table(box?.receiver);
+    const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
+    const result = () => ({ status: { completed }, home: side(homeId), away: side(awayId) });
+    // Some archived finals contain complete-looking but zero-filled boxes
+    // despite positive gains. Restoring a player ID alone cannot repair them.
+    if (completed && [passing, rushing, receiving].every(rows => rows?.length && rows.every(row => row.Yds === 0))
+        && game.plays?.some(play => (play.pass || play.rush) && play.statYardage > 0)) {
+        return result();
+    }
     for (const r of passing ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
     for (const r of rushing ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
     for (const r of receiving ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
@@ -287,8 +295,7 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
             if (appearances.has(`${key}|${role}`) || !coverage.has(`${player.team}|${stat}`)) player.stats[stat] = null;
         }
     }
-    const side = (id: string | number) => ({ team: { id }, players: [...players.values()].filter((p) => p.team === num(id)) });
-    return { status: { completed }, home: side(homeId), away: side(awayId) };
+    return result();
 }
 
 /** An NFL box player's count: their row's number, 0 for a stat they have no row for. */

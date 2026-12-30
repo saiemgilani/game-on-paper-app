@@ -69,7 +69,7 @@
     const normalize = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const entries = groups.map(group => ({
         group, links: [...group.querySelectorAll('a')].map(link => ({
-            link, text: normalize(group.dataset.task + ' ' + link.textContent),
+            link, text: normalize([group.dataset.task, link.textContent, link.dataset.keywords].join(' ')),
         })),
     }));
     // The compact strip hides four tasks on phones. Jump within the directory
@@ -119,7 +119,9 @@
             const available = task === 'Directory' || group.dataset.task === task;
             let shown = 0;
             for (const { link, text } of links) {
-                link.hidden = words.some(word => !text.includes(word));
+                // "rb" is a substring of "quarterback". Match position codes as words.
+                link.hidden = words.some(word => /^(qb|rb|wr)$/.test(word)
+                    ? !text.split(' ').includes(word) : !text.includes(word));
                 if (!link.hidden) shown++;
             }
             group.hidden = !available || !shown;
@@ -225,8 +227,21 @@
         const stripControl = strip.contains(el) && el.matches('.task-wide, .task-phone');
         responsiveControl = el === back || jumps?.contains(el) || stripControl ? el : null;
     });
+    // The directory changes from a grid to a single column. The same
+    // link retains focus, but can move outside the dialog's scrollport.
+    function revealFocusedLink() {
+        const link = document.activeElement;
+        if (!directory.open || !directory.contains(link) || !link.matches('#task-sections a')) return;
+        const rect = link.getBoundingClientRect();
+        const top = title.parentElement.getBoundingClientRect().bottom + 8;
+        const bottom = Math.min(directory.getBoundingClientRect().bottom, window.innerHeight) - 8;
+        if (bottom <= top) return;
+        if (rect.top < top) directory.scrollTop += rect.top - top;
+        else if (rect.bottom > bottom) directory.scrollTop += rect.bottom - bottom;
+    }
     window.addEventListener('resize', () => {
         directory.removeAttribute('data-anchored');
+        revealFocusedLink();
         if (!responsiveControl || responsiveControl.getClientRects().length) return;
         if (document.activeElement !== responsiveControl && document.activeElement !== document.body) return;
         if (!directory.open && strip.contains(responsiveControl)) {

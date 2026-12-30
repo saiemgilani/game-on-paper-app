@@ -240,6 +240,19 @@ describe('public/sw.js', () => {
         }
     });
 
+    test('a damaged cached PNG cannot win on reconnect, and the repaired copy works offline', async () => {
+        const w = await worker();
+        const path = '/assets/img/web-app-manifest-192x192.png';
+        const damaged = new Uint8Array(icon);
+        damaged[50] ^= 1;
+        shell(w.stores).set(ORIGIN + path, new Response(damaged, { headers: { 'content-type': 'image/png' } }));
+        w.net.mockImplementationOnce(down);
+        await expect(w.get(path)).rejects.toThrow();
+        expect(Buffer.from(await (await w.get(path))!.arrayBuffer())).toEqual(icon);
+        w.net.mockImplementationOnce(down);
+        expect(Buffer.from(await (await w.get(path))!.arrayBuffer())).toEqual(icon);
+    });
+
     test('a cache-busted request repairs a missing icon under the canonical key', async () => {
         const w = await worker();
         const path = '/assets/img/web-app-manifest-192x192.png';

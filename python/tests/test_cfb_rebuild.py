@@ -777,6 +777,11 @@ def test_independent_raw_drive_and_season_story_controls():
         altered[5] = dict(events[5], **{key: events[3 if key == "team" else 6][key]})
         with pytest.raises(ContractError, match="scoring team or clock.*302450005079"):
             score_replay(raw, season, {"scoringPlays": altered})
+    for index, clock in ((8, "12:00"), (7, "11:49"), (9, "2:60")):
+        altered = events.copy()
+        altered[index] = dict(events[index], clock={"displayValue": clock})
+        with pytest.raises(ContractError, match="scoring clock"):
+            score_replay(raw, season, {"scoringPlays": altered})
     scoring["scoringPlays"][3]["clock"] = scoring["scoringPlays"][2]["clock"]
     with pytest.raises(ContractError, match="scoring team or clock"):
         score_replay(raw, season, scoring)
@@ -884,8 +889,38 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     assert all(report["passed"] for report in cfb_source.verify_refresh())
     # UAB led at the last captured snap but lost the game.
     final = next(row for row in schedule if row["game_id"] == 302450005)
+    final.update(away_points=33)  # Wrong score, same winner.
+    reads.clear()
+    assert cfb_source.verify_refresh()[1]["expected_moment"] is None
     final.update(home_points=28, away_points=26)
     reads.clear()
     wrong = cfb_source.verify_refresh()[1]
     assert wrong["expected_moment"] is None
     assert wrong["moment_matches_play"] and not wrong["schedule_matches"] and not wrong["passed"]
+
+
+def test_proposed_scoreboard_matches_independent_espn_schedule():
+    from tools.cfb_rebuild import schedule_parity
+
+    # espn_cfb_schedules/cfb_schedule_2026.parquet, December 27 cut.
+    row = {"game_id": 401874412, "season": 2026, "status": "STATUS_FINAL",
+           "home_id": 55, "away_id": 309, "home_score": 25, "away_score": 31}
+    bowl = pl.read_parquet(FIXTURE.with_name("cfb_2026_extension.parquet"))
+
+    def check(*records: Row) -> Row:
+        stream = io.BytesIO()
+        pl.DataFrame(records).write_parquet(stream)
+        raw = stream.getvalue()
+        return schedule_parity(bowl.reverse(), raw, hashlib.sha256(raw).hexdigest())
+
+    assert check(row)["matched_finals"] == 1
+    for change in ({"home_score": 24}, {"home_id": 56}, {"game_id": 401874413}):
+        with pytest.raises(ContractError, match="401874412"):
+            check({**row, **change})
+    for bad in ((row, row), (dict(row, status="STATUS_IN_PROGRESS"),)):
+        with pytest.raises(ContractError, match="unique completed"):
+            check(*bad)
+    with pytest.raises(ContractError, match="digest"):
+        schedule_parity(bowl, b"", "")
+    with pytest.raises(ContractError, match="requires --verify-repair"):
+        candidate(FIXTURE.parent, repair_schedule=("schedule.parquet", ""))
