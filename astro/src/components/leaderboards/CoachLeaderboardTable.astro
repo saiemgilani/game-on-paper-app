@@ -1,5 +1,5 @@
 ---
-import { COACH_ALL_TIME_PAGE, COACH_BOARDS, COACH_MIN_PLAYS, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachGamesFloor, coachNextDir, formatCoachCell, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow, type CoachSortDir } from '../../utils/coaches';
+import { COACH_ALL_TIME_PAGE, COACH_BOARDS, COACH_MIN_PLAYS, COACH_VIEW_SEASONS, coachBestDir, coachBoardColumns, coachGamesFloor, coachNextDir, coachOpenDir, formatCoachCell, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow, type CoachSortDir } from '../../utils/coaches';
 import ColumnPicker from './ColumnPicker.astro';
 import { MEME_STRING_LIST } from '../../utils/constants';
 import { smallTeamLogo, leaguePath } from '../../utils/league';
@@ -72,6 +72,11 @@ const shade = (row: CoachRow, key: string) => {
 const hrefFor = (c: (typeof def.columns)[number]) => {
     const next = dir && coachNextDir(c, sortKey, dir);
     return `${allTime ? `?view=${COACH_VIEW_SEASONS}&sort=${c.key}` : seasonView ? `?sort=${c.key}&season_view=${seasonView}` : `?sort=${c.key}`}${next ? `&dir=${next}` : ''}`;
+};
+const sortLabel = (c: (typeof def.columns)[number]) => {
+    if (!dir) return undefined;
+    const order = coachNextDir(c, sortKey, dir) ?? coachOpenDir(c);
+    return `${c.label}, sort ${order === 'asc' ? 'ascending' : 'descending'}`;
 };
 const arrow = (dir ?? coachBestDir(sortColumn)) === 'asc' ? 'up' : 'down';
 // 'coach-sort-dir': only the sorted heading says which way it runs, and carries the flag's root
@@ -158,8 +163,8 @@ function formatTeamStrings(teams?: string | number | null): string {
                             {showPlays && <th class="text-center" colspan="1"><abbr title="Offensive plays as head coach">Plays</abbr></th>}
                             {def.columns.map((c) => (
                                 <th class="text-center" colspan="1" aria-sort={ariaSort(c.key)} data-flag={ariaSort(c.key) && 'coach-sort-dir'}>
-                                    <a class="text-reset text-decoration-none" href={hrefFor(c)}><abbr title={c.hover}>{c.label}</abbr></a>
-                                    <i class={`bi bi-arrow-${arrow}`} hidden={c.key !== sortKey}></i>
+                                    <a class="text-reset text-decoration-none" href={hrefFor(c)} aria-label={sortLabel(c)}><abbr title={c.hover}>{c.label}</abbr></a>
+                                    <i class={`bi bi-arrow-${arrow}`} aria-hidden="true" hidden={c.key !== sortKey}></i>
                                 </th>
                             ))}
                         </tr>

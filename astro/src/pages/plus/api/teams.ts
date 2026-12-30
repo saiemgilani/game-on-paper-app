@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { readSavedState, writeSavedTeams } from '../../../resources/plus';
 import { isFeatureEnabled } from '../../../utils/features';
-import { BBALL_MY_TEAMS_FLAG, plusPieceLive, SAVED_TEAM_LEAGUES } from '../../../utils/plus';
+import { BBALL_MY_TEAMS_FLAG, parseSavedTeams, plusPieceLive, SAVED_TEAM_LEAGUES } from '../../../utils/plus';
 import { plusOk, plusRefused, plusRequired, readPlusWrite } from '../../../utils/plusApi';
 
 export const prerender = false;
@@ -38,12 +38,22 @@ export const PUT: APIRoute = async ({ request, locals }) => {
     let { body } = read;
     const live = liveLeagues(locals);
     // a league that is not live is dropped from the write, as an unknown key is
-    if (body && typeof body === 'object' && !Array.isArray(body)) body = Object.fromEntries(Object.entries(body).filter(([l]) => live.has(l)));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return plusRefused(400, 'send team lists');
+    const entries = Object.entries(body).filter(([l]) => live.has(l));
+    body = Object.fromEntries(entries);
+    // Only an explicit empty array clears a saved league. Validate the entire patch before writing any key.
+    if (entries.some(([, ids]) => !Array.isArray(ids) || ids.some(id => typeof id !== 'string' && typeof id !== 'number'))) {
+        return plusRefused(400, 'invalid team list');
+    }
+    const clean = parseSavedTeams(body);
+    for (const [league, ids] of entries) {
+        if (ids.length && !clean[league as keyof typeof clean].length) return plusRefused(400, 'invalid team list');
+    }
     try {
         return plusOk(visible(await writeSavedTeams(locals.plus.email, body), live));
-    } catch (e) {
+    } catch {
         // KV takes one write per key per second: a burst of saves gets a retryable answer, not a 500
-        console.error(`plus teams write: ${e}`);
+        console.error('plus teams write failed');
         return plusRefused(503, 'try again');
     }
 };

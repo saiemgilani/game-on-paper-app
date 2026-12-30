@@ -17,9 +17,11 @@ export const plusRequired = () => plusRefused(401, 'plus required');
  */
 export async function readPlusWrite(request: Request, max: number): Promise<{ body: unknown } | { refused: Response }> {
     if (request.headers.get('origin') !== new URL(request.url).origin) return { refused: plusRefused(403, 'cross-site request') };
-    if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return { refused: plusRefused(415, 'send JSON') };
+    if (request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') return { refused: plusRefused(415, 'send JSON') };
     if (Number(request.headers.get('content-length') ?? 0) > max) return { refused: plusRefused(413, 'too large') };
-    const bytes = request.body ? await readCapped(request.body, max) : new Uint8Array();
+    if (request.signal.aborted) return { refused: plusRefused(400, 'incomplete request') };
+    const bytes = request.body ? await readCapped(request.body, max, request.signal).catch(() => undefined) : new Uint8Array();
+    if (bytes === undefined || request.signal.aborted) return { refused: plusRefused(400, 'incomplete request') };
     if (bytes === null) return { refused: plusRefused(413, 'too large') };
-    try { return { body: JSON.parse(new TextDecoder().decode(bytes)) }; } catch { return { refused: plusRefused(400, 'not JSON') }; }
+    try { return { body: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) }; } catch { return { refused: plusRefused(400, 'not JSON') }; }
 }
