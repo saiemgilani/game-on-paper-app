@@ -291,6 +291,16 @@ test('a coordinator ID needs a display name but a vacant assignment remains vali
     }
 });
 
+test('unit credit reconciles to the published rating after independent five-place rounding', () => {
+    const row = ROWS.find(r => r.expected != null && Math.abs(r.rating - r.expected - r.above_expected) > 0.000009)!;
+    const check = (patch: Row) => coordinatorCheck({ count: 1, next: null, data: [{ ...row, ...patch }] });
+    expect(check({})).toBe(true);
+    expect(check({ above_expected: null, expected: null })).toBe(true);
+    expect(check({ above_expected: null })).toBe(false);
+    expect(check({ expected: null })).toBe(false);
+    expect(check({ above_expected: row.above_expected + 0.00004 })).toBe(false);
+});
+
 test('shared coordinators cannot disagree on a unit rating or count twice', () => {
     const page = { data: ROWS, count: ROWS.length, next: null };
     expect(coordinatorCheck(page)).toBe(true);

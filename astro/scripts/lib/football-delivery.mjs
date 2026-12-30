@@ -159,6 +159,21 @@ function receiptTiming(batch, row) {
     return row.ageSeconds > Math.ceil(elapsed / 1000) ? 'older-than-receipt' : 'consistent';
 }
 
+// One browser visits the pages in series. First byte alone is too early:
+// a second request cannot precede the previous paint and observation window.
+// Archived samples can lack clocks. Never combine timed and untimed visits.
+function orderedVisits(samples) {
+    if (samples.every(row => row?.responseStartMs === undefined)) return true;
+    let earliestStart = 0;
+    for (const row of samples) {
+        if (!Number.isSafeInteger(row?.responseStartMs) || !Number.isFinite(row.ttfb)) return false;
+        const start = row.responseStartMs - row.ttfb;
+        if (start < earliestStart) return false;
+        earliestStart = start + row.lcp + (row.paintWindowMs ?? 0);
+    }
+    return true;
+}
+
 // Compare every visit independently. A stale consumer can serve the same
 // revision as a stale page, so neither comparison substitutes for the other.
 export function receiptEvidence(batch, samples, expected) {
@@ -169,13 +184,7 @@ export function receiptEvidence(batch, samples, expected) {
     // distinct from a current acknowledgement with three usable page reads.
     const staleVisits = staleVisitsOf(samples);
     const timing = samples.map(row => receiptTiming(batch, row));
-    // The probe issues requests in series. Three copies of one reading
-    // cannot demonstrate three visits. Older receipts lack this clock.
-    const ordered = batch.observedAtMs === undefined || samples.every((row, i) => {
-        if (i === 0) return true;
-        const previous = samples[i - 1]?.responseStartMs;
-        return row?.responseStartMs > previous && row.responseStartMs - row.ttfb >= previous;
-    });
+    const ordered = orderedVisits(samples);
     const currentPair = ordered && consumer.state === 'acknowledged' && visits.length === 3
         && visits.every(state => state === 'matched') && !staleVisits.length
         && timing.every(value => ['undated', 'consistent', 'no-age'].includes(value))
@@ -186,6 +195,7 @@ export function receiptEvidence(batch, samples, expected) {
 export function mobileSummary(samples, expected) {
     const states = samples.map(row => deliveryState(row, expected));
     if (samples.length !== 3 || states.some(s => s !== 'matched')) return { states, complete: false };
+    if (!orderedVisits(samples)) return { states, complete: false, unordered: true };
     // Pooling cold and warm responses hides whether the origin or the
     // renderer is slow. Keep each raw visit but withhold a mixed median.
     const staleVisits = staleVisitsOf(samples);

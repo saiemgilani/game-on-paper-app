@@ -119,7 +119,9 @@ CREDIT_FIELDS = [
         for phase in ("", "pass_", "rush_")
     ],
 ]
+SCORING_FIELDS = ["td_team", "field_goal_result", "extra_point_result"]
 OPEN_FIELDS = [
+    *SCORING_FIELDS,
     *CREDIT_FIELDS,
     "game_id",
     "play_id",
@@ -163,6 +165,29 @@ def verify_weekly(
     )
     if actual != expected or actual.total() != 619:
         raise ContractError("passing lines disagree with weekly NFL statistics")
+
+
+def _check_opener_scores(game: pl.DataFrame) -> None:
+    """Reconstruct the opener from credited touchdowns and kick outcomes."""
+    scores = {"IND": 0, "NO": 0}
+    for play in game.iter_rows(named=True):
+        # Two touchdowns in this game are returns by the defense. Do not
+        # credit the passing team or change the EPA possession.
+        td = play["td_team"]
+        fg, pat = play["field_goal_result"], play["extra_point_result"]
+        if ((td is not None) != (play["touchdown"] == 1)
+                or (fg is not None) != (play["play_type"] == "field_goal")
+                or (pat is not None) != (play["play_type"] == "extra_point")
+                or fg not in (None, "missed", "made") or pat not in (None, "good")
+                or (td is not None and (fg or pat))):
+            raise ContractError(f"invalid opener scoring event at {play['play_id']}")
+        if td is not None or fg or pat:
+            team = td if td is not None else play["posteam"]
+            if team not in scores:
+                raise ContractError(f"invalid opener scoring team at {play['play_id']}")
+            scores[team] += 6 if td else 3 if fg == "made" else int(pat == "good")
+        if (scores["IND"], scores["NO"]) != (play["total_home_score"], play["total_away_score"]):
+            raise ContractError(f"opener scoring disagrees at {play['play_id']}")
 
 
 def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFrame:
@@ -211,7 +236,8 @@ def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFr
     ]:
         raise ContractError("opener scoring sequence disagrees")
     keys = mapped.select("play_id").with_columns(source["id"].alias("espn_id"))
-    return game.join(
+    _check_opener_scores(game)
+    return game.drop(SCORING_FIELDS).join(
         keys, on="play_id", how="left", validate="1:1", maintain_order="left"
     )
 
@@ -377,14 +403,18 @@ def main() -> None:
     exhibition = None
     if args.exhibition:
         source, summary = args.exhibition
+        plays_2013 = pl.read_parquet(source, columns=nfl_exhibition.FIELDS)
         exhibition = nfl_exhibition.replay_details(
-            pl.read_parquet(source, columns=nfl_exhibition.FIELDS),
+            plays_2013,
             json.loads(summary.read_bytes()),
             passing,
         )
     args.directory.mkdir()
     if exhibition is not None:
         passers, spots, targets = exhibition
+        nfl_exhibition.unnamed_attempts(plays_2013).write_parquet(
+            args.directory / "exhibition-2013-unnamed-attempts.parquet"
+        )
         targets.write_parquet(args.directory / "exhibition-2013-targets.parquet")
         spots.write_parquet(args.directory / "exhibition-2013-spots.parquet")
         passers.write_parquet(

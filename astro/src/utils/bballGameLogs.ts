@@ -67,6 +67,8 @@ const ma = (m: number | null | undefined, a: number | null | undefined) => (m ==
  * One row per game he played (`reads.played`, his ESPN box), date order, so a game without a field-goal attempt is
  * listed. A game in his per-game shot rows (`games`) takes that row's opponent and venue (the stats tricode, and a
  * neutral site, which the box's home/away cannot say). With no game list (that read failed) the rows are his shot-row games.
+ * A pro row with no number at all is an exhibition (the All-Star Game: ESPN lists it, the stats feed has no such game) once a
+ * later game has its numbers, and is left out; the newest game keeps its row while its numbers are on the way.
  */
 export function playerLogRows(games: PlayerGame[], reads: PlayerLogReads, college: boolean): PlayerLogRow[] {
     const shot = new Map(games.map((g) => [g.game_id, g]));
@@ -76,7 +78,7 @@ export function playerLogRows(games: PlayerGame[], reads: PlayerLogReads, colleg
             return { game_id: p.game_id, date: p.date, opponent: g?.opponent ?? p.opponent, venue: g?.venue ?? p.home_away, win: p.win, espn: p.espn_game_id };
         })
         : games;
-    return list.map((game) => {
+    const rows = list.map((game) => {
         const id = game.game_id;
         const b = reads.box.get(id) ?? null, r = reads.rates.get(id), i = reads.impact.get(id);
         return {
@@ -91,6 +93,9 @@ export function playerLogRows(games: PlayerGame[], reads: PlayerLogReads, colleg
             },
         };
     });
+    const counted = (r: PlayerLogRow) => Object.values(r.values).some((v) => v !== null);
+    const last = rows.findLastIndex(counted);
+    return college ? rows : rows.filter((r, i) => i > last || counted(r));
 }
 
 // ---- team --------------------------------------------------------------------------------------------------------

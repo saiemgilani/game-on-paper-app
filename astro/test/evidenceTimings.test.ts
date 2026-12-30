@@ -1,5 +1,34 @@
 import { expect, test } from 'vitest';
-import { observedTimings, paintSample, summarizeVitals, timingSummary } from '../scripts/lib/evidence-lighthouse.mjs';
+import { runTrials, observedTimings, paintSample, summarizeVitals, timingSummary } from '../scripts/lib/evidence-lighthouse.mjs';
+
+test('a partial shard defers to a complete serial measurement without discarding slow readings', async () => {
+    const valid = { cls: 0, lcp: 2400 };
+    const readings = [{ ...valid, lcp: 4501 }, valid, valid];
+    const config = { count: 3, retries: 1, backoff: async () => {}, shard: true, deadline: Infinity };
+    const complete = await runTrials((i: number) => Promise.resolve(readings[i]), config);
+    expect(complete).toEqual(readings);
+    expect(summarizeVitals(complete)).toMatchObject({ runs: 3, breaches: 1 });
+    const missing = [{ error: 'no report' }, valid, valid];
+    const measure = async (i: number) => missing[i];
+    expect(await runTrials(measure, config)).toEqual(missing.slice(0, 1));
+    expect(await runTrials(measure, { ...config, shard: false })).toEqual(missing);
+    let calls = 0;
+    const challenged = async () => ++calls === 1 ? { blocked: true } : valid;
+    expect(await runTrials(challenged, config)).toEqual([valid, valid, valid]);
+    expect(calls).toBe(4);
+});
+
+test('a shard cannot start another trial or retry once its budget expires', async () => {
+    const valid = { cls: 0, lcp: 2400 };
+    for (const first of [valid, { blocked: true }]) {
+        let time = 10, calls = 0;
+        const results = await runTrials(async () => { calls++; time = 20; return first; }, {
+            count: 3, retries: 2, backoff: async () => {}, shard: true, deadline: 20, now: () => time,
+        });
+        expect(calls).toBe(1);
+        expect(summarizeVitals(results).runs).toBeLessThan(3);
+    }
+});
 
 test('summarizes observed network times separately from simulated LCP, without report content', () => {
     // Local Worker replay of /year/2026/form. Rounded request times, shortened URLs.

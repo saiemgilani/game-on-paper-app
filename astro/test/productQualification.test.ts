@@ -490,6 +490,10 @@ describe('independent final inventory', () => {
         for (const rows of [[book, reused], [reused, book]]) {
             expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
         }
+        const viewed = { ...distinct, originalSource: alias + '?view=boxscore&path=scoreboard' };
+        for (const rows of [[book, viewed], [viewed, book]]) {
+            expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
+        }
         const other = { ...distinct, originalSource: alias + '1' };
         expect([...index([book, other]).values()].map(entry => entry.confirmed)).toEqual([true, true]);
         const copy = { ...distinct, confirmation: { ...distinct.confirmation,

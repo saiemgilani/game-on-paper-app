@@ -557,7 +557,7 @@ ok "smoke: green slot is checked on 3010/3011"
 
 # Recovery must not accept another game, a partial transfer or an unverified SDK.
 healthy='{"status":"ok","sportsdataverse":{"sha":"0123456789abcdef0123456789abcdef01234567"}}'
-final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}},"competitors":[{"homeAway":"away","score":"31"},{"homeAway":"home","score":"51"}]}]},"gameId":401856682,"plays":[{"id":"1"},{"id":"2","homeScore":51,"awayScore":31}],"advBoxScore":{"drives":[]}}'
+final='{"header":{"id":"401856682","competitions":[{"id":"401856682","status":{"type":{"completed":true}},"competitors":[{"homeAway":"away","score":"31"},{"homeAway":"home","score":"51"}]}]},"gameId":401856682,"plays":[{"id":"401856682101849907"},{"id":"401856682104996201","homeScore":51,"awayScore":31}],"advBoxScore":{"drives":[]}}'
 recovery() { STUB_BODY=$healthy STUB_PROCESS_BODY=$1 smoke --recovery "${@:2}"; }
 recovery "$final" || fail "recovery: full final failed"
 grep -q '^both pools report sportsdataverse-py ' "$T/out" || fail "recovery: no pool comparison"
@@ -602,16 +602,18 @@ for illegal in NaN Infinity -Infinity; do
 done
 recovery "${final/\}\]\},\"gameId\"/\},\{\}\]\},\"gameId\"}" && fail "recovery: ambiguous competition passed"
 ok "recovery: require one final and JSON numbers"
-recovery "${final/\"id\":\"2\"/\"id\":\"1\"}" && fail "recovery: repeated play passed"
-recovery "${final/\"id\":\"2\"/\"id\":1}" && fail "recovery: mixed-type duplicate passed"
-recovery "${final/\"id\":\"2\"/\"id\":null}" && fail "recovery: absent terminal play identity passed"
+recovery "${final/\"id\":\"401856682104996201\"/\"id\":\"401856682101849907\"}" && fail "recovery: repeated play passed"
+recovery "${final/\"id\":\"401856682104996201\"/\"id\":401856682101849907}" && fail "recovery: mixed-type duplicate passed"
+recovery "${final/\"id\":\"401856682104996201\"/\"id\":null}" && fail "recovery: absent terminal play identity passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried invalid play identity"
+recovery "${final/401856682101849907/401729745101849907}" && fail "recovery: play from another game passed"
+recovery "${final/401856682101849907/401856682}" && fail "recovery: bare game ID passed"
 ok "recovery: require a distinct play identity for every processed play"
 # Optional per-play game IDs are checked whenever present.
-with_ids=${final/\"id\":\"2\"/\"id\":\"2\",\"game_id\":401856682}
+with_ids=${final/\"id\":\"401856682104996201\"/\"id\":\"401856682104996201\",\"game_id\":401856682}
 recovery "$with_ids" || fail "recovery: repeated game ID rejected"
 recovery "${with_ids%401856682*}401856683${with_ids##*401856682}" && fail "recovery: mixed game plays passed"
-recovery "${final/\"id\":\"1\"/}" && fail "recovery: empty play passed"
+recovery "${final/\"id\":\"401856682101849907\"/}" && fail "recovery: empty play passed"
 recovery "${final/homeScore\":51/homeScore\":45}" && fail "recovery: stale terminal score passed"
 recovery "${final/awayScore/missing}" && fail "recovery: absent terminal score passed"
 recovery "${final/homeAway\":\"away/homeAway\":\"home}" && fail "recovery: duplicate home side passed"

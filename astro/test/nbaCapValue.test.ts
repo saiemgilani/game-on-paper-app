@@ -119,6 +119,18 @@ describe('the reads', () => {
         serve({ 2027: [...WAR_2026, row] });
         await expect(retrieveCapValue(2027)).rejects.toThrow(/without WAR, or twice/);
     });
+    test('both the league denominator and crosswalk require a complete response before caching', async () => {
+        serve({ 2027: WAR_2026 });
+        await retrieveCapValue(2027);
+        expect(reads.rows).toHaveBeenCalledTimes(2);
+        for (const [, table, , , , , check] of reads.rows.mock.calls) {
+            const data = table === 'player_war' ? WAR_2026 : fixture().ids;
+            expect(check({ data, count: data.length, next: null })).toBe(true);
+            expect(check({ data, count: data.length, next: 'more' })).toBe(false);
+            expect(check({ data, count: data.length + 1, next: null })).toBe(false);
+            expect(check({ data: Array(1500).fill(data[0]), count: 1500, next: null })).toBe(false);
+        }
+    });
     test('a read that fills its limit throws: a short league total would raise everyone', async () => {
         serve({ 2027: Array.from({ length: 1500 }, (_, i) => ({ player_id: i, war: 1 })) });
         await expect(retrieveCapValue(2027)).rejects.toThrow(/filled its 1500-row limit/);
