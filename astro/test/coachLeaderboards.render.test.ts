@@ -283,6 +283,19 @@ describe('NFL season board', () => {
         expect(bogus).toContain('data-sort="sec_per_play"');
     }, 60_000);
 
+    test('season picker keeps a supported order and headings name the next action', async () => {
+        const html = await renderBoard('nfl', 'tendencies', { season: 2024, metric: 'pass_rate', dir: 'asc' });
+        expect(html).toContain('/nfl/year/2023/coaches/tendencies?sort=pass_rate&amp;dir=asc"');
+        expect(html).toContain('/nfl/coaches/tendencies?sort=pass_rate&amp;dir=asc"');
+        expect(html).toContain('/nfl/coaches/tendencies?view=seasons&amp;sort=pass_rate&amp;dir=asc"');
+        expect(html).toContain('aria-label="Pass Rate, sort descending"');
+        const reverse = await renderBoard('nfl', 'efficiency', { season: 2024, dir: 'asc' });
+        expect(reverse).toContain('/nfl/coaches/efficiency?dir=asc"');
+        const unavailable = await renderBoard('nfl', 'fourth-downs', { season: 2024, metric: 'fourth_wp_left' });
+        expect(unavailable).toContain('/nfl/coaches/fourth-downs?view=seasons"');
+        expect(unavailable).not.toContain('view=seasons&amp;sort=fourth_wp_left');
+    });
+
     test("'coach-sort-dir': a second click turns the board round; rank 1 and the shading stay with the best; off, ?dir= is ignored", async () => {
         const off = { flagOverrides: { 'coach-sort-dir': false } };
         const ranked = (html: string) => html.slice(html.indexOf('<tbody')).split('coach-partial-divider')[0].split('<tr').slice(1)

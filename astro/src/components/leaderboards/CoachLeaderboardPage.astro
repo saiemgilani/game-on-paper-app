@@ -71,7 +71,8 @@ const seasonOrNull = season ?? null;
 
 // the season boards live under the year; careers under a bare /coaches
 const boardBase = careers || allTime ? leaguePath(league, '/coaches') : leaguePath(league, `/year/${season}/coaches`);
-const allTimeUrl = `${leaguePath(league, `/coaches/${board}`)}?view=${COACH_VIEW_SEASONS}`;
+const careerUrl = leaguePath(league, `/coaches/${board}`);
+const allTimeUrl = `${careerUrl}?view=${COACH_VIEW_SEASONS}`;
 const viewQuery = allTime ? `?view=${COACH_VIEW_SEASONS}` : '';
 const pageUrl = `${boardBase}/${board}${viewQuery}`;
 const allTimeHeading = `${cfg.shortName} All-Time Coach Seasons: ${def.title}`;
@@ -150,7 +151,18 @@ const hasRecords = def.columns.some((c) => c.record);
 // the fallback's note: why this is last season, and the way to the sparse current board
 // (its own sort kept). The page is a copy of last season's board, so it canonicalises there.
 const earlyFloors = floor ? `${COACH_MIN_PLAYS.season} plays and ${floor.min === 1 ? `any ${floor.label}` : `${floor.min} ${floor.label}`}` : `${COACH_MIN_PLAYS.season} plays`;
-const earlyHref = early && `${leaguePath(league, `/year/${early.season}/coaches/${board}`)}?${new URLSearchParams([...(sortKey !== def.defaultSort ? [['sort', sortKey]] : []), ...(dir && sortColumn && dir !== coachOpenDir(sortColumn) ? [['dir', dir]] : []), ['season_view', COACH_SEASON_VIEW_CURRENT]]).toString()}`;
+// Carry only the order that applies to the destination. A new span starts on page one.
+function spanHref(url: string, span?: 'seasons' | 'current') {
+    const query = new URLSearchParams();
+    if (span === 'seasons') query.set('view', COACH_VIEW_SEASONS);
+    if (!ownOrder && sortColumn && !(span === 'seasons' && sortColumn.notAllTime)) {
+        if (sortKey !== def.defaultSort) query.set('sort', sortKey);
+        if (dir && dir !== coachOpenDir(sortColumn)) query.set('dir', dir);
+    }
+    if (span === 'current') query.set('season_view', COACH_SEASON_VIEW_CURRENT);
+    return query.size ? `${url}?${query}` : url;
+}
+const earlyHref = early && spanHref(leaguePath(league, `/year/${early.season}/coaches/${board}`), 'current');
 const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
@@ -184,10 +196,10 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                         <div class="col-auto mb-3">
                             <label class="visually-hidden" for="coach-season">Season</label>
                             <select id="coach-season" class="form-select form-select-md" onchange={SELECT_NAV}>
-                                <option value={leaguePath(league, `/coaches/${board}`)}>Career</option>
-                                {!def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={allTimeUrl} selected={allTime}>All-Time{plusMark(allTimeUrl, Astro.locals)}</option>}
+                                <option value={spanHref(careerUrl)}>Career</option>
+                                {!def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={spanHref(careerUrl, 'seasons')} selected={allTime}>All-Time{plusMark(allTimeUrl, Astro.locals)}</option>}
                                 {seasons.map((y) => (
-                                    <option value={leaguePath(league, `/year/${y}/coaches/${board}`)} selected={y === season}>{y}</option>
+                                    <option value={spanHref(leaguePath(league, `/year/${y}/coaches/${board}`))} selected={y === season}>{y}</option>
                                 ))}
                             </select>
                         </div>
@@ -209,3 +221,9 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
         : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser ? PLUS_TEASER_ROWS : undefined} page={page} dir={dir} />}
     {teaser && <PlusTeaser rest={`the other ${groupCount(qualifying - PLUS_TEASER_ROWS, true)} seasons`} />}
 </GenericPage>
+
+<style is:global>
+    @media (max-width: 575.98px) {
+        #coach-board-form select { min-height: 44px; }
+    }
+</style>
