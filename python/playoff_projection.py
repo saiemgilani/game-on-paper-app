@@ -1,4 +1,4 @@
-"""CFB playoff projection: sportsdataverse-py season sims + the 2026 CFP rules.
+"""CFB playoff projection: sportsdataverse-py season sims + the season's CFP rules.
 
 sportsdataverse-py's ``cfb_simulations`` plays out the rest of the regular season and
 the conference title games (its cfbseedR tiebreakers pick each title game not yet on the
@@ -9,9 +9,14 @@ replaces two pieces:
   champions are in, plus the highest-ranked team of the other six conferences (champion or
   not), plus Notre Dame when it ranks in the top 12; the rest are at-large. An automatic
   qualifier ranked outside the top 12 takes the lowest seeds.
+  From 2027 the field is 24 teams: the same automatic qualifiers without Notre Dame's bid, and the
+  power conferences play no title game (sportsdataverse-py takes their champion from the standings).
+  The CFP has not said where a qualifier ranked below 24th is seeded; the 12-team rule is kept.
+  https://www.ncaa.com/news/football/article/2026-11-10/college-football-playoff-expand-24-teams-2027-28-season
   https://www.ncaa.com/news/football/article/2026-08-11/how-college-football-playoff-works-schedule-selections-rankings-byes-and-more
 * the bracket: sdv-py reseeds every round. The CFP bracket is fixed (1 v 8/9, 2 v 7/10,
-  3 v 6/11, 4 v 5/12; no reseeding), with first-round games at the higher seed.
+  3 v 6/11, 4 v 5/12; no reseeding), with first-round games at the higher seed. The 24-team one
+  has eight byes and a second round, 1 v 16/17 to 8 v 9/24, also at the higher seed.
 
 Every game, simulated or projected, is priced by GOP's fitted pregame model on the team
 summaries' net_adj_epa, so a matchup here reads the same as on the game page. Ratings
@@ -23,7 +28,7 @@ import json
 import math
 import threading
 from collections import OrderedDict
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 
 import numpy as np
 import polars as pl
@@ -59,6 +64,7 @@ G6 = (
 )
 NOTRE_DAME = "87"
 FIELD = 12
+FIELD_24_FROM = 2027  # 24 teams, no Notre Dame bid
 LAST_OUT = 4
 # ponytail: committee stand-in = rating minus a fixed price per loss. 0.08 net_adj_epa is
 # about 3.9 points of margin: a one-loss team outranks an equal two-loss team, and a
@@ -74,6 +80,32 @@ SIMS_MAX = 10000
 FIRST_ROUND = ((5, 12), (6, 11), (7, 10), (8, 9))
 QUARTERS = ((1, 3), (2, 2), (3, 1), (4, 0))  # (bye seed, index into FIRST_ROUND)
 SEMIS = ((0, 3), (1, 2))  # indexes into QUARTERS
+
+
+class Bracket(NamedTuple):
+    """A fixed bracket: its opening games, the bye seed each winner meets, and the later pairings."""
+
+    first: tuple  # (higher seed, lower seed)
+    byes: tuple  # (bye seed, index into first)
+    later: tuple  # per later round, the pairs of games (indexes into the round before) that meet
+    campus: int  # rounds at the better seed's home
+
+
+BRACKETS = {
+    12: Bracket(FIRST_ROUND, QUARTERS, (SEMIS, ((0, 1),)), 1),
+    24: Bracket(
+        tuple((s, 33 - s) for s in range(9, 17)),
+        tuple((s, 8 - s) for s in range(1, 9)),
+        (((0, 7), (1, 6), (2, 5), (3, 4)), ((0, 3), (1, 2)), ((0, 1),)),
+        2,
+    ),
+}
+ROUNDS = ("second", "quarterfinal", "semifinal", "final", "champion")
+
+
+def field_size(season):
+    """Teams in that season's playoff."""
+    return 24 if season >= FIELD_24_FROM else FIELD
 
 
 def _norm_cdf(x):
@@ -198,25 +230,26 @@ def _inputs(payload):
     return games, teams, ratings, fbs
 
 
-def select_field(rows):
-    """The 2026 field from one season's outcome.
+def select_field(rows, season=2026):
+    """The season's field from one simulated (or real) outcome, by its rules (2026's or 2027's).
 
     ``rows``: ``{team: (score, conference, conf_champ)}`` for FBS teams, ``score`` being the
     committee stand-in (higher is better). Returns ``(seeds, last_out, auto)``: team ids, seed 1 first; ``auto`` the automatic qualifiers.
     """
+    size = field_size(season)
     order = sorted(rows, key=lambda t: -rows[t][0])
     rank = {t: i + 1 for i, t in enumerate(order)}
     auto = [t for t in order if rows[t][2] and rows[t][1] in P4]
     g6 = [t for t in order if rows[t][1] in G6]  # champion or not, from 2026
     auto += g6[:1]
-    if NOTRE_DAME in rank and rank[NOTRE_DAME] <= FIELD:
+    if season < FIELD_24_FROM and NOTRE_DAME in rank and rank[NOTRE_DAME] <= size:
         auto.append(NOTRE_DAME)
     rest = [t for t in order if t not in auto]
-    at_large = rest[: FIELD - len(auto)]
+    at_large = rest[: size - len(auto)]
     field = sorted(
-        auto + at_large, key=lambda t: (t in auto and rank[t] > FIELD, rank[t])
+        auto + at_large, key=lambda t: (t in auto and rank[t] > size, rank[t])
     )
-    return field, rest[FIELD - len(auto) : FIELD - len(auto) + LAST_OUT], set(auto)
+    return field, rest[size - len(auto) : size - len(auto) + LAST_OUT], set(auto)
 
 
 def committee_rows(ranking, teams_out, title_winners=()):
@@ -257,39 +290,43 @@ def _field_out(field, auto, reach):
 
 def _bracket_probs(seeds, ratings, model):
     """Per-team round probabilities through a fixed bracket, exactly (no sampling)."""
+    bracket = BRACKETS[len(seeds)]
+    rounds = ROUNDS[-(len(bracket.later) + 2) :]
     r = {s: ratings[t] for s, t in enumerate(seeds, start=1)}
 
     def p(a, b, home):
         return model.win_prob(r[a], r[b], neutral=not home)
 
-    reach = {s: {"quarterfinal": 1.0 if s <= 4 else 0.0} for s in r}
-    for hi, lo in FIRST_ROUND:
-        reach[hi]["quarterfinal"] = p(hi, lo, True)
-        reach[lo]["quarterfinal"] = 1.0 - reach[hi]["quarterfinal"]
+    reach = {s: {rounds[0]: 1.0 if s <= len(bracket.byes) else 0.0} for s in r}
+    for hi, lo in bracket.first:
+        reach[hi][rounds[0]] = p(hi, lo, True)
+        reach[lo][rounds[0]] = 1.0 - reach[hi][rounds[0]]
 
-    def advance(groups, src, dst):
+    def advance(groups, src, dst, campus):
+        # on campus the better seed is at home, whichever side of the pairing it came from
+        def beats(s, o):
+            return p(s, o, True) if s < o else 1.0 - p(o, s, True)
+
         for a, b in groups:
-            for s in a:
-                reach[s][dst] = reach[s][src] * sum(
-                    reach[o][src] * p(s, o, False) for o in b
-                )
-            for s in b:
-                reach[s][dst] = reach[s][src] * sum(
-                    reach[o][src] * p(s, o, False) for o in a
-                )
+            for side, other in ((a, b), (b, a)):
+                for s in side:
+                    reach[s][dst] = reach[s][src] * sum(
+                        reach[o][src] * (beats(s, o) if campus else p(s, o, False)) for o in other
+                    )
 
-    qf = [((bye,), FIRST_ROUND[i]) for bye, i in QUARTERS]
-    advance(qf, "quarterfinal", "semifinal")
-    sf_sides = [qf[i][0] + qf[i][1] for i in range(4)]
-    advance([(sf_sides[a], sf_sides[b]) for a, b in SEMIS], "semifinal", "final")
-    final_sides = [sf_sides[a] + sf_sides[b] for a, b in SEMIS]
-    advance([tuple(final_sides)], "final", "champion")
+    games = [((bye,), bracket.first[i]) for bye, i in bracket.byes]
+    for k, (src, dst) in enumerate(zip(rounds, rounds[1:])):
+        advance(games, src, dst, campus=k + 2 <= bracket.campus)
+        if k < len(bracket.later):
+            sides = [a + b for a, b in games]
+            games = [(sides[a], sides[b]) for a, b in bracket.later[k]]
     return reach
 
 
 def _sim_bracket(seed_matrix, ratings_matrix, model, rng):
     """Play the fixed bracket for every sim at once; returns the champion's seed index per sim."""
-    n = seed_matrix.shape[0]
+    n, size = seed_matrix.shape
+    bracket = BRACKETS[size]
 
     def play(a, b, home):
         # a, b: column indexes per sim (0-based seed positions)
@@ -298,14 +335,19 @@ def _sim_bracket(seed_matrix, ratings_matrix, model, rng):
         win = rng.normal(m, model.sd) > 0
         return np.where(win, a, b)
 
-    fr = [play(np.full(n, hi - 1), np.full(n, lo - 1), True) for hi, lo in FIRST_ROUND]
-    qf = [play(np.full(n, bye - 1), fr[i], False) for bye, i in QUARTERS]
-    sf = [play(qf[a], qf[b], False) for a, b in SEMIS]
-    return play(sf[0], sf[1], False)
+    # a bye seed is better than every seed that opens, so it is the home side of an on-campus second round
+    fr = [play(np.full(n, hi - 1), np.full(n, lo - 1), True) for hi, lo in bracket.first]
+    alive = [play(np.full(n, bye - 1), fr[i], bracket.campus > 1) for bye, i in bracket.byes]
+    for pairs in bracket.later:
+        alive = [play(alive[a], alive[b], False) for a, b in pairs]
+    return alive[0]
 
 
 def project(payload):
     model = Model(**payload["model"])
+    season = int(payload["season"])
+    size = field_size(season)
+    byes = len(BRACKETS[size].byes)
     sims = max(100, min(int(payload.get("sims") or SIMS), SIMS_MAX))
     games, teams, ratings, fbs = _inputs(payload)
     # the bracket's own stream: cfb_simulations seeds default_rng(seed) itself, and sharing it
@@ -339,7 +381,7 @@ def project(payload):
     )
 
     # each sim's field, seeded
-    seeds = np.empty((sims, FIELD), dtype=object)
+    seeds = np.empty((sims, size), dtype=object)
     for i, ((sim,), part) in enumerate(st.partition_by("sim", as_dict=True).items()):
         rows = {
             t: (s, c, ch)
@@ -347,14 +389,14 @@ def project(payload):
                 "team", "score", "conference", "conf_champ"
             ).iter_rows()
         }
-        seeds[i] = select_field(rows)[0]
+        seeds[i] = select_field(rows, season)[0]
     ratings_matrix = np.vectorize(ratings.get)(seeds).astype(float)
     champ = seeds[np.arange(sims), _sim_bracket(seeds, ratings_matrix, model, rng)]
 
     seed_frame = pl.DataFrame(
         {
             "team": seeds.ravel().astype(str),
-            "seed": np.tile(np.arange(1, FIELD + 1), sims),
+            "seed": np.tile(np.arange(1, size + 1), sims),
         }
     )
     per_team = st.group_by("team").agg(
@@ -364,7 +406,7 @@ def project(payload):
     )
     seeded = seed_frame.group_by("team").agg(
         (pl.len() / sims).alias("playoff"),
-        ((pl.col("seed") <= 4).sum() / sims).alias("bye"),
+        ((pl.col("seed") <= byes).sum() / sims).alias("bye"),
         pl.col("seed").mean().alias("avg_seed"),
     )
     champs = (
@@ -430,7 +472,7 @@ def project(payload):
         )
         for r in teams_out
     }
-    field, last_out, auto = select_field(rows)
+    field, last_out, auto = select_field(rows, season)
     reach = _bracket_probs(field, ratings, model)
 
     # the committee's field, if the season ended today: its ranking (FBS ids only) through
@@ -446,23 +488,25 @@ def project(payload):
             .select("home_team", "away_team", "result")
             .iter_rows()
         ]
+        if size > FIELD:  # no power title games: a champion every simulated season agrees on has won its league
+            title_winners += [t["team_id"] for t in teams_out if t["conference"] in P4 and t["conf_title"] == 1.0]
         c_field, c_last_out, c_auto = select_field(
-            committee_rows(ranking, teams_out, title_winners)
+            committee_rows(ranking, teams_out, title_winners), season
         )
         committee = {
             "ranking": ranking,
             "field": _field_out(c_field, c_auto, _bracket_probs(c_field, ratings, model)),
             "last_out": c_last_out,
         }
-    # the committee's announced bracket, once out (the site reads ESPN's "CFP Seedings"): those 12
+    # the committee's announced bracket, once out (the site reads ESPN's "CFP Seedings"): those
     # teams in seed order, priced by the same model. No AQ marks: the feed carries none, and the sims'
     # conference champions are not the real ones (they replay every title game)
     official = None
     seeds = [str(t) for t in payload.get("seeds") or []]
-    if len(seeds) == FIELD and len(set(seeds)) == FIELD and all(t in fbs for t in seeds):
+    if len(seeds) == size and len(set(seeds)) == size and all(t in fbs for t in seeds):
         official = {"field": _field_out(seeds, set(), _bracket_probs(seeds, ratings, model))}
     return {
-        "season": int(payload["season"]),
+        "season": season,
         "sims": sims,
         "loss_penalty": LOSS_PENALTY,
         "field": _field_out(field, auto, reach),

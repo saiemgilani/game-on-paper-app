@@ -11,7 +11,7 @@ import pathlib
 import numpy as np
 import polars as pl
 import pytest
-from sportsdataverse.cfb import cfb_playoff_seeds
+from sportsdataverse.cfb import cfb_playoff_seeds, model_vars
 
 import playoff_projection as pp
 
@@ -114,6 +114,37 @@ def test_the_simulated_bracket_matches_the_exact_odds():
     sim = np.bincount(champ, minlength=12) / n
     for s in range(1, 13):
         assert sim[s - 1] == pytest.approx(exact[s]["champion"], abs=0.01)
+
+
+def test_the_24_team_bracket_pairs_adds_up_and_matches_its_simulation():
+    first, byes, later, campus = pp.BRACKETS[24]
+    assert first == ((9, 24), (10, 23), (11, 22), (12, 21), (13, 20), (14, 19), (15, 18), (16, 17))
+    assert [(bye, first[i]) for bye, i in byes] == [(s, (17 - s, 16 + s)) for s in range(1, 9)]
+    assert (len(later), campus) == (3, 2)
+    ratings = {f"s{i}": 0.30 - 0.01 * i for i in range(1, 25)}
+    exact = pp._bracket_probs(list(ratings), ratings, MODEL)
+    for rnd, teams in (("second", 16), ("quarterfinal", 8), ("semifinal", 4), ("final", 2), ("champion", 1)):
+        assert sum(r[rnd] for r in exact.values()) == pytest.approx(teams)
+    assert [s for s in exact if exact[s]["second"] == 1.0] == list(range(1, 9))
+    # the second round is on campus: seed 1's chance there is each opponent's with the home edge
+    want = sum(exact[o]["second"] * MODEL.win_prob(ratings["s1"], ratings[f"s{o}"], False) for o in (16, 17))
+    assert exact[1]["quarterfinal"] == pytest.approx(want)
+    n = 40000
+    champ = pp._sim_bracket(
+        np.array([list(ratings)] * n, dtype=object), np.array([list(ratings.values())] * n), MODEL, np.random.default_rng(1)
+    )
+    sim = np.bincount(champ, minlength=24) / n
+    for s in range(1, 25):
+        assert sim[s - 1] == pytest.approx(exact[s]["champion"], abs=0.01)
+
+
+def test_the_2027_field_has_24_teams_and_no_notre_dame_bid():
+    nd = pp.NOTRE_DAME
+    order = [f"t{i}" for i in range(1, 24)] + [nd] + [f"u{i}" for i in range(10)]
+    conf = {nd: None, "u3": "ACC", "u5": "Sun Belt"}
+    seeds, last_out, auto = pp.select_field(rows_for(order, conf, champs={"u3"}), 2027)
+    assert len(seeds) == 24 and seeds[22:] == ["u3", "u5"] and auto == {"u3", "u5"}
+    assert last_out[:2] == ["t23", nd]
 
 
 def _league():
@@ -436,6 +467,44 @@ def test_a_failed_run_is_not_memoized_and_the_next_call_retries(monkeypatch):
         pp.project_once({"n": 3})
     assert pp._running == {}
     assert pp.project_once({"n": 3}) == {"ok": True}
+
+
+def _real_season_as_2027():
+    """The real 2026 inputs relabelled 2027, without the power conferences' title games."""
+    payload = _real_2026_after_title_games()
+    conf = {str(t["team_id"]): t["conference"] for t in payload["teams"]}
+    games = [
+        g for g in payload["games"]
+        if not ("championship" in (g.get("notes") or "").lower() and conf.get(str(g["home_id"])) in pp.P4)
+    ]
+    assert len(payload["games"]) - len(games) == 4
+    return {**payload, "season": 2027, "games": games, "sims": 100, "seed": 1}
+
+
+def test_a_real_season_projects_24_teams_under_the_2027_rules():
+    payload = _real_season_as_2027()
+    ids = [str(t["team_id"]) for t in payload["teams"]][:24]
+    out = pp.project({**payload, "seeds": ids})
+    for field in (out["field"], out["committee"]["field"], out["official"]["field"]):
+        assert [f["seed"] for f in field] == list(range(1, 25))
+        assert sum(f["reach"]["champion"] for f in field) == pytest.approx(1)
+        assert set(field[0]["reach"]) == set(pp.ROUNDS)
+    assert [f["team_id"] for f in out["official"]["field"]] == ids
+    assert pp.project({**payload, "seeds": ids[:12]})["official"] is None
+    assert sum(t["playoff"] for t in out["teams"]) == pytest.approx(24)
+    assert sum(t["bye"] for t in out["teams"]) == pytest.approx(8)
+    assert sum(t["champion"] for t in out["teams"]) == pytest.approx(1)
+    for field in (out["field"], out["committee"]["field"]):
+        assert sum(f["auto"] for f in field) == 5
+        assert not any(f["auto"] for f in field if f["team_id"] == pp.NOTRE_DAME)
+
+
+@pytest.mark.skipif(not hasattr(model_vars, "CFB_CFP_24_TEAMS_FROM"), reason="needs sportsdataverse-py's 2027 rules")
+def test_the_2027_power_champions_come_from_the_standings():
+    out = pp.project(_real_season_as_2027())
+    champs = {t["team_id"] for t in out["teams"] if t["conference"] in pp.P4 and t["conf_title"] == 1.0}
+    assert len(champs) == 4  # the regular season is over, so every simulated season has the same four
+    assert champs <= {f["team_id"] for f in out["committee"]["field"] if f["auto"]}
 
 
 def test_the_committee_field_is_sdv_py_s_2026_field():

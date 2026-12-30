@@ -15,7 +15,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { footballTeamHref } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { pct } from '../../utils/playoff';
-import { BYE_COUNT, FORMATS } from '../../utils/playoffFormats';
+import { BYE_COUNT, CAMPUS_ROUNDS, FORMATS } from '../../utils/playoffFormats';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
@@ -65,7 +65,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
                 <section class="mb-4" aria-labelledby="formats-bracket-heading">
                     <h2 class="fs-5" id="formats-bracket-heading">{format}-team bracket</h2>
                     <p class="text-muted text-small mb-2">
-                        {BYE_COUNT[format] > 0 && `The top ${BYE_COUNT[format]} skip the first round. `}{format === 4 ? 'Every game is on a neutral field.' : 'The better seed is at home in the first round, and every later game is on a neutral field.'} The favorite moves on, and the champion's number is its title chance.{note && ` ${note}`}
+                        {BYE_COUNT[format] > 0 && `The top ${BYE_COUNT[format]} skip the first round. `}{format === 4 ? 'Every game is on a neutral field.' : `The better seed is at home in the first ${CAMPUS_ROUNDS[format] === 2 ? 'two rounds' : 'round'}, and every later game is on a neutral field.`} The favorite moves on, and the champion's number is its title chance.{note && ` ${note}`}
                     </p>
                     <PlayoffBracket smallLogos rounds={shown.rounds} champion={shown.champion} names={names} abbrs={abbrs} href={href} label={`${season} playoff with ${format} teams`} field="this field" />
                 </section>

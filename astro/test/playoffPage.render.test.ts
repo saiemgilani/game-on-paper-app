@@ -9,13 +9,18 @@ import type { PlayoffProjection } from '../src/resources/playoff';
 
 // /playoff on selection day: the announced bracket leads, the committee's "if the season ended today" field goes, and
 // the season projection follows as the pre-selection view. A real 2026 projection (fixtures/playoff-projection-2026.json.gz).
-const fixture = (): PlayoffProjection =>
-    JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/playoff-projection-2026.json.gz', import.meta.url))).toString());
+const fixture = (name = '2026'): PlayoffProjection =>
+    JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/playoff-projection-${name}.json.gz`, import.meta.url))).toString());
 let projection: PlayoffProjection | null = null;
 vi.mock('../src/resources/playoff', async (orig) => ({
     ...(await orig<typeof import('../src/resources/playoff')>()),
     retrievePlayoffProjection: async () => projection,
 }));
+let year = 2026;
+vi.mock('../src/utils/constants', async (orig) => {
+    const real = await orig<typeof import('../src/utils/constants')>();
+    return { ...real, get CURRENT_YEAR() { return year; } };
+});
 import Page from '../src/pages/playoff.astro';
 
 let container: AstroContainer;
@@ -66,5 +71,40 @@ describe('/playoff', () => {
         // seed 1's title chance in the seeds table, with the committee's printed rank beside it
         expect(html).toContain('>Title<');
         expect(html).toContain('42%');
+    });
+
+    // the real 2026 inputs under the 2027 rules (playoffProjection.test.ts)
+    test('from 2027 the page draws and explains 24 teams; 2026 still says 12', async () => {
+        const text = async () => (await render()).replace(/<[^>]*>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
+        const { official, ...open } = fixture('2027-rules');
+        year = 2027;
+        try {
+            projection = open as PlayoffProjection;
+            const before = await text();
+            for (const said of ['Second Round', 'the 2027 rules', '19 highest-ranked teams left', 'outside the top 24', 'play no title game', 'if it plays no title game']) expect(before, said).toContain(said);
+            expect(before).not.toMatch(/Notre Dame if|top 12|2026 rules/);
+            expect(await render()).toContain('title="Top-eight seed"');
+            projection = { ...open, official } as PlayoffProjection;
+            const after = await text();
+            for (const said of ["The committee's 24-team bracket", 'at home in the first two rounds']) expect(after, said).toContain(said);
+        } finally { year = 2026; }
+        projection = withCommittee(fixture());
+        const now = await text();
+        for (const said of ['the 2026 rules', 'Notre Dame if it ranks in the top 12', 'outside the top 12']) expect(now, said).toContain(said);
+        expect(now).not.toMatch(/Second Round|plays? no title game/);
+    });
+
+    test('the Best and Most Deserving line keeps as many teams as the field: 12, then 24', async () => {
+        const { default: Board } = await import('../src/components/BestDeservingBoard.astro');
+        const { default: board } = await import('../src/static/cfb_best_deserving.json');
+        const { standardize, cutAt } = await import('../src/utils/bestDeserving');
+        const names = Object.fromEntries(board.teams.map((t) => [t.team_id, t.team_id]));
+        for (const size of [12, 24]) {
+            const fieldIds = [...cutAt(standardize(board.teams as any).z, 0.5, size).inIds];
+            const html = await container.renderToString(Board as any, { props: { board, names, abbrs: names, fieldIds, fieldName: 'the bracket' } });
+            expect(html).toContain(`The line keeps the ${size} teams`);
+            expect(html).toContain('The line keeps exactly the bracket.');
+            expect(html).toContain('the 12th-best FBS team');
+        }
     });
 });

@@ -14,7 +14,7 @@ import { retrieveListTeams } from '../resources/playerScores';
 import { retrieveApRankings, retrieveCommitteeRankings, retrieveFbsGames, retrieveFbsStadiums, retrieveHomeCrowds, retrieveRecordGames, retrieveSeasonRatings, retrieveSeasonSchedule, retrieveStadiums, retrieveTeamPlaces, retrieveWeeklyRatings, retrieveYardLines } from '../resources/whatIf';
 import { BOWL_FIRST_SEASON, NO_BOWL_RULE, bowlBoard, type BowlBoard } from '../utils/bowlEligibility';
 import { pickGames, type PickTeam, type Picks } from '../utils/bracketPick';
-import { CFP_FIRST_SEASON, CFP_LAST_KEPT, CFP_TWELVE_FROM, finishedGames, historyBracket, scheduleGames, winnerOf, type CfpGame } from '../utils/cfpHistory';
+import { CFP_FIRST_SEASON, CFP_LAST_KEPT, cfpSize, finishedGames, historyBracket, roundsOf, scheduleGames, winnerOf, type CfpGame } from '../utils/cfpHistory';
 import { METRIC_YEAR } from '../utils/constants';
 import { gameRecords, type RecordList } from '../utils/gameRecords';
 import { cleanTextForTeam } from '../utils/misc';
@@ -26,7 +26,7 @@ import { RIVALRY_SORTS, rivalries, type Rivalry, type RivalryEntry, type Rivalry
 import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/scheduleSwap';
 import { STADIUM_SORTS, sortStadiums, stadiums, type Stadium, type StadiumSort } from '../utils/stadiums';
 import { teamAbbr } from '../utils/teams';
-import { PATH_FIRST_SEASON, pathBoard, pathConferences, type PathBoard } from '../utils/titlePaths';
+import { PATH_FIRST_SEASON, pathBoard, pathConferences, pathDefault, type PathBoard } from '../utils/titlePaths';
 import { TERRITORY_FIRST_SEASON, territory, type TerritoryBoard } from '../utils/territory';
 import type { RatedTeam } from '../utils/whatIf';
 import { setCache, uncacheable } from './basketball/cache';
@@ -57,7 +57,7 @@ export interface PickProps {
 /** Each finished game's winner by seed, in the picker's order. */
 export function pickResults(teams: readonly PickTeam[], games: readonly CfpGame[]): Picks {
     const results: Picks = [];
-    const rounds = teams.length === 12 ? ['first', 'quarterfinal', 'semifinal', 'final'] : ['semifinal', 'final'];
+    const rounds = roundsOf(teams.length);
     const count = pickGames(teams, []).length;
     for (let i = 0; i < count; i++) {
         const g = pickGames(teams, results)[i];
@@ -75,7 +75,7 @@ export async function prepareBracketPicker(Astro: AstroGlobal): Promise<PickProp
         const [games, rated] = await Promise.all([playoffGames(view.season), retrieveSeasonRatings(view.season)]);
         const bracket = historyBracket(games, view.season);
         const ratings = new Map(rated?.teams.map((t) => [t.id, t.rating]));
-        const size = view.season >= CFP_TWELVE_FROM ? 12 : 4;
+        const size = cfpSize(view.season);
         if (!bracket || bracket.field.length < size) { uncacheable(Astro); return { ...view, board: undefined }; }
         const teams = bracket.field.map((t): PickTeam => {
             const rating = ratings.get(t.id);
@@ -194,7 +194,7 @@ export interface PathsProps {
 export async function preparePaths(Astro: AstroGlobal): Promise<PathsProps> {
     const q = Astro.url.searchParams;
     const years = seasonOf(Astro, PATH_FIRST_SEASON);
-    const view = { ...years, conference: pathConferences(years.season).find((c) => c === q.get('conference')) ?? 'SEC' };
+    const view = { ...years, conference: pathConferences(years.season).find((c) => c === q.get('conference')) ?? pathDefault(years.season) };
     try {
         const [rows, ratings] = await Promise.all([retrieveSeasonSchedule(view.season), retrieveWeeklyRatings(view.season)]);
         const found = ratings && pathBoard(rows, ratings, view.conference, Number(q.get('week')) || null, Date.now());

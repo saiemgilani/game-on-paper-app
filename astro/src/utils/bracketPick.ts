@@ -20,11 +20,11 @@ export interface PickGame {
     chances: [number, number] | null;
 }
 
-const DIGITS = '123456789abc';
+const DIGITS = '123456789abcdefghijklmno';
 
-/** The games of a field of 4 or 12: `feeds` names a side by an earlier game's index, or by a seed. */
+/** The games of a field of 4, 12 or 24: `feeds` names a side by an earlier game's index, or by a seed. */
 function draw(field: number): { round: number; feeds: [{ seed?: number; game?: number }, { seed?: number; game?: number }] }[] {
-    const size = field === 4 ? 4 : 16;
+    const size = 2 ** Math.ceil(Math.log2(field));
     const order = bracketOrder(size);
     const games: ReturnType<typeof draw> = [];
     type Side = { seed?: number; game?: number };
@@ -49,8 +49,8 @@ export function pickGames(teams: readonly PickTeam[], picks: Picks): PickGame[] 
     draw(teams.length).forEach((g, index) => {
         const sides = g.feeds.map((f) => f.seed ?? out[f.game!].pick) as [number | null, number | null];
         const [a, b] = sides;
-        // the better seed is home in the twelve-team first round, everything else is on a neutral field
-        const site = teams.length === 12 && g.round === 0 ? 'home' : 'neutral';
+        // the better seed is home in the twelve-team first round and the first two rounds of 24, everything else is on a neutral field
+        const site = g.round < (({ 12: 1, 24: 2 } as Record<number, number>)[teams.length] ?? 0) ? 'home' : 'neutral';
         const p = a === null || b === null ? null : a < b ? winChance(rating.get(a)!, rating.get(b)!, site) : 1 - winChance(rating.get(b)!, rating.get(a)!, site);
         const pick = picks[index] ?? null;
         out.push({ index, round: g.round, sides, feeds: g.feeds.map((f) => f.game ?? null) as [number | null, number | null], pick: pick !== null && sides.includes(pick) && p !== null ? pick : null, chances: p === null ? null : [p, 1 - p] });

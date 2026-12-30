@@ -9,9 +9,10 @@ import PlayoffBracket from '../PlayoffBracket.astro';
 import TeamLink from './TeamLink.astro';
 import type { CfpHistoryProps } from '../../routes/cfpHistory';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
-import { CFP_FIRST_SEASON, CFP_TWELVE_FROM, gameName, type CfpLine, type CfpTeam } from '../../utils/cfpHistory';
+import { CFP_FIRST_SEASON, CFP_TWELVE_FROM, cfpSize, gameName, type CfpLine, type CfpTeam } from '../../utils/cfpHistory';
 import { footballTeamHref } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
+import { CFP_TWENTY_FOUR_FROM } from '../../utils/playoff';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
@@ -25,7 +26,7 @@ const abbr = (id: string, name: string) => cleanTextForTeam(teamAbbr('cfb', id, 
 const names = Object.fromEntries(bracket.field.map((t) => [t.id, clean(t)]));
 const abbrs = Object.fromEntries(bracket.field.map((t) => [t.id, abbr(t.id, t.name)]));
 const teamHref = (id: string, s: number) => keep(footballTeamHref('cfb', id, s));
-const twelve = season >= CFP_TWELVE_FROM;
+const size = cfpSize(season);
 const winner: CfpTeam | null = bracket.champion;
 const title = 'College Football Playoff History';
 const description = `Every College Football Playoff bracket since ${CFP_FIRST_SEASON}, with records by seed, school and conference, and every upset.`;
@@ -43,7 +44,7 @@ const headed: { id: string; heading: string; first: string; lines: CfpLine[]; sc
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
                 <p class="m-0 mb-2 text-muted text-small" id="cfp-lead">
-                    The better seed has won {records.chalk} of {records.played} playoff games.{records.byes.wins + records.byes.losses > 0 && ` Teams that skipped the first round are ${records.byes.wins}-${records.byes.losses} in the quarterfinals.`}
+                    The better seed has won {records.chalk} of {records.played} playoff games.{records.byes.wins + records.byes.losses > 0 && ` Teams that skipped the first round are ${records.byes.wins}-${records.byes.losses} in their first game.`}
                 </p>
                 {missingAfter && <p class="alert alert-warning text-small py-2" role="status">Playoffs after {missingAfter} could not be loaded. Everything below stops there. Try again in a minute.</p>}
                 <select id="cfp-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
@@ -55,7 +56,7 @@ const headed: { id: string; heading: string; first: string; lines: CfpLine[]; sc
             <h2 class="fs-5" id="cfp-bracket-heading">{season} bracket</h2>
             <p class="text-muted text-small mb-2" id="cfp-result">
                 {winner
-                    ? <Fragment>No. {winner.seed} seed {clean(winner)} won the title.{twelve ? ' The top four seeds skipped the first round.' : ' The field was four teams.'}</Fragment>
+                    ? <Fragment>No. {winner.seed} seed {clean(winner)} won the title.{size === 4 ? ' The field was four teams.' : ` The top ${size === 24 ? 'eight' : 'four'} seeds skipped the first round.`}</Fragment>
                     : <Fragment>The bracket is still being played. A slot with seeds in it is waiting on earlier games.</Fragment>}
             </p>
             <PlayoffBracket smallLogos rounds={bracket.rounds} names={names} abbrs={abbrs} href={(id) => teamHref(id, season)} pctTitle="Points" label={`${season} College Football Playoff bracket`} />
@@ -65,7 +66,7 @@ const headed: { id: string; heading: string; first: string; lines: CfpLine[]; sc
                 <section class:list={['mb-4', t.school ? 'col-12' : 'col-12 col-lg-6']} aria-labelledby={`${t.id}-heading`}>
                     <h2 class="fs-5" id={`${t.id}-heading`}>{t.heading}</h2>
                     {t.id === 'cfp-conferences' && <p class="text-muted text-small mb-2">Each team counts for the conference it played in that season.</p>}
-                    {t.id === 'cfp-seeds' && <p class="text-muted text-small mb-2">Seeds 5 to 12 have been in the field since {CFP_TWELVE_FROM}.</p>}
+                    {t.id === 'cfp-seeds' && <p class="text-muted text-small mb-2">Seeds 5 to 12 have been in the field since {CFP_TWELVE_FROM}{seasons[0] >= CFP_TWENTY_FOUR_FROM && `, and 13 to 24 since ${CFP_TWENTY_FOUR_FROM}`}.</p>}
                     <div class="table-responsive">
                         <table class="table table-sm table-responsive align-middle" id={t.id}>
                             <thead>

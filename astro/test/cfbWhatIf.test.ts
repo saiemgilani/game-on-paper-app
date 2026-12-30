@@ -36,7 +36,7 @@ const { scheduleSwap, teamSchedule } = await import('../src/utils/scheduleSwap')
 const { FCS_CHANCE, bowlBoard } = await import('../src/utils/bowlEligibility');
 const { EVEN, PARTS, bowlsRight, buildRanking, decodeWeights, encodeWeights, rankBoard, shared } = await import('../src/utils/rankBuilder');
 const { INDEPENDENT, decodeMoves, encodeMoves, keptRivalries, middleOf, moveTeam, nearestTown, onTheMap, realign, trip } = await import('../src/utils/realignment');
-const { prepareRealignment, prepareBowls, prepareBracketPicker, prepareFormats, prepareRankBuilder, prepareSwap } = await import('../src/routes/whatIf');
+const { prepareRealignment, prepareBowls, prepareBracketPicker, prepareFormats, prepareRankBuilder, prepareSwap, pickResults } = await import('../src/routes/whatIf');
 const { default: PickPage } = await import('../src/components/teamtools/BracketPick.astro');
 const { default: FormatsPage } = await import('../src/components/teamtools/PlayoffFormats.astro');
 const { default: SwapPage } = await import('../src/components/teamtools/ScheduleSwap.astro');
@@ -161,13 +161,13 @@ describe('formats', () => {
         const h = await html(FormatsPage, props, '/playoff/formats?format=24&season=2024');
         const text = shown(h);
         expect(h).toContain('data-flag="cfb-playoff-formats"');
-        expect(text).toContain('No. 1 Oregon would win the title 23% of the time with 4 teams, 13% with 12, 8% with 16 and 8% with 24.');
+        expect(text).toContain('No. 1 Oregon would win the title 23% of the time with 4 teams, 13% with 12, 8% with 16 and 9% with 24.');
         const page = JSDOM.fragment(h);
         const table = new Set(Array.from(page.querySelectorAll<HTMLImageElement>('#formats-table img'), (img) => img.src));
         const logos = Array.from(page.querySelectorAll<HTMLImageElement>('[aria-labelledby="formats-bracket-heading"] img'));
         expect(logos.length).toBe(2 * (23 * 2 + 1)); // desktop and phone each render 23 games and a champion
         expect(logos.every((img) => table.has(img.src) && img.getAttribute('loading') === 'lazy')).toBe(true);
-        expect(text).toContain('The top 8 skip the first round.');
+        expect(text).toContain('The top 8 skip the first round. The better seed is at home in the first two rounds, and every later game is on a neutral field.');
         expect(text).toContain('it gave its favorites 61% on average, and they won 57%');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
     });
@@ -218,6 +218,22 @@ describe('the bracket picker', async () => {
         expect([gameCount(12), gameCount(4)]).toEqual([11, 3]);
         expect(teams.map((t) => t.seed)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
         expect(pickGames(teams, []).filter((g) => g.round === 0).map((g) => g.sides)).toEqual([[8, 9], [5, 12], [7, 10], [6, 11]]);
+    });
+    test('a 24-team field (from 2027) has 23 games, two rounds of them at home, and its link holds every seed', () => {
+        const field = rated(2026).toSorted((a, b) => b.rating - a.rating).slice(0, 24).map((t, i) => ({ seed: i + 1, id: t.id, name: t.name, abbr: t.name, rating: t.rating }));
+        expect(gameCount(24)).toBe(23);
+        const open = pickGames(field, []);
+        expect(open.filter((g) => g.round === 0).map((g) => g.sides)).toEqual([[16, 17], [9, 24], [13, 20], [12, 21], [15, 18], [10, 23], [14, 19], [11, 22]]);
+        expect(open.filter((g) => g.round === 1).map((g) => g.sides[0])).toEqual([1, 8, 4, 5, 2, 7, 3, 6]);
+        // every game to the worse seed, so the link carries seeds 17 to 24
+        const upsets = Array.from({ length: 23 }).reduce<(number | null)[]>((picks, _, i) => choose(field, picks, i, Math.max(...(pickGames(field, picks)[i].sides as number[]))), []);
+        expect(upsets.at(-1)).toBe(24);
+        expect(decodePicks(field, encodePicks(upsets))).toEqual(upsets);
+        const games = pickGames(field, upsets), rate = (s: number | null) => field[s! - 1].rating;
+        for (const g of games) expect(g.chances![0], `game ${g.index}`).toBeCloseTo(winChance(rate(g.sides[0]), rate(g.sides[1]), g.round < 2 ? 'home' : 'neutral'), 12);
+        const results = pickResults(field, [{ season: 2027, round: 'second', gameId: '1', date: '2027-12-17', note: null, teams: [{ id: 'a', name: 'a', conference: null, seed: 8, points: 3 }, { id: 'b', name: 'b', conference: null, seed: 24, points: 10 }] },
+            { season: 2027, round: 'first', gameId: '2', date: '2027-12-10', note: null, teams: [{ id: 'c', name: 'c', conference: null, seed: 9, points: 3 }, { id: 'b', name: 'b', conference: null, seed: 24, points: 10 }] }]);
+        expect([results[1], results[9]]).toEqual([24, 24]);
     });
     test("2024's results, by seed", () => {
         // Ohio State, Texas, Notre Dame, Penn State; then the same four; then Ohio State, Notre Dame; then Ohio State

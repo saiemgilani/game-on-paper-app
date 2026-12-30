@@ -12,6 +12,8 @@ export const FORMATS = [4, 12, 16, 24] as const;
 export type Format = (typeof FORMATS)[number];
 /** Teams that skip the first round. */
 export const BYE_COUNT: Record<Format, number> = { 4: 0, 12: 4, 16: 0, 24: 8 };
+/** Rounds played at the better seed's home. */
+export const CAMPUS_ROUNDS: Record<Format, number> = { 4: 0, 12: 1, 16: 1, 24: 2 };
 export const FORMATS_FIRST_SEASON = 2014;
 
 export interface FormatTeam extends RatedTeam { /** null: the Group of 6 team, which the committee did not rank */ rank: number | null; /** the title chance in each format, null outside the field */ title: Record<Format, number | null> }
@@ -57,8 +59,9 @@ export function playoffFormats(ids: readonly string[], rated: readonly RatedTeam
     const given = Object.fromEntries(FORMATS.map((size) => [size, field(size).at(-1) === ranked[size - 1] ? null : { to: group.id, from: ranked[size - 1].id }])) as PlayoffFormats['given'];
     const brackets = Object.fromEntries(FORMATS.map((size) => {
         const teams = field(size);
-        // four teams have always met on neutral fields; any other format's first round is at the better seed's, as today's is
-        const beats = (a: number, b: number, round: number) => winChance(teams[a - 1].rating, teams[b - 1].rating, size === 4 || round > 1 ? 'neutral' : a < b ? 'home' : 'away');
+        // four teams have always met on neutral fields; any other format's first round is at the better seed's, as today's is, and so is
+        // the second round of 24, as it will be from 2027
+        const beats = (a: number, b: number, round: number) => winChance(teams[a - 1].rating, teams[b - 1].rating, round > CAMPUS_ROUNDS[size] ? 'neutral' : a < b ? 'home' : 'away');
         for (const [seed, alive] of bracketChances(size, beats)) teams[seed - 1].title[size] = alive.at(-1)!;
         const slot = (seed: number, pct: number): BracketSlot => ({ seed, teamId: teams[seed - 1].id, pct });
         const rounds: { name: string; games: [BracketSlot, BracketSlot][] }[] = [];
