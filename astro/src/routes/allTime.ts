@@ -97,7 +97,7 @@ export async function loadAllTime(Astro: AstroGlobal, league: 'cfb' | 'nfl'): Pr
     if (rows === null) {
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
-    return { ...r, rows, stamp: pin?.held ? freshnessStamp(pin.version) : null };
+    return { ...r, rows, stamp: rows !== null && pin?.held ? freshnessStamp(pin.version) : null };
 }
 
 export type BballAllTimeLoad = { notFound: true } | {
