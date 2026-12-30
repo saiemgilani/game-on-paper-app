@@ -28,8 +28,31 @@ async function openBell(block = false) {
     window.eval(script);
     await turn();
     const bell = window.document.querySelector('button')!;
-    return { window, bell, post };
+    return { window, bell, post, registration, subscription };
 }
+
+test.each(['storage', 'pageshow'])('stopping after %s uses the active subscription, even after a failed lookup', async event => {
+    const { window, bell, post, registration, subscription } = await openBell();
+    const active = { ...subscription, endpoint: 'replacement' };
+    const lookup = vi.spyOn(registration.pushManager, 'getSubscription')
+        .mockRejectedValueOnce(new Error('lookup failed')).mockResolvedValue(active);
+    window.localStorage.setItem(key, JSON.stringify([id]));
+    window.dispatchEvent(event === 'storage' ? new window.StorageEvent(event, { key })
+        : new window.PageTransitionEvent(event, { persisted: true }));
+    bell.click();
+    await turn();
+    expect(post).not.toHaveBeenCalled();
+    expect(bell.getAttribute('aria-pressed')).toBe('true');
+    expect(window.localStorage.getItem(key)).toBe(JSON.stringify([id]));
+    bell.click();
+    await turn();
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        body: JSON.stringify({ action: 'unfollow', league: 'nfl', game: String(game), subscription: { endpoint: active.endpoint } }),
+    }));
+    expect(bell.getAttribute('aria-pressed')).toBe('false');
+    window.close();
+});
 
 test('worker access denial leaves a hidden, inert bell', async () => {
     const { window, bell, post } = await openBell(true);

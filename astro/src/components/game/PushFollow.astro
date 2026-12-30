@@ -134,10 +134,11 @@ const on = keys !== null && await keysMatchCached(keys);
                 try {
                     const following = Notification.permission === 'granted' && read().includes(id);
                     if (following) {
-                        // read again if the lookup at load found nothing; a lookup that fails keeps the follow on (the
-                        // server would still push). No subscription at all: nothing can be pushed, so the follow is gone.
-                        const sub = current ?? await (reg ?? await ready).pushManager.getSubscription();
-                        if (sub) await post('unfollow', { endpoint: sub.endpoint });
+                        // Another tab may have replaced the subscription since load.
+                        // A failed lookup leaves the follow intact. No subscription
+                        // means there is no active endpoint to stop.
+                        current = await (reg ?? await ready).pushManager.getSubscription();
+                        if (current) await post('unfollow', { endpoint: current.endpoint });
                         write(read().filter((x) => x !== id));
                         show(false);
                         return;
