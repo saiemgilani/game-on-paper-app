@@ -383,6 +383,34 @@ export function officialDefense<T extends DefenseLike>(rows: T[], espn: EspnPlay
         .sort((a, b) => b.TOT - a.TOT || b.SOLO - a.SOLO || String(a.name).localeCompare(String(b.name)));
 }
 
+// These are counts only. Team yardage itself can be negative.
+function teamCount(value: unknown): number | null {
+    const count = n(value);
+    return count != null && Number.isSafeInteger(count) && count >= 0 ? count : null;
+}
+
+function attemptLine([made, attempts]: [unknown, unknown]): string | null {
+    const a = teamCount(made), b = teamCount(attempts);
+    return a != null && b != null && a <= b ? `${a}/${b}` : null;
+}
+
+function penaltyLine([count, yards]: [unknown, unknown]): string | null {
+    const a = teamCount(count), b = teamCount(yards);
+    return a != null && b != null ? `${a}-${b}` : null;
+}
+
+function passingAttempts(rows: Row[]): string | null {
+    if (!rows.length) return null;
+    let completions = 0, attempts = 0;
+    for (const row of rows) {
+        const made = teamCount(row.Comp), total = teamCount(row.Att);
+        if (made == null || total == null || made > total) return null;
+        completions += made;
+        attempts += total;
+    }
+    return attemptLine([completions, attempts]);
+}
+
 /** One cell of the official team box: the shown text and whether it fell back to pbp. */
 interface TeamCell {
     text: string
@@ -416,33 +444,33 @@ export function officialTeamBox(box: Row | null | undefined, teamIds: (string | 
         const e: Row = espn.find((r) => String(r.team_id) === String(id)) ?? {};
         const t = of('team', id), u = of('team_usage', id), to = of('turnover', id);
         const passRows: Row[] = (box?.pass ?? []).filter((r: Row) => String(r.pos_team) === String(id));
-        const sum = (k: string) => passRows.reduce((s, r) => s + (n(r[k]) ?? 0), 0);
         const cell = (espnText: string | null, pbpText: string | null): TeamCell =>
             espnText != null ? { text: espnText, pbp: false } : { text: pbpText ?? '—', pbp: pbpText != null };
         const num = (v: unknown) => (n(v) == null ? null : String(n(v)));
-        const slash = ([a, b]: [number | null, number | null]) => (a == null || b == null ? null : `${a}/${b}`);
-        const dash = ([a, b]: [number | null, number | null]) => (a == null || b == null ? null : `${a}-${b}`);
+        const count = (v: unknown) => num(teamCount(v));
 
         const total = n(e.totalYards), rush = n(e.rushingYards);
         const pass = league === 'cfb' && season < CFB_NET_PASSING_FROM
             ? (total != null && rush != null ? total - rush : null)
             : n(e.netPassingYards);
-        const penalties = league === 'cfb' && season < CFB_PENALTIES_FROM ? null : dash(pair(e.totalPenaltiesYards));
-        const pbpFirst = n(t.first_downs_created) == null ? null : (n(t.first_downs_created) ?? 0) + (n(t.penalty_first_downs_created) ?? 0);
+        const penalties = league === 'cfb' && season < CFB_PENALTIES_FROM ? null : penaltyLine(pair(e.totalPenaltiesYards));
+        const first = teamCount(t.first_downs_created);
+        const byPenalty = teamCount(t.penalty_first_downs_created ?? 0);
+        const pbpFirst = first != null && byPenalty != null ? count(first + byPenalty) : null;
         return {
             pos_team: Number(id),
-            first_downs: cell(num(e.firstDowns), pbpFirst == null ? null : String(pbpFirst)),
+            first_downs: cell(count(e.firstDowns), pbpFirst),
             total_yards: cell(num(total), num(t.off_yards)),
-            comp_att: cell(slash(pair(e.completionAttempts)), passRows.length ? `${sum('Comp')}/${sum('Att')}` : null),
+            comp_att: cell(attemptLine(pair(e.completionAttempts)), passingAttempts(passRows)),
             pass_yards: cell(pass == null ? null : String(pass), num(t.pass_yards)),
-            rushes: cell(num(e.rushingAttempts), num(t.rushes)),
+            rushes: cell(count(e.rushingAttempts), count(t.rushes)),
             rush_yards: cell(num(rush), num(t.rush_yards)),
-            third_down: cell(slash(pair(e.thirdDownEff)), u.third_down_opportunities == null ? null : `${n(u.third_down_conversions) ?? 0}/${n(u.third_down_opportunities) ?? 0}`),
-            fourth_down: cell(slash(pair(e.fourthDownEff)), null),
-            penalties: cell(penalties, n(t.penalties) == null ? null : `${n(t.penalties)}-${n(t.penalty_yards) ?? 0}`),
-            turnovers: cell(num(e.turnovers), num(to.turnovers)),
+            third_down: cell(attemptLine(pair(e.thirdDownEff)), attemptLine([u.third_down_conversions, u.third_down_opportunities])),
+            fourth_down: cell(attemptLine(pair(e.fourthDownEff)), null),
+            penalties: cell(penalties, penaltyLine([t.penalties, t.penalty_yards])),
+            turnovers: cell(count(e.turnovers), count(to.turnovers)),
             // rendered as HTML by TeamMetricsTable: only a clock string gets through
-            possession: cell(/^\d{1,2}:\d{2}$/.test(String(e.possessionTime ?? '')) ? String(e.possessionTime) : null, null),
+            possession: cell(/^\d{1,2}:[0-5]\d$/.test(String(e.possessionTime ?? '')) ? String(e.possessionTime) : null, null),
         };
     });
 }

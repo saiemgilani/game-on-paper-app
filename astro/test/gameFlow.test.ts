@@ -117,6 +117,10 @@ describe('the pure steps', () => {
         expect(clockSeconds('45.2')).toBe(45.2);
         expect(clockSeconds('0.0')).toBe(0);
         expect(clockSeconds('')).toBeNull();
+        expect(clockSeconds('1:60')).toBeNull();
+        expect(clockSeconds('3:99.5')).toBeNull();
+        expect(clockSeconds('9'.repeat(320) + ':01')).toBeNull();
+        expect(clockSeconds('1:59.9')).toBeCloseTo(119.9);
         expect(clockSeconds('end')).toBeNull();
     });
     test('periodStart / gameSeconds: quarters, halves and five-minute overtimes', () => {

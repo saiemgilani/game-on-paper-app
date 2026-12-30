@@ -16,7 +16,10 @@ const RUN_MIN = 10;
 /** "5:32" or "45.2" (under a minute) as seconds left in the period; null for anything else. */
 export function clockSeconds(clock: string): number | null {
     const m = /^(\d+):(\d{1,2}(?:\.\d+)?)$/.exec(clock.trim());
-    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    if (m) {
+        const minutes = Number(m[1]), seconds = Number(m[2]);
+        return Number.isSafeInteger(minutes * 60) && seconds < 60 ? minutes * 60 + seconds : null;
+    }
     const s = /^\d+(?:\.\d+)?$/.test(clock.trim()) ? Number(clock) : NaN;
     return Number.isFinite(s) ? s : null;
 }

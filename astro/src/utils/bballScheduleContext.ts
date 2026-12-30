@@ -55,11 +55,17 @@ export function teamAts(line: LineRow | undefined, listedHome: boolean): { sprea
     return { spread: spread === 0 ? 0 : spread, ats: teamSide(line?.ats_result, listedHome) };
 }
 
+function hasFinalScore(g: Pick<ScheduleRow, 'completed' | 'teamScore' | 'oppScore'>): g is { completed: true; teamScore: number; oppScore: number } {
+    return g.completed === true && g.teamScore !== null && Number.isSafeInteger(g.teamScore) && g.teamScore >= 0
+        && g.oppScore !== null && Number.isSafeInteger(g.oppScore) && g.oppScore >= 0
+        && g.teamScore !== g.oppScore;
+}
+
 /** The team's side of the producer's projected home margin, and (final games) the result against it: the producer's `result` where it has one, else counted from the score. */
 export function teamProj(p: Pick<ProjRow, 'margin' | 'result'> | undefined, listedHome: boolean, g: Pick<ScheduleRow, 'completed' | 'teamScore' | 'oppScore'>): { proj: number | null; vsProj: Ats | null } {
-    if (p === undefined) return { proj: null, vsProj: null };
+    if (p === undefined || !Number.isFinite(p.margin)) return { proj: null, vsProj: null };
     const proj = listedHome ? p.margin : -p.margin;
-    if (!g.completed || g.teamScore === null || g.oppScore === null) return { proj, vsProj: null };
+    if (!hasFinalScore(g)) return { proj, vsProj: null };
     const d = g.teamScore - g.oppScore - proj;
     return { proj, vsProj: teamSide(p.result, listedHome) ?? (d > 0 ? 'W' : d < 0 ? 'L' : 'P') };
 }
@@ -84,14 +90,18 @@ export function scheduleContext(rows: ScheduleRow[], listedHome: Map<string, boo
         const gap = i > 0 ? days[i] - days[i - 1] - 1 : REST_CAP;
         const rest = Math.min(Math.max(gap, 0), REST_CAP);
         const threeInFour = i > 1 && days[i] - days[i - 2] <= 3;
+        // A neutral location says nothing about which side the producer lists first.
+        const home = listedHome.get(g.gameId) ?? (g.venue === 'neutral' ? undefined : g.venue === 'home');
+        const line = home === undefined ? { spread: null, ats: null } : teamAts(reads.lines?.get(g.gameId), home);
         out.set(g.gameId, {
             rest,
             b2b: rest === 0,
             threeInFour,
             trip: tripOf[i],
             opp: reads.strength?.get(String(g.oppId)) ?? null,
-            ...teamAts(reads.lines?.get(g.gameId), listedHome.get(g.gameId) ?? g.venue === 'home'),
-            ...teamProj(sameSides(reads.proj?.get(g.gameId), listedHome.get(g.gameId) ?? g.venue === 'home'), listedHome.get(g.gameId) ?? g.venue === 'home', g),
+            spread: line.spread,
+            ats: hasFinalScore(g) ? line.ats : null,
+            ...(home === undefined ? { proj: null, vsProj: null } : teamProj(sameSides(reads.proj?.get(g.gameId), home), home, g)),
         });
     });
     return out;
@@ -137,9 +147,23 @@ export interface Rotation {
     fives: number;
 }
 
+// Replayed box rows count once. Omit a disputed player-game from both minutes and starting fives.
+function rotationRows(box: RotationBoxRow[]) {
+    const rows = new Map<string, RotationBoxRow | null>();
+    for (const row of box) {
+        const key = String(row.game_id) + ':' + row.athlete_id;
+        const prior = rows.get(key);
+        if (prior === undefined) rows.set(key, row);
+        else if (prior && (numberOrNull(prior.minutes) !== numberOrNull(row.minutes)
+            || isTrue(prior.starter) !== isTrue(row.starter)
+            || isTrue(prior.did_not_play) !== isTrue(row.did_not_play))) rows.set(key, null);
+    }
+    return [...rows.values()].filter((row): row is RotationBoxRow => row !== null);
+}
+
 export function rotation(rows: ScheduleRow[], box: RotationBoxRow[]): Rotation {
     const byGame = new Map<string, RotationBoxRow[]>();
-    for (const r of box) {
+    for (const r of rotationRows(box)) {
         const k = String(r.game_id);
         byGame.set(k, [...(byGame.get(k) ?? []), r]);
     }
@@ -249,7 +273,7 @@ function splitSide(games: ScheduleRow[]): SplitSide {
 export function startingFiveSplit(rows: ScheduleRow[], box: RotationBoxRow[], depth: readonly string[] = []): FiveSplit {
     const starters = new Map<string, string[]>();
     const names = new Map<string, string>();
-    for (const r of box) {
+    for (const r of rotationRows(box)) {
         const min = isTrue(r.did_not_play) ? null : numberOrNull(r.minutes);
         if (min === null || min <= 0 || !isTrue(r.starter)) continue;
         const id = String(r.athlete_id);

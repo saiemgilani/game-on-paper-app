@@ -201,8 +201,12 @@ export const isJobRequest = (cookieHeader: string | null, ua = ''): boolean =>
 /** `tier` is the viewer's plan for a feature event ('free' without one): pages/api/client-log.ts reads it from the session. */
 export function validateClientEvent(body: ClientEventBody, ua: string, ip: string | null, tier = 'free'): GopEvent | null {
   if (body?.type !== 'js_error' && body?.type !== 'web_vital' && body?.type !== 'feature') return null;
-  const gameId = body.game_id ? String(body.game_id).slice(0, 20) : null;
-  const path = String(body.path ?? '').slice(0, 300);
+  // Match the first-party sender in Scripts.astro. Do not store a query,
+  // fragment or absolute URL supplied in place of a page pathname.
+  const gameId = typeof body.game_id === 'string' && /^\d{1,20}$/.test(body.game_id)
+    ? body.game_id : Number.isSafeInteger(body.game_id) && Number(body.game_id) > 0 ? String(body.game_id) : null;
+  const raw = typeof body.path === 'string' ? body.path.split(/[?#]/, 1)[0] : '';
+  const path = raw.startsWith('/') && !raw.startsWith('//') && !/[\\\p{Cc}]/u.test(raw) ? raw.slice(0, 300) : '';
   if (body.type === 'feature') {
     if (!(FEATURE_EVENTS as readonly unknown[]).includes(body.name) || SERVER_FEATURE_EVENTS.includes(body.name)) return null;
     return featureRow(body.name as FeatureEvent, tier, path, gameId);
@@ -212,10 +216,13 @@ export function validateClientEvent(body: ClientEventBody, ua: string, ip: strin
       service: 'client', level: 'error', message: String(body.name ?? '').slice(0, 500),
       stack: String(body.value ?? '').slice(0, 4000), path, game_id: gameId, context: null } };
   }
-  const value = Number(body.value);
+  // The browser posts numbers. Coercing a missing value to zero would
+  // make a broken capture look like a perfectly stable visit.
+  const { name, value } = body;
+  if (name !== 'CLS' && name !== 'LCP' && name !== 'INP') return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (name === 'LCP' && value === 0)) return null;
   return { table: 'client_event', row: {
-    type: body.type, name: String(body.name ?? '').slice(0, 40),
-    value: Number.isFinite(value) ? value : null, path, game_id: gameId,
+    type: body.type, name, value, path, game_id: gameId,
     ua: ua.slice(0, 400), ip } };
 }
 

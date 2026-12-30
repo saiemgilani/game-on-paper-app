@@ -73,6 +73,18 @@ async function retrieveProjections(source: SdvSource, season: string, columns: s
     }
 }
 
+function validId(id: unknown): boolean {
+    return (typeof id === 'number' || (typeof id === 'string' && /^[1-9]\d*$/.test(id)))
+        && Number.isSafeInteger(Number(id)) && Number(id) > 0;
+}
+
+// A missing margin must not become a pick'em. A missing home team is not an away assignment.
+function projectionMargin(value: unknown): number | null {
+    if (typeof value !== 'number' && !(typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()))) return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+}
+
 export async function retrieveScheduleContext(league: BasketballLeague, season: number, espnId: number): Promise<ScheduleContextReads> {
     const s = String(season);
     const games = BASKETBALL[league].gamesSource;
@@ -99,6 +111,15 @@ export async function retrieveScheduleContext(league: BasketballLeague, season: 
             return e ? [[String(e), { rating: r.adj_net_rtg, rank: r.adj_net_rtg_rank }] as const] : [];
         })),
         box: settled(box, 'player box'),
-        proj: projRows && new Map(projRows.flatMap((r) => (r[margin] == null ? [] : [[String(r.game_id), { margin: Number(r[margin]), teamHome: String(r.home_team_id) === String(espnId), result: (r[result] ?? null) as AtsResult | null }] as const]))),
+        proj: projRows && new Map(projRows.flatMap((r) => {
+            const value = projectionMargin(r[margin]);
+            if (value === null || !validId(r.game_id) || !validId(r.home_team_id)) return [];
+            const grade = r[result];
+            return [[String(r.game_id), {
+                margin: value,
+                teamHome: Number(r.home_team_id) === espnId,
+                result: grade === 'home' || grade === 'away' || grade === 'push' ? grade : null,
+            }] as const];
+        })),
     };
 }
