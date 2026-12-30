@@ -121,9 +121,8 @@ def unnamed_attempts(pbp: pl.DataFrame) -> pl.DataFrame:
             "game_id": GAME, "play_id": play["id"], "order": play["game_play_number"],
             "drive_id": play["drive.id"], "drive_team_id": play["pos_team_id"],
             "passer": passer, "interception": play["int"],
-            # Prioritize the ten non-picks for comparison with the gamebook.
-            # Keep all 16 rows so reviewers can still inspect every throw.
-            "needs_target_review": not play["int"],
+            # An interception may also have an intended receiver.
+            "needs_target_review": True,
         }
         for passer, throws in attempts.items() for play in throws
         if play["receiver_player_name"] is None

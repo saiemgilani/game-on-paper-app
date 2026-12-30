@@ -176,6 +176,9 @@ def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
         .otherwise(pl.col("drive.id")).alias("drive.id")
     )
     assert any("drive IDs" in issue for issue in refit.trainer_blockers(padded))
+    issues = refit.trainer_blockers(padded.with_columns(pl.col("drive.isScore").cast(pl.Int8)))
+    assert any("drive IDs" in issue for issue in issues)
+    assert any("drive.isScore" in issue for issue in issues)
     # Real near-boundary pass (2.355) and rush (1.871) have opposite labels.
     for play_id in (40176907684, 401769076315):
         altered = plays.with_columns(pl.when(pl.col("id") == play_id).then(~pl.col("EPA_explosive"))

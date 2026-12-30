@@ -88,18 +88,18 @@ def _binary_flag(series: pl.Series) -> bool:
 
 def _drive_blockers(scrimmage: pl.DataFrame) -> list[str]:
     """Mirror the extended fit's physical first-row field position per drive."""
+    blockers: list[str] = []
     ids = scrimmage["drive.id"]
     if ids.null_count() or (ids.dtype == pl.String and (ids.str.strip_chars() == "").any()):
         return ["Missing scrimmage drive IDs"]
     if ids.dtype == pl.String and (ids != ids.str.strip_chars()).any():
-        return ["Padded scrimmage drive IDs can split one drive across trainer groups"]
+        blockers.append("Padded scrimmage drive IDs can split one drive across trainer groups")
     starts = scrimmage.group_by("game_id", "pos_team_id", "drive.id").agg(
         first=pl.col("game_play_number").first(),
         earliest=pl.col("game_play_number").min(),
         yards=pl.col("start.yardsToEndzone").first(),
         outcomes=pl.col("drive.isScore").n_unique(),
     )
-    blockers = []
     # The extended trainer uses .any() on Boolean drive flags, not a
     # numeric mean. Nulls can silently make a scoring opportunity disappear.
     for name in ("scoring_opp", "drive.isScore"):

@@ -303,8 +303,8 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     assert replay_with_spots(plays, summary, passing)[1].equals(spots)
     attempts = unnamed_attempts(plays.reverse())
     assert attempts.height == attempts["play_id"].n_unique() == 16
-    assert attempts.filter(pl.col("needs_target_review")).height == 10
-    assert not attempts.filter(pl.col("needs_target_review"))["interception"].any()
+    assert attempts.filter(pl.col("needs_target_review")).height == 16
+    assert attempts.filter(pl.col("needs_target_review"))["interception"].sum() == 6
     assert attempts["order"].is_sorted() and attempts["interception"].sum() == 6
     assert attempts.filter(pl.col("play_id") == 3401260350049)["passer"].item() == "D.Brees"
     assert targets.height == 20
