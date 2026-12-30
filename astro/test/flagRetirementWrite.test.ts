@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { afterEach, expect, test } from 'vitest';
 import { withRetirementLock, writeRetirement } from '../scripts/lib/retire-write.mjs';
 
@@ -49,4 +49,46 @@ test('refuse a linked directory even if the file contents match', () => {
     const linked = new Map([['src/linked/gate.astro', { before: 'on', after: 'retired' }]]);
     expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, linked, () => {}))).toThrow('link');
     expect(readFileSync(join(outside, 'gate.astro'), 'utf8')).toBe('on');
+});
+
+test('refuse a hard-linked source without breaking its relationship to the original', () => {
+    setup();
+    linkSync(join(parent, files[0]), join(parent, 'alias'));
+    expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, edits, () => {}))).toThrow('link');
+    expect(readFileSync(join(parent, files[0]), 'utf8')).toBe('on');
+});
+
+test('a decoder replacement character cannot stand in for the original bytes', () => {
+    setup();
+    const path = join(parent, files[0]);
+    writeFileSync(path, Buffer.from([255]));
+    const lossy = new Map([[files[0], { before: readFileSync(path, 'utf8'), after: 'edited' }]]);
+    expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, lossy, () => {}))).toThrow('changes');
+    expect(readFileSync(path)).toEqual(Buffer.from([255]));
+});
+
+test('reject two paths for one target before calling the preflight', () => {
+    setup();
+    const twice = new Map(edits);
+    twice.set('src/./state.ts', edits.get(files[1])!);
+    expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, twice, () => {
+        throw new Error('preflight ran');
+    }))).toThrow('Duplicate');
+});
+
+test.each([false, true])('preserve a concurrent change at final check and restore independent files, policy error %s', fail => {
+    setup();
+    const original = readFileSync(new URL('../src/features/flags/registry.ts', import.meta.url), 'utf8');
+    writeFileSync(join(parent, files[0]), original);
+    const plan = new Map(edits);
+    plan.set(files[0], { before: original, after: original + '\n' });
+    expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, plan, (written?: string[]) => {
+        if (!written) return;
+        writeFileSync(join(parent, files[1]), 'later edit');
+        if (fail) throw new Error('policy changed');
+    }))).toThrow(/recovery/);
+    expect(readFileSync(join(parent, files[0]), 'utf8')).toBe(original);
+    expect(readFileSync(join(parent, files[1]), 'utf8')).toBe('later edit');
+    expect(readFileSync(join(lock, '1.original'), 'utf8')).toBe('on');
+    expect(JSON.parse(readFileSync(join(lock, 'recovery.json'), 'utf8'))).toEqual(files);
 });

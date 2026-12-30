@@ -18,8 +18,9 @@ function recoveryNeeded(lock) {
 
 function checkedPath(root, path, expected) {
     const target = resolve(root, path);
+    const stat = lstatSync(target);
     if (!target.startsWith(join(root, 'src') + sep) || realpathSync(target) !== target ||
-        !lstatSync(target).isFile() || readFileSync(target, 'utf8') !== expected) {
+        !stat.isFile() || stat.nlink !== 1 || !readFileSync(target).equals(Buffer.from(expected, 'utf8'))) {
         throw new Error('Unexpected link or changes at ' + path);
     }
     return target;
@@ -27,8 +28,11 @@ function checkedPath(root, path, expected) {
 
 export function writeRetirement(directory, lock, edits, checkTree) {
     const root = realpathSync(directory);
+    const targets = new Set();
     const files = [...edits].map(([path, edit], i) => {
         const target = checkedPath(root, path, edit.before);
+        if (targets.has(target)) throw new Error('Duplicate target at ' + path);
+        targets.add(target);
         const mode = lstatSync(target).mode;
         const original = join(lock, i + '.original');
         const next = join(lock, i + '.next');
@@ -47,10 +51,19 @@ export function writeRetirement(directory, lock, edits, checkTree) {
             written.push(f);
         }
         checkTree(written.map(f => f.path));
+        for (const f of written) checkedPath(root, f.path, f.edit.after);
     } catch (error) {
         // Do not overwrite intervening edits during rollback.
+        const blocked = [];
         for (const f of written.reverse()) {
-            renameSync(f.original, checkedPath(root, f.path, f.edit.after));
+            try {
+                renameSync(f.original, checkedPath(root, f.path, f.edit.after));
+            } catch (rollbackError) {
+                blocked.push(rollbackError);
+            }
+        }
+        if (blocked.length) {
+            throw new AggregateError([error, ...blocked], 'Partial rollback. Inspect recovery files at ' + lock, { cause: error });
         }
         rmSync(manifest);
         throw error;
