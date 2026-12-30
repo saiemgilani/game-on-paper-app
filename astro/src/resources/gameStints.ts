@@ -68,7 +68,8 @@ export async function retrieveProducerGameId(league: BasketballLeague, season: n
 }
 
 // Keep team-season mappings separate for rows with a known side. A traded player may appear in both.
-export async function retrieveEspnRosters(league: BasketballLeague, season: number, homeId: number, awayId: number) {
+export async function retrieveEspnRosters(league: BasketballLeague, season: number, homeId: number, awayId: number,
+    scope: 'team' | 'game' = 'team') {
     const pro = PRO_LEAGUES.includes(league);
     // the crosswalk's producer-id column: nba_player_id / wnba_player_id, ncaa_player_id in college
     const idCol = pro ? `${league}_player_id` : 'ncaa_player_id';
@@ -77,7 +78,7 @@ export async function retrieveEspnRosters(league: BasketballLeague, season: numb
     const [home, away] = await Promise.all([roster(homeId), roster(awayId)]);
     // A crossed roster link can put another player's clock on a profile.
     // Require agreement in both directions, independent of feed order.
-    const index = (rows: typeof home) => {
+    const index = (rows: typeof home, opponent: typeof away) => {
         const byPlayer = new Map<string, string | null>();
         const byAthlete = new Map<string, string | null>();
         for (const row of rows) {
@@ -86,18 +87,27 @@ export async function retrieveEspnRosters(league: BasketballLeague, season: numb
             byPlayer.set(player, byPlayer.has(player) && byPlayer.get(player) !== athlete ? null : athlete);
             byAthlete.set(athlete, byAthlete.has(athlete) && byAthlete.get(athlete) !== player ? null : player);
         }
+        // A traded player can appear on both season rosters. Stints
+        // have no team column, so neither ID may identify an opponent.
+        // Check raw rows, including links the other index will discard.
+        if (scope === 'game') {
+            for (const row of opponent) {
+                if (row[idCol] != null) byPlayer.delete(String(row[idCol]));
+                if (row.espn_athlete_id != null) byAthlete.delete(String(row.espn_athlete_id));
+            }
+        }
         const links = new Map<string, string>();
         for (const [player, athlete] of byPlayer) {
             if (athlete !== null && byAthlete.get(athlete) === player) links.set(player, athlete);
         }
         return links;
     };
-    return { home: index(home), away: index(away) };
+    return { home: index(home, away), away: index(away, home) };
 }
 
-/** Stints lack a team ID in STINT_SELECT. Preserve their existing player-only lookup. */
+/** Stints lack a team ID in STINT_SELECT. Require unique links across both rosters. */
 export async function retrieveEspnPlayers(league: BasketballLeague, season: number, homeId: number, awayId: number) {
-    const rosters = await retrieveEspnRosters(league, season, homeId, awayId);
+    const rosters = await retrieveEspnRosters(league, season, homeId, awayId, 'game');
     const players = new Map<string, { espn: string; side: 'home' | 'away' }>();
     for (const side of ['home', 'away'] as const) {
         for (const [id, espn] of rosters[side]) players.set(id, { espn, side });

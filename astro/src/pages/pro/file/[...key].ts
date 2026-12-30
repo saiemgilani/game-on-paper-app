@@ -22,8 +22,12 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
     try {
         file = isProKey(key) ? await proFile(key, head) : null;
         if (!file) return new Response('Not found', { status: 404, headers });
-        if (!head && !(await claimDownload(locals.pro, key))) {
+        // The client can disconnect during the bucket read. Do not spend
+        // a download on an abandoned request or leave its stream open.
+        const aborted = request?.signal?.aborted;
+        if (!head && (aborted || !(await claimDownload(locals.pro, key)))) {
             if (file.body instanceof ReadableStream) await file.body.cancel().catch(() => {});
+            if (aborted) return new Response(null, { status: 499, headers });
             return new Response('Download limit reached for today (or this month on Analyst). See /pricing.', { status: 429, headers });
         }
     } catch {

@@ -231,6 +231,11 @@ describe('the NFL props view', () => {
         expect(passing.map((s: any) => s.athletes[0].stats[s.labels.indexOf('YDS')])).toEqual(['143', '150']);
         const box = nflPropsBox(old, 7, 13, true);
         expect([...box.home.players, ...box.away.players]).toHaveLength(0);
+        // Restoring an ID does not repair the 51 collapsed yardage rows.
+        const play = old.plays.find((p: any) => p.passer_player_name === '(Shotgun) G.Smith');
+        play.passer_player_id = passing[0].athletes[0].athlete.id;
+        const repaired = nflPropsBox(old, 7, 13, true);
+        expect(repaired.away.players).toHaveLength(0);
     });
 
     test('one-sided receiving coverage cannot establish a zero for the other team', () => {
