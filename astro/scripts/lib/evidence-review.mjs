@@ -54,6 +54,10 @@ function sourceFollowUp({ read, status, http, missingGames, partialGames, unexpe
 // in the Actions summary, never the raw string received over HTTP.
 function ingestionTime(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return 'unknown';
+    // Date.parse silently carries February 30 into March and 24:00 into tomorrow.
+    const day = value.slice(0, 10);
+    const start = Date.parse(day + 'T00:00:00Z');
+    if (!Number.isFinite(start) || new Date(start).toISOString().slice(0, 10) !== day || Number(value.slice(11, 13)) > 23) return 'unknown';
     const ms = Date.parse(value);
     return Number.isFinite(ms) ? new Date(ms).toISOString() : 'unknown';
 }
@@ -117,6 +121,19 @@ export function verificationNeeds({ flag, checks }) {
     return [...needs];
 }
 
+// Rank whole observations, never splice a CLS maximum from one trial
+// onto the timing or failure counts of a different one.
+function stronger(sample, prior) {
+    const rank = item => item.runs === 0 ? 0 : ['pass', 'warn', 'fail'].indexOf(item.status) + 1;
+    const difference = rank(sample) - rank(prior);
+    if (difference) return difference > 0;
+    for (const key of ['failed_runs', 'failed_cls', 'failed_lcp', 'cls', 'lcp_ms', 'runs']) {
+        const a = sample[key] ?? -1, b = prior[key] ?? -1;
+        if (a !== b) return a > b;
+    }
+    return false;
+}
+
 // Keep the observed deployment next to each route in the run artifact.
 // Even for a shared route, never attach a build from just one of its cards.
 function routeBuild(index, flags, route) {
@@ -151,8 +168,17 @@ export function reviewQueue(cards, groups, index = null) {
         }
         // A partial measurement may omit only some of the manifest. Keep
         // those paths visible, including failures found by the browser probe.
-        const measured = new Map(checks.E3.routes.map(item => [item.route, item]));
+        const measured = new Map();
+        const incomplete = new Set();
+        for (const sample of checks.E3.routes) {
+            if (!sample.status || sample.runs === 0) incomplete.add(sample.route);
+            const stored = measured.get(sample.route);
+            if (!stored || stronger(sample, stored)) measured.set(sample.route, sample);
+        }
         const routes = new Set([...manifest.routes, ...measured.keys()]);
+        const failures = checks.E3.routes.filter(item => item.status === 'fail');
+        const failed = new Set(failures.map(item => item.route));
+        const withoutTrials = new Set(failures.filter(r => r.runs === 0).map(r => r.route));
         for (const route of routes) {
             const item = measured.get(route) ?? { route };
             const row = affected.get(route) ?? { route, flags: [], failures: [], unmeasured: [] };
@@ -160,12 +186,9 @@ export function reviewQueue(cards, groups, index = null) {
             // missing or passing sibling card must not mask a failed sample.
             // An HTTP failure with zero Lighthouse runs is still a failing
             // preview. Do not let it displace actual trials on a shared URL.
-            const noTrials = item.runs === 0;
-            const priority = noTrials ? 0 : ['pass', 'warn', 'fail'].indexOf(item.status) + 1;
             const previous = observations.get(route);
-            if (previous === undefined || priority > previous
-                || (priority === previous && (item.failed_runs ?? -1) > (row.failed_runs ?? -1))) {
-                observations.set(route, priority);
+            if (!previous || stronger(item, previous)) {
+                observations.set(route, item);
                 row.lcp_ms = item.lcp_ms;
                 row.cls = item.cls;
                 row.failed_runs = item.failed_runs ?? null;
@@ -177,9 +200,9 @@ export function reviewQueue(cards, groups, index = null) {
             }
             row.flags.push(flag);
             const loads = checks.E2.loads.filter(l => l.route === item.route);
-            if (item.status === 'fail' || loads.some(l => l.ok === false)) row.failures.push(flag);
-            if (!item.status || noTrials || loads.some(l => l.ok === null)) row.unmeasured.push(flag);
-            if (noTrials && item.status === 'fail') {
+            if (failed.has(route) || loads.some(l => l.ok === false)) row.failures.push(flag);
+            if (!item.status || incomplete.has(route) || !loads.length || loads.some(l => l.ok == null)) row.unmeasured.push(flag);
+            if (withoutTrials.has(route)) {
                 row.noTrialFailures ??= [];
                 row.noTrialFailures.push(flag);
                 const codes = loads.map(l => l.http).filter(http => Number.isInteger(http) && http >= 400 && http < 600);
