@@ -54,9 +54,15 @@ interface Parts { pro: ProPart | null; plus: PlusPart | null }
 
 // Date.parse normalizes impossible days into next month. Validate the written calendar day
 // before applying a timestamp's offset, so a genuine midnight offset remains valid.
+const GRANT_DATE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i;
 function t(iso: unknown): number {
-    if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i.test(iso)) return NaN;
-    const day = iso.slice(0, 10);
+    if (typeof iso !== 'string') return NaN;
+    // Stored rows predate the current writers. Preserve Date.parse-compatible legacy timestamps
+    // (including a space separator and RFC dates) without treating a year or month as a full day.
+    const value = iso.trim();
+    if (/^\d{1,4}(?:-\d{1,2})?$/.test(value)) return NaN;
+    if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return Date.parse(iso);
+    const day = value.slice(0, 10);
     const date = new Date(day);
     return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day) ? Date.parse(iso) : NaN;
 }
@@ -113,7 +119,7 @@ export function entitlementRow(p: Parts): EntitlementRow | null {
  */
 export function grantEntitlement(current: unknown, g: Grant, opts: { now?: number; extend?: boolean } = {}): EntitlementRow | null {
     if (!(ENTITLEMENT_TIERS as readonly unknown[]).includes(g.tier)) throw new RangeError(`grant tier is not a tier: ${String(g.tier).slice(0, 40)}`);
-    if (!Number.isFinite(t(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
+    if (!GRANT_DATE.test(g.expires) || !Number.isFinite(t(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
     const p = entitlementParts(current, opts.now ?? Date.now());
     const expires = (prior: string | undefined) => (opts.extend && prior ? later(prior, g.expires) : g.expires);
     // a Stripe grant owns the part when it is new, already its own, or paid past it. Otherwise the part runs to

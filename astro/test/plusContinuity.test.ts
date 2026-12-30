@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { entitlementParts, grantEntitlement, PRO_TIERS } from '../src/utils/entitlements';
+import { planEnd } from '../src/utils/accountCleanup';
+import { mergeEntitlementRows } from '../src/utils/account';
+import { entitlementParts, grantEntitlement, revokeEntitlement, PRO_TIERS } from '../src/utils/entitlements';
 import { BBALL_PLUS_FLAGS, BBALL_PRO_FLAGS, isFeatureEnabled, isPlusClosed } from '../src/features/flags/resolve';
 import { activeEntitlement, activeStoredEntitlement, proAllows } from '../src/utils/pro';
 import { seatsOf } from '../src/utils/seatRecord';
@@ -19,6 +21,21 @@ test('unreadable dates cannot extend a paid renewal or open access by rolling ov
     expect(activeEntitlement({ ...paid, expires: offset }, Date.parse(offset) - 1)?.tier).toBe('program');
     expect(activeEntitlement({ ...paid, expires: offset }, Date.parse(offset))).toBeNull();
 });
+
+test.each(['2028-02-29 23:59:59+00', 'Tue, 29 Feb 2028 23:59:59 GMT'])(
+    'legacy timestamp %s survives account and subscription transitions', legacy => {
+        const row = { ...paid, expires: legacy, sub: 'sub_pro', plusSub: 'sub_plus' };
+        const at = Date.parse(legacy);
+        expect(planEnd(row, null, now)).toEqual({ state: 'live' });
+        expect(activeStoredEntitlement(row, at - 1)?.tier).toBe('program');
+        expect(activeStoredEntitlement(row, at)?.tier).toBe('plus');
+        expect(seatsOf([{ email: 'local', raw: row }], now)[0].live).toBe(true);
+        expect(mergeEntitlementRows(row, { ...paid, sub: 'sub_pro' }, now)?.expires).toBe(legacy);
+        const renewal = grantEntitlement(row, { tier: 'program', expires, sub: 'sub_pro' }, { now, extend: true });
+        expect(renewal?.expires).toBe(legacy);
+        expect(revokeEntitlement(row, 'plus', { now, sub: 'sub_plus' })?.expires).toBe(legacy);
+        expect(() => grantEntitlement(null, { tier: 'program', expires: legacy }, { now })).toThrow(RangeError);
+    });
 
 test('seat records, renewals and page permissions agree on each distinct sold add-on', () => {
     const row = { ...paid, addons: ['portal', 'portal', 'unknown', 'dossier', 'portal'] };
