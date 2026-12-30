@@ -317,7 +317,11 @@ both limits counts once. Inspect a nonzero count even if the median passes.
 A null count means the evidence cannot establish the count. Keep the
 median as the grade and compare identical routes on a single served build.
 Production requires a complete set of paired CLS and LCP readings. A shard
-with incomplete results requests a serial retry. Local checks grade only CLS.
+with incomplete results requests a serial retry. The four production shards
+can start trials for up to 64 minutes after the script starts, stopping earlier
+if needed to keep seven minutes for finishing and upload. A missing trial
+after retries sends the page to the serial runner for all three readings.
+A slow result still counts. Local checks grade only CLS.
 
 For an offline review, use the deployed revision’s registry. Obtain the SHA,
 deployment run and evidence run independently from Actions. For example, for
@@ -546,7 +550,8 @@ New batch summaries contain the observation time in epoch milliseconds
 the response’s `Age` in seconds. A visit before the receipt, an older cached
 response or a hit with no valid age blocks confirmation. Inspect the clocks
 before acting on a conflict. Dated checks require three distinct visits in order.
-Each request must start after the preceding visit reaches first byte. New mobile
+Both the receipt and mobile median checks require each timed navigation to start
+after the prior visit’s largest paint and observation window. New mobile
 samples also need 1.5 seconds of observation after the last largest paint.
 `undated` means a legacy log supports only the
 build comparison. `no-age` means a non-hit provided no age. Neither confirms

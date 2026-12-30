@@ -97,7 +97,9 @@ def distinct_plays(plays):
         if not isinstance(play, dict) or str(play.get("game_id", game)) != game:
             return False
         key = str(play.get("id")).lstrip("0")
-        if not re.fullmatch(r"[0-9]+", key) or key in seen:
+        # The recovery probe targets an ESPN football final. Some SDK
+        # responses omit game_id, but every play ID still starts with it.
+        if not re.fullmatch(game + r"[0-9]+", key) or key in seen:
             return False
         seen.add(key)
     return True
