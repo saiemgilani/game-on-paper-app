@@ -59,8 +59,6 @@ html:has(#task-directory[open]) { overflow: hidden; }
        Keep room for both controls when the heading takes its own line. */
     #task-directory { max-width: 94vw; }
     #task-directory > .position-sticky { flex-wrap: wrap; }
-    #task-directory > .position-sticky form { margin-block: 0; }
-    #task-directory > .position-sticky .btn { padding-inline: min(.75rem, 3vw); }
     #task-directory :is(h2, h3, button) { overflow-wrap: anywhere; }
     #task-strip .task-wide { display: none; }
     #task-strip .task-phone { display: inline-flex; }
