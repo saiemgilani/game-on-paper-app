@@ -104,3 +104,27 @@ test('a same-commit move preserves age but a reintroduced name starts a new obse
     expect(current.last.get('game-links')?.date).toBe('2026-12-23');
     expect(current.removed.size).toBe(0);
 });
+
+test('retain cooked TypeScript flag names and inconclusive parses in the manual queue', () => {
+    const extra = 'src/utils/other.ts';
+    const check = (code: string) => assessRetirement(row, new Map([...sources, [extra, code]]), false);
+    for (const code of [
+        "isFeatureEnabled('game\\x2dlinks')",
+        'const hint = `game\\u002dlinks ${user}`',
+        '/* game-links */ const broken = ;',
+    ]) {
+        expect(check(code)).toMatchObject({ eligible: false, consumers: [path, extra] });
+    }
+    expect(check('// example game-links')).toMatchObject({ eligible: true });
+});
+
+test('reject duplicate candidates and invalid ages even with a stale empty blocker list', () => {
+    const read = () => { throw new Error('unexpected file read'); };
+    const candidate = report.rows[0];
+    const plan = (rows: typeof report.rows) => retirementPlan({ ...report, rows }, [row.name], read);
+    expect(() => plan([candidate, candidate])).toThrow('duplicate retirement');
+    for (const ageDays of [NaN, Infinity, -1]) {
+        expect(assessRetirement({ ...row, ageDays }, sources, false).eligible).toBe(false);
+        expect(() => plan([{ ...candidate, ageDays }])).toThrow('inconsistent');
+    }
+});

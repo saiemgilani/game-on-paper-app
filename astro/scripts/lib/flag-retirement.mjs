@@ -4,11 +4,15 @@ import { retireAstro } from './retire-astro.mjs';
 // The audit counts literal strings even in comments. Ignore TS documentation
 // examples only when parsing confirms there are no matching executable strings.
 function isReference(path, text, name) {
-    if (!text.includes(name)) return false;
-    if (!path.endsWith('.ts')) return true;
+    const literal = text.includes(name);
+    // A cooked string can spell a flag without its literal text appearing
+    // in the file. Preserve the cheap path for ordinary, unrelated files.
+    if (!literal && !/\\(?:x[\da-f]{2}|u(?:[\da-f]{4}|\{)|\r?\n|-)/i.test(text)) return false;
+    if (!path.endsWith('.ts')) return literal;
     const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
+    if (file.parseDiagnostics.length) return true;
     function matches(node) {
-        if (ts.isStringLiteralLike(node) && node.text.includes(name)) return true;
+        if ((ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) && node.text.includes(name)) return true;
         if (ts.isTemplateExpression(node) && node.getText(file).includes(name)) return true;
         return ts.forEachChild(node, matches);
     }
@@ -45,7 +49,7 @@ export function assessRetirement(row, sources, shallow) {
             }
         }
     }
-    if (shallow || row.ageDays == null) blockers.push('incomplete history');
+    if (shallow || !Number.isFinite(row.ageDays) || row.ageDays < 0) blockers.push('incomplete history');
     return { component, consumers, blockers, eligible: !blockers.length && row.ageDays >= 30 };
 }
 
@@ -89,12 +93,15 @@ export function retirementPlan({ rows, unknown, shallow }, names, read, { dryRun
         edits.set(path, { before, after: transform(edits.get(path)?.after ?? before) });
     }
     for (const name of new Set(names)) {
-        const row = rows.find(r => r.name === name);
+        const candidates = rows.filter(r => r.name === name);
+        if (candidates.length > 1) throw new Error(name + ': duplicate retirement rows');
+        const [row] = candidates;
         const blockers = row?.blockers.filter(reason => !dryRun || reason !== 'incomplete history');
         if (!row?.component || blockers.length) throw new Error(name + ': ' + (blockers?.join(', ') || 'unknown flag'));
         // A stale blocker list alone cannot authorize a different caller,
         // a changed classification or a resolver-protected feature.
-        if (row.state !== 'on' || row.kind !== 'release' || row.resolverGate ||
+        if ((!dryRun && (!Number.isFinite(row.ageDays) || row.ageDays < 0)) ||
+            row.state !== 'on' || row.kind !== 'release' || row.resolverGate ||
             row.consumers?.length !== 1 || row.consumers[0] !== row.component) {
             throw new Error(name + ': inconsistent retirement audit');
         }
