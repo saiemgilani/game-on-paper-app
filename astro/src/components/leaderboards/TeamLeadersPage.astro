@@ -192,7 +192,7 @@ const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageU
             </div>
             <DarkModeLogos teamIds={logoIds} league={league} />
             <SortableLeaders id="team-leaders" label="Team leaders" headers={headers} metric={metric} count={Math.min(ranks.length, shown ?? ranks.length)}
-                groups={seasonGroups} rerank={view.kind === "season"}
+                groups={seasonGroups} rerank={view.kind === "season" && shown === undefined}
                 conferences={(programs ?? teams ?? []).slice(0, shown).map(r => r.conference)}>
                 <ColumnPicker slot="columns" board="team-leaders" lock={[allTime ? 4 : 3]} />
                 {programs?.slice(0, shown).map((p, i) => (
