@@ -213,10 +213,16 @@
             const key = String(teamId);
             const cached = logos.get(key);
             if (cached) return cached;
-            const size = cat ? logoSize : imageSize;
+            const size = Math.floor(cat ? logoSize : imageSize); // whole pixels, as a canvas has: 37.5 was always drawn at 37
             const mark = document.createElement('canvas');
-            mark.width = mark.height = size;
+            // A bitmap of only `size` pixels is stretched on a 2x screen, and the logo looks grainy. At least two per CSS
+            // pixel, whatever this screen has: the marks outlive a move to a 2x screen.
+            mark.width = mark.height = Math.ceil(size * Math.max(2, window.devicePixelRatio || 1));
             const ctx = mark.getContext('2d')!;
+            ctx.scale(mark.width / size, mark.height / size);
+            ctx.imageSmoothingQuality = 'high'; // the default leaves jagged outlines on a 500px logo shrunk this far
+            // Chart.js draws a mark at its width x height, in CSS pixels: report that size, not the bitmap's
+            Object.defineProperties(mark, { width: { value: size }, height: { value: size } });
             ctx.fillStyle = ink;
             ctx.arc(size / 2, size / 2, 4, 0, Math.PI * 2);
             ctx.fill();
