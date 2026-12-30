@@ -23,6 +23,14 @@ const { by, names, coaches, lines, dropped, styles } = Astro.props;
 const shown = coaches ?? [];
 const stamp = shown.length ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const action = keepPreviewSurface('/head-coaches/compare', Astro.originPathname ?? Astro.url.pathname);
+// Rebuild comparison links from resolved coaches only, keeping the chosen
+// alignment and the same preview controls as a normal form submission.
+function comparisonLink(people: typeof shown) {
+    const params = new URLSearchParams(adminParams(Astro.url.search));
+    for (const person of people) params.append('coach', person.slug);
+    if (by === 'year') params.set('by', by);
+    return action + (params.size ? '?' + params.toString() : '');
+}
 const wins = isFeatureEnabled('cfb-coach-wins', Astro.locals);
 
 interface Line { label: string; hover?: string; value: (c: ComparedCoach) => number | null; text: (c: ComparedCoach, v: number) => string; best?: 'high' | 'low' }
@@ -71,36 +79,41 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
         {coaches !== null && (
             <form method="get" action={action} class="row g-2 mb-3" id="coach-compare-form">
                 {Array.from({ length: COMPARE_MAX }, (_, i) => (
-                    <div class="col-6 col-lg-3"><input type="text" name="coach" list="coach-names" autocomplete="off" class="form-control form-control-sm" placeholder={i < 2 ? 'Type a coach' : 'Add a coach'} aria-label={`Coach ${i + 1}`} value={shown[i]?.coach ?? ''} /></div>
+                    <div class="col-6 col-lg-3"><input type="text" name="coach" list="coach-names" autocomplete="off" class="form-control form-control-sm" style="min-height: 44px" placeholder={i < 2 ? 'Type a coach' : 'Add a coach'} aria-label={`Coach ${i + 1}`} value={shown[i]?.coach ?? ''} /></div>
                 ))}
                 <datalist id="coach-names">{names.map((n) => <option value={n}></option>)}</datalist>
-                <div class="col-auto"><select name="by" class="form-select form-select-sm" aria-label="Line up seasons by">
+                <div class="col-auto"><select name="by" class="form-select form-select-sm" style="min-height: 44px" aria-label="Line up seasons by">
                     <option value="season">By calendar year</option>
                     <option value="year" selected={by === 'year'}>By year on the job</option>
                 </select></div>
                 {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
-                <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-secondary">Compare</button></div>
+                <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-secondary" style="min-height: 44px">Compare</button></div>
+                {shown.length > 0 && <div class="col-auto"><a class="btn btn-sm btn-link" style="min-height: 44px; align-content: center" href={comparisonLink([])}>Clear coaches</a></div>}
             </form>
         )}
         {dropped > 0 && <p class="text-muted text-small" id="coach-compare-dropped">{`${dropped === 1 ? 'One name is' : `${dropped} names are`} not shown: no FBS head coach since ${COACH_FIRST_SEASON} has the name, or there were more than ${COMPARE_MAX}.`}</p>}
         {coaches !== null && shown.length === 0 && <p class="text-muted" id="coach-compare-empty">Pick two to four coaches.</p>}
+        {shown.length === 1 && <p class="text-muted text-small">Add another coach to compare records side by side.</p>}
         {shown.length > 0 && (
             <Fragment>
                 <div class="table-responsive mb-2" tabindex="0" role="region" aria-label="Head coach comparison">
                     <table class="table table-sm table-fix-first-col mb-0" id="coach-compare-table">
                         <thead><tr>
                             <th scope="col"><span class="visually-hidden">Number</span></th>
-                            {shown.map((c) => <th scope="col" class="text-center align-top fw-normal"><span class="d-block fw-bold"><HeadCoachName coach={c.coach} slug={c.slug} /></span><span class="text-small"><HeadCoachStops stops={c.career.schools} /></span></th>)}
+                            {shown.map((c) => <th scope="col" class="text-center align-top fw-normal"><span class="d-block fw-bold"><HeadCoachName coach={c.coach} slug={c.slug} /></span><span class="text-small"><HeadCoachStops stops={c.career.schools} /></span>
+                                {shown.length > 1 && <a class="d-block small" style="min-height: 44px; align-content: center" href={comparisonLink(shown.filter(other => other !== c))} aria-label={`Remove ${c.coach} from comparison`}>Remove</a>}
+                            </th>)}
                         </tr></thead>
                         {sections.map((s) => (
                             <tbody>
                                 <tr><th scope="rowgroup" class="text-left pt-3">{s.title}</th><td colspan={shown.length}></td></tr>
                                 {s.lines.map((l) => {
                                     const values = shown.map(l.value), best = bestOf(values, l.best);
+                                    const bestLabel = best !== null && values.filter(v => v === best).length > 1 ? 'Tied for best' : 'Best';
                                     return (
                                         <tr>
                                             <th scope="row" class="text-left fw-normal">{l.hover ? <abbr title={l.hover}>{l.label}</abbr> : l.label}</th>
-                                            {shown.map((c, i) => { const v = values[i]; return <td class:list={['text-center text-nowrap numeral', best !== null && v === best && 'fw-bold']}>{v === null ? '—' : l.text(c, v)}</td>; })}
+                                            {shown.map((c, i) => { const v = values[i]; return <td class:list={['text-center text-nowrap numeral', best !== null && v === best && 'fw-bold']}>{v === null ? '—' : l.text(c, v)}{best !== null && v === best && <span class="visually-hidden"> {bestLabel}</span>}</td>; })}
                                         </tr>
                                     );
                                 })}

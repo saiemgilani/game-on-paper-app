@@ -65,14 +65,38 @@ export function heldSwaps<T>(delay: () => number, apply: (item: T) => void): { a
     return { add: (item) => { held.push({ at: Date.now(), item }); check(); }, check, cancel };
 }
 
+// A score push and a full render must observe the same choice, including
+// changes made in another tab. Re-read storage to avoid replaying stale events.
+export function watchDelay(picker: HTMLSelectElement, getStore: () => Pick<Storage, 'getItem'>, changed: (seconds: number) => void) {
+    const view = picker.ownerDocument.defaultView;
+    const sync = (event: StorageEvent) => {
+        if (event.key !== DELAY_KEY && event.key !== null) return;
+        let seconds: number;
+        try {
+            const store = getStore();
+            if (event.storageArea && event.storageArea !== store) return;
+            seconds = Number(store.getItem(DELAY_KEY));
+        } catch { return; } // do not release held scores when storage is unavailable
+        if (seconds !== 0 && !DELAY_CHOICES.includes(seconds)) return;
+        if (![...picker.options].some(option => option.value === String(seconds))) return;
+        picker.value = String(seconds);
+        changed(seconds);
+    };
+    view?.addEventListener('storage', sync);
+    return () => view?.removeEventListener('storage', sync);
+}
+
 /** The Latest panel's picker: shows the saved choice, saves a new one and calls `changed`. Answers a reader of the current choice. */
 export function initDelayPicker(doc: Document, getStore: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, changed: () => void): () => number {
     const picker = selectElement(doc, '[data-broadcast-delay] select');
     if (!picker) return () => 0;
     let delay = readDelay(getStore);
     picker.value = String(delay);
+    watchDelay(picker, getStore, seconds => { delay = seconds; changed(); });
     picker.addEventListener('change', () => {
-        delay = Number(picker.value);
+        const value = Number(picker.value);
+        if (value !== 0 && !DELAY_CHOICES.includes(value)) { picker.value = String(delay); return; }
+        delay = value;
         // storage off: the choice holds for this page only
         try { if (delay) getStore().setItem(DELAY_KEY, String(delay)); else getStore().removeItem(DELAY_KEY); } catch { /* as above */ }
         changed();

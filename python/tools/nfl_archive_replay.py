@@ -167,10 +167,30 @@ def verify_weekly(
         raise ContractError("passing lines disagree with weekly NFL statistics")
 
 
+# The independent 178-row opener has a non-monotone corrected touchdown
+# ID. Check boundary rows in feed order, never by sorting the IDs.
+_QUARTER_ENDS = {824: (1, 7, 0), 1975: (2, 10, 10), 2850: (3, 24, 10), 4127: (4, 41, 10)}
+# Touchdown -> (offense, play type, ensuing PAT). Two are defensive scores.
+_OPENER_TDS = {
+    3525: ("IND", "pass", 658), 950: ("IND", "pass", 981), 2272: ("IND", "run", 2290),
+    2506: ("IND", "pass", 2526), 3163: ("IND", "pass", 3183), 3925: ("NO", "pass", 3947),
+}
+_OPENER_FGS = {458: ("NO", "missed"), 1286: ("NO", "made"), 1833: ("IND", "made"), 2943: ("IND", "made")}
+
+
 def _check_opener_scores(game: pl.DataFrame) -> None:
     """Reconstruct the opener from credited touchdowns and kick outcomes."""
     scores = {"IND": 0, "NO": 0}
+    quarter = 1
+    pending = None
     for play in game.iter_rows(named=True):
+        pid = play["play_id"]
+        if play["qtr"] != quarter:
+            raise ContractError(f"opener scoring period disagrees at {pid}")
+        if pid in _QUARTER_ENDS:
+            if (quarter, scores["IND"], scores["NO"]) != _QUARTER_ENDS[pid] or play["play_type"] is not None:
+                raise ContractError(f"opener scoring boundary disagrees at {pid}")
+            quarter += 1
         # Two touchdowns in this game are returns by the defense. Do not
         # credit the passing team or change the EPA possession.
         td = play["td_team"]
@@ -181,6 +201,17 @@ def _check_opener_scores(game: pl.DataFrame) -> None:
                 or fg not in (None, "missed", "made") or pat not in (None, "good")
                 or (td is not None and (fg or pat))):
             raise ContractError(f"invalid opener scoring event at {play['play_id']}")
+        if pid in _OPENER_TDS:
+            offense, kind, _ = _OPENER_TDS[pid]
+            if td is None or (play["posteam"], play["play_type"]) != (offense, kind):
+                raise ContractError(f"opener scoring possession disagrees at {pid}")
+        elif play["touchdown"] != (None if pid == 1 or pid in _QUARTER_ENDS else 0):
+            raise ContractError(f"opener scoring flag disagrees at {pid}")
+        if (play["posteam"], fg) != _OPENER_FGS.get(pid, (play["posteam"], None)):
+            raise ContractError(f"opener scoring kick disagrees at {pid}")
+        if (pending is not None or pat is not None) and (pending != (pid, play["posteam"]) or pat != "good"):
+            raise ContractError(f"opener scoring conversion disagrees at {pid}")
+        pending = (_OPENER_TDS[pid][2], td) if td is not None else None
         if td is not None or fg or pat:
             team = td if td is not None else play["posteam"]
             if team not in scores:
@@ -188,6 +219,8 @@ def _check_opener_scores(game: pl.DataFrame) -> None:
             scores[team] += 6 if td else 3 if fg == "made" else int(pat == "good")
         if (scores["IND"], scores["NO"]) != (play["total_home_score"], play["total_away_score"]):
             raise ContractError(f"opener scoring disagrees at {play['play_id']}")
+    if quarter != 5 or pending is not None or not _OPENER_FGS.keys() <= set(game["play_id"]):
+        raise ContractError("incomplete opener scoring evidence")
 
 
 def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFrame:

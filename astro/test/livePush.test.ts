@@ -536,6 +536,41 @@ describe('the page\'s script, with a broadcast delay', () => {
         stop();
     });
 
+    test.each(['/api/live/nfl/1', '/api/live/cfb/2', '/api/live/cfb/1?other', '/api/live/cfb/'])(
+        'stale markup cannot subscribe a different stream %s', path => {
+            const { doc, stop } = start(null);
+            stop();
+            doc.getElementById('live-push')!.dataset.path = path;
+            const previous = Quiet.last;
+            startLivePush(doc, () => doc.defaultView!.localStorage, Quiet as unknown as typeof WebSocket)();
+            expect(Quiet.last).toBe(previous);
+        });
+
+    test('a delay change in another tab reschedules the held score and detaches on stop', () => {
+        const { doc, store, push, header, stop } = start(60);
+        const picker = doc.querySelector('select')!;
+        const view = doc.defaultView!;
+        const sync = (key: string | null) => view.dispatchEvent(new view.StorageEvent('storage', { key }));
+        picker.value = '60';
+        push(7);
+        vi.advanceTimersByTime(16_000);
+        store.setItem(DELAY_KEY, '15');
+        sync('unrelated');
+        vi.advanceTimersByTime(0);
+        expect(header()).toContain('B 0');
+        sync(DELAY_KEY);
+        vi.advanceTimersByTime(0);
+        expect(header()).toContain('B 7');
+        expect(picker.value).toBe('15');
+        store.clear();
+        sync(null);
+        expect(picker.value).toBe('0');
+        stop();
+        store.setItem(DELAY_KEY, '60');
+        sync(DELAY_KEY);
+        expect(picker.value).toBe('0');
+    });
+
     test('a missing stream path does not open a stray socket', () => {
         const { doc, stop } = start(null);
         stop();

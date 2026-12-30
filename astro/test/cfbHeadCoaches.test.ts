@@ -243,6 +243,15 @@ describe('the pages', () => {
     });
     test('compare, with and without the style numbers', async () => {
         const path = '/head-coaches/compare?coach=Curt+Cignetti&coach=Lane+Kiffin&by=year', r = request(path), page = await html(Compare, await prepareCoachCompare(r.astro), path);
+        expect(page).toContain('aria-label="Remove Curt Cignetti from comparison"');
+        expect(page).toContain('href="/head-coaches/compare?coach=lane-kiffin&amp;by=year"');
+        expect(page).toContain('href="/head-coaches/compare?by=year">Clear coaches');
+        expect(page).toMatch(/class="visually-hidden">\s*Best</);
+        const single = '/head-coaches/compare?coach=lane-kiffin&by=year';
+        const remaining = await html(Compare, await prepareCoachCompare(request(single).astro), single);
+        expect(remaining).toContain('Add another coach');
+        expect(remaining).toContain('value="Lane Kiffin"');
+        expect(remaining).not.toContain('aria-label="Remove Lane Kiffin');
         expect(rowsOf(page, 'coach-compare-seasons').slice(1).map((x) => x.split(' ').slice(0, 3).join(' '))).toEqual(['Year 1 11-2', 'Year 2 16-0']);
         clean(page);
         expect(held(r.cache)).toBe(true);

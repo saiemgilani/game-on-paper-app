@@ -5,7 +5,7 @@
  *
  * Every message is the whole line, so one that is lost or late needs no catching up.
  */
-import { heldSwaps, readDelay } from '../basketball/broadcastDelay';
+import { DELAY_CHOICES, heldSwaps, readDelay, watchDelay } from '../basketball/broadcastDelay';
 import { selectElement } from './selectElement';
 
 export interface LiveLine {
@@ -196,10 +196,19 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
 /** What LivePush.astro runs. The reader's broadcast delay holds a pushed score as it holds a render. */
 export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getItem'>, Socket?: typeof WebSocket): () => void {
     const path = doc.getElementById('live-push')?.dataset.path;
-    if (!path) return () => {}; // a partial page can still use the periodic refresh
+    // Replaced markup can belong to a previous game. A mismatched stream
+    // would put another game's score into this header until the next refresh.
+    const game = /^\/api\/live\/(cfb|nfl)\/(\d+)$/.exec(path ?? '');
+    if (!game) return () => {};
+    const route = /^\/(?:(cfb|nfl)\/)?game\/(\d+)\/?$/.exec(doc.location.pathname);
+    if (route && ((route[1] ?? 'cfb') !== game[1] || route[2] !== game[2])) return () => {};
     const picker = selectElement(doc, '[data-broadcast-delay] select');
     // the saved choice too: the picker shows it only once LiveRefresh.astro's script has run
-    const delay = () => (picker ? Math.max(Number(picker.value), readDelay(getStore)) : 0);
+    const delay = () => {
+        if (!picker) return 0;
+        const local = Number(picker.value);
+        return Math.max(DELAY_CHOICES.includes(local) ? local : 0, readDelay(getStore));
+    };
     const header = headerLine(doc);
     const held = heldSwaps(delay, header);
     let changed: ReturnType<typeof setTimeout>;
@@ -243,6 +252,7 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
             disconnect.check();
         }
     };
+    const unwatch = picker && watchDelay(picker, getStore, reschedule);
     const lifecycle = ['visibilitychange', 'freeze', 'resume'];
     for (const event of lifecycle) doc.addEventListener(event, update);
     const events = ['offline', 'online', 'pagehide', 'pageshow'];
@@ -252,6 +262,7 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
         clearTimeout(changed);
         held.cancel();
         header.stop();
+        unwatch?.();
         picker?.removeEventListener('change', reschedule);
         for (const event of lifecycle) doc.removeEventListener(event, update);
         for (const event of events) view?.removeEventListener(event, update);
