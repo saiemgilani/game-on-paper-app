@@ -54,7 +54,8 @@ describe('the adjusted line', () => {
         const { subject, rows, games, defenses } = parts('mccord');
         const rest = adjustedLine(subject, rows.slice(1), games, defenses);
         expect(rest?.plays).toBe(516);
-        for (const change of [{ Sck: -1 }, { Sck: null }, { Att: 40.5 }, { Att: ' ' }]) {
+        const changes: AdvGameRow[] = [{ Sck: -1 }, { Sck: null }, { Att: 40.5 }, { Att: ' ' }];
+        for (const change of changes) {
             expect(adjustedLine(subject, [{ ...rows[0], ...change }, ...rows.slice(1)], games, defenses)).toEqual(rest);
         }
     });
