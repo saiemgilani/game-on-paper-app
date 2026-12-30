@@ -176,16 +176,59 @@ describe('trendPoints and pctLabel', () => {
     });
 });
 
+test('ambiguous equal-minute transfer rows leave other seasons intact until a larger stint wins', () => {
+    const [row, other] = PC.mbb;
+    const conflict = { ...row, war: row.war + 1 };
+    for (const pair of [[row, conflict], [conflict, row]]) {
+        expect(careerTable([...pair, other], undefined)).toEqual(careerTable([other], undefined));
+        const larger = { ...row, poss: row.poss + 1 };
+        expect(careerTable([...pair, larger], undefined)).toEqual(careerTable([larger], undefined));
+    }
+    expect(careerTable([row, { ...row }], undefined)).toEqual(careerTable([row], undefined));
+});
+
+test('a completely absent season breaks the trend without losing ranked dots', () => {
+    const partial = careerTable(PC.wnba, PC.wnbaImpact)!.rows.filter((_, idx) => idx !== 3);
+    const points = trendPoints(partial, 'war', 72, 24)!;
+    expect(points.runs).toHaveLength(2);
+    expect(points.dots).toHaveLength(partial.length);
+});
+
+test('career reads only accept a complete page for this player and season window', async () => {
+    const actual = await vi.importActual<typeof import('../src/resources/playerCareer')>('../src/resources/playerCareer');
+    sdv.from.mockResolvedValue([]);
+    for (const league of ['nba', 'wnba', 'mbb', 'wbb'] as const) {
+        const data = PC[league];
+        const id = Number(data[0].player_id);
+        await actual.retrievePlayerWarCareer(league, 1997, 2026, id);
+        const check = sdv.from.mock.calls.at(-1)![6];
+        expect(check({ data, count: data.length })).toBe(true);
+        expect(check({ data: [] })).toBe(true);
+        expect(check({ data: [...data, { ...data[0], player_id: id + 1 }] })).toBe(false);
+        expect(check({ data: [{ ...data[0], season: 2027 }] })).toBe(false);
+        expect(check({ data, count: data.length + 1 })).toBe(false);
+        expect(check({ data, next: 'cursor' })).toBe(false);
+        expect(check({ data: Array(40).fill(data[0]) })).toBe(false);
+        if (league === 'nba' || league === 'wnba') {
+            await actual.retrievePlayerImpactCareer(league, 1997, 2026, id);
+            const impact = sdv.from.mock.calls.at(-1)![6];
+            const rows = league === 'nba' ? PC.nbaImpact : PC.wnbaImpact;
+            expect(impact({ data: rows })).toBe(true);
+            expect(impact({ data: [{ ...rows[0], season_type: 'Playoffs' }] })).toBe(false);
+        }
+    }
+});
+
 describe('the reads', () => {
     test("player_war in the league's season schema and player_impact (pros, regular season), the season range and his id", async () => {
         const actual = await vi.importActual<typeof import('../src/resources/playerCareer')>('../src/resources/playerCareer');
         sdv.from.mockResolvedValue(PC.nba);
         expect(await actual.retrievePlayerWarCareer('nba', 1998, 2026, PID)).toEqual(PC.nba);
-        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('nba'), 'player_war', { season__gte: '1998', season__lte: '2026', player_id: String(PID), limit: '40' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('nba'), 'player_war', { season__gte: '1998', season__lte: '2026', player_id: String(PID), limit: '40' }, 21600, true, NBA_READ_TIMEOUT_MS, expect.any(Function));
         await actual.retrievePlayerWarCareer('wbb', 2003, 2026, 5239100);
-        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('wbb'), 'player_war', { season__gte: '2003', season__lte: '2026', player_id: '5239100', limit: '40' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('wbb'), 'player_war', { season__gte: '2003', season__lte: '2026', player_id: '5239100', limit: '40' }, 21600, true, NBA_READ_TIMEOUT_MS, expect.any(Function));
         await actual.retrievePlayerImpactCareer('wnba', 1997, 2026, 1628932);
-        expect(sdv.from).toHaveBeenLastCalledWith(BASKETBALL.wnba.gamesSource, 'player_impact', { season__gte: '1997', season__lte: '2026', player_id: '1628932', season_type: 'Regular Season', limit: '40' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(sdv.from).toHaveBeenLastCalledWith(BASKETBALL.wnba.gamesSource, 'player_impact', { season__gte: '1997', season__lte: '2026', player_id: '1628932', season_type: 'Regular Season', limit: '40' }, 21600, true, NBA_READ_TIMEOUT_MS, expect.any(Function));
     });
 });
 
