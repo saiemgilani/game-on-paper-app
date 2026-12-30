@@ -26,6 +26,7 @@ export interface Board {
 /** A team on the standardized scale. */
 export interface ZTeam { team_id: string, x: number, y: number }
 
+/** The bubble team Most Deserving is measured against, and the size of the field through 2026. */
 export const BOARD_SIZE = 12;
 
 const meanSd = (v: number[]) => {

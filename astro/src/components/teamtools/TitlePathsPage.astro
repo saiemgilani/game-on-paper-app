@@ -7,13 +7,13 @@ import type { PathsProps } from '../../routes/whatIf';
 import { SELECT_NAV } from '../../utils/adminView';
 import { cleanTextForTeam } from '../../utils/misc';
 import { teamAbbr } from '../../utils/teams';
-import { DRAWS, pathConferences } from '../../utils/titlePaths';
+import { DRAWS, pathConferences, pathDefault } from '../../utils/titlePaths';
 
 type Props = PathsProps;
 const { season, seasons, conference, weeks, board } = Astro.props;
 const url = (over: { season?: number; conference?: string; week?: number }) => {
     const to = { season, conference, ...over };
-    const q = [to.season !== seasons[0] && `season=${to.season}`, to.conference !== 'SEC' && `conference=${encodeURIComponent(to.conference)}`, over.week && `week=${over.week}`].filter(Boolean).join('&');
+    const q = [to.season !== seasons[0] && `season=${to.season}`, to.conference !== pathDefault(to.season) && `conference=${encodeURIComponent(to.conference)}`, over.week && `week=${over.week}`].filter(Boolean).join('&');
     return `/conferences/paths${q ? `?${q}` : ''}`;
 };
 const abbrs = (board?.teams ?? []).map((t) => cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id));

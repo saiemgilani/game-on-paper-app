@@ -93,4 +93,18 @@ describe('/playoff', () => {
         for (const said of ['the 2026 rules', 'Notre Dame if it ranks in the top 12', 'outside the top 12']) expect(now, said).toContain(said);
         expect(now).not.toMatch(/Second Round|plays? no title game/);
     });
+
+    test('the Best and Most Deserving line keeps as many teams as the field: 12, then 24', async () => {
+        const { default: Board } = await import('../src/components/BestDeservingBoard.astro');
+        const { default: board } = await import('../src/static/cfb_best_deserving.json');
+        const { standardize, cutAt } = await import('../src/utils/bestDeserving');
+        const names = Object.fromEntries(board.teams.map((t) => [t.team_id, t.team_id]));
+        for (const size of [12, 24]) {
+            const fieldIds = [...cutAt(standardize(board.teams as any).z, 0.5, size).inIds];
+            const html = await container.renderToString(Board as any, { props: { board, names, abbrs: names, fieldIds, fieldName: 'the bracket' } });
+            expect(html).toContain(`The line keeps the ${size} teams`);
+            expect(html).toContain('The line keeps exactly the bracket.');
+            expect(html).toContain('the 12th-best FBS team');
+        }
+    });
 });

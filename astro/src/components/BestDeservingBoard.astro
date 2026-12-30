@@ -10,7 +10,7 @@ interface Props {
     board: Board
     names: Record<string, string>
     abbrs: Record<string, string>
-    /** the field to ring: the committee's when it has ranked, else the projection's */
+    /** the field to ring: the committee's when it has ranked, else the projection's. The line keeps as many teams (12, 24 from 2027) */
     fieldIds: string[]
     fieldName: string
     /** 'cfb-best-deserving-cards' (on): a card per team under the board, Best and Most Deserving side by side */
@@ -21,6 +21,7 @@ const { board, names, abbrs, fieldIds, fieldName, cards = false } = Astro.props;
 const teams = board.teams.filter((tm) => names[tm.team_id] != null);
 const { best, deserving, z } = standardize(teams);
 const W = 0.5;
+const size = fieldIds.length;
 const STEPS = Array.from({ length: 21 }, (_, k) => k / 20); // the slider's positions, 0-100% by 5
 // one scale on both axes (a plot square in z units), so equal weight is a 45-degree line; 420 wide like the site's
 // other server-drawn charts, so 13-14-unit labels still read at ~11px on a phone; R leaves room for the labels
@@ -28,11 +29,11 @@ const S = 334, L = 46, R = 40, T = 10, B = 40;
 const field = new Set(fieldIds);
 // every team the line keeps at some slider step, plus the field: the labelled ones
 const labelled = new Set(fieldIds);
-for (const w of STEPS) for (const id of cutAt(z, w).inIds) labelled.add(id);
+for (const w of STEPS) for (const id of cutAt(z, w, size).inIds) labelled.add(id);
 // drawn: those, the team just below the line at every step (so the browser's cut over the drawn teams is the full
 // cut), and the top SHOWN on either axis. Every FBS team is in the scale; the rest sit far below every cut.
 const SHOWN = 30;
-const reach = new Set(STEPS.flatMap((w) => [...cutAt(z, w, BOARD_SIZE + 1).inIds]));
+const reach = new Set(STEPS.flatMap((w) => [...cutAt(z, w, size + 1).inIds]));
 const rank = (k: 'x' | 'y') => new Map([...z].sort((a, b) => b[k] - a[k]).map((p, i) => [p.team_id, i]));
 const [rx, ry] = [rank('x'), rank('y')];
 const shown = z.filter((p) => labelled.has(p.team_id) || reach.has(p.team_id) || rx.get(p.team_id)! < SHOWN || ry.get(p.team_id)! < SHOWN);
@@ -48,7 +49,7 @@ const ticks = (sc: { m: number, sd: number }, step: number) => {
 };
 const xTicks = ticks(best, (hi - lo) * best.sd > 30 ? 10 : 5);
 const yTicks = ticks(deserving, (hi - lo) * deserving.sd > 8 ? 2 : 1);
-const { inIds, t } = cutAt(z, W);
+const { inIds, t } = cutAt(z, W, size);
 const seg = cutSegment(W, t, lo, hi);
 const byId = new Map(teams.map((tm) => [tm.team_id, tm]));
 // every row either list can show (the lists only toggle them), in board order
@@ -71,7 +72,7 @@ const dual = cards ? dualCards(teams, CARDS) : [];
 <h2 class="fs-5 mt-4">Best and Most Deserving</h2>
 <p class="small text-muted">
     Best: points per game against an average FBS team on a neutral field. Most Deserving: wins minus the wins the {BOARD_SIZE}th-best FBS team
-    would expect against the same schedule. {games} The line keeps the {BOARD_SIZE} teams with the highest blend of the two; the slider
+    would expect against the same schedule. {games} The line keeps the {size} teams with the highest blend of the two; the slider
     sets the weight on Most Deserving, from upright (Best only) to flat (Most Deserving only). Ringed: {fieldName}.
 </p>
 <div class="row g-4" id="best-deserving" data-flag="cfb-best-deserving" data-z={JSON.stringify(zData)} data-view={JSON.stringify(view)} data-field={JSON.stringify(fieldIds)} data-field-name={fieldName}>
@@ -151,7 +152,7 @@ const dual = cards ? dualCards(teams, CARDS) : [];
         const rows = (list: string) => [...root.querySelectorAll<HTMLTableRowElement>(`tbody[data-list="${list}"] tr`)];
         const update = () => {
             const w = weightOf(Number(input.value));
-            const { inIds, t } = cutAt(z, w);
+            const { inIds, t } = cutAt(z, w, field.size);
             const seg = cutSegment(w, t, lo, hi);
             if (line) {
                 line.toggleAttribute('hidden', !seg);

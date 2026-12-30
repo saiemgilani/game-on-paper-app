@@ -22,7 +22,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         return DATA[table].filter((r) => String(r.season) === query.season);
     },
 }));
-const { decodePaths, encodePaths, pathBoard, pathConferences, pathOdds, pickedStandings, standings, titleTeams } = await import('../src/utils/titlePaths');
+const { decodePaths, encodePaths, pathBoard, pathConferences, pathDefault, pathOdds, pickedStandings, standings, titleTeams } = await import('../src/utils/titlePaths');
 const { preparePaths } = await import('../src/routes/whatIf');
 const { default: Page } = await import('../src/components/teamtools/TitlePathsPage.astro');
 
@@ -101,6 +101,9 @@ describe('the tiebreaks', () => {
     test('the Pac-12 can be opened from 2026, its first season with a title game again', () => {
         expect(pathConferences(2025)).not.toContain('Pac-12');
         expect(pathConferences(2026)).toContain('Pac-12');
+        // the power conferences end their title games in 2027
+        expect(pathConferences(2027)).toEqual(['Conference USA', 'Mid-American', 'Pac-12', 'Sun Belt']);
+        expect([pathDefault(2026), pathDefault(2027)]).toEqual(['SEC', 'Conference USA']);
     });
 });
 

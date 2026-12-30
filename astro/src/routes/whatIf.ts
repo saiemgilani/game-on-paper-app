@@ -26,7 +26,7 @@ import { RIVALRY_SORTS, rivalries, type Rivalry, type RivalryEntry, type Rivalry
 import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/scheduleSwap';
 import { STADIUM_SORTS, sortStadiums, stadiums, type Stadium, type StadiumSort } from '../utils/stadiums';
 import { teamAbbr } from '../utils/teams';
-import { PATH_FIRST_SEASON, pathBoard, pathConferences, type PathBoard } from '../utils/titlePaths';
+import { PATH_FIRST_SEASON, pathBoard, pathConferences, pathDefault, type PathBoard } from '../utils/titlePaths';
 import { TERRITORY_FIRST_SEASON, territory, type TerritoryBoard } from '../utils/territory';
 import type { RatedTeam } from '../utils/whatIf';
 import { setCache, uncacheable } from './basketball/cache';
@@ -194,7 +194,7 @@ export interface PathsProps {
 export async function preparePaths(Astro: AstroGlobal): Promise<PathsProps> {
     const q = Astro.url.searchParams;
     const years = seasonOf(Astro, PATH_FIRST_SEASON);
-    const view = { ...years, conference: pathConferences(years.season).find((c) => c === q.get('conference')) ?? 'SEC' };
+    const view = { ...years, conference: pathConferences(years.season).find((c) => c === q.get('conference')) ?? pathDefault(years.season) };
     try {
         const [rows, ratings] = await Promise.all([retrieveSeasonSchedule(view.season), retrieveWeeklyRatings(view.season)]);
         const found = ratings && pathBoard(rows, ratings, view.conference, Number(q.get('week')) || null, Date.now());

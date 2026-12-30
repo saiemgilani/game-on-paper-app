@@ -10,12 +10,17 @@
  * head straight to a ranking or an average of computer ratings. Our rating in that place missed the Mountain West's game of 2025, and the
  * American's of that year from some weeks, so both are left out.
  */
+import { CFP_TWENTY_FOUR_FROM } from './playoff';
 import { winChance, type RatedTeam } from './whatIf';
 
 export const PATH_CONFERENCES = ['ACC', 'Big 12', 'Big Ten', 'Conference USA', 'Mid-American', 'Pac-12', 'SEC', 'Sun Belt'];
 export const PATH_FIRST_SEASON = 2024;
+/** The power conferences end their title games with the 24-team playoff of 2027. */
+const TITLE_GAMES_ENDED = new Set(['ACC', 'Big 12', 'Big Ten', 'SEC']);
 /** The leagues a season can be opened on: the Pac-12 had two teams in 2024 and 2025, and no title game. */
-export const pathConferences = (season: number): string[] => PATH_CONFERENCES.filter((c) => c !== 'Pac-12' || season >= 2026);
+export const pathConferences = (season: number): string[] => PATH_CONFERENCES.filter((c) => (c !== 'Pac-12' || season >= 2026) && !(season >= CFP_TWENTY_FOUR_FROM && TITLE_GAMES_ENDED.has(c)));
+/** The league a season opens on. */
+export const pathDefault = (season: number): string => (pathConferences(season).includes('SEC') ? 'SEC' : 'Conference USA');
 /** The Sun Belt's East by team id; everyone else there is in the West. */
 const EAST = new Set(['2026', '324', '290', '2247', '256', '276', '295']);
 /** Seasons drawn: a chance near 50% is good to about 1 point either way. */

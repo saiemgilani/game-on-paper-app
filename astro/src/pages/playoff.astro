@@ -4,7 +4,7 @@ import DarkModeLogos from '../components/DarkModeLogos.astro';
 import PlayoffBracket from '../components/PlayoffBracket.astro';
 import BestDeservingBoard from '../components/BestDeservingBoard.astro';
 import bestDeserving from '../static/cfb_best_deserving.json' with { type: 'json' };
-import { BOARD_SIZE, type Board } from '../utils/bestDeserving';
+import { type Board } from '../utils/bestDeserving';
 import { retrievePlayoffProjection } from '../resources/playoff';
 import { buildBracket, cfpFieldSize, oddsShade, pct } from '../utils/playoff';
 import { isFeatureEnabled } from '../utils/features';
@@ -77,7 +77,7 @@ const href = (id: string) => footballTeamHref('cfb', id, CURRENT_YEAR);
 const record = (r: [number, number]) => `${r[0]}-${r[1]}`;
 // 'cfb-best-deserving': the Best x Most Deserving board, ringing the committee's field (the projection's before it ranks)
 const board = bestDeserving as Board;
-const showBoard = isFeatureEnabled('cfb-best-deserving', Astro.locals) && board.season === CURRENT_YEAR && board.teams.length > BOARD_SIZE;
+const showBoard = isFeatureEnabled('cfb-best-deserving', Astro.locals) && board.season === CURRENT_YEAR && board.teams.length > cfpFieldSize(CURRENT_YEAR);
 
 // the other playoff pages, each behind its own flag
 const tools = ([
