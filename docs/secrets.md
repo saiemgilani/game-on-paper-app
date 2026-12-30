@@ -44,7 +44,7 @@ next request, with no deploy.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `pages/pro/google/*` | Google sign-in |
 | `SEASON_READER_COUNTER` | `resources/claude.ts` | optional shared monthly reservations, unset by default. See the owner migration below before enabling `r2-v1` |
 | `ANTHROPIC_API_KEY` | `resources/claude.ts` | reading a season finder question the rules can't (`pages/api/season-read.ts`), admins only while tested; the site stops at $50 a month, and the key's organization has a limit of its own. Unset, nothing is called |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `resources/revenue.ts`, `pages/billing/webhook.ts` | billing |
 | `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
 | `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push. A pair with `VAPID_PUBLIC_KEY`: rotate both with `cd astro && node scripts/vapid-keys.mjs --put`, never this one alone |
 | `LIVE_PUBLISH_TOKEN` | `worker.ts`, `resources/liveGame.ts` | what sdv-db's live writer sends with each live score (`'live-score-push'`): the same value as `SDV_LIVE_PUBLISH_TOKEN` in `/etc/sdv-db/live-publish.env` on its host, so rotate both together, then restart `sdv-db-live-writer` there. Unset or different, no score is pushed and the pages keep to their refresh each minute |

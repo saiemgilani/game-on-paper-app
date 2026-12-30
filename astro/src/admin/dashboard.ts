@@ -2,6 +2,7 @@ import { refreshFeedback } from '../utils/adminFeedback';
 import { refreshAccounts, wireAccounts } from '../utils/adminAccountsTab';
 import { refreshCustomers, wireCustomers } from '../utils/adminCustomersTab';
 import { refreshQueries, wireQueries } from '../utils/adminQueriesTab';
+import { refreshRevenue, wireRevenue } from '../utils/adminRevenueTab';
 import { wireControls } from './controls';
 import { element } from './view';
 import { refreshOverview, refreshAudit } from './tabs/overview';
@@ -33,6 +34,8 @@ if (document.getElementById('accounts')) { refreshers.accounts = refreshAccounts
 if (document.getElementById('customers')) { refreshers.customers = () => refreshCustomers(); wireCustomers(); }
 // the Queries tab, the owner's too: the timer only retries loading its list; a result is run by hand
 if (document.getElementById('queries')) { refreshers.queries = refreshQueries; wireQueries(); }
+// the Revenue tab, the owner's too: Stripe is read once per visit, then on its Reload button
+if (document.getElementById('revenue')) { refreshers.revenue = refreshRevenue; wireRevenue(); }
 // The tab is in the URL fragment, so a tab can be linked and a reload comes
 // back to it. An unknown fragment falls back to the overview. ?tab=<name> also
 // picks the tab and leaves the fragment to it: /admin?tab=feedback#<threadId>
