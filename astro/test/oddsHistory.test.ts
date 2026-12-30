@@ -15,6 +15,23 @@ import OddsHistory from '../src/components/nba/OddsHistory.astro';
 beforeEach(() => { sdv.rows.mockReset().mockResolvedValue(DAYS); });
 const render = async (data: unknown, league = 'nba', odds = true) => (await AstroContainer.create()).renderToString(OddsHistory, { props: { data, league, label: '2025-26', teamName: 'Boston Celtics', odds } as any });
 
+test('keyboard chart regions and the daily table retain the season and allowed series', async () => {
+    const html = await render(DAYS);
+    expect(html).toContain('Projected wins chart, Boston Celtics, 2025-26');
+    expect(html).toContain('Season odds chart, Boston Celtics, 2025-26');
+    expect(html.match(/tabindex="0"/g)).toHaveLength(3);
+    const table = html.split('<details')[1].split('</details>')[0];
+    expect(table).toContain('scope="col">Playoffs');
+    expect(table.match(/scope="row"/g)).toHaveLength(DAYS.length);
+    expect(table.indexOf('April 12, 2026')).toBeLessThan(table.indexOf('April 5, 2026'));
+    const guest = await render(DAYS, 'nba', false);
+    expect(guest).toContain('View daily projections as a table');
+    expect(guest).not.toMatch(/Playoffs|Top 6|Season odds chart/);
+    const partial = await render([...DAYS.slice(-3, -1), { ...DAYS.at(-1), proj_wins: null }]);
+    expect(partial).toMatch(/scope="row"[^>]*>April 12, 2026<\/th>\s*<td>—<\/td>\s*<td>\d+%/);
+    expect(await render(DAYS.slice(0, 1))).not.toContain('<details');
+});
+
 test('a point a day in order, and the months between the first and the last', () => {
     const wins = series([...DAYS].reverse(), 'proj_wins');
     expect(wins.map((p) => dayOf(p.x))).toEqual(DAYS.map((d: any) => d.as_of_date));
