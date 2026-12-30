@@ -19,6 +19,16 @@ const BEFORE_PLUS = {
 };
 
 /**
+ * Switches that are only ever 'off' or 'on'. The evidence manifest holds preview flags alone, so it can't name a page for them: these
+ * are the pages whose visits run the switched code. It has nothing of its own to show there, so the page only has to be clean.
+ */
+const SWITCH_PAGES = {
+    'queue-repacks': { routes: ['/game/401856682', '/nfl/game/401873094'], selector: null },
+};
+/** The base's manifest with the switches' pages; an entry of the manifest's own wins. */
+export const withSwitches = (manifest) => ({ ...SWITCH_PAGES, ...manifest });
+
+/**
  * The pages to visit: every route the base's evidence manifest names for an opened flag (a promotion takes the entry out, so
  * the head has none), with the flags whose root each one must show. `add` (path -> []) are pages no single flag stands for.
  */

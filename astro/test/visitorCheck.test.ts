@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits } from '../scripts/lib/visitor-check.mjs';
+import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits, withSwitches } from '../scripts/lib/visitor-check.mjs';
 
 describe('the visitor check of a promotion', () => {
     it('takes the flags the pull request turns on, not ones already on, turned off or new in preview', () => {
@@ -50,6 +50,14 @@ describe('the visitor check of a promotion', () => {
 
     it('names an opened flag it has no page for', () => {
         expect(unvisited({ a: { routes: ['/x'] }, b: { routes: [] } }, ['a', 'b', 'c'])).toEqual(['b', 'c']);
+    });
+
+    it('visits the pages a switch runs on, and still names a switch nobody gave a page', () => {
+        const manifest = withSwitches({ a: { routes: ['/x'] } });
+        const flags = ['a', 'queue-repacks', 'queue-webhooks'];
+        expect([...visits(manifest, flags)]).toEqual([['/x', [{ flag: 'a', selector: '[data-flag="a"]' }]], ['/game/401856682', []], ['/nfl/game/401873094', []]]);
+        expect(unvisited(manifest, flags)).toEqual(['queue-webhooks']);
+        expect(withSwitches({ 'queue-repacks': { routes: ['/own'] } })['queue-repacks'].routes).toEqual(['/own']);
     });
 
     it('follows one link of each shape and leaves other sites alone', () => {

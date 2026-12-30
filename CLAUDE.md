@@ -199,7 +199,8 @@ by its flag's state. The college depth ladder has its own flag, `bball-depth-lad
 **`visitor-check.yml`** runs on a pull request that turns flags on, drafts included. The other two evidence jobs force every preview flag on,
 so they never show the public page; this one serves the build as it ships, opens every page the opened flags' evidence entries
 name on a phone and a desktop, and fails on a missing section, an error, a section still in preview, words about Plus before it is
-on sale, or a dead link. Pictures are in the run's artifact. Tests that need the basketball flags in preview import
+on sale, or a dead link. Pictures are in the run's artifact. A switch that is only ever `'off'` or `'on'` has no evidence
+entry: name the pages it runs on in `SWITCH_PAGES` (`scripts/lib/visitor-check.mjs`). Tests that need the basketball flags in preview import
 `test/helpers/basketballPreview.ts` first.
 
 ## Feature flags and admin tools
