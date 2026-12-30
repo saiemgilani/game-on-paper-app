@@ -1,9 +1,10 @@
 /**
- * The college territory map (/territory, 'cfb-territory'): every square of static/us-squares.json starts with the nearest FBS stadium's team, and
- * a win over another FBS team takes all the land the loser holds. Land always moves whole, so a holding is a set of home areas.
+ * The college territory map (/territory, 'cfb-territory'): every county starts with the nearest FBS stadium's team, and a win over another FBS team
+ * takes all the land the loser holds. Land always moves whole, so a holding is a set of home areas. static/us-counties.json is
+ * python/tools/build_county_map.py's, from us-atlas (ISC license) and the Census Bureau's county boundaries. It is read on the server only: a page
+ * carries the outline of each holding, never the counties inside it.
  */
-import squares from '../static/us-squares.json';
-import { onMap } from './stadiums';
+import file from '../static/us-counties.json?raw';
 
 export const TERRITORY_FIRST_SEASON = 2004;
 /** The regular season's weeks by number, then the bowls and the playoff as one step. 0 is before the first game. */
@@ -17,7 +18,8 @@ export interface TerritoryGameRow {
 }
 export interface TerritoryPlaceRow { team_id: number | string; latitude: number | string | null; longitude: number | string | null; color: string | null }
 
-export interface Square { row: number; column: number; x: number; y: number }
+/** `lat` and `lon` are its middle, and `x` and `y` that middle on the map */
+export interface County { fips: string; lat: number; lon: number; x: number; y: number; area: number }
 export interface TerritoryTeam { id: string; name: string }
 export interface Capture { game: string; winner: TerritoryTeam; loser: TerritoryTeam; score: [number, number]; /** home areas taken */ areas: number; share: number }
 export interface Holder {
@@ -28,36 +30,62 @@ export interface Holder {
     share: number;
     /** against the step before */
     change: number;
-    squares: Square[];
+    /** places in usMap().counties */
+    counties: number[];
 }
 export interface TerritoryBoard { /** a bowl or playoff game is still to come */ bowlsLeft: boolean; step: TerritoryStep; steps: TerritoryStep[]; teams: number; holders: Holder[]; /** this step's, in the order they were played */ captures: Capture[] }
 
 const REGULAR = 2, POST = 3;
-/** The insets are moved and Alaska is shrunk, so their nearest stadium is measured from the state's middle instead. */
-const INSETS = [
-    { inside: (h: Square) => h.y > 450 && h.x < 235, lat: 64.2, lon: -152.5 },
-    { inside: (h: Square) => h.y > 510 && h.x >= 235 && h.x < 370, lat: 20.8, lon: -156.3 },
-];
 
-export const SQUARE_WIDTH = squares.width;
-export const SQUARES: readonly Square[] = squares.rows.flatMap(([row, first, count]) => Array.from({ length: count }, (_, i) => (
-    { row, column: first + i, x: (first + i + 0.5) * SQUARE_WIDTH, y: (row + 0.5) * SQUARE_WIDTH })));
+type Line = { from: number; to: number; x: number; y: number; steps: number[] };
+interface Border { a: number; b: number; along: Line; against: Line }
+interface UsMap { width: number; height: number; counties: County[]; /** what the counties' areas add up to */ land: number; borders: Border[]; /** by county */ neighbors: number[][] }
+
+function readMap(): UsMap {
+    const { width, height, counties: rows, borders: lines } = JSON.parse(file) as { width: number; height: number; counties: [string, number, number, number, number, number][]; borders: number[][] };
+    const counties = rows.map(([fips, lat, lon, x, y, area]) => ({ fips, lat, lon, x, y, area }));
+    const spot = (x: number, y: number) => y * (width + 1) + x;
+    const borders = lines.map(([a, b, x, y, ...steps]) => {
+        let ex = x, ey = y;
+        const back: number[] = [];
+        for (let i = 0; i < steps.length; i += 2) { ex += steps[i]; ey += steps[i + 1]; }
+        for (let i = steps.length - 2; i >= 0; i -= 2) back.push(-steps[i], -steps[i + 1]);
+        const from = spot(x, y), to = spot(ex, ey);
+        return { a, b, along: { from, to, x, y, steps }, against: { from: to, to: from, x: ex, y: ey, steps: back } };
+    });
+    const neighbors = counties.map((): number[] => []);
+    const join = (a: number, b: number) => { neighbors[a].push(b); neighbors[b].push(a); };
+    for (const { a, b } of borders) if (a >= 0 && b >= 0) join(a, b);
+    // an island county goes with the nearest one of its state, or Hawaii is five specks with no logo
+    counties.forEach((c, n) => {
+        if (neighbors[n].length) return;
+        const far = (o: number) => Math.hypot(counties[o].x - c.x, counties[o].y - c.y);
+        join(n, counties.flatMap((o, i) => (i !== n && state(o) === state(c) ? [i] : [])).reduce((a, b) => (far(b) < far(a) ? b : a)));
+    });
+    return { width, height, counties, land: counties.reduce((n, c) => n + c.area, 0), borders, neighbors };
+}
+const state = (c: County) => c.fips.slice(0, 2);
+let read: UsMap | undefined;
+/** Read on first use: other pages load this module too. */
+export const usMap = () => (read ??= readMap());
 
 const rad = (d: number) => (d * Math.PI) / 180;
-/** the angle between two places */
-const apart = (a: number, b: number, c: number, d: number) => Math.acos(Math.min(1, Math.sin(rad(a)) * Math.sin(rad(c)) + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.cos(rad(b - d))));
+/** a place as a point on a ball: the nearer two places are, the larger the product of their points */
+const point = ({ lat, lon }: { lat: number; lon: number }) => [Math.cos(rad(lat)) * Math.cos(rad(lon)), Math.cos(rad(lat)) * Math.sin(rad(lon)), Math.sin(rad(lat))];
 
-/** Whose home area each square is in: the nearest stadium's. Two teams that share a city split it by stadium. */
-export function homeAreas(places: readonly { id: string; lat: number; lon: number }[]): Map<string, Square[]> {
-    const nearest = (of: (p: (typeof places)[number]) => number, among = places) => among.reduce((best, p) => (of(p) < of(best) ? p : best));
-    const mainland = places.filter((p) => p.lon > -130).map((p) => ({ ...p, ...onMap(p.lat, p.lon) }));
-    const insets = INSETS.map((s) => nearest((p) => apart(s.lat, s.lon, p.lat, p.lon)).id);
-    const areas = new Map<string, Square[]>(places.map((p) => [p.id, []]));
-    for (const h of SQUARES) {
-        const inset = INSETS.findIndex((s) => s.inside(h));
-        const id = inset >= 0 ? insets[inset] : mainland.reduce((best, p) => ((p.x - h.x) ** 2 + (p.y - h.y) ** 2 < (best.x - h.x) ** 2 + (best.y - h.y) ** 2 ? p : best)).id;
-        areas.get(id)!.push(h);
-    }
+/** Whose home area each county is in: the stadium nearest its middle, by great circle. */
+export function homeAreas(places: readonly { id: string; lat: number; lon: number }[]): Map<string, number[]> {
+    const stadiums = places.map((p) => ({ id: p.id, at: point(p) }));
+    const areas = new Map<string, number[]>(places.map((p) => [p.id, []]));
+    usMap().counties.forEach((county, n) => {
+        const [x, y, z] = point(county);
+        let id = '', most = -Infinity;
+        for (const s of stadiums) {
+            const near = s.at[0] * x + s.at[1] * y + s.at[2] * z;
+            if (near > most) [most, id] = [near, s.id];
+        }
+        areas.get(id)!.push(n);
+    });
     return areas;
 }
 
@@ -85,7 +113,9 @@ export function territory(rows: readonly TerritoryGameRow[], places: readonly Te
     const last = Date.parse(games.at(-1)?.start_date ?? '');
     const bowlsLeft = rows.some((g) => g.season_type_id === POST && !g.completed && Date.parse(String(g.start_date)) > last);
 
-    const share = (held: readonly string[]) => held.reduce((n, id) => n + areas.get(id)!.length, 0) / SQUARES.length;
+    const { counties, land } = usMap();
+    const sizes = new Map([...areas].map(([id, list]) => [id, list.reduce((n, c) => n + counties[c].area, 0) / land]));
+    const share = (held: readonly string[]) => held.reduce((n, id) => n + sizes.get(id)!, 0);
     const team = (id: string): TerritoryTeam => ({ id, name: names.get(id)! });
     const held = new Map([...names.keys()].map((id) => [id, [id]]));
     const before = new Map<string, number>(), captures: Capture[] = [];
@@ -111,58 +141,57 @@ export function territory(rows: readonly TerritoryGameRow[], places: readonly Te
         ...team(id), color: at.get(id)!.color,
         areas: [...list].sort((a, b) => Number(b === id) - Number(a === id) || names.get(a)!.localeCompare(names.get(b)!)).map(team),
         share: share(list), change: share(list) - before.get(id)!,
-        squares: list.flatMap((a) => areas.get(a)!),
+        counties: list.flatMap((a) => areas.get(a)!),
     })).sort((a, b) => b.share - a.share || a.name.localeCompare(b.name));
     return { bowlsLeft, step, steps, teams: names.size, holders, captures };
 }
 
-const f = (n: number) => String(Math.round(n * 10) / 10);
-/** Every square of a holding in one path, a run of neighbors in a row as one box. */
-export function squarePath(list: readonly Square[]): string {
-    const w = SQUARE_WIDTH, sorted = [...list].sort((a, b) => a.row - b.row || a.column - b.column);
-    const runs: { from: Square; count: number }[] = [];
-    for (const s of sorted) {
-        const last = runs.at(-1);
-        if (last && last.from.row === s.row && last.from.column + last.count === s.column) last.count++;
-        else runs.push({ from: s, count: 1 });
-    }
-    return runs.map(({ from, count }) => `M${f(from.x - w / 2)} ${f(from.y - w / 2)}h${f(count * w)}v${f(w)}h${f(-count * w)}z`).join('');
-}
-
-const key = (row: number, column: number) => row * 1000 + column;
-/** The squares right of and below one: each pair of neighbors is met once. */
-const forward = (s: Square): [number, number][] => [[s.row, s.column + 1], [s.row + 1, s.column]];
-
-/** The edges between two holders' land. */
-export function borderPath(holders: readonly Holder[]): string {
-    const owner = new Map(holders.flatMap((o) => o.squares.map((s) => [key(s.row, s.column), o.id] as const)));
-    const w = SQUARE_WIDTH;
-    return SQUARES.flatMap((s) => forward(s).flatMap(([r, c], i) => {
-        const other = owner.get(key(r, c));
-        if (other === undefined || other === owner.get(key(s.row, s.column))) return [];
-        return [i === 0 ? `M${f(s.x + w / 2)} ${f(s.y - w / 2)}v${f(w)}` : `M${f(s.x - w / 2)} ${f(s.y + w / 2)}h${f(w)}`];
-    })).join('');
-}
-
-/** Where a holder's logo goes: the square nearest the middle of each connected piece of `least` squares or more, with the piece's size. */
-export function logoSpots(list: readonly Square[], least: number): { x: number; y: number; size: number }[] {
-    const left = new Map(list.map((h) => [key(h.row, h.column), h]));
-    const out = [];
-    for (const start of list) {
-        if (!left.delete(key(start.row, start.column))) continue;
-        const piece = [start];
-        for (let i = 0; i < piece.length; i++) {
-            const h = piece[i];
-            const back: [number, number][] = [[h.row, h.column - 1], [h.row - 1, h.column]];
-            for (const [r, c] of [...forward(h), ...back]) {
-                const next = left.get(key(r, c));
-                if (next) { left.delete(key(r, c)); piece.push(next); }
-            }
+/** Lines joined end to end where one starts at another's end, as one path. */
+function joined(lines: readonly Line[]): string {
+    const starts = new Map<number, Line[]>();
+    for (const l of lines) starts.set(l.from, [...(starts.get(l.from) ?? []), l]);
+    const used = new Set<Line>();
+    let d = '';
+    for (const first of lines) {
+        if (used.has(first)) continue;
+        d += `M${first.x} ${first.y}l`;
+        const steps: number[] = [];
+        for (let l: Line | undefined = first; l; l = starts.get(l.to)?.find((n) => !used.has(n))) {
+            used.add(l);
+            steps.push(...l.steps);
         }
-        if (piece.length < least) continue;
-        const mx = piece.reduce((n, h) => n + h.x, 0) / piece.length, my = piece.reduce((n, h) => n + h.y, 0) / piece.length;
-        const mid = piece.reduce((a, b) => (Math.hypot(b.x - mx, b.y - my) < Math.hypot(a.x - mx, a.y - my) ? b : a));
-        out.push({ x: mid.x, y: mid.y, size: piece.length });
+        // a minus sign separates two numbers by itself
+        d += steps.map((n, i) => (i && n >= 0 ? ` ${n}` : n)).join('');
+    }
+    return d;
+}
+
+/** The outline of each holding by holder, and the state lines inside them: every line of the map but the counties'. */
+export function mapPaths(holders: readonly Holder[]): { land: Map<string, string>; states: string } {
+    const { counties, borders } = usMap(), owner = Array<string>(counties.length);
+    for (const h of holders) for (const c of h.counties) owner[c] = h.id;
+    const edges = new Map<string, Line[]>(holders.map((h) => [h.id, []])), states: Line[] = [];
+    for (const { a, b, along, against } of borders) {
+        if (owner[a] !== owner[b]) {
+            if (a >= 0) edges.get(owner[a])!.push(along);
+            if (b >= 0) edges.get(owner[b])!.push(against);
+        } else if (state(counties[a]) !== state(counties[b])) states.push(along);
+    }
+    return { land: new Map([...edges].map(([id, lines]) => [id, joined(lines)])), states: joined(states) };
+}
+
+/** Where a holder's logo goes: the county nearest the middle of each connected piece of at least `least` of the map, with the piece's share. */
+export function logoSpots(list: readonly number[], least: number): { x: number; y: number; share: number }[] {
+    const { counties, land, neighbors } = usMap(), left = new Set(list), out = [];
+    for (const start of list) {
+        if (!left.delete(start)) continue;
+        const piece = [start];
+        for (let i = 0; i < piece.length; i++) for (const n of neighbors[piece[i]]) if (left.delete(n)) piece.push(n);
+        const on = piece.map((c) => counties[c]), area = on.reduce((n, c) => n + c.area, 0);
+        if (area / land < least) continue;
+        const mx = on.reduce((n, c) => n + c.x * c.area, 0) / area, my = on.reduce((n, c) => n + c.y * c.area, 0) / area;
+        const { x, y } = on.reduce((a, b) => (Math.hypot(b.x - mx, b.y - my) < Math.hypot(a.x - mx, a.y - my) ? b : a));
+        out.push({ x, y, share: area / land });
     }
     return out;
 }

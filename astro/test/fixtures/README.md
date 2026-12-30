@@ -3350,7 +3350,10 @@ player, who passed each mark and who is one average game from the next.
 ## `cfb-territory.json.gz`
 Behind `/territory`, from the public `cfb_schedules` files of 2004, 2012, 2020, 2025 and 2026 and `cfb_team_info` 2026 (downloaded 2026-12-24, no edits): `games` is every
 game between two FBS teams (11 columns) and `places` each of those teams' stadium and color. `python` is a second simulation that keeps an owner for each home
-area, step by step. `near` holds places on the mainland with the 2026 team whose stadium is nearest by great circle, and by how much.
+area, step by step, and `land` in it is each holder's part of the map. `home` is every county (five-digit FIPS) with the 2026 team whose stadium is nearest
+its middle by great circle, and by how many miles. Both come from us-atlas 3.0.1's county shapes (`counties-albers-10m.json` for areas, `counties-10m.json`
+for middles), measured on December 30, 2026 with shapely, apart from `python/tools/build_county_map.py`. The Census Bureau's own inside points (2017 county
+gazetteer) give the same team in 3,122 of the 3,142 counties; the rest are close calls or counties whose point counts the water in them.
 
 ## `early-events.json.gz`
 The schedule behind ACC-2026-0526: every regular-season game with a note before January 10 in the men's 2025-26 and 2026-27 and the women's 2026-27
