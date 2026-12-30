@@ -140,9 +140,10 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         clearInterval(beat);
         clearTimeout(timer);
         if (!ws) return;
-        ws.onclose = ws.onmessage = null;
-        ws.close();
+        const socket = ws;
         ws = undefined;
+        socket.onclose = socket.onerror = socket.onmessage = null;
+        try { socket.close(); } catch { /* teardown must still cancel the score queue */ }
     };
     const again = () => {
         drop();
@@ -154,8 +155,11 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         // must keep working and the regular reconnect backoff still applies.
         try { ws = new Socket(url); } catch { again(); return; }
         contact();
-        ws.onclose = again;
-        ws.onmessage = ({ data }) => {
+        const socket = ws;
+        // An error may precede close, and an old event may already be queued.
+        socket.onclose = socket.onerror = () => { if (ws === socket) again(); };
+        socket.onmessage = ({ data }) => {
+            if (ws !== socket) return;
             const line = data === 'pong' ? null : receivedLine(data);
             if (!line && data !== 'pong') return;
             heard = true;
@@ -181,7 +185,7 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
             // Wall time keeps advancing on phones that pause the monotonic
             // clock during sleep. A backwards wall-clock adjustment, on the
             // other hand, must not mask a full beat of elapsed running time.
-            if (ws && Math.max(Date.now() - lastContact, performance.now() - lastTick) >= PING_MS) {
+            if (ws && (ws.readyState >= 2 || Math.max(Date.now() - lastContact, performance.now() - lastTick) >= PING_MS)) {
                 drop();
                 open();
             }
@@ -191,6 +195,8 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
 
 /** What LivePush.astro runs. The reader's broadcast delay holds a pushed score as it holds a render. */
 export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getItem'>, Socket?: typeof WebSocket): () => void {
+    const path = doc.getElementById('live-push')?.dataset.path;
+    if (!path) return () => {}; // a partial page can still use the periodic refresh
     const picker = selectElement(doc, '[data-broadcast-delay] select');
     // the saved choice too: the picker shows it only once LiveRefresh.astro's script has run
     const delay = () => (picker ? Math.max(Number(picker.value), readDelay(getStore)) : 0);
@@ -201,7 +207,7 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
     picker?.addEventListener('change', reschedule); // once the choice is saved
     // Keep the last accepted sequence across connections, including scores still in the delay queue.
     let latest: LiveLine | undefined;
-    const url = doc.location.origin.replace(/^http/, 'ws') + doc.getElementById('live-push')!.dataset.path;
+    const url = doc.location.origin.replace(/^http/, 'ws') + path;
     const receive = (next: LiveLine) => {
         if (latest && !advancesLine(latest, next)) return;
         latest = next;
@@ -230,7 +236,8 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
             disconnect = undefined;
         } else if (!disconnect) {
             disconnect = listen(url, receive, Socket);
-        } else if (event.type === 'visibilitychange' || event.type === 'online') {
+        } else if (event.type === 'visibilitychange' || event.type === 'online' ||
+            event.type === 'resume' || event.type === 'pageshow') {
             // A phone may only report the return of connectivity. Check
             // for a missed heartbeat before trusting the prior connection.
             disconnect.check();
