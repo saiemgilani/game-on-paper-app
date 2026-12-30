@@ -51,6 +51,10 @@
                 control.title = 'Search teams, players and tools (Ctrl+K or Command+K)';
             }
         }
+        return () => {
+            clearTimeout(timer);
+            ctrl?.abort();
+        };
     });
 
     async function openPanel() {
@@ -150,7 +154,7 @@
     }
 
     function onkeydown(e: KeyboardEvent) {
-        if (e.isComposing) return;
+        if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         // Esc dismisses an Enter still waiting for its answer, whether or not the list is showing
         if (e.key === 'Escape') goWhenAnswered = false;
         if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) {
@@ -158,7 +162,7 @@
             open = true;
             active = moveActive(active, e.key === 'ArrowDown' ? 1 : -1, hits.length);
             void tick().then(() => form.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }));
-        } else if (e.key === 'Escape' && showing) {
+        } else if (e.key === 'Escape' && open && (showing || q.trim().length >= 2)) {
             // first Esc closes the list; only a second one gets the search field's native clear
             e.preventDefault();
             open = false;
@@ -191,7 +195,7 @@
         if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
             && !e.defaultPrevented && !e.isComposing && !e.repeat && e.target instanceof HTMLElement
             && !e.target.isContentEditable && !e.target.closest('input,textarea,select,[role="textbox"]')
-            && document.querySelector('.task-ready #task-navigation') && !document.querySelector('dialog[open],.modal.show')) {
+            && document.querySelector('.task-ready #task-navigation') && !document.querySelector('dialog[open],.modal.show,[role="dialog"][aria-modal="true"]:not([hidden])')) {
             e.preventDefault();
             returnTo = e.target === document.body ? document.querySelector<HTMLElement>('#task-strip a') : e.target;
             if (input.getClientRects().length) input.focus();
@@ -209,6 +213,7 @@
         if (form.contains(to)) return;
         returnTo = null;
         open = false;
+        active = -1;
         // leaving the box dismisses a pending Enter: a late answer must not navigate
         goWhenAnswered = false;
         // tabbing out of the panel closes it (a click outside is onDocumentClick's)

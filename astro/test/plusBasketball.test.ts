@@ -200,6 +200,19 @@ describe('the export route, basketball', () => {
         expect((await call('nba', 'plays.csv', flags, null)).status).toBe(403);
     });
 
+    test('quota outages are retryable, private and stop before basketball processing', async () => {
+        const read = vi.spyOn(PRO_BUCKET, 'get').mockRejectedValueOnce(new Error('private detail'));
+        try {
+            const res = await call('nba', 'plays.csv', on('nba', BBALL_EXPORT_FLAG));
+            expect(res.status).toBe(503);
+            expect(res.headers.get('Cache-Control')).toBe('no-store');
+            expect(res.headers.get('Retry-After')).toBe('30');
+            expect(await res.text()).not.toContain('private detail');
+            expect(src.calls).toEqual([]);
+            expect(PRO_BUCKET.m.size).toBe(0);
+        } finally { read.mockRestore(); }
+    });
+
     test('no plays gives the slot back; a processor failure is a 503 and gives it back too', async () => {
         const flags = on('mbb', BBALL_EXPORT_FLAG);
         src.espn = espnPage(false, 'STATUS_SCHEDULED');

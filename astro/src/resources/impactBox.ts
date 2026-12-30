@@ -166,9 +166,29 @@ interface ProName { person_id: number; first_name: string | null; family_name: s
 // Impact, EPV and stints all resolve the contest from this same box.
 export const retrieveCollegeBox = shareGameRead((league: BasketballLeague, season: number, espnGameId: string) =>
     retrieveRowsFrom<NcaaName>(leagueSource(league), 'ncaa_player_box',
-        { season: String(season), espn_game_id: espnGameId, select: 'contest_id,player_id,clean_name,player', limit: PLAYER_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS));
+        { season: String(season), espn_game_id: espnGameId, select: 'contest_id,player_id,clean_name,player', limit: PLAYER_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS).then(rows => {
+        const id = rows[0]?.contest_id;
+        if (rows.length && (!positiveId(id) || rows.some(row => String(row.contest_id) !== String(id)))) {
+            throw new Error('Inconsistent NCAA contest in player box');
+        }
+        return rows;
+    }));
 
 interface NcaaPair { ncaa_player_id: string | null; espn_athlete_id: number | string | null }
+// A second team can return the same pairing. Conflicting athlete IDs are unsafe in either order.
+export function collegePageIds(sides: NcaaPair[][]): Map<string, string> {
+    const ids = new Map<string, string>();
+    const ambiguous = new Set<string>();
+    for (const { ncaa_player_id: id, espn_athlete_id: athlete } of sides.flat()) {
+        if (!id || !positiveId(athlete)) continue;
+        const key = String(id);
+        if (ids.has(key) && ids.get(key) !== String(athlete)) ambiguous.add(key);
+        ids.set(key, String(athlete));
+    }
+    for (const key of ambiguous) ids.delete(key);
+    return ids;
+}
+
 interface NcaaName { contest_id: string; player_id: string | null; clean_name: string | null; player: string | null }
 
 /** "ANGELO.BRIZZI" (the stats.ncaa.org box's raw name) as "Angelo Brizzi", for a row with no clean name. */
@@ -269,6 +289,7 @@ export async function retrieveImpactBox(league: BasketballLeague, season: number
         ({ gameId, teams } = x);
         namesRead = retrieveProNames(league, season, gameId);
     } else {
+        if (!validBoxTeams(homeId, awayId)) throw new Error('Invalid college game sides');
         const box = await retrieveCollegeBox(league, season, espnGameId);
         if (!box[0]?.contest_id) return EMPTY_IMPACT;
         gameId = String(box[0].contest_id);
@@ -277,8 +298,7 @@ export async function retrieveImpactBox(league: BasketballLeague, season: number
         namesRead = Promise.resolve(box.filter((r) => r.player_id).map((r) => ({ player_id: String(r.player_id), name: r.clean_name || titleCase(String(r.player ?? r.player_id)) })));
         // each side's matched pairs (a non-D1 side has none); the bigint espn_athlete_id and text ncaa_player_id as strings
         const pairs = (teamId: number) => read<NcaaPair>('ncaa_player_crosswalk', { espn_team_id: String(teamId), select: 'ncaa_player_id,espn_athlete_id', limit: PLAYER_LIMIT });
-        pageIdsRead = Promise.all([pairs(homeId), pairs(awayId)]).then((sides) =>
-            new Map(sides.flat().filter((r) => r.ncaa_player_id && r.espn_athlete_id != null).map((r) => [String(r.ncaa_player_id), String(r.espn_athlete_id)])));
+        pageIdsRead = Promise.all([pairs(homeId), pairs(awayId)]).then(collegePageIds);
     }
     const units = (teamId: number) => read<LineupRow>('game_lineups_used', { game_id: gameId, team_id: String(teamId), select: LINEUP_SELECT, order: '-seconds', limit: UNIT_LIMIT });
     const pagesRead = read<{ person_id: number | string }>('shot_season_players', { select: 'person_id', limit: PAGE_LIMIT }).then((rows) => {
