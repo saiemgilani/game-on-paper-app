@@ -1,6 +1,8 @@
 // Pure summary + verdict logic for lighthouse-compare.mjs, split out so vitest can
 // pin the rules (test/lighthouseVerdicts.test.ts) without building two trees.
 
+import { CLS } from './lib/flag-evidence-checks.mjs';
+
 export const median = (xs) => {
   const v = xs.filter((x) => x != null).sort((a, b) => a - b);
   if (!v.length) return null;
@@ -14,15 +16,27 @@ export function aggregate(runs = []) {
   const ok = runs.filter((r) => r && !r.error);
   const agg = { runs: ok.length, errors: runs.filter((r) => r?.error).map((r) => r.error) };
   for (const k of KEYS) {
-    const v = ok.map((r) => r[k]).filter((x) => x != null);
+    const v = ok.map((r) => r[k]).filter((x) =>
+      Number.isFinite(x) && x >= 0 && (k !== 'lcp' || x > 0));
+    if (k === 'cls') {
+      agg.clsSamples = v.length;
+      agg.highShifts = v.filter((x) => x > CLS.warn).length;
+    }
+    if (k === 'lcp') agg.lcpSamples = v.length;
     agg[k] = { median: median(v), min: v.length ? Math.min(...v) : null, max: v.length ? Math.max(...v) : null };
   }
+  // Expose occasional instability even when the median is good or the
+  // trees serve the same HTML. This is independent of the delta verdict.
+  agg.samples = runs.length;
   agg.failingAll = ok.length ? ok[0].failing.filter((id) => ok.every((r) => r.failing.includes(id))) : [];
   agg.failingAny = [...new Set(ok.flatMap((r) => r.failing))];
-  const shifts = ok.map((r) => r.shift).filter(Boolean);
-  agg.shift = shifts.sort((a, b) => shifts.filter((s) => s === b).length - shifts.filter((s) => s === a).length)[0] ?? null;
+  // Do not blame a node from a quieter run when the worst run has no selector.
+  agg.shift = agg.clsSamples ? ok.find((r) => r.cls === agg.cls.max)?.shift ?? null : null;
   return agg;
 }
+
+export const clsLabel = 'CLS > ' + CLS.warn.toFixed(2) + ' (measured runs)';
+export const shiftFrequency = (a) => a.clsSamples ? a.highShifts + '/' + a.clsSamples : '–';
 
 const LOWER_IS_BETTER = new Set(['fcp', 'lcp', 'tbt', 'cls', 'si', 'htmlKb', 'jsKb', 'dom']);
 // A delta earns a bullet only when the gap between the base and PR run ranges is at

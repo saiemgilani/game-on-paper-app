@@ -1,6 +1,26 @@
 import { describe, expect, test } from 'vitest';
 // @ts-ignore -- plain .mjs script module, no type declarations
-import { aggregate, normalizeHtml, verdicts } from '../scripts/lighthouse-verdicts.mjs';
+import { aggregate, shiftFrequency, normalizeHtml, verdicts } from '../scripts/lighthouse-verdicts.mjs';
+
+// Intermittent desktop leaderboard shift in #1228. Report it, but retain
+// the existing overlapping-range rule for regression attribution.
+test('shows a single large shift and attributes it to the correct run', () => {
+  const quiet = { ...run({ cls: 0 }), shift: 'small' };
+  const peak = { ...run({ cls: 0.276 }), shift: 'body > div.container' };
+  const a = aggregate([quiet, peak, quiet]);
+  expect(a.shift).toBe(peak.shift);
+  expect(shiftFrequency(a)).toBe('1/3');
+  expect(verdicts(aggregate([quiet, quiet, quiet]), a, 'desktop')).toEqual([]);
+  expect(aggregate([quiet, { ...peak, shift: null }]).shift).toBeNull();
+});
+
+test('counts valid observations only and preserves the inclusive boundary', () => {
+  const a = aggregate([run({ cls: 0.1 }), run({ cls: NaN, lcp: 0 }),
+    run({ cls: -1, lcp: Infinity }), { error: 'timeout' }]);
+  expect(a).toMatchObject({ samples: 4, clsSamples: 1, lcpSamples: 1, cls: { median: 0.1 }, lcp: { median: 3500 } });
+  expect(shiftFrequency(a)).toBe('0/1');
+  expect(shiftFrequency(aggregate([]))).toBe('–');
+});
 
 // one Lighthouse run's metrics, with overrides
 const run = (m: Record<string, number>, failing: string[] = []) => ({

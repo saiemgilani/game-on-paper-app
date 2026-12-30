@@ -3,7 +3,7 @@
 // §2.3; thresholds are the owner's answers to Q3 (2026-12-03).
 import { createHash } from 'node:crypto';
 
-const CLS = { pass: 0.05, warn: 0.1 };
+export const CLS = Object.freeze({ pass: 0.05, warn: 0.1 });
 const LCP_MS = { pass: 2500, warn: 4000 };
 const RANK = { 'n/a': -1, pass: 0, warn: 1, fail: 2 };
 

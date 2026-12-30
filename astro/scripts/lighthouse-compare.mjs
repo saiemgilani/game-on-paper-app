@@ -51,7 +51,7 @@ import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { aggregate, fmt, normalizeHtml, verdicts, withRange } from './lighthouse-verdicts.mjs';
+import { aggregate, clsLabel, shiftFrequency, fmt, normalizeHtml, verdicts, withRange } from './lighthouse-verdicts.mjs';
 import { slugger } from './lib/browser.mjs';
 import { serveStatic } from './lib/serve-static.mjs';
 
@@ -441,9 +441,19 @@ function markdown(summary) {
       row('Accessibility', (p, t) => fmt('accessibility', byPreset[p][t].accessibility.median));
       row('Best Practices', (p, t) => fmt('bestPractices', byPreset[p][t].bestPractices.median));
       row('SEO', (p, t) => fmt('seo', byPreset[p][t].seo.median));
-      row('FCP / LCP', (p, t) => `${fmt('fcp', byPreset[p][t].fcp.median)} / ${fmt('lcp', byPreset[p][t].lcp.median)}`);
+      row('FCP / LCP', (p, t) => `${fmt('fcp', byPreset[p][t].fcp.median)} / ${cell(p, t, 'lcp')}`);
       row('TBT', (p, t) => cell(p, t, 'tbt'));
       row('CLS', (p, t) => cell(p, t, 'cls'));
+      row(clsLabel, (p, t) => shiftFrequency(byPreset[p][t]));
+      if (PRESETS.some((p) => treesShown.some((t) => {
+        const a = byPreset[p][t];
+        return a.clsSamples !== RUNS || a.lcpSamples !== RUNS;
+      }))) {
+        row('Valid CLS / LCP runs', (p, t) => {
+          const a = byPreset[p][t];
+          return a.clsSamples + '/' + RUNS + ' · ' + a.lcpSamples + '/' + RUNS;
+        });
+      }
       row('Speed Index', (p, t) => fmt('si', byPreset[p][t].si.median));
       row('HTML / JS transfer', (p, t) => `${fmt('htmlKb', byPreset[p][t].htmlKb.median)} / ${fmt('jsKb', byPreset[p][t].jsKb.median)}`);
       row('DOM elements', (p, t) => fmt('dom', byPreset[p][t].dom.median));
