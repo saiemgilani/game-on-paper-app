@@ -85,6 +85,21 @@ test('a final alert reuses the game tab after a closed tab without changing its 
     expect(w.opened).toEqual([]);
 });
 
+test('a follow alert naming a section ignores focused sibling and slash variants', async () => {
+    const url = ORIGIN + capturedFinal('nfl').url;
+    const exact = vi.fn(), other = vi.fn();
+    const target = url + '#scoring';
+    const w = worker([
+        { url: url + '#stats', visibilityState: 'visible', focused: true, focus: other },
+        { url: url + '/#scoring', visibilityState: 'visible', focus: other },
+        { url: target, visibilityState: 'hidden', focus: exact },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: 'follow', data: { url: target } } });
+    expect(exact).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test('a final prefers a visible game tab and never targets an embedded scoreboard', async () => {
     const url = ORIGIN + '/nfl/game/401873094';
     const nested = vi.fn(), hidden = vi.fn(), visible = vi.fn();

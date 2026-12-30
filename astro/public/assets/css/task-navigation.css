@@ -63,6 +63,8 @@ html:has(#task-directory[open]) { overflow: hidden; }
     body:has(.task-ready) :is(#back-to-top, #feedback-open, #feedback-toast, #task-preview-badge) { translate: 0 calc(-1 * var(--task-space)); }
 }
 @media (prefers-color-scheme: dark) {
+    /* The dark theme maps text-dark to light text even on the amber badge. */
+    #task-preview-badge { color: var(--gop-dark-bg) !important; }
     #task-strip [data-open]:hover, #task-strip [data-open]:focus-visible { background-color: var(--gop-dark-raised); }
 }
 @media (max-width: 767.98px) and (prefers-color-scheme: dark) {

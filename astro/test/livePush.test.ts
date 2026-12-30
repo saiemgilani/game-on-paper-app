@@ -503,6 +503,29 @@ describe('the page\'s script, with a broadcast delay', () => {
         stop();
     });
 
+    test('shortening the delay while offline releases a held score without needing the reconnect', () => {
+        const { doc, store, stop, header } = start(60);
+        const view = doc.defaultView!;
+        initDelayPicker(doc, () => store, () => {});
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        const first = Quiet.last;
+        first.onmessage({ data: JSON.stringify(line(POSTS[2])) });
+        view.dispatchEvent(new view.Event('offline'));
+        vi.advanceTimersByTime(20_000);
+        expect(header()).toContain('B 0');
+        const picker = doc.querySelector('select')!;
+        picker.value = '15';
+        picker.dispatchEvent(new view.Event('change'));
+        vi.advanceTimersByTime(1);
+        expect(Quiet.last).toBe(first);
+        expect(header()).toContain('B 10');
+        view.dispatchEvent(new view.Event('online'));
+        Quiet.last.onmessage({ data: JSON.stringify(line(POSTS[0])) });
+        vi.advanceTimersByTime(60_000);
+        expect(header()).toContain('B 10');
+        stop();
+    });
+
     test('a saved one holds the score before the picker shows it, and a shorter one lets it go', () => {
         const { doc, store, push, header, stop } = start(60);
         push(7);
