@@ -4,7 +4,7 @@
  */
 // All / Non-garbage, All / Q1 / Q2: only a switch with an "All" cuts the section; the rest (Share / FG%) change its view
 // A hidden alternate layout or an open dialog can share a wrapping row with the printed controls.
-const printable = (el: Element) => !el.closest('dialog, [hidden]');
+const printable = (el: Pick<Element, 'closest'>) => !el.closest('dialog, [hidden]');
 const cut = (group: Element) => group.querySelector(':scope > button')?.textContent?.trim() === 'All'
     ? [...group.querySelectorAll(':scope > button[aria-pressed="true"]')].filter(printable).slice(0, 1).map((b) => b.textContent!.trim()).filter((t) => t !== 'All') : [];
 
@@ -21,10 +21,9 @@ export function labelFilters(root: ParentNode): () => void {
     for (const row of rows) {
         if (!row) continue;
         const words: string[] = [];
-        const controls = <T extends Element>(selector: string) =>
-            [...row.querySelectorAll<T>(selector)].filter((c) => printable(c) && c.closest('.flex-wrap') === row);
+        const inRow = (c: Pick<Element, 'closest'>) => printable(c) && c.closest('.flex-wrap') === row;
         let sort = '';
-        for (const select of controls<HTMLSelectElement>('select')) {
+        for (const select of [...row.querySelectorAll('select')].filter(inRow)) {
             if (select.selectedIndex < 1) continue;
             // an order leaves nothing out
             if (select.dataset.driveChoice === 'sort') { sort = `Sorted by: ${select.selectedOptions[0].textContent!.trim()}`; continue; }
@@ -38,7 +37,7 @@ export function labelFilters(root: ParentNode): () => void {
             if (printable(g) && g.parentElement?.closest('.flex-wrap') === row) words.push(...cut(g));
         }
         // "Scoring plays", "Big swings": switches that are off by default
-        for (const c of controls<HTMLInputElement>('input[type="checkbox"]:checked')) {
+        for (const c of [...row.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked')].filter(inRow)) {
             const label = c.labels?.[0]?.textContent?.trim() || c.getAttribute('aria-label')?.trim();
             if (label) words.push(label);
         }
