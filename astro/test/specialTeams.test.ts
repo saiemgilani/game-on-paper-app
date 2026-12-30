@@ -176,6 +176,48 @@ describe('special teams render', () => {
         expect(body(await render({ rows }))).toHaveLength(20);
     }, 60_000);
 
+    test('a reader can combine a team and player in either order, even after a pasted or shared search', async () => {
+        const url = 'https://gameonpaper.com/leaders/special-teams?q=Clemson+Hauser';
+        const { window } = new JSDOM(await render({ rows: fx.cfb_kicking }), { url });
+        const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+        setupLeaderTable(root);
+        const input = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        const shown = () => Array.from(root.querySelectorAll('tbody tr:not([hidden]) [data-player]'), cell => cell.textContent.trim());
+        expect(shown()).toEqual(['Nolan Hauser']);
+        for (const [query, matches] of [['Josh    Lambert', ['Josh Lambert']], ['Hauser Nolan', ['Nolan Hauser']],
+            ['Virginia Josh', ['Josh Lambert']], ['Clemson Lambert', []], ['...', []]] as const) {
+            input.value = query;
+            input.dispatchEvent(new window.Event('input'));
+            expect(shown()).toEqual(matches);
+            expect(new URL(window.location.href).searchParams.get('q')).toBe(query);
+        }
+        window.close();
+    });
+
+    test('initials remain searchable when a user omits or spaces the period', async () => {
+        for (const q of ['A Vinatieri', 'AVinatieri', 'A. Vinatieri']) {
+            const url = 'https://gameonpaper.com/nfl/leaders/special-teams?q=' + encodeURIComponent(q);
+            const { window } = new JSDOM(await render({ rows: fx.nfl_2004 }, 'nfl'), { url });
+            const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+            setupLeaderTable(root);
+            expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(1);
+            window.close();
+        }
+    });
+
+    test('a blocked browser history write does not break table controls or focus', async () => {
+        const url = 'https://gameonpaper.com/leaders/special-teams?lsort=unknown&q=Hauser';
+        const { window } = new JSDOM(await render({ rows: fx.cfb_kicking }), { url });
+        const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+        window.history.replaceState = () => { throw new window.DOMException('throttled', 'SecurityError'); };
+        setupLeaderTable(root);
+        expect(root.querySelector('[data-leader-status]')?.textContent).toContain('Address bar');
+        root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
+        expect(root.querySelectorAll('tbody tr:not([hidden])')).toHaveLength(fx.cfb_kicking.length);
+        expect(window.document.activeElement).toBe(root.querySelector('[data-leader-search]'));
+        window.close();
+    });
+
     test('local sorting preserves the qualifying players, the rank metric, and ties', async () => {
         const url = 'https://gameonpaper.com/leaders/special-teams?sort=fg_made';
         const { window } = new JSDOM(await render({ rows: fx.cfb_kicking }), { url });
