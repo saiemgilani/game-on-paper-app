@@ -1,6 +1,7 @@
 // With the basketball flags still 'preview': a public football Header stays the cfb/nfl switch, an admin's
 // ?flags=nba:on override shows the NBA entry, and a preview viewer (cookie or ?admin_view=preview) sees every
 // enabled league in the switch -- nba, wnba, mbb and wbb beside the nfl (BB-G31).
+import './helpers/basketballPreview';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';

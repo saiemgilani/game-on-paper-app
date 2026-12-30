@@ -4,6 +4,7 @@
 // college URL is the teams board without Plus. The board picker lists the Plus boards to every viewer, marked " (Plus)" as
 // the Header's menu is. Before the launch nothing changes for anyone. Free, Plus and Pro viewers, launched and not, on
 // real producer output (fixtures/README.md: leaderboards-v2-2026.json.gz).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

@@ -2,6 +2,7 @@
 // average, the injury report (ESPN's summary live and pregame, the espn_injuries snapshot for a final), the box's DNPs, the
 // reads, the route's gate and the pages. Fixture (fixtures/README.md: game-info.json.gz) is real: ESPN summaries and Data
 // API rows captured 2026-11-10. Every read here is mocked; nothing reaches the network.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

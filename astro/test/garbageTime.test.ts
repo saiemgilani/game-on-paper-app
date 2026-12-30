@@ -2,6 +2,7 @@
 // splits for the same game (the producer's `not_garbage_time` rows, BB-D21), the read, the route's gate, and the page:
 // toggle shown, hidden, and the flag-off page byte for byte. Fixtures (fixtures/README.md: garbage-time-*.json.gz) are
 // real possession logs with BB-D7's flags from sportsdataverse-py. Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';

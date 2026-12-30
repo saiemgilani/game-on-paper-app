@@ -1,5 +1,6 @@
 // BB-G52: the lineup ON/OFF filter on real shot_lineups rows (fixtures/lineup-shots.json.gz: three 2025-26 Nets games and
 // one 2026-27 Colorado State women's game, both sides, with that team's crosswalk and season-player rows).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, test, vi } from 'vitest';

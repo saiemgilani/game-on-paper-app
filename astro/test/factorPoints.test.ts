@@ -2,6 +2,7 @@
 // Real data only (fixtures/README.md): factor-points.json.gz is sdv-py BB-D42's producer output on the release data
 // (the Nets and Duke 2025-26 team_season_rates rows, Minnesota's 2024-25 lineup_seasons units), joined onto BB-G5's
 // live team-season capture by split. Gate: the four parts add up to the net rating within 0.1 on every rendered row.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

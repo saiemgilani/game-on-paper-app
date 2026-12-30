@@ -3,6 +3,7 @@
 // sdv-db #186's season_products fixtures (nba_season_sim as of 2026-02-13, the 2026 WNBA final day 2026-09-25), with
 // nba_season_standings run on the same schedules to the same day and nba_draft_lottery_odds' NBA table. The Data API
 // routes serve these frames with season and as_of_date added (sdv-db season_products.write_snapshot).
+import './helpers/basketballPreview';
 import { SELECT_NAV } from '../src/utils/adminView';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';

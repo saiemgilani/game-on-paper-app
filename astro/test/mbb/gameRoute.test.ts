@@ -1,3 +1,4 @@
+import '../helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ProcessorError } from '../../src/resources/python';

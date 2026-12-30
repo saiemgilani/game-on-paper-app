@@ -28,6 +28,7 @@
 // That H1 is the only byte difference.
 // player.html and team.html were edited in place on the mirrored-court fix: the two by-side charts' titles and descriptions name
 // the shooter's sides, right first as drawn, with the same numbers. Checked to be the only byte difference.
+import '../helpers/basketballPreview';
 import '../helpers/capturedSiteCss';
 import { renderLocals } from '../helpers/renderLocals';
 import { readFileSync } from 'node:fs';

@@ -1,6 +1,7 @@
 // astro/test/mbb/copy.test.ts
 // The college copy states recorded facts only (D37): the season's shot_coverage numbers, the scope, the box-score USG%,
 // no PIE. The NBA's copy is untouched (the byte-identity gate covers its pages; the components here are checked directly).
+import '../helpers/basketballPreview';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';

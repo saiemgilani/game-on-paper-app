@@ -1,3 +1,4 @@
+import './helpers/basketballPreview';
 import { describe, expect, test } from 'vitest';
 import { GET } from '../src/pages/sitemap.xml';
 import { CURRENT_YEAR, METRIC_YEAR } from '../src/utils/constants';

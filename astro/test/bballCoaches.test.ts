@@ -2,6 +2,7 @@
 // the outage) and the template, on the Data API's own rows (fixtures/bball-coaches-2025.json.gz: sdv-db #196's
 // coach_seasons / coach_careers as served on 2026-11-05). Every Data API read is mocked: vitest.config.ts sets
 // SDV_AUTH_TOKEN='test', so an unmocked read would hit the API with a bad key.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

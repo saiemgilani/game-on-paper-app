@@ -2,6 +2,7 @@
 // shots and garbage-time possessions with the season's team ranks (fixtures/nba/shot_views_nets_2026.json.gz, the producer's
 // release files) and the league's hexes. The possessions carry their own attempts and makes, so the shots the clock
 // match puts in them have an oracle.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, test, vi } from 'vitest';

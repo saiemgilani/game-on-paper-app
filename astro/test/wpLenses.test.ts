@@ -2,6 +2,7 @@
 // (fixtures/README.md: wp-lenses-nba-*.json.gz): one with a closing line (both variants) and one without (naive only). The
 // extras are checked against the rows themselves, the read's query and TTL, the route's gate and cache, and the WP panel:
 // lenses shown, a missing variant hidden, and the flag-off panel byte for byte. Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

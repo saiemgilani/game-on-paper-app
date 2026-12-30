@@ -5,6 +5,7 @@
 // reads answer 500 today: every read here is mocked, and a 500 is checked to be the panel's "unavailable" line.
 // Only the six NBA season tables are served (SERVED in resources/insideTheGame.ts); the held-off WNBA and game report
 // paths are tested with SERVED patched.
+import './helpers/basketballPreview';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';

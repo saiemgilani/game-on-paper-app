@@ -1,6 +1,7 @@
 // BB-G24: team strength (adjusted net, SOS, SOV, pace) in the team season block, behind 'bball-team-strength'. Real
 // Data API reads only (fixtures/README.md: team-strength-2026.json, and BB-G5's team-season-*.json.gz). Flag off, the
 // block is BB-G5's byte for byte: the __team_strength__ snapshots were written by BB-G5's template (#400's head).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

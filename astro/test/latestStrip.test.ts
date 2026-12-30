@@ -1,6 +1,7 @@
 // BB-G41: the live game page's Latest strip, behind 'bball-latest-strip'. Real processor payloads from each league
 // (test/fixtures/<league>/game_*_processor.json), cut part-way through and marked in progress as a live render would
 // see them. No network: the page is rendered from the payload, with no route and no read.
+import './helpers/basketballPreview';
 import { selectElement } from '../src/utils/selectElement';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

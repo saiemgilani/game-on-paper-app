@@ -1,3 +1,4 @@
+import './helpers/basketballPreview';
 import { describe, expect, test, vi } from 'vitest';
 
 // The NBA surface sits behind the 'nba' feature flag (utils/features.ts), gated once in

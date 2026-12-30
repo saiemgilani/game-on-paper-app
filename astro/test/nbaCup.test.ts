@@ -3,6 +3,7 @@
 // producer output: sdv-db #188's season_products fixture nba_cup_sim(2027, as_of_date=2026-11-03), with
 // nba_cup_standings run offline on the same 2026-27 Cup schedule to the same day (sdv-db's own test setup; it equals
 // the live call). The Data API routes serve these frames as is (sdv-db season_products.write_snapshot).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { expectCompactTeamLogos } from './helpers/teamLogos';
 import { gunzipSync } from 'node:zlib';

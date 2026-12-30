@@ -3,6 +3,7 @@
 // and the page in all four leagues: real ingested finals (fixtures/<league>/game_*_api.json) against the real
 // shot_league_context rows (fixtures/<league>/dashboards/league_context_2026.json; the NBA's from league_context.json's
 // curves). Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

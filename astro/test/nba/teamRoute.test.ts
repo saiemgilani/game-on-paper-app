@@ -1,4 +1,5 @@
 // test/nba/teamRoute.test.ts
+import '../helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test, vi } from 'vitest';

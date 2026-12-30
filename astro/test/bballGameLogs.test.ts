@@ -2,6 +2,7 @@
 // game-set-*.json.gz). The joins are checked against the data itself: each game's box agrees with his per-game shot rows,
 // and TS% recomputed from the box agrees with the producer's game_player_rates, so a wrong ESPN <-> stats game mapping
 // fails. Every read is mocked and fetch throws.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

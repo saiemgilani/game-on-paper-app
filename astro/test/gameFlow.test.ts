@@ -2,6 +2,7 @@
 // steps against sdv-db's game_flow on real games (the marks the page draws equal the producer's row), the reads (the id
 // mapping, every query season-filtered and capped), the page-side gates and the templates, on real Data API reads
 // (fixtures/README.md: game-flow-*.json.gz). Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

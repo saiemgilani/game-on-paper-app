@@ -1,3 +1,4 @@
+import '../helpers/basketballPreview';
 import { describe, expect, test } from 'vitest';
 import { GET } from '../../src/pages/sitemap.xml';
 import { FLAGS } from '../../src/utils/features';

@@ -4,6 +4,7 @@
 // sport's leagues is. For two sports it gains a sport filter, a sport (or league) badge on each term and a two-sport
 // heading, and the Header's and Footer's link from a league opens it filtered to that league's sport. The search works
 // with one sport or two. The filter script runs here on the rendered page.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, test, vi } from 'vitest';

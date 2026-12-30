@@ -1,6 +1,7 @@
 // BB-G60: /<league>/teams/compare, behind 'bball-team-compare'. Real data only (fixtures/README.md: team-compare-2026.json.gz,
 // the producers' 2025-26 team_season_rates `all` rows and team_strength rows of the Nets, Celtics and Knicks, Duke and North
 // Carolina). The page reads only those two tables, and each cell is the producer's value, rank and percentile.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

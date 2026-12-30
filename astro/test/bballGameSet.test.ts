@@ -1,6 +1,7 @@
 // BB-G14: the game-set filter (?games=) on the basketball team and player pages, behind 'bball-game-set'. The sets, the
 // summing (never a mean of per-game rates), "All games" equal to the season numbers, the flag gating the reads and the
 // markup, on real Data API reads (fixtures/README.md: game-set-*.json.gz). Every read is mocked and fetch throws.
+import './helpers/basketballPreview';
 import { SELECT_NAV } from '../src/utils/adminView';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
