@@ -189,6 +189,19 @@ orphan branch `pr-previews` (`pr<N>/<head-sha7>/…`) and are embedded via
 `raw.githubusercontent.com/<owner>/<repo>/<commit-sha>/…`, pinned to the commit
 so later pushes can't change an old comment. No workflow triggers on that branch.
 
+## Opening a section before Plus is on sale
+A flag in `BBALL_PLUS_FLAGS` that is `'on'` stays hidden from visitors until `'gop-plus'` launches (`isPlusWithheld` in
+`features/flags/resolve.ts`): no page, link, tab, search entry or "(Plus)" text, only the 404 a preview gets. So the free basketball
+sections can open first, and a Plus feature never goes out free. A preview or admin viewer still sees them, and an admin's
+`?flags=` wins. Give a new Plus page its path in `utils/plus.ts`, and hide a Plus part of a free page with `isPlusWithheld`, not
+by its flag's state. The college depth ladder has its own flag, `bball-depth-ladder-college`.
+
+**`visitor-check.yml`** runs on a pull request that turns flags on, drafts included. The other two evidence jobs force every preview flag on,
+so they never show the public page; this one serves the build as it ships, opens every page the opened flags' evidence entries
+name on a phone and a desktop, and fails on a missing section, an error, a section still in preview, words about Plus before it is
+on sale, or a dead link. Pictures are in the run's artifact. Tests that need the basketball flags in preview import
+`test/helpers/basketballPreview.ts` first.
+
 ## Feature flags and admin tools
 
 Flags live in `astro/src/features/flags/states/` and the rules for them are
