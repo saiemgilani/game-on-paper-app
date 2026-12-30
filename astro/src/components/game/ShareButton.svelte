@@ -24,9 +24,32 @@
 
     function dismiss(restoreFocus = true) {
         request?.abort();
+        pending = false;
         open = false;
         manual = '';
         if (restoreFocus) trigger?.focus();
+    }
+
+    async function navigate(event) {
+        if (!root.contains(event.target)) return;
+        if (event.key === 'Escape' && (open || manual || pending)) {
+            event.preventDefault();
+            dismiss();
+            return;
+        }
+        if (!spoilerFreeUrl || pending || manual || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const key = event.key;
+        if (!['ArrowDown', 'ArrowUp'].includes(key) && !(open && ['Home', 'End'].includes(key))) return;
+        event.preventDefault();
+        open = true;
+        await tick();
+        if (!open) return;
+        const choices = [...root.querySelectorAll('button.dropdown-item')];
+        const current = choices.indexOf(event.target);
+        const last = choices.length - 1;
+        const index = key === 'Home' ? 0 : key === 'End' ? last
+            : key === 'ArrowUp' ? (current <= 0 ? last : current - 1) : (current + 1) % choices.length;
+        choices[index]?.focus();
     }
 
     async function share(href) {
@@ -36,17 +59,18 @@
         toast = '';
         pending = true;
         track('Share Card');
-        request = new AbortController();
-        const result = await shareLink(href, navigator, request.signal);
+        const controller = new AbortController();
+        request = controller;
+        const result = await shareLink(href, navigator, controller.signal);
+        if (controller.signal.aborted) return;
         pending = false;
-        if (request.signal.aborted) return;
         if (result === 'copied') {
             toast = 'Link copied';
             timer = setTimeout(() => (toast = ''), 3000);
         } else if (result === 'manual') {
             manual = href;
             await tick();
-            if (field && document.activeElement === trigger) {
+            if (!controller.signal.aborted && field && document.activeElement === trigger) {
                 field.focus();
                 field.select();
             }
@@ -56,7 +80,8 @@
 
 <svelte:window
     onclick={(e) => { if (!root.contains(e.target)) dismiss(false); }}
-    onkeydown={(e) => { if (e.key === 'Escape' && (open || manual || pending) && root.contains(e.target)) dismiss(); }}
+    onfocusin={(e) => { if (open && !root.contains(e.target)) dismiss(false); }}
+    onkeydown={navigate}
 />
 <div class="dropdown" bind:this={root}>
     <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" bind:this={trigger} aria-haspopup={spoilerFreeUrl ? 'true' : undefined} aria-disabled={pending || undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => {
@@ -98,5 +123,11 @@
        the menu opens over; Bootstrap's 1000 put the menu under it */
     .dropdown-menu {
         z-index: 1030;
+        min-width: min(10rem, calc(100vw - 2rem));
+        max-width: calc(100vw - 2rem);
+    }
+    .dropdown-item {
+        white-space: normal;
+        min-height: 44px;
     }
 </style>

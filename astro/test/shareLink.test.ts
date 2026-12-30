@@ -30,3 +30,23 @@ test('a late native rejection after dismissal cannot trigger clipboard access', 
     expect(await pending).toBe('cancelled');
     expect(writeText).not.toHaveBeenCalled();
 });
+
+test('an already dismissed request never opens the native sheet', async () => {
+    const browser = { share: vi.fn(), clipboard: { writeText: vi.fn() } };
+    expect(await shareLink(link, browser, AbortSignal.abort())).toBe('cancelled');
+    expect(browser.share).not.toHaveBeenCalled();
+    expect(browser.clipboard.writeText).not.toHaveBeenCalled();
+});
+
+test('late completions never advertise a stale link after cancellation', async () => {
+    for (const browser of [
+        { share: async () => {} },
+        { clipboard: { writeText: async () => {} } },
+        { clipboard: { writeText: async () => { throw new Error('denied'); } } },
+    ]) {
+        const controller = new AbortController();
+        const pending = shareLink(link, browser, controller.signal);
+        controller.abort();
+        expect(await pending).toBe('cancelled');
+    }
+});
