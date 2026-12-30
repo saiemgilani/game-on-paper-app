@@ -82,6 +82,26 @@ describe('validateClientEvent', () => {
     expect((e.row as any).value).toBe(2100);
     expect(validateClientEvent({ type: 'nonsense' }, 'UA', null)).toBeNull();
   });
+  test('do not invent perfect page visits from missing or malformed measurements', () => {
+    const record = (name: unknown, value: unknown) => validateClientEvent({ type: 'web_vital', name, value }, 'UA', null);
+    for (const name of ['LCP', 'CLS', 'INP']) {
+      for (const value of [null, false, [], {}, '0', NaN, Infinity, -1]) expect(record(name, value)).toBeNull();
+      expect(record(name, 0.01)?.row.value).toBe(0.01);
+    }
+    expect(record('LCP', 0)).toBeNull();
+    expect(record('CLS', 0)?.row.value).toBe(0);
+    expect(record('INP', 0)?.row.value).toBe(0);
+    for (const name of ['Other', ['CLS'], null]) expect(record(name, 1)).toBeNull();
+  });
+  test('keep only local pathnames and intact game identifiers', () => {
+    const event = (path: unknown, game_id: unknown) =>
+      validateClientEvent({ type: 'web_vital', name: 'CLS', value: 0, path, game_id }, 'UA', null)?.row;
+    expect(event('/game/401729745?param=value#details', '401729745')).toMatchObject({ path: '/game/401729745', game_id: '401729745' });
+    for (const path of ['//host/path', 'https://host/path', '/\\host/path', '/\npath', {}]) {
+      expect(event(path, ['1'])).toMatchObject({ path: '', game_id: null });
+    }
+    expect(event('/', '1'.repeat(21))?.game_id).toBeNull();
+  });
   test('a feature event: the plan in the type, a known name, and nothing about who', () => {
     const e = validateClientEvent({ type: 'feature', name: 'Plus Export', value: 'x', path: '/game/401', game_id: '401' }, 'UA', '1.2.3.4', 'plus')!;
     expect(e).toEqual({ table: 'client_event', row: { type: 'feature:plus', tier: 'plus', name: 'Plus Export', value: null, path: '/game/401', game_id: '401', ua: null, ip: null } });
