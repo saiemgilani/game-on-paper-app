@@ -209,3 +209,23 @@ describe('the strip', () => {
         expect(delay()).toBe(45);
     });
 });
+
+test('storage changes keep full renders aligned without persisting invalid choices', () => {
+    const { window } = new JSDOM('<div data-broadcast-delay><select><option>0</option><option>30</option><option>bad</option></select></div>', { url: 'https://site.test' });
+    try {
+        const store = window.localStorage;
+        const change = vi.fn();
+        const delay = initDelayPicker(window.document, () => store, change);
+        store.setItem(DELAY_KEY, '30');
+        const sync = (storageArea: Storage) => window.dispatchEvent(new window.StorageEvent('storage', { storageArea, key: DELAY_KEY }));
+        sync(window.sessionStorage);
+        expect(delay()).toBe(0);
+        sync(store);
+        expect(delay()).toBe(30);
+        const picker = window.document.querySelector('select')!;
+        picker.value = 'bad';
+        picker.dispatchEvent(new window.Event('change'));
+        expect(picker.value).toBe('30');
+        expect(change).toHaveBeenCalledOnce();
+    } finally { window.close(); }
+});
