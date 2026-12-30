@@ -112,13 +112,17 @@ export async function* seasonPages(f: SeasonFinderFilter, { kind, league, curren
     const teamTable: [string, string] = [league, 'team_summaries'];
     const tables: [string, string][] = kind === 'team' ? [teamTable]
         : [[league, 'player_seasons_wide'], [league, league === 'nfl' ? 'espn_rosters' : 'rosters'], ...(f.conference ? [teamTable] : [])];
+    const seen = new Set<string>();
     let after: string | null = null;
     do {
         const { data: page, stale }: GraphQLResult<Page> = await requestSDVGraphQL(kind === 'team' ? TEAMS : PLAYERS, {
             league: league.toUpperCase(), filter, orderBy, first, after, count: count && after === null,
         }, { cacheTTL: f.to >= current ? 6 * HOUR : 7 * 24 * HOUR, timeoutMs: FINDER_TIMEOUT_MS, tables, decode: decodePage(connection, count && after === null) });
-        // a cursor that does not move would send the same page for ever
-        if (after !== null && page.endCursor === after) throw new InvalidPayload('/v1/graphql', `the ${connection} answer does not move past ${after}`);
+        // Stop cycles of any length before emitting another copy of a page.
+        if (page.endCursor !== null) {
+            if (seen.has(page.endCursor)) throw new InvalidPayload('/v1/graphql', 'season pagination repeated a cursor');
+            seen.add(page.endCursor);
+        }
         yield { rows: page.nodes.map((n) => toRow(n, kind, league, stats)), total: page.total ?? 0, stale };
         after = page.endCursor;
     } while (after !== null);

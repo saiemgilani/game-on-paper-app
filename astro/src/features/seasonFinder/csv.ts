@@ -37,14 +37,23 @@ export async function seasonFinderExport({ params, locals, url, request }: Pick<
     const { options, current } = finderSetup(kind, league);
     const filter = parseSeasonFinder(url.searchParams, options);
     if (!isSearch(filter, options.seasons)) return say('Set at least one stat or a season range.', 400);
+    const abandoned = () => new Response(null, { status: 499, headers: { 'Cache-Control': 'no-store' } });
+    if (request.signal.aborted) return abandoned();
     // Astro answers a HEAD with this handler: it must not read the seasons or spend one of the day's files
     if (request.method === 'HEAD') return new Response(null, { headers: FILE_HEADERS });
     const { email } = locals.plus;
     if (await finderLimited(request.headers, email)) return say('Too many searches. Wait a minute and try again.', 429, 60);
+    if (request.signal.aborted) return abandoned();
     const claimedAt = new Date();
-    const claim = await claimExport(email, claimedAt);
+    const claim = await claimExport(email, claimedAt).catch(() => null);
+    if (claim === null) return say('Download usage unavailable. Try again shortly.', 503, 30);
     if (claim === 'over') return say(`Download limit reached for today (${PLUS_EXPORTS_PER_DAY} files). It resets at midnight UTC.`, 429);
     if (claim === 'busy') return say('Too many downloads at once. Try again in a few seconds.', 429, 5);
+    const release = async () => {
+        await refundExport(email, claimedAt);
+        return abandoned();
+    };
+    if (request.signal.aborted) return release();
     const pages = seasonPages(filter, { kind, league, current });
     const next = async () => {
         const { value, done } = await pages.next();
@@ -63,26 +72,34 @@ export async function seasonFinderExport({ params, locals, url, request }: Pick<
         await failed(e);
         return say('Search is unavailable right now. Try again in a minute.', 503, 60);
     }
+    if (request.signal.aborted) {
+        await pages.return(undefined);
+        return release();
+    }
     if (!rows?.length) {
         await refundExport(email, claimedAt);
         return say('No season matches that search.', 404);
     }
     // all of college football is 80 reads: each is sent on before the next, so the file is never held whole
     let head = true;
+    // Once bytes have been offered, a client cancellation cannot prove the file failed.
+    let cancelled = false;
     const body = new ReadableStream<Uint8Array>({
         async pull(c) {
             try {
                 if (!head) rows = await next();
+                if (cancelled) return;
                 if (!rows) { c.close(); return; }
                 c.enqueue(new TextEncoder().encode(seasonFinderCsv(rows, kind, league, head)));
                 head = false;
             } catch (e) {
+                if (cancelled) return;
                 // the browser reports a failed download, never a short file
                 c.error(e);
                 await failed(e);
             }
         },
-        cancel: async () => { await pages.return(undefined); },
+        cancel: async () => { cancelled = true; await pages.return(undefined); },
     });
     return new Response(body, { headers: { ...FILE_HEADERS, 'Content-Disposition': `attachment; filename="gop-${league}-${kind}-seasons.csv"` } });
 }
