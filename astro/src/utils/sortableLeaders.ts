@@ -29,6 +29,10 @@ export const leaderStatus = (shown: number, of: number, label: string | undefine
 /** Shows a control the page sent hidden, whether or not HoldSpace.astro kept its place. */
 const reveal = (el: Element | null) => { el?.removeAttribute('hidden'); el?.classList.remove('invisible'); };
 
+// Keep the reader's text unchanged in the field and URL. Only the
+// comparison key folds initials, apostrophes and typographic separators.
+const searchKey = (text: string) => text.toLowerCase().replace(/[.’']/g, '').replace(/[-–—]/g, ' ');
+
 /**
  * Reorder only rows already on the page. A board with `data-rerank` holds every row of its cohort, so its Rk cells
  * follow the sorted column; any other board keeps the API's focal ranks.
@@ -51,7 +55,7 @@ export function setupLeaderTable(root: HTMLElement) {
     const rankedBy = 'rerank' in root.dataset && rankColumn >= 0 ? root.querySelector('[data-ranked-by]') : null;
     const names = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
     const entries = rows.map(row => ({
-        row, name: Array.from(row.querySelectorAll('[data-player], [data-team]'), c => c.textContent.trim()).join(' ').toLowerCase(),
+        row, name: searchKey(Array.from(row.querySelectorAll('[data-player], [data-team]'), c => c.textContent.trim()).join(' ')),
     }));
     const params = new URLSearchParams(win.location.search);
     search.value = (params.get('q') ?? '').slice(0, search.maxLength);
@@ -74,14 +78,23 @@ export function setupLeaderTable(root: HTMLElement) {
             if (value) url.searchParams.set(key, value);
             else url.searchParams.delete(key);
         }
-        win.history.replaceState(win.history.state, '', url);
+        try {
+            win.history.replaceState(win.history.state, '', url);
+        } catch (error) {
+            // Mobile browsers can throttle history during rapid typing.
+            // Keep the rendered state usable and try again on the next edit.
+            if (!(error instanceof win.DOMException && error.name === 'SecurityError')) throw error;
+            status.textContent += ' · Address bar could not be updated.';
+        }
     };
 
     const filter = () => {
-        const term = search.value.trim().toLowerCase();
+        const term = search.value.trim();
+        const words = searchKey(term).split(/\s+/).filter(Boolean);
         let count = 0;
         for (const { row, name } of entries) {
-            row.hidden = !name.includes(term) || (!!conference?.value && row.dataset.conference !== conference.value && row.dataset.group !== conference.value);
+            const matches = !term || (words.length > 0 && words.every(word => name.includes(word)));
+            row.hidden = !matches || (!!conference?.value && row.dataset.conference !== conference.value && row.dataset.group !== conference.value);
             if (!row.hidden) count++;
         }
         if (clear) clear.hidden = !term && !conference?.value;
@@ -305,7 +318,9 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             }
             url.hash = 'leader-controls';
             open.href = url.href;
-            const saved = url.searchParams.has('lsort');
+            // A board always has an ordering column. Treat an empty
+            // value like a missing key without rewriting storage on load.
+            const saved = Boolean(params.get('lsort')?.trim());
             if (name && saved) {
                 const season = params.get('season') ?? '';
                 const view = /^\d{4}$/.test(season) ? season : params.get('view') === 'programs'

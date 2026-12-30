@@ -294,6 +294,22 @@ describe('the connection', () => {
         expect(wait()).toBeLessThanOrEqual(3);
         stop();
     });
+    test('malformed frames cannot keep a silent socket alive through a missed heartbeat', () => {
+        const { got, stop } = start();
+        const [first] = Fake.made;
+        const bad = JSON.stringify({ ...line(POSTS[0]), status: 'unknown' });
+        vi.advanceTimersByTime(45_000);
+        first.onmessage!({ data: bad });
+        vi.advanceTimersByTime(44_999);
+        first.onmessage!({ data: '{' });
+        vi.advanceTimersByTime(1);
+        expect(first.closed).toBe(true);
+        expect(got).toEqual([]);
+        vi.advanceTimersByTime(3001);
+        expect(Fake.made).toHaveLength(2);
+        stop();
+    });
+
     test('bad snapshots do not prevent the next valid captured score', () => {
         const { got, stop } = start();
         const [ws] = Fake.made;

@@ -63,9 +63,15 @@ export function seatNote(seats: Seat[]): string {
     const partial = [...byContract.values()].filter(c => c.missingTeam && c.teams.size);
     const differing = [...byContract.values()].filter(c => c.addons.size > 1);
     const expiring = [...byContract.values()].filter(c => c.dates.size > 1);
-    const live = seats.filter((s) => s.live).length, ended = seats.length - live;
+    const live = seats.filter(s => s.live).length;
+    const unknown = seats.filter(s => !s.live && (!s.expires || !Number.isFinite(Date.parse(s.expires)))).length;
+    const ended = seats.length - live - unknown;
     return [
-        `${live} ${live === 1 ? 'seat' : 'seats'} held now${ended ? `, ${ended} ended` : ''}.`,
+        [
+            `${live} ${live === 1 ? 'seat' : 'seats'} held now`,
+            ended ? `${ended} ended` : '',
+            unknown ? `${unknown} with unknown end ${unknown === 1 ? 'date' : 'dates'}` : '',
+        ].filter(Boolean).join(', ') + '.',
         byContract.size ? `By contract: ${[...byContract.values()].map((c) => `${c.name} (${c.n})`).join(', ')}.` : '',
         review.length ? 'Check active seats with different tiers or organizations under the same contract (' + review.map(c => c.name).join(', ') + ').' : '',
         unnamed.length ? 'No organization is recorded for any active seat on ' + unnamed.map(c => c.name).join(', ') + '.' : '',

@@ -9,6 +9,22 @@ export function guestScoring(scope: string, id: string) {
     return replayGuestScoring(scope, id, raw.toString());
 }
 
+// Both named football finals use a countdown in seconds with a display
+// clock. The clock can reset only at a new period. A conversion can tie it.
+function orderedClocks(plays: { period: { number: number }; clock: { value: number; displayValue: string } }[]) {
+    let period = 0, previous = 0;
+    for (const play of plays) {
+        const seconds = play.clock?.value;
+        if (!Number.isInteger(seconds) || seconds < 0 || seconds > 900
+            || (play.period.number === period && seconds > previous)) return false;
+        const display = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        if (play.clock.displayValue !== display) return false;
+        period = play.period.number;
+        previous = seconds;
+    }
+    return true;
+}
+
 export function replayGuestScoring(scope: string, id: string, raw: string) {
     const football = scope === 'cfb' || scope === 'nfl';
     const capture = JSON.parse(raw);
@@ -67,15 +83,21 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
         if (football) periods[period - 1] = { home, away };
     }
     if (football) {
+        check(capture.header.id === id && capture.header.competitions.length === 1, 'competition');
         const game = capture.header.competitions[0];
         check(game.id === id && game.status.type.completed === true, 'completed game');
         const sides = game.competitors;
+        check(sides.length === 2 && game.home.id === homeId && game.away.id === awayId, 'competitors');
+        check(orderedClocks(capture.scoringPlays), 'scoring clock');
+        const lastPeriod = capture.plays.at(-1)?.period;
         for (const side of ['home', 'away'] as const) {
             const team = sides.find((t: { homeAway: string }) => t.homeAway === side);
-            check(period <= team.linescores.length, side + ' period count');
+            check(team.winner === (side === 'home' ? home > away : away > home), side + ' winner');
+            check(team.linescores.length === lastPeriod && period <= lastPeriod, side + ' period count');
             let total = 0;
             for (const [i, line] of team.linescores.entries()) {
                 const before = total;
+                check(typeof line.displayValue === 'string' && /^\d+$/.test(line.displayValue), side + ' period score');
                 total += Number(line.displayValue);
                 check((periods[i]?.[side] ?? before) === total, side + ' period ' + (i + 1));
             }
@@ -91,6 +113,9 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
         check(capture.resolve.length === 1 && mapping.espn_game_id === id && gameId &&
             capture.season === final.season && capture.flow.length === 2, 'game mapping');
         const team = (side: string) => college ? final[side + '_id'] : mapping[scope + '_' + side + '_team_id'];
+        const mapped = [team('home'), team('away')];
+        check(mapped.every(t => (typeof t === 'string' || typeof t === 'number') && /^[1-9]\d*$/.test(String(t))
+            && Number.isSafeInteger(Number(t))) && String(mapped[0]) !== String(mapped[1]), 'mapped teams');
         check(home === final.home_score && away === final.away_score, 'schedule');
         for (const isHome of [true, false]) {
             const row = capture.flow.find((r: { is_home: boolean }) => r.is_home === isHome);

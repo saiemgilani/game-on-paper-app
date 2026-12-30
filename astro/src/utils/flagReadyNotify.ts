@@ -305,6 +305,9 @@ async function matchingShot(s: EvidenceShot): Promise<boolean> {
     const parts = /^shots\/([\w-]+)\/preview-(mobile|desktop)(-local)?\.jpg$/.exec(s.path);
     if (!parts || parts[2] !== s.device) return false;
     if (!s.route.startsWith('/') || s.route.startsWith('//')) return false;
+    // The browser resolves literal and percent-encoded dot segments before
+    // opening the preview. A matching file stem cannot attest to that page.
+    if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(s.route.split(/[?#]/, 1)[0])) return false;
     const stem = slug(s.route);
     if (parts[1] === stem) return true;
     if (!parts[1].startsWith(stem + '_') || parts[1].length !== stem.length + 9) return false;
