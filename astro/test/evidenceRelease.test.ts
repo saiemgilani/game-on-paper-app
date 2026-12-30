@@ -54,7 +54,9 @@ const LEAGUE_ENTRIES = {
     nba: { leagues: ['nba'], routes: ['/nba'], reads: ['nba/schedule'], gates: ['design-owner-signoff'] },
     'bball-nba-cup': { leagues: ['nba'], routes: ['/nba/cup'], reads: ['nba/cup_standings'], requires: ['nba'] },
 };
-const registry = { FLAG_EVIDENCE: { ...LEAGUE_ENTRIES, ...FLAG_EVIDENCE }, flagGroups, FLAGS: Object.fromEntries(names.map(name => [name, 'preview'])) };
+const registry = { FLAG_EVIDENCE: { ...LEAGUE_ENTRIES, ...FLAG_EVIDENCE },
+    flagGroups: { ...flagGroups, basketball: { ...flagGroups.basketball, nba: 'preview', 'bball-nba-cup': 'preview' } },
+    FLAGS: Object.fromEntries(names.map(name => [name, 'preview'])) };
 
 test('batch proposals keep owner decisions blank and hold even passing flags for preview dependencies and manual gates', () => {
     const report = releaseReview(live, registry, measured, []);
