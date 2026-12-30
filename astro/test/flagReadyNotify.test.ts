@@ -927,6 +927,23 @@ describe('the hourly run', () => {
         expect((await run(routes)).sent).toBe(3);
     });
 
+    test('missing, repeated or wrong-build screenshots cannot claim or send a review', async () => {
+        const kv = fakeKv();
+        const box = mailbox();
+        const { shots } = CARD.checks.E5;
+        const run = (images: unknown[]) => runFlagReadyNotify(deps({
+            kv: asKv(kv), send: box.send, fetchFn: fakeFetch(indexOf({ 'slate-sorts': {} }), {
+                'slate-sorts': { ...CARD, checks: { ...CARD.checks, E5: { complete: true, shots: images } } },
+            }),
+        }));
+        for (const images of [shots.slice(1), [shots[1], ...shots.slice(1)],
+            [{ ...shots[0], path: shots[0].path.replace('-local.jpg', '.jpg') }, ...shots.slice(1)]]) {
+            expect((await run(images)).sent).toBe(0);
+        }
+        expect(box.tried).toEqual([]);
+        expect((await run(shots)).sent).toBe(3);
+    });
+
     test('production mail requires observations for the same deployment on every route', async () => {
         const kv = fakeKv();
         const box = mailbox();
@@ -935,12 +952,14 @@ describe('the hourly run', () => {
         const servedVersions = Object.fromEntries(routes.map(path => [path, [build]]));
         const shared = { method: 'production-preview', commit: CARD.commit, servedVersions };
         const index = indexOf({ 'slate-sorts': { ...shared, routes } });
-        const card = { ...CARD, ...shared, generated_at: SLATE.generated_at, verdict_digest: DIGEST };
+        const E5 = { ...CARD.checks.E5, shots: CARD.checks.E5.shots.map((s: { path: string }) =>
+            ({ ...s, path: s.path.replace('-local.jpg', '.jpg') })) };
+        const card = { ...CARD, ...shared, checks: { ...CARD.checks, E5 }, generated_at: SLATE.generated_at, verdict_digest: DIGEST };
         const run = (patch: object) => runFlagReadyNotify(deps({
             kv: asKv(kv), send: box.send, fetchFn: fakeFetch(index, { 'slate-sorts': { ...card, ...patch } }),
         }));
         for (const patch of [
-            { method: 'local-build' }, { commit: undefined }, { servedVersions: undefined },
+            { checks: CARD.checks }, { method: 'local-build' }, { commit: undefined }, { servedVersions: undefined },
             { manifest: { ...card.manifest, routes: routes.slice(1) } },
             { servedVersions: { ...servedVersions, [routes[0]]: [CARD.commit + '-2'] } },
         ]) expect((await run(patch)).sent).toBe(0);

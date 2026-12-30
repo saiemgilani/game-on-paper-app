@@ -9,7 +9,8 @@ import {
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
 import { METRIC_YEAR } from '../utils/constants';
-import { BASKETBALL_LEAGUES } from '../utils/league';
+import { isNcaaDashboards } from '../basketball/dashboards';
+import { BASKETBALL_LEAGUES, type BasketballLeague } from '../utils/league';
 
 export const audiences = ['guest', 'plus', ...PRO_TIERS] as const;
 type Audience = typeof audiences[number];
@@ -19,12 +20,36 @@ export interface Selection { tier: Audience; surface: Surface; addons: ProAddon[
 
 // Only these reviewed, fixed GET pages may be rendered. File/API examples are policy checks only.
 // Never pass user-supplied paths, query strings, credentials or customer identifiers into a render.
-interface Sample { name: string; path: string; flags: string[]; matrixOnly?: boolean }
+interface Sample {
+    name: string;
+    path: string;
+    flags: string[];
+    matrixOnly?: boolean;
+    basketballSection?: { league: BasketballLeague; kind: 'value' | 'outlook' };
+}
 const page = (name: string, path: string, ...flags: string[]): Sample => ({ name, path, flags });
 const policy = (name: string, path: string, ...flags: string[]): Sample => ({ name, path, flags, matrixOnly: true });
 
 // The NFL report probe checks the same captured game as the matrix.
 export const nflSample = { season: 2026, game: '401873094', away: 29, home: 27 } as const;
+
+// Current and past captures used by the player and team evidence checks.
+const basketballExamples = {
+    nba: { player: 1629029, team: 1610612738, season: 2027 },
+    wnba: { player: 1628932, team: 1611661328, season: 2026 },
+    mbb: { player: 5041935, team: 150, season: 2026 },
+    wbb: { player: 5239592, team: 41, season: 2026 },
+};
+
+function sectionPages(league: BasketballLeague): Sample[] {
+    const { player, team, season } = basketballExamples[league];
+    return [
+        { ...page('Player WAR', '/' + league + '/players/' + player + '?season=' + season, league),
+            basketballSection: { league, kind: 'value' } },
+        { ...page('Projected wins and simulated odds', '/' + league + '/team/' + team + '?season=' + season, league),
+            basketballSection: { league, kind: 'outlook' } },
+    ];
+}
 
 export const samples: Sample[] = [
     page('College glossary', '/glossary/'),
@@ -80,6 +105,7 @@ export const samples: Sample[] = [
     page('NBA game', '/nba/game/401909088', 'nba'),
     page('Nets cap sheet', '/nba/team/1610612751/cap', 'nba', 'nba-team-cap-sheet'),
     ...BASKETBALL_LEAGUES.flatMap(lg => [
+        ...sectionPages(lg),
         page('Game finder', '/' + lg + '/games/find', lg, 'game-finder'),
         page('Season search', '/' + lg + '/search/seasons', lg, 'bball-season-search'),
         page('Career points', '/' + lg + '/all-time/players/pts', lg, 'bball-all-time'),
@@ -193,6 +219,22 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     if (/^\/players\/\d+$/.test(path)) {
         if (!live('cfb-player-war')) return result('Open', 'College WAR disabled');
         return result('Open', playerSectionLocked(locals) ? 'College WAR requires Plus' : 'College WAR included when populated');
+    }
+    // A team or player page can be open while one of its sections is gated.
+    const section = sample.basketballSection;
+    if (section?.kind === 'value') {
+        if (!live('bball-war')) return result('Open', 'Player WAR disabled');
+        return result('Open', isFeatureEnabled('bball-war', locals)
+            ? 'Player WAR included when populated' : 'Player WAR requires Plus');
+    }
+    if (section?.kind === 'outlook') {
+        if (!live('bball-odds-history')) return result('Open', 'Season projections disabled');
+        if (isNcaaDashboards(section.league)) {
+            if (!live('bball-bracketology-odds')) return result('Open', 'Projected wins included, simulated odds disabled');
+            if (!isFeatureEnabled('bball-bracketology-odds', locals))
+                return result('Open', 'Projected wins included, simulated odds require Plus');
+        }
+        return result('Open', 'Projected wins and simulated odds included when populated');
     }
     if (hasProPanels(path, live)) {
         locals.pro = pro && proAllows(pro, '/pro/odds') ? pro : null;
