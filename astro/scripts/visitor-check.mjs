@@ -13,7 +13,7 @@ import { DEVICES, launchOptions, loadChromium, newThemedContext, slugger } from 
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
 import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits } from './lib/visitor-check.mjs';
 
-const { values: opt } = parseArgs({ options: { 'base-astro': { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, add: { type: 'string', default: '' }, links: { type: 'string', default: '400' }, count: { type: 'boolean' } } });
+const { values: opt } = parseArgs({ options: { 'base-astro': { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, add: { type: 'string', default: '' }, links: { type: 'string', default: '1500' }, count: { type: 'boolean' } } });
 if (!opt['base-astro'] || (!opt.count && (!opt.base || !opt.out))) { console.error('needs --base-astro, --base and --out'); process.exit(2); }
 const before = await evidenceRegistry(opt['base-astro']);
 const now = await evidenceRegistry(fileURLToPath(new URL('..', import.meta.url)));
