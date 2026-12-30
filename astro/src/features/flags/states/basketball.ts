@@ -11,40 +11,40 @@ export const basketball = {
     // Promotion checklist: after the flip deploys, cached football pages keep the old Header (no NBA
     // entry) for up to 6 h + 6 h stale -- purge, or confirm the deploy clears the cache. Before the
     // flip, `?admin_view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
-    'nba': 'preview',
+    'nba': 'on',
     // The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its
     // Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off,
     // in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.
-    'wnba': 'preview',
+    'wnba': 'on',
     // Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages;
     // its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs
     // off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.
-    'mbb': 'preview',
+    'mbb': 'on',
     // Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages;
     // its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs
     // off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).
-    'wbb': 'preview',
+    'wbb': 'on',
     // BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then
     // upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the
     // game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams
     // index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458;
     // /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the
     // cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).
-    'bball-hub': 'preview',
+    'bball-hub': 'on',
     // BB-G48's "Tonight" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score
     // from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game
     // pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone,
     // byte for byte, with no player_box or play_wp read.
-    'bball-hub-tonight': 'preview',
+    'bball-hub-tonight': 'on',
     // "Last seven days" on that hub (ACC-2026-0510; again only where 'bball-hub' is on): the five results that beat the pregame
     // projection by the most (`{league}.schedule` against `rated_priors`, the pregame card's margin) and the five best
     // games by game score (`player_box`). Off: the hub is byte for byte what it was, with none of the three reads.
-    'bball-hub-trending': 'preview',
+    'bball-hub-trending': 'on',
     // BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the
     // league's stats schema) and "follow a team", a picker whose choice the browser keeps (localStorage, no account, no new
     // route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section,
     // byte for byte, and no player_war or schedule read.
-    'bball-hub-dashboards': 'preview',
+    'bball-hub-dashboards': 'on',
     // The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the
     // GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's
     // `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and
@@ -53,7 +53,7 @@ export const basketball = {
     // that table's index column. Off: the chart island's props are today's, and no game_excitement read. A Data API final
     // without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge
     // the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).
-    'bball-gei': 'preview',
+    'bball-gei': 'on',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/
     // shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI.
@@ -65,13 +65,13 @@ export const basketball = {
     // the series card (`/<league>/series/<id>/card.png`, routes/basketball/seriesCard.ts, render_basketball_series), its
     // ?spoilers=off variant the matchup and round only.
     // Off: the heads and pages are today's, byte for byte. The card endpoints are not gated (a crawler carries no cookie).
-    'bball-share-card': 'preview',
+    'bball-share-card': 'on',
     // ACC-2026-0171 (A): a "Graphic" button on the basketball player, team and final game pages (nba/wnba/mbb/wbb, so
     // inside each league's flag) that builds a 1080x1350 portrait graphic in the browser from the page's own numbers:
     // the shooting card, the team's ratings card (with 'bball-team-season''s row) or a final's score, light or dark, to
     // download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read
     // of its own. Off: the pages are today's, byte for byte.
-    'bball-share-builder': 'preview',
+    'bball-share-builder': 'on',
     // ACC-2026-0360: Plus's CSV export on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag), as
     // football's: a "Download CSV" line under the header of a game with plays, linking /plus/export/<league>/<id>/plays.csv
     // and box.csv (the page's play-by-play and its team and player box, utils/plus.ts bballPlaysCsv / bballBoxCsv), read
@@ -85,7 +85,7 @@ export const basketball = {
     // Starred players (ACC-2026-0509) inside each league's flag: a star on every row of /<league>/players and of the
     // leaderboards' player boards whose rows link to a player page, one on the player page, and a "Starred only" filter over
     // the table. The list stays in the browser (localStorage). Off: the pages are today's, byte for byte.
-    'bball-starred-players': 'preview',
+    'bball-starred-players': 'on',
     // ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the
     // football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games,
     // minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from
@@ -104,26 +104,26 @@ export const basketball = {
     // scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner
     // labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link
     // button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.
-    'bball-scatter-extras': 'preview',
+    'bball-scatter-extras': 'on',
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
-    'bball-best-games': 'preview',
+    'bball-best-games': 'on',
     // The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest
     // rating moves in the latest update, split into box score and on-court results (the last two dates of
     // `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact'
     // ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is
     // free. Off: the page is the site's 404 and the Header is today's.
-    'bball-daily': 'preview',
+    'bball-daily': 'on',
     // The daily mini games (ACC-2026-0542): /nba/play and /wnba/play, four games a day a league (mystery player, over or under, fill the
     // grid, perfect five), the same for everyone, dealt from finished seasons' averages (player_stats_base, player_bio). ?date= opens one of
     // the last 30 days. Moves stay in the browser. Free. The Season menu links it. Off: the routes are the site's 404 and the menu has no link.
-    'bball-mini-games': 'preview',
+    'bball-mini-games': 'on',
     // College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's
     // flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
     // are the site's 404 and the Header is today's.
-    'bball-bracketology': 'preview',
+    'bball-bracketology': 'on',
     // Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 ..
     // win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's.
     // Plus (owner 2026-12-12, "Bracket free, odds Plus"; BBALL_PLUS_FLAGS): once 'gop-plus' is on, a reader without Plus gets
@@ -136,12 +136,12 @@ export const basketball = {
     // standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change
     // since the Monday snapshot), the NBA's divisions, the first round on the
     // CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.
-    'bball-playoff-picture': 'preview',
+    'bball-playoff-picture': 'on',
     // The team season block (BB-G5) on /<league>/team/[id], inside each league's flag: the record, the season rates with
     // ranks, the all / home / away / close / clutch splits and the schedule with each game's four factors (sdv-db's
     // team_season_rates, team_strength and game_team_rates); college adds adjusted efficiency margin and tempo. Off: no
     // read and the team page is today's, byte for byte.
-    'bball-team-season': 'preview',
+    'bball-team-season': 'on',
     // The team page's Lineups tab (BB-G3) on /<league>/team/[id], inside each league's flag: the team's 5-, 3- and 2-man
     // units over a possession gate, per 100 possessions or in totals (sdv-db's lineup_seasons). Off: no read and the team
     // page is today's, byte for byte.
@@ -159,12 +159,12 @@ export const basketball = {
     // The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's
     // record and average miss beside the market line's on the same games: the line saved with the projection before the start,
     // else game_lines. Off: no read and the page is today's, byte for byte.
-    'bball-prediction-log': 'preview',
+    'bball-prediction-log': 'on',
     // The conference board (ACC-2026-0506), /<mbb|wbb>/conferences?season=&conference=, inside each college league's flag: every
     // conference's average, best and worst quarter by adjusted net rating with a dot for each team, and one conference's
     // standings with its conference-only record and margin. From team_strength, the conference reference and the season
     // schedule. The Season menu links it. Off: the route is the site's 404 and the menu has no link.
-    'bball-conferences': 'preview',
+    'bball-conferences': 'on',
     // What decides a team's games (ACC-2026-0516) on the team page, inside 'bball-team-season': the five four-factor numbers
     // (its own and its opponents') that differ most between its wins and losses, a target for each and its record by targets
     // met, from game_team_rates. Off: no read and the page is today's, byte for byte.
@@ -172,12 +172,12 @@ export const basketball = {
     // Resume (ACC-2026-0507) inside each college league's flag: a section on /<mbb|wbb>/team/[id] with the team's latest team
     // sheet, the bracketology page's columns (Est. NET, RPI, SOS, WAB, record by quadrant), from sdv-db's team_resume. Off: no
     // read and the page is today's, byte for byte.
-    'bball-team-resume': 'preview',
+    'bball-team-resume': 'on',
     // Possession breakdown (ACC-2026-0505) inside each league's flag: a section on /<league>/team/[id] with offense beside
     // defense in the half court, in transition and on second chances: the share of possessions, points per possession and
     // the league rank, then eFG%, three-point rate, free throw rate and turnovers in each, from sdv-db's situational_team.
     // Off: no read and the page is today's, byte for byte.
-    'bball-possession-breakdown': 'preview',
+    'bball-possession-breakdown': 'on',
     // Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a
     // section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's
     // shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.
@@ -187,7 +187,7 @@ export const basketball = {
     // player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16
     // _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at
     // 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.
-    'bball-impact': 'preview',
+    'bball-impact': 'on',
     // The player page's On/Off section (BB-G7) on /<league>/players/[id], inside each league's flag: his team on and
     // off the floor and his top teammates with and without him (sdv-db's player_on_off and player_wowy). College's rows
     // are keyed by stats.ncaa.org ids and go through ncaa_player_crosswalk (BB-D37). Off: no read and the player page is
@@ -236,7 +236,7 @@ export const basketball = {
     // compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page
     // reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is
     // today's, byte for byte.
-    'bball-compare': 'preview',
+    'bball-compare': 'on',
     // The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with
     // stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from
     // 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the
@@ -249,13 +249,13 @@ export const basketball = {
     // The player and team pages' Shot profile (BB-G51) inside each league's flag: rim / mid-range / corner 3 / above-the-break
     // 3 attempts, share, FG% and assisted share with the producer's ranks, from sdv-db's player_shot_zones / team_shot_zones
     // (BB-D35), the team's allowed side, and where the points come from. Off: no read, today's pages byte for byte.
-    'bball-shot-profile': 'preview',
+    'bball-shot-profile': 'on',
     // nba.com's Inside the Game numbers inside each league's flag (resources/insideTheGame.ts): on the NBA player page his
     // shot quality, gravity, leverage, best handle scores and dunk scores (2025-26 on; dunks 2024-25 on), and on the NBA
     // team page zone defense and the team's leaders. The WNBA player panel and the NBA game report (2026-27 on) are built
     // but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes. Off: no read, today's pages
     // byte for byte.
-    'bball-inside-the-game': 'preview',
+    'bball-inside-the-game': 'on',
     // Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the
     // season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest
     // weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption.
@@ -274,11 +274,11 @@ export const basketball = {
     // Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength
     // of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the
     // block is BB-G5's, byte for byte.
-    'bball-team-strength': 'preview',
+    'bball-team-strength': 'on',
     // BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare
     // page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the
     // producer's ranks and percentiles. Off: the route is the site's 404.
-    'bball-team-compare': 'preview',
+    'bball-team-compare': 'on',
     // The lineup builder (ACC-2026-0513, 0514), /nba/lineups/build?ids=&team=: up to five players, their daily ratings added up as the
     // five's projected offense, defense and net, a team's best fives around fewer than four, the best fifths for four (by rating or, with
     // 'bball-skills', by one skill), and the five's own season together (current_impact, player_play_styles, lineup_seasons). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it
@@ -320,7 +320,7 @@ export const basketball = {
     // Save image (ACC-2026-0517): a button on the breadcrumb's line of the basketball pages (layouts/GenericPage.astro; on the game pages
     // 'print-export' has the canvas charts, this the rest) that saves a table or drawn chart as a PNG with the page's title, address and day (utils/saveImage.ts). Client-side
     // only: no read, nothing sent, no library. Tables stop at 50 rows and say so; team logos are left out. Off: not a byte.
-    'bball-save-image': 'preview',
+    'bball-save-image': 'on',
     // The projection of any two teams at either home or a neutral site (ACC-2026-0504) on the team compare page (inside
     // 'bball-team-compare'), when it holds exactly two: the pregame card's arithmetic over each team's newest `rated_priors`
     // rows, with the ratings and home court shown as steps. Off: no read and the page is byte for byte what it was.
@@ -334,82 +334,82 @@ export const basketball = {
     'bball-career-chart': 'preview',
     // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
     // and the odds (`season_sims`), and for the pros the latest day's chance of every win total and finishing place. College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
-    'bball-odds-history': 'preview',
+    'bball-odds-history': 'on',
     // Method pages (ACC-2026-0468), /<league>/methods: what each rating measures, how it is made, how it tested, where it fails, and the dated
     // changes to published numbers (utils/methods.ts, no read). The Impact panel, Teams Tonight and the lineup builder link it.
     // Off: the site's 404 and no link.
-    'bball-methods': 'preview',
+    'bball-methods': 'on',
     // Lineup bubbles (ACC-2026-0520) above the team page's Lineups table (inside 'bball-lineups', so Plus's with it): the table's units by
     // possessions and net rating, minutes as the size, one player's picked out (?lplayer=). No read of its own. Off: not a byte.
     'bball-lineup-bubbles': 'preview',
     // Among the league leaders (ACC-2026-0530) on the NBA and WNBA player page: every season's place in the top 20 (WNBA 10) of a counting stat, from
     // the ranks in the league's season totals (player_stats_base). Off: no read and not a byte.
-    'bball-player-ranks': 'preview',
+    'bball-player-ranks': 'on',
     // The same for college (ACC-2026-0530): every season's place in the top 50 of Division I and the top 5 of the conference in a counting stat, from
     // player_season_total_ranks. Off: no read and not a byte.
-    'bball-college-ranks': 'preview',
+    'bball-college-ranks': 'on',
     // Roster moves (ACC-2026-0525) on a college team's page: who is back, came in from which college, is new, and left since last season, with each
     // player's averages in both seasons (roster_moves). Off: no read and not a byte.
-    'bball-roster-moves': 'preview',
+    'bball-roster-moves': 'on',
     // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA and WNBA lineup finder's fives, the team
     // page's Lineups table (fives per 100 possessions) and the league's Lineups board, the WNBA's at 85% (utils/lineupSum.ts): `current_impact` on its latest day, zero at the league average. The ratings are
     // 'bball-current-impact' ('wnba-current-impact') numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.
     'bball-lineup-sum': 'preview',
     // Team history (ACC-2026-0528), /<league>/teams/history?team=: up to three of a team's season numbers over every season we have, a chart
     // each, as values or ranks (team_season_rates split `all`, team_strength). The team page links it. Off: the site's 404 and no link.
-    'bball-team-history': 'preview',
+    'bball-team-history': 'on',
     // Best and worst games (ACC-2026-0539), /<league>/teams/range: every team's worst, typical and best game of a season by margin, points
     // scored or points allowed, with or without its one best and one worst (the season's schedule). The team page links it. Off: the site's 404
     // and no link.
-    'bball-team-range': 'preview',
+    'bball-team-range': 'on',
     // Preseason outlook (ACC-2026-0316), /<mbb|wbb>/teams/preseason: every team before its season, a rating with its likely range, a projected
     // record, the share of minutes back and the top player kept, added and lost (preseason_outlook), and where it stands now (team_strength).
     // The team page links it. Off: the site's 404 and no link.
-    'bball-preseason': 'preview',
+    'bball-preseason': 'on',
     // Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog,
     // at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.
-    'bball-betting-record': 'preview',
+    'bball-betting-record': 'on',
     // Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs
     // over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.
-    'bball-coach-staff': 'preview',
+    'bball-coach-staff': 'on',
     // Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the
     // floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.
-    'bball-rotation-minutes': 'preview',
+    'bball-rotation-minutes': 'on',
     // Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small
     // samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404
     // and no entry.
-    'bball-skills': 'preview',
+    'bball-skills': 'on',
     // Skills and impact (ACC-2026-0532), a view of the skills page (inside 'bball-skills' and 'bball-impact'): what each regular's ten skills have usually
     // been worth in RAPM, beside the season's own (player_impact). RAPM is Plus's once Plus launches: a viewer without it gets the card and no read.
     // Off: no tab, no read.
     'bball-skill-impact': 'preview',
     // All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the
     // record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.
-    'bball-series-history': 'preview',
+    'bball-series-history': 'on',
     // BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip
     // with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular
     // season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes
     // are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and
     // /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from
     // tournament_run_games / _teams / _players.
-    'bball-series': 'preview',
+    'bball-series': 'on',
     // Early-season tournaments (ACC-2026-0526) inside each college league's flag: /<mbb|wbb>/tournaments/early lists a season's
     // events with their fields and winners, and /tournaments/early/<season>-<event> shows one event's brackets by round, each game
     // against its projection, and the standings. From the schedule's notes, rated_priors and team_strength. The Tournaments page
     // links it ('bball-series'). Off: both routes are the site's 404 and that page has no link.
-    'bball-early-events': 'preview',
+    'bball-early-events': 'on',
     // Blended player rating (ACC-2026-0497), /<mbb|wbb>/players/rating: one rating a player from the box score, last season's rating and
     // on-court results, with its offense and defense, from a saved copy (static/<league>-blended-rating.json) and not a table. The
     // leaderboards' board list links it. Off: both routes are the site's 404 and the list has no entry.
-    'bball-blended-rating': 'preview',
+    'bball-blended-rating': 'on',
     // NCAA tournament history (ACC-2026-0536) inside each college league's flag: /<mbb|wbb>/tournaments/ncaa, one season's bracket with
     // every seed and score (men from 1985, women from 1982) and each season's title game, from ncaa_tournament_games. The Tournaments
     // page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.
-    'bball-ncaa-history': 'preview',
+    'bball-ncaa-history': 'on',
     // Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or
     // simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page
     // links it. Off: both routes are the site's 404 and that page has no link.
-    'bball-bracket-picker': 'preview',
+    'bball-bracket-picker': 'on',
     // Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against
     // what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus
     // launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series').
@@ -419,18 +419,18 @@ export const basketball = {
     // each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser;
     // and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and
     // mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.
-    'bball-draft-board': 'preview',
+    'bball-draft-board': 'on',
     // BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and
     // 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and
     // free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and
     // lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.
-    'bball-factor-points': 'preview',
+    'bball-factor-points': 'on',
     // BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's
     // roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded
     // player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
     // The pros' pages; a college page also needs 'bball-depth-ladder-college', next. Off: no read, no section.
-    'bball-depth-ladder': 'preview',
+    'bball-depth-ladder': 'on',
     // The same ladder on /mbb and /wbb /team/[id], inside 'bball-depth-ladder' (owner 2026-12-05, "NBA only for now"): the current
     // season's roster_tiers leave most of Division I without one. Promote it once they cover every team. Off: no read, no section.
     'bball-depth-ladder-college': 'preview',
@@ -439,36 +439,36 @@ export const basketball = {
     // line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's
     // per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section.
     // Off: no read, no section.
-    'bball-schedule-effect': 'preview',
+    'bball-schedule-effect': 'on',
     // BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the
     // team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it
     // back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a
     // final, a mark on the shot that began each one. Read from the stats possession log (sdv-db's possessions, sdv-py BB-D44);
     // a season whose log has no 2-for-1 columns yet shows neither. Off: no read, and both pages are unchanged.
-    'bball-two-for-one': 'preview',
+    'bball-two-for-one': 'on',
     // BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on
     // /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split
     // rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read
     // only for those sets), and on /<league>/players/[id] over the page's own per-game shot rows (no extra read; the
     // explorer starts from the set). Off: ?games= is never read, the pages and their requests are unchanged.
-    'bball-game-set': 'preview',
+    'bball-game-set': 'on',
     // BB-G50: advanced game logs. /<league>/players/[id]: each game's box with TS%, usage, on-court possessions, +/- and
     // ratings, points over expected and EPV added (game_player_rates, shot_quality_game, game_player_impact,
     // epv_player_games; college reaches the last two through ncaa_player_crosswalk). /<league>/team/[id], inside
     // 'bball-team-season': each game's four factors and ratings plus game_flow. Cells shaded against the season, a consistency line, and under
     // 'bball-game-set' the chosen set's games. Off: no read and both pages unchanged.
-    'bball-game-logs': 'preview',
+    'bball-game-logs': 'on',
     // BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's
     // rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with
     // the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes
     // strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.
-    'bball-schedule-context': 'preview',
+    'bball-schedule-context': 'on',
     // ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board
     // plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22;
     // college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with
     // 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five
     // change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.
-    'bball-team-trend': 'preview',
+    'bball-team-trend': 'on',
     // The game page's Impact box and Lineups used (BB-G1) on /<league>/game/[id] for a final, inside each league's flag:
     // each side's on-court minutes, possessions, +/- and ratings and its five most-used units (sdv-db's game_player_impact
     // and game_lineups_used, BB-D6). Names link to player pages: a pro's stats id is his page's id; college maps through
@@ -479,12 +479,12 @@ export const basketball = {
     // the play-by-play with its lead changes and 10-0 runs, and sdv-db's game_flow totals: time leading, runs, droughts,
     // stops, kills, game control). The season board is the leaderboards' Teams board (BB-G8). Off: no read and the game
     // page is today's.
-    'bball-game-flow': 'preview',
+    'bball-game-flow': 'on',
     // BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin
     // and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated
     // prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the
     // pregame page is today's, byte for byte.
-    'bball-pregame-projection': 'preview',
+    'bball-pregame-projection': 'on',
     // BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box'
     // on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's
     // possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college).
@@ -494,16 +494,16 @@ export const basketball = {
     // BB-G40's play-by-play controls on /<league>/game/[id]: filters (event type, team, period, player, big WP swings only),
     // a points column and WPA beside home WP, and a sort toggle kept in `?order=` (newest first while live, oldest first
     // otherwise). Off: `?order=` is ignored and the plays table is today's, byte for byte.
-    'bball-pbp-controls': 'preview',
+    'bball-pbp-controls': 'on',
     // BB-G35's Leaders panel on /<league>/game/[id], live or final: each side's leader by category (from the box), the
     // assist web (who assisted whom, from the play-by-play's assister on made shots; assisted and unassisted points by
     // zone) and, for a final, the players over and under their season scoring average (player_season_stats). Off: no
     // read, no panel, and the game page is today's, byte for byte.
-    'bball-game-leaders': 'preview',
+    'bball-game-leaders': 'on',
     // BB-G39's shooting signature and FG% distance bars beside each team's shot chart on /<league>/game/[id] for a final:
     // the game's shots by distance against the season's league curve (sdv-db's shot_league_context, BB-D1), linked to the
     // shot chart (hover or click a distance and the shots outside it fade). Off: no read and the game page is today's.
-    'bball-game-shooting': 'preview',
+    'bball-game-shooting': 'on',
     // BB-G38's shot filters on /<league>/game/[id], live or final: one bar over both teams' shot charts (team, player,
     // period, made/missed, zone, shot type, the pros' shot move, assisted/unassisted makes, and for a final with sdv-db's
     // game_stints, BB-D32, shots while a chosen player was on or off the floor), kept in the URL (`?shot_*=`), with the
@@ -513,23 +513,23 @@ export const basketball = {
     // BB-G36's shift chart on a final's /<league>/game/[id]: a row per player, a bar per stint on the floor coloured by its
     // +/- with its clock, score and possessions on hover (sdv-db's game_stints, BB-D32); `?shift_on=<ESPN ids>` highlights a
     // unit and its shared minutes (BB-G37's link). Off: no read and the game page is today's.
-    'bball-shift-chart': 'preview',
+    'bball-shift-chart': 'on',
     // BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the
     // last five plays newest first with their WP change, beside a half court drawing the last few located shots with
     // the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to
     // swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.
-    'bball-latest-strip': 'preview',
+    'bball-latest-strip': 'on',
     // ACC-2026-0495: "Match my broadcast" in that strip's panel (so it needs 'bball-latest-strip'): the page runs 15 to 120
     // seconds behind, so it doesn't give away a play the reader's TV hasn't shown. The choice stays in the browser. Each
     // refetched strip waits that long, and a page opened during the game, or up to 5 hours after tip-off, is covered that
     // long with the score out of the tab's title (basketball/broadcastDelay.ts). Off: the game page is today's, byte for byte.
-    'bball-broadcast-delay': 'preview',
+    'bball-broadcast-delay': 'on',
     // BB-G32's team stats grid on /<league>/game/[id], live or final: the four factors and the team box in one panel, two
     // columns at lg; the better side tinted with the gap printed, sdv-py's counted possessions (BB-D31, the processor
     // only) beside the box estimate, each team's season rates under its game's (sdv-db team_season_rates, split all) and
     // the four-factor point accounting against that season's league average. Off: no read, the game page is today's,
     // byte for byte. `?garbage=out` keeps BB-G2's split tables.
-    'bball-team-grid': 'preview',
+    'bball-team-grid': 'on',
     // BB-G33's possession factors on /<league>/game/[id], live or final: one panel of sdv-py's BB-D31 team splits for both
     // teams (situations with possessions, share and PPP; shot zones with corner vs above-the-break threes and eFG%; live vs
     // dead-ball turnovers and the points off each, shot mix, bench, leads, runs), the better side tinted. The splits come with
@@ -538,13 +538,13 @@ export const basketball = {
     // payload too (priced against the league's shot cells, python/shot_cells.py); a Data API final reads one
     // {lg}.game_team_expected row a team. A season not built, or no cells, hides the expected columns with a note. Off: no
     // read, the game page is today's, byte for byte. Hidden beside `?garbage=out`.
-    'bball-situational-box': 'preview',
+    'bball-situational-box': 'on',
     // BB-G34's player box views on /<league>/game/[id], live or final: Basic / Advanced / Shooting / Vs average, each cell
     // shaded against everyone who played. Advanced's possession columns and Shooting come from sdv-py's BB-D31 player
     // splits (the processor only); Vs average reads sdv-db player_season_stats. Also the box's visual fixes (no wrapped
     // made-attempted cells, a visible bench rule, short names on phones, the teams stacked rather than overflowing two
     // up). Off: no read, the game page is today's, byte for byte.
-    'bball-player-box-views': 'preview',
+    'bball-player-box-views': 'on',
     // BB-G37's in-game lineups inside the game page's Impact box (so only with 'bball-impact-box' on too): every 1- to 5-man
     // unit with a size selector and a small-sample toggle, each player's on/off, and an on/off picker that splits the game by
     // up to five players on or off (sdv-db game_units / game_on_off, BB-D32). Off: no read and the Impact box is BB-G1's.
@@ -557,7 +557,7 @@ export const basketball = {
     // profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury
     // report (ESPN's, pregame and live; the day's espn_injuries snapshot for a final) and the box's DNPs with their reasons.
     // Off: no read, and the pregame and game pages are today's.
-    'bball-game-info': 'preview',
+    'bball-game-info': 'on',
     // BB-G44's player props panel on /<league>/game/[id] for a final or live nba/wnba/mbb game (women's college has no
     // props upstream: no read, no panel): each player's closing line per stat with the no-vig over probability (sdv-db's
     // player_props, BB-D33), beside the box score's count, O / U after the final and progress toward the line live. No
@@ -579,7 +579,7 @@ export const basketball = {
     // final, each lens shown only when it covers every play; a margin line under the WP line (hover reads a moment, click pins
     // it, drag reads a stretch); and under the chart the 8-0 runs, the longest drought, the last 5:00, each side's peak WP,
     // the largest swing and the winner's lowest WP. Off: no read, and the game page is today's, byte for byte.
-    'bball-wp-lenses': 'preview',
+    'bball-wp-lenses': 'on',
     // The team page's lineup shot chart (BB-G52) on /<league>/team/[id], inside each league's flag: the team's offense or
     // defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's
     // shot_lineups, filtered in the route), after the Lineups and On/Off sections. Off: no read and the team page is today's,
@@ -592,31 +592,31 @@ export const basketball = {
     // shot filters ('bball-shot-filters') gain the density and zone views and the garbage-time menu. The small squares are
     // set against the league's own 2.5 ft squares (shot_league_context's `square` rows). Off: no read, the shot
     // reads are today's and so is every page, byte for byte.
-    'bball-shot-views': 'preview',
+    'bball-shot-views': 'on',
     // The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and
     // December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup
     // snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout
     // on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the
     // standings page and the Header have no link.
-    'bball-nba-cup': 'preview',
+    'bball-nba-cup': 'on',
     // Rolling leaders' improvers and decliners (BB-G11): a "Most declined" board beside "Most improved" on /<league>/leaders
     // (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the
     // change's definition on the page. Off: the boards, the island's props and the page are today's.
-    'bball-rolling-movers': 'preview',
+    'bball-rolling-movers': 'on',
     // Nearby ranks on the basketball team pages (BB-G12, football's 'rank-neighbors'), inside each league's flag: for each
     // of twelve measures, the teams ranked within five places, the page's own row marked, by team_strength's ranks (all four
     // leagues). Player lists wait for a producer-ranked player table with a minimum. Off: no read, the page is today's.
-    'bball-rank-neighbors': 'preview',
+    'bball-rank-neighbors': 'on',
     // Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag.
     // Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors,
     // the producer's ranks and percentiles, with the partial-coverage notice. College has its own flag, next.
     // Off: the pages are the site's 404 and the Header is today's.
-    'bball-coaches': 'preview',
+    'bball-coaches': 'on',
     // The same boards for college (NM-0408): /mbb/coaches and /wbb/coaches and their Header entry, inside each league's
     // flag, on sdv-db's mbb / wbb coach_seasons / coach_careers (the stats.ncaa.org coach cards, 2014 on). The card names
     // one head coach per team-season, credited with every game of it, postseason included. Off: the pages are the site's
     // 404 and the Header is today's.
-    'bball-college-coaches': 'preview',
+    'bball-college-coaches': 'on',
     // League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small
     // multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one
     // conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams
@@ -627,7 +627,7 @@ export const basketball = {
     // current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates,
     // team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page
     // is the site's 404, and no other page links to it.
-    'bball-leaderboards-v2': 'preview',
+    'bball-leaderboards-v2': 'on',
     // BB-G27's boards inside 'bball-leaderboards-v2': "Wins Above Replacement" (WAR and VORP from sdv-db's player_war, BB-D26;
     // WAR always with its 90% interval) and "Shot Making" (points over expected, shot_quality_season, BB-D9); the impact board keeps
     // player_impact's WAR. Off: the board select and every board are today's, byte for byte.
@@ -638,7 +638,7 @@ export const basketball = {
     // board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads up to 10,000 rows
     // (CLASS_CAP) instead of the 500 most used, and the caption names the cap; ranks, percentiles and shading stay the producer's among every D-I row, and the page says so.
     // Off: no read and the boards are today's, byte for byte.
-    'bball-leaderboards-conference': 'preview',
+    'bball-leaderboards-conference': 'on',
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
     // view adds player_impact's RAPM, SPM and BPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
@@ -666,44 +666,44 @@ export const basketball = {
     // /wbb/data-sources, /nba/changelog; utils/sitePages.ts, pages/[league]/): the Header, Footer and Plus links keep a
     // basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the
     // links go to the college pages, as before (ACC-2026-0390).
-    'bball-site-pages': 'preview',
+    'bball-site-pages': 'on',
     // The basketball leaderboards' metric help: a "?" beside each column the glossary defines, opening the entry in a
     // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
     // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.
-    'bball-metric-help': 'preview',
+    'bball-metric-help': 'on',
     // The basketball leaderboards' spread chart: one dot for every row on the column the board is sorted by, above the
     // table, closed on phones until it is opened (components/leaderboards/SpreadStrip.astro, utils/spreadStrip.ts;
     // ACC-2026-0499). Off: the boards are unchanged.
-    'bball-spread-chart': 'preview',
+    'bball-spread-chart': 'on',
     // The basketball player pages' report card: a letter grade for each skill the page already ranks the player on (finishing,
     // shooting, play types, impact), read from the panels under it (components/nba/PlayerReportCard.astro,
     // utils/reportCard.ts; ACC-2026-0501). Off: the page is unchanged.
-    'bball-report-card': 'preview',
+    'bball-report-card': 'on',
     // Timeout habits (ACC-2026-0538), /nba/teams/timeouts: how many timeouts each team, or each coach, uses, how early the first one comes, how
     // often a run against the team gets one, and how many are left late. Habits, never ranked. The rows ship with the site
     // (static/nba-timeout-habits-*.json). Off: the site's 404 and no menu entry.
-    'bball-timeout-habits': 'preview',
+    'bball-timeout-habits': 'on',
     // Player ranks (ACC-2026-0227), /<league>/players/ranks: a season's players with their rank in every box-score number, per game, per 36 minutes
     // and shooting, among those with enough minutes (player_season_ranks). Off: the site's 404, no menu entry and no link on the players page.
-    'bball-player-rank-table': 'preview',
+    'bball-player-rank-table': 'on',
     // The player box by part of the game (ACC-2026-0227), on a finished game's page: a select shows one period, or the game without garbage time
     // (game_player_box_splits). Off: no read and the page is today's, byte for byte.
-    'bball-box-splits': 'preview',
+    'bball-box-splits': 'on',
     // The player box for the minutes the reader picks (ACC-2026-0227), a panel on an NBA or WNBA final's page, counted from the plays and the shift
     // chart's stints: it needs 'bball-shift-chart' on, and draws nothing when the count is far from the official box. Off: the page is today's.
-    'bball-minutes-box': 'preview',
+    'bball-minutes-box': 'on',
     // Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus,
     // with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.
-    'bball-best-stretches': 'preview',
+    'bball-best-stretches': 'on',
     // College programs in the NBA (ACC-2026-0465), /mbb/pros: how many NBA players each school has sent since the 2003 draft, and what they did
     // there. The rows ship with the site (static/mbb-college-pros.json). Off: the site's 404 and no link on the players page.
-    'bball-college-pros': 'preview',
+    'bball-college-pros': 'on',
     // Shot defense (ACC-2026-0257), /nba/players/shot-defense: what shooters made with each player as the closest defender, against what they usually
     // make, a season at a time. The rows ship with the site (static/nba-shot-defense.json). Off: the site's 404 and no menu entry.
-    'bball-shot-defense': 'preview',
+    'bball-shot-defense': 'on',
     // ACC-2026-0458: a finished basketball game (two days old or more) opens from one stored copy, as finished football games
     // do, instead of from seven Data API tables or ESPN and the processor; the page draws the same game either way. A page
     // that had to do the reads stores what it read, after it has answered (resources/basketballPack.ts). Off: every render
     // reads as before, and nothing is stored but what the bulk builder is told to build.
-    'bball-packs': 'preview',
+    'bball-packs': 'on',
 } as const satisfies Record<string, FeatureState>;
