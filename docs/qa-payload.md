@@ -92,7 +92,7 @@ page is wrong.
 | `live.phase_order` | **error** | the phase went backwards (pregame -> in -> final; halftime is "in", so in <-> halftime is fine) |
 | `live.type_null` | **error** | a play has a null `type.id` or `type.text`. `type.abbreviation` is excluded: ESPN ships it null on types that genuinely have none |
 | `live.end_state_derived` | **error** | the top row's end state is a copy of its own start on a play that moved |
-| `live.wp_continuity` | **error** | win probability moved on a row whose content did not change |
+| `live.wp_continuity` | **error** | win probability moved on a row whose content did not change. The number after the newest real play is left out: it is an estimate until the next play starts |
 | `live.timeouts_increased` | **error** | a team gained a timeout inside one half |
 
 ### Why the split, and what it is worth
