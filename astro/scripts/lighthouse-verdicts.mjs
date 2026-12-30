@@ -31,8 +31,8 @@ export function aggregate(runs = []) {
   agg.failingAll = ok.length ? ok[0].failing.filter((id) => ok.every((r) => r.failing.includes(id))) : [];
   agg.failingAny = [...new Set(ok.flatMap((r) => r.failing))];
   // Do not blame a node from a quieter run when the worst run has no selector.
-  agg.shift = agg.clsSamples ? ok.find((r) => r.cls === agg.cls.max)?.shift ?? null : null;
-  return agg;
+  const shift = agg.clsSamples ? ok.find((r) => r.cls === agg.cls.max)?.shift ?? null : null;
+  return { ...agg, shift };
 }
 
 export const clsLabel = 'CLS > ' + CLS.warn.toFixed(2) + ' (measured runs)';
