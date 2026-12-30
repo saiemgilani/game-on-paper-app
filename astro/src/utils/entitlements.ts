@@ -55,7 +55,7 @@ interface Parts { pro: ProPart | null; plus: PlusPart | null }
 // Date.parse normalizes impossible days into next month. Validate the written calendar day
 // before applying a timestamp's offset, so a genuine midnight offset remains valid.
 const GRANT_DATE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i;
-function t(iso: unknown): number {
+export function storedExpiryTime(iso: unknown): number {
     if (typeof iso !== 'string') return NaN;
     // Stored rows predate the current writers. Preserve Date.parse-compatible legacy timestamps
     // (including a space separator and RFC dates) without treating a year or month as a full day.
@@ -66,8 +66,8 @@ function t(iso: unknown): number {
     const date = new Date(day);
     return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day) ? Date.parse(iso) : NaN;
 }
-const live = (iso: unknown, now: number) => t(iso) > now;
-const later = (a: string, b: string) => (t(a) >= t(b) ? a : b);
+const live = (iso: unknown, now: number) => storedExpiryTime(iso) > now;
+const later = (a: string, b: string) => (storedExpiryTime(a) >= storedExpiryTime(b) ? a : b);
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 export const seatLabel = (s: string) => s.trim().replace(/\s+/g, ' ');
 // Stored labels predate the form's spacing rule. Apply the same limit
@@ -119,7 +119,7 @@ export function entitlementRow(p: Parts): EntitlementRow | null {
  */
 export function grantEntitlement(current: unknown, g: Grant, opts: { now?: number; extend?: boolean } = {}): EntitlementRow | null {
     if (!(ENTITLEMENT_TIERS as readonly unknown[]).includes(g.tier)) throw new RangeError(`grant tier is not a tier: ${String(g.tier).slice(0, 40)}`);
-    if (!GRANT_DATE.test(g.expires) || !Number.isFinite(t(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
+    if (!GRANT_DATE.test(g.expires) || !Number.isFinite(storedExpiryTime(g.expires))) throw new RangeError(`grant expiry is not a date: ${String(g.expires).slice(0, 40)}`);
     const p = entitlementParts(current, opts.now ?? Date.now());
     const expires = (prior: string | undefined) => (opts.extend && prior ? later(prior, g.expires) : g.expires);
     // a Stripe grant owns the part when it is new, already its own, or paid past it. Otherwise the part runs to
@@ -127,7 +127,7 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
     // cancel can't end time paid some other way; its next renewal past that date takes it over.
     // An admin save (no g.sub) always leaves the part hand-made.
     const owner = (part: { sub?: string; expires: string } | null) =>
-        (!g.sub ? {} : !part || part.sub === g.sub || t(g.expires) >= t(part.expires) ? { sub: g.sub }
+        (!g.sub ? {} : !part || part.sub === g.sub || storedExpiryTime(g.expires) >= storedExpiryTime(part.expires) ? { sub: g.sub }
             : part.sub ? { sub: part.sub } : {});
     if (isProTier(g.tier)) {
         if (g.sub && p.pro && p.pro.sub !== g.sub && RANK[p.pro.tier] > RANK[g.tier]) {
