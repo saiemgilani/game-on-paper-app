@@ -160,6 +160,7 @@ describe('POST /api/csp-report', () => {
             expect(logged()).not.toHaveProperty('status-code');
             expect(logged()).not.toHaveProperty('column-number');
             await post(report({ 'source-file': 'blob:chrome-extension://example/123' }));
+            await post(JSON.stringify({ 'csp-report': { ...event, 'source-file': '\u0000 chrome-extension://example/x.js' } }));
             await post(JSON.stringify({ 'csp-report': { 'line-number': 10, 'status-code': 404 } }));
             expect(warn).toHaveBeenCalledTimes(2);
         } finally { warn.mockRestore(); }
@@ -174,6 +175,7 @@ describe('POST /api/csp-report', () => {
             const item = { type: 'csp-violation', url: event['document-uri'], body };
             await post(JSON.stringify([null, { ...item, type: 'other' }, { ...item, body: {} },
                 { ...item, body: { ...body, sourceFile: 'chrome-extension://private' } },
+                { ...item, body: { ...body, sourceFile: '\u001f  moz-extension://private', lineNumber: 20 } },
                 { ...item, url: 'moz-extension://private', body: { ...body, documentURL: event['document-uri'], lineNumber: 7 } },
                 { ...item, body: { ...body, blockedURL: 'blob:chrome-\nextension://private', lineNumber: 8 } }, item, item]));
             expect(warn).toHaveBeenCalledTimes(1);

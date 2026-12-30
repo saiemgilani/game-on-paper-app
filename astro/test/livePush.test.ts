@@ -414,6 +414,39 @@ describe('the page\'s script, with a broadcast delay', () => {
         expect(Quiet.last).toBe(last);
     });
 
+    test('a frozen page drops a stale socket and resumes once, without bypassing pagehide or delay', () => {
+        const { doc, stop, header } = start(15);
+        const view = doc.defaultView!;
+        const lifecycle = (type: string) => doc.dispatchEvent(new view.Event(type));
+        const first = Quiet.last;
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        first.onmessage({ data: JSON.stringify(line(POSTS[2])) });
+        lifecycle('freeze');
+        expect(first.onmessage).toBeNull();
+        view.dispatchEvent(new view.Event('online'));
+        expect(Quiet.last).toBe(first);
+        lifecycle('resume');
+        const resumed = Quiet.last;
+        expect(resumed).not.toBe(first);
+        lifecycle('resume');
+        expect(Quiet.last).toBe(resumed);
+        resumed.onmessage({ data: JSON.stringify(line(POSTS[0])) });
+        expect(header()).toContain('B 0');
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toContain('B 10');
+        view.dispatchEvent(new view.Event('pagehide'));
+        lifecycle('freeze');
+        lifecycle('resume');
+        expect(Quiet.last).toBe(resumed);
+        view.dispatchEvent(new view.Event('pageshow'));
+        const last = Quiet.last;
+        expect(last).not.toBe(resumed);
+        stop();
+        lifecycle('freeze');
+        lifecycle('resume');
+        expect(Quiet.last).toBe(last);
+    });
+
     test('a phone returning online while the page is away waits for history restore', () => {
         const { doc, stop } = start(null);
         const view = doc.defaultView!;

@@ -262,11 +262,13 @@ self.addEventListener('notificationclick', (event) => {
     }
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).catch(() => []).then(async (open) => {
         // A game already visible on a section beats a hidden duplicate.
-        // Break ties with the exact page. Never change queries or focus
+        // In split screen keep the reader in the focused window, then
+        // break ties with the exact page. Never change queries or focus
         // an embedding page, and respect any explicit destination fragment.
         const matching = open.filter(client => client.frameType !== 'nested' && typeof client.url === 'string' &&
             (client.url === target.href || client.url.split('#', 1)[0] === target.href));
         matching.sort((a, b) => Number(b.visibilityState === 'visible') - Number(a.visibilityState === 'visible') ||
+            Number(b.focused === true) - Number(a.focused === true) ||
             Number(b.url === target.href) - Number(a.url === target.href));
         for (const client of matching) {
             try { return await client.focus(); } catch { /* the tab closed after matchAll */ }

@@ -64,6 +64,40 @@ test.each(['cfb', 'nfl'] as const)('%s foreground sync preserves queued pin edit
     window.localStorage.clear();
     doc.dispatchEvent(new window.Event('visibilitychange'));
     expect(boxes[0].checked).toBe(false);
+    window.localStorage.setItem(key, JSON.stringify([ids[1]]));
+    doc.dispatchEvent(new window.Event('resume'));
+    expect(boxes[1].checked).toBe(true);
+    window.close();
+}, 60_000);
+
+test.each(['cfb', 'nfl'] as const)('%s lock loss on resume preserves the order of pending edits', async league => {
+    const html = await scoreboard(league, { preview: true, flagOverrides: { 'gop-plus': false } });
+    const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/#game-pins' });
+    const doc = window.document;
+    const key = 'gop:pins:' + league + ':2026';
+    let first!: () => void;
+    Object.defineProperty(window.navigator, 'locks', { value: {
+        request: (_: string, write: () => void) => {
+            if (first) return Promise.reject(new Error('lock unavailable'));
+            return new Promise<void>(resolve => { first = () => { write(); resolve(); }; });
+        },
+    } });
+    initGamePins(doc, () => window.localStorage);
+    const check = doc.querySelector<HTMLInputElement>('#game-pins input[type="checkbox"]')!;
+    check.click();
+    check.click();
+    const second = doc.querySelectorAll<HTMLAnchorElement>('.game-compact-list a.game-banner')[1];
+    const other = JSON.stringify([second.pathname.split('/').at(-1)]);
+    window.localStorage.setItem(key, other);
+    doc.dispatchEvent(new window.Event('resume'));
+    await Promise.resolve();
+    expect(doc.querySelector('[data-notice]')!.textContent).toContain('until reload');
+    first();
+    expect(check.checked).toBe(false);
+    const links = doc.querySelectorAll<HTMLAnchorElement>('#game-pins ul a');
+    expect(links).toHaveLength(1);
+    expect(links[0].pathname).toBe(second.pathname);
+    expect(window.localStorage.getItem(key)).toBe(other);
     window.close();
 }, 60_000);
 

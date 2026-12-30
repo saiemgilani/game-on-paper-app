@@ -14,9 +14,15 @@ const FIELDS = ['effective-directive', 'violated-directive', 'blocked-uri', 'sou
 // (some browsers name the scheme alone, without its colon)
 const EXTENSION = /^(?:(?:blob|filesystem):)?(?:chrome|moz|safari|safari-web|ms-browser)-extension(:|$)/i;
 
-// URL parsing strips embedded ASCII tabs and line breaks from schemes.
+// URL parsing removes surrounding C0 controls and spaces as well as
+// embedded ASCII tabs and line breaks. Check the same scheme we would log.
 function extensionURL(value: unknown): boolean {
-    return typeof value === 'string' && EXTENSION.test(value.trim().replace(/[\t\r\n]/g, ''));
+    if (typeof value !== 'string') return false;
+    const url = value.trim().replace(/[\t\r\n]/g, '');
+    let start = 0, end = url.length;
+    while (start < end && url.charCodeAt(start) <= 32) start++;
+    while (end > start && url.charCodeAt(end - 1) <= 32) end--;
+    return EXTENSION.test(url.slice(start, end));
 }
 
 // Per-isolate bucket, as api/client-log.ts keeps: 30 reports a minute per IP. Imperfect on Workers (memory is
