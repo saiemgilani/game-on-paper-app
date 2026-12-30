@@ -223,9 +223,10 @@ export function navMenu(league: BasketballLeague, menu: NavMenu, enabled: (flag:
         .filter((s) => s.items.length > 0);
 }
 
-/** The league's pages no flag gates: the top row, then the menu entries every viewer gets (the hub's index and the sitemap list these). */
-export function basketballPages(league: BasketballLeague): MenuItem[] {
-    const open = Object.values(BASKETBALL_NAV).flatMap((m) => navMenu(league, m, () => false, false)).flatMap((s) => s.items);
+/** The league's pages: the top row, then the menu entries whose flags `enabled` turns on. Without it, those no flag gates (the
+ *  hub's index); the sitemap passes the public states. The Cup's entry comes and goes with its window, so it is never here. */
+export function basketballPages(league: BasketballLeague, enabled: (flag: string) => boolean = () => false): MenuItem[] {
+    const open = Object.values(BASKETBALL_NAV).flatMap((m) => navMenu(league, m, enabled, false)).flatMap((s) => s.items);
     return [...BASKETBALL[league].headerMenu, ...open.map(({ label, path }) => ({ label, path }))];
 }
 

@@ -280,11 +280,15 @@ describe('the panel', () => {
         expect(html).not.toContain('>Rank<');
         expect(html).not.toContain('hulk-bg-level');
         // bpmOnly (no Plus once gop-plus is on): the BPM row alone, no BOBAN projection, and the caption names Plus
-        const free = await container.renderToString(PlayerImpact, { props: { rows: PI.nba, season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'nba' } as any });
+        const free = await container.renderToString(PlayerImpact, { props: { rows: PI.nba, season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'nba', flagOverrides: { 'gop-plus': true } } as any });
         expect(free).toContain('id="impact-bpm"');
         for (const id of ['rapm', 'adj_rapm', 'spm', 'boban_filtered_skill', 'war']) expect(free).not.toContain(`id="impact-${id}"`);
         expect(free).not.toContain('id="impact-projection"');
         expect(free).toContain('come with <a href="/pricing#plus" data-plus-return>GoP Plus</a>.');
+        // before Plus is on sale (the sections can open first): the same BPM row, and no word of Plus
+        const early = await container.renderToString(PlayerImpact, { props: { rows: PI.nba, season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'nba' } as any });
+        expect(early).toContain('id="impact-bpm"');
+        expect(early).not.toMatch(/pricing|GoP Plus/);
         expect(withoutRoot(html)).not.toMatch(/undefined|NaN|darko/i);
     });
     test("with producer ranks: a Rank column per side, the cell shaded by the producer's percentile", async () => {
@@ -315,12 +319,12 @@ describe('the panel', () => {
         expect(only).toContain(`${rapm.def_poss.toLocaleString('en-US')} defensive possessions</p>`);
         expect(only).not.toMatch(/MIN|impact-box_bpm|n\/a/);
         // bpmOnly: box BPM and his minutes, with no RAPM row and none of RAPM's possessions
-        const free = await container.renderToString(PlayerImpact, { props: { rows: [{ ...me, ...rapm }], season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'mbb' } as any });
+        const free = await container.renderToString(PlayerImpact, { props: { rows: [{ ...me, ...rapm }], season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'mbb', flagOverrides: { 'gop-plus': true } } as any });
         expect(free).toContain('id="impact-box_bpm"');
         expect(free).toContain(`${me.min.toLocaleString('en-US')} MIN`);
         expect(free).not.toMatch(/impact-rapm_net|possessions</);
         // bpmOnly with RAPM but no BPM row: the no-numbers note, not a row of blanks
-        const rapmOnly = await container.renderToString(PlayerImpact, { props: { rows: [rapm], season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'mbb' } as any });
+        const rapmOnly = await container.renderToString(PlayerImpact, { props: { rows: [rapm], season: 2026, name: 'Him', bpmOnly: true }, locals: { league: 'mbb', flagOverrides: { 'gop-plus': true } } as any });
         expect(rapmOnly).toContain('id="impact-empty"');
         expect(rapmOnly).not.toContain('impact-box_bpm');
     });
@@ -343,7 +347,7 @@ describe('the panel', () => {
             { league: 'wbb', rows: [top(PI.wbbTeam)], season: 2026, bpm: 'impact-box_bpm', gone: ['rapm_net'] },
         ];
         for (const c of cases) {
-            const free = await container.renderToString(PlayerImpact, { props: { rows: c.rows, season: c.season, name: 'Her', bpmOnly: true }, locals: { league: c.league } as any });
+            const free = await container.renderToString(PlayerImpact, { props: { rows: c.rows, season: c.season, name: 'Her', bpmOnly: true }, locals: { league: c.league, flagOverrides: { 'gop-plus': true } } as any });
             expect(free, c.league).toContain(`id="${c.bpm}"`);
             for (const id of c.gone) expect(free, c.league).not.toContain(`id="impact-${id}"`);
             expect(free.split(note), c.league).toHaveLength(2);

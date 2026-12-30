@@ -15,7 +15,7 @@ import { isProBudgetPath } from './utils/proBudget';
 import { staffOn } from './utils/proStaff';
 import { isProMatchPath } from './utils/proPortalMatch';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPageWithheld, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
@@ -33,7 +33,7 @@ import { MULTIPLES_FLAG, isMultiplesPath } from './utils/multiples';
 import { RANKINGS_FLAG } from './utils/rankings';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './utils/bballAllTime';
-import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
+import { predictionTrackerEnabled, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
 import { isNbaTeamCapPath } from './utils/nbaCap';
@@ -292,11 +292,10 @@ const handleRequest = (async (context, next) => {
   if (bballAllTimeLeague(effectivePath) && !isFeatureEnabled(BBALL_ALL_TIME_FLAG, context.locals)) {
     previewRewrite = '/404';
   }
-  // The model prediction tracker (/predictions and each league's /<league>/predictions): same gate, and the league's
+  // The model prediction tracker (/predictions and each league's /<league>/predictions): same gate (utils/predictions.ts), and the league's
   // pregame flag too (PREGAME_FLAG): the page lists every game's projection, so it is never shown where the game pages hide it.
   const trackerLeague = predictionTrackerLeague(effectivePath);
-  const trackerPregame = trackerLeague ? PREGAME_FLAG[trackerLeague] : null;
-  if (trackerLeague && (!isFeatureEnabled('prediction-tracker', context.locals) || (trackerPregame && !isFeatureEnabled(trackerPregame, context.locals)))) {
+  if (trackerLeague && !predictionTrackerEnabled(trackerLeague, context.locals)) {
     previewRewrite = '/404';
   }
   // A chart's own page for other sites (/embed/game/<id>/<chart> and the /nfl twin, ACC-2026-0608): same gate.
@@ -368,6 +367,11 @@ const handleRequest = (async (context, next) => {
   // Plus also opens a few public pages (isPlusGatedPage), and gates them only while 'gop-plus' is on for this viewer:
   // off, they stay free and cacheable, byte-for-byte today's. A page its own flag already 404s is left to that 404.
   let plusTeaserNext: string | null = null;
+  // Before Plus launches, the basketball pages it will sell are the site's 404 for an ordinary visitor of an open section
+  // (utils/plus.ts isPlusPageWithheld): never free, and never a card for something not on sale.
+  if (previewRewrite !== '/404' && isPlusPageWithheld(effectivePath + url.search, context.locals)) {
+    previewRewrite = '/404';
+  }
   const plusGatedPage = plusOn && previewRewrite !== '/404' && isPlusGatedPage(effectivePath, context.locals, url.searchParams);
   if (isPlusPath(effectivePath) || plusGatedPage) {
     if (!plusOn) {

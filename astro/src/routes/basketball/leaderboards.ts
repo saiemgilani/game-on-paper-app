@@ -12,8 +12,9 @@ import { retrieveConferenceRows } from '../../resources/nbaShots';
 import { retrieveClassIds } from '../../resources/playerClass';
 import { inClass, parseClass, type PlayerClass } from '../../utils/classFilter';
 import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, rankedSpec, sortRows, SUM_COL, SUM_KEY, withSum, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
-import { isFeatureEnabled, hasPlusView, isFlagLive, isPlusLaunched } from '../../utils/features';
-import type { BasketballLeague } from '../../utils/league';
+import { isFeatureEnabled, isFlagLive, isPlusClosed } from '../../utils/features';
+import { isPlusPageWithheld } from '../../utils/plus';
+import { leaguePath, type BasketballLeague } from '../../utils/league';
 import { sumOfFive, type FiveRatings } from '../../utils/lineupSum';
 import { seasonCache, setCache, uncacheable } from './cache';
 import { readLineupSum } from './lineupSum';
@@ -74,8 +75,9 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // the board, group and unit settle the read; the view needs the rows, so it is resolved again after
     const war = isFeatureEnabled('bball-war-boards', Astro.locals);
     // owner 2026-12-11 (NM-0374): "BPM free, rest Plus". Without Plus once 'gop-plus' launched, impact is BPM alone; the
-    // Season vs Current view and the college board (RAPM alone) are Plus pages the middleware sends to the Plus card
-    const bpmOnly = isPlusLaunched(Astro.locals) && !hasPlusView(Astro.locals);
+    // Season vs Current view and the college board (RAPM alone) are Plus pages the middleware sends to the Plus card, or
+    // before the launch to the site's 404 (isPlusPageWithheld), so the selects below leave those out
+    const bpmOnly = isPlusClosed(Astro.locals);
     const wnbaCurrent = isFeatureEnabled('wnba-current-impact', Astro.locals);
     const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly, wnbaCurrent);
     // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
@@ -159,7 +161,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         capped: controls.board !== 'teams' && read.length >= cap,
         pctAvailable: hasPercentiles(read, spec, controls.basis),
         names,
-        boards: boardsFor(isFlagLive('bball-war-boards', Astro.locals)),
+        boards: boardsFor(isFlagLive('bball-war-boards', Astro.locals)).filter((b) => !isPlusPageWithheld(leaguePath(league, `/leaderboards?board=${b}`), Astro.locals)),
         ...(bpmOnly ? { bpmOnly: true as const } : {}),
         ...(asOf !== undefined ? { asOf } : {}),
         ...(currentFailed ? { currentFailed } : {}),

@@ -4,8 +4,9 @@
  * update and why, then today's games through the hub's own reads (ESPN's current day, each game's market line). The two
  * halves are independent: a failed ratings read leaves the games up, and the page is then not cached.
  *
- * The ratings are 'bball-current-impact' / 'wnba-current-impact' numbers, which Plus sells once 'gop-plus' launches, so the
- * section follows that flag: a viewer it is locked for gets the Plus card and no ratings read is made for the render.
+ * The ratings are 'bball-current-impact' / 'wnba-current-impact' numbers. They come with the page (owner and Akshay,
+ * 2026-12-23), so before Plus launches a visitor sees them here while those flags stay closed everywhere else; only 'off'
+ * hides them. Once 'gop-plus' launches, a viewer without Plus gets the Plus card and no ratings read is made for the render.
  */
 import type { AstroGlobal } from 'astro';
 import { DateTime } from 'luxon';
@@ -16,13 +17,13 @@ import { retrieveGameLines, type GameLineRow } from '../../resources/gameLines';
 import { IMPACT_FLOOR } from '../../resources/leaderboards';
 import type { HubLine } from '../../basketball/hub';
 import { movers, type Movers } from '../../utils/bballDaily';
-import { isFeatureEnabled, isFlagLive } from '../../utils/features';
+import { FLAGS, isPlusClosed, isPlusLaunched } from '../../utils/features';
 import { seasonCache, setCache, uncacheable } from './cache';
 import { hubLines } from './hub';
 import { prepareBasketballScoreboard, type BasketballScoreboardParams } from './scoreboard';
 
 type DailyRatings =
-    /** the league's ratings flag is off for this viewer: no section */
+    /** the league's ratings flag is off: no section */
     | { state: 'hidden' }
     /** Plus has launched and this viewer has none: the Plus card */
     | { state: 'locked' }
@@ -46,8 +47,8 @@ export interface DailyParams {
 
 async function prepareRatings(Astro: AstroGlobal, league: ProLeague, season: number): Promise<DailyRatings> {
     const flag = currentImpactFlag(league);
-    if (!isFlagLive(flag, Astro.locals) || !hasCurrentImpact(league, season)) return { state: 'hidden' };
-    if (!isFeatureEnabled(flag, Astro.locals)) return { state: 'locked' };
+    if (!(Astro.locals.flagOverrides?.[flag] ?? FLAGS[flag] !== 'off') || !hasCurrentImpact(league, season)) return { state: 'hidden' };
+    if (isPlusLaunched(Astro.locals) && isPlusClosed(Astro.locals)) return { state: 'locked' };
     try {
         const u = await retrieveImpactUpdate(league, season);
         if (!u.asOf || !u.previous) return { state: 'none', asOf: u.asOf };

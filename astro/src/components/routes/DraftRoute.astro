@@ -14,7 +14,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { HISTORY_BACK, packPlayers, POOL_SIZE, RATED_MINUTES, RATINGS_FIRST_SEASON, type DraftPick, type ValueRow } from '../../utils/draftBoard';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { cleanName, generateColorRampValue, generateMarginalString } from '../../utils/misc';
-import { plusMark } from '../../utils/plus';
+import { isPlusPageWithheld, plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { rankPercentile } from '../../utils/reportCard';
 
@@ -33,11 +33,11 @@ const description = {
     seasons: `The ${year} ${pro} draft's players, season by season in college.`,
 }[view];
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: keep(leaguePath(league, '/')), active: false }, { title: 'Draft', active: true }];
-const tabs: { view: DraftView; label: string; href: string }[] = [
-    { view: 'class', label: 'Class', href: url('class', upcoming ? years[0] : year) },
-    { view: 'board', label: 'My board', href: url('board', year) },
-    { view: 'seasons', label: `College seasons${plusMark(draftHref(league, { view: 'seasons' }), Astro.locals)}`, href: url('seasons', upcoming ? years[0] : year) },
-];
+const tabs = [
+    { view: 'class' as const, label: 'Class', href: url('class', upcoming ? years[0] : year) },
+    { view: 'board' as const, label: 'My board', href: url('board', year) },
+    { view: 'seasons' as const, label: `College seasons${plusMark(draftHref(league, { view: 'seasons' }), Astro.locals)}`, href: url('seasons', upcoming ? years[0] : year) },
+].filter((t) => !isPlusPageWithheld(draftHref(league, { view: t.view }), Astro.locals));
 const options = view === 'board' && next ? [next, ...years] : years;
 
 const teamOf = (r: ValueRow) => {

@@ -16,7 +16,7 @@ import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
 import { CONFERENCE_LINES } from '../utils/conferenceLadder';
 import { hubPath } from '../utils/conferenceHub';
 import { PLAYER_LISTS } from '../utils/playerLists';
-import { PLUS_NFL_TEAM_BOARDS, PLUS_ON_SALE_SINCE, PLUS_TEAM_BOARDS } from '../utils/plus';
+import { isPlusGatedPage, isPlusPageWithheld, PLUS_NFL_TEAM_BOARDS, PLUS_ON_SALE_SINCE, PLUS_TEAM_BOARDS } from '../utils/plus';
 import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_FLAG } from '../utils/bballAllTime';
 
 // Once 'gop-plus' is on, a crawler on a Plus board (the Usage boards and the Form page too) gets the redirect to the Plus card, so the board leaves the sitemap;
@@ -117,14 +117,17 @@ function buildEntries(): SitemapEntry[] {
         for (let w = 1; w <= nflPostseasonWeeks(year).length; w++) out.push({ loc: `/nfl/year/${year}/type/3/week/${w}`, lastmod, changefreq: freq, priority: '0.4' });
     }
 
-    // Each basketball league's fixed pages (its landing plus the Header's unflagged pages, config.ts basketballPages) and team pages, once its flag is
+    // Each basketball league's fixed pages (its landing plus the Header's public pages, config.ts basketballPages) and team pages, once its flag is
     // public: a gated route answers 404 and a sitemap must never list one. Player pages are not listed here: this file
     // makes no network calls, and the player ids are only in the API. /sitemap-index.xml lists them in per-season
     // player sitemaps under the same flag (utils/sitemap.ts basketballPlayerSitemapFiles).
     for (const lg of BASKETBALL_LEAGUES) {
         if (FLAGS[lg] !== 'on') continue;
         const cfg = BASKETBALL[lg];
-        for (const p of ['/', ...basketballPages(lg).map((m) => m.path).filter((m) => m !== '/')]) {
+        // every Header page that is public and free: never one Plus gates or will sell, nor a board's ?query view of a page
+        const free = (p: string) => !p.includes('?') && !p.startsWith('/all-time/') && !isPlusPageWithheld(leaguePath(lg, p)) && !isPlusGatedPage(leaguePath(lg, p));
+        const pages = basketballPages(lg, (f) => FLAGS[f] === 'on').map((m) => m.path).filter(free);
+        for (const p of new Set(['/', ...pages, ...(FLAGS['bball-leaderboards-v2'] === 'on' ? ['/leaderboards'] : [])])) {
             out.push({ loc: leaguePath(lg, p), lastmod: today, changefreq: p === '/scoreboard' ? 'hourly' : 'daily', priority: p === '/' ? '0.8' : '0.6' });
         }
         // D43/D47: a league with a membership table lists its current-season members (every URL a 200); others every team

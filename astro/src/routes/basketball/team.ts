@@ -219,7 +219,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const poeOn = isFeatureEnabled('bball-poe', Astro.locals); // BB-G15
     const stylesOn = isFeatureEnabled('bball-play-styles', Astro.locals) && league === 'nba'; // BB-G17: only the NBA has team styles
     const zonesOn = isFeatureEnabled('bball-shot-profile', Astro.locals); // BB-G51
-    const ladderOn = isFeatureEnabled('bball-depth-ladder', Astro.locals); // BB-G61
+    const ladderOn = isFeatureEnabled('bball-depth-ladder', Astro.locals) && (!isNcaaDashboards(league) || isFeatureEnabled('bball-depth-ladder-college', Astro.locals)); // BB-G61
     // college pages pick Division I or conference tiers; the pros' ladder is league-wide only and never reads ?tiers=
     const ladderView = ladderOn && isNcaaDashboards(league) ? parseTierView(Astro.url.searchParams.get('tiers')) : undefined;
     // ACC-2026-0067: the trend board's one read rides inside the season block's flag; college reads ?trend=

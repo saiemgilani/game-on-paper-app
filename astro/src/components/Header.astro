@@ -1,9 +1,10 @@
 ---
 import { METRIC_YEAR } from "../utils/constants";
 import { LEAGUES, leaguePath, type BasketballLeague, type League } from "../utils/league";
-import { PREGAME_FLAG } from "../utils/predictions";
-import { isFeatureEnabled, isFeaturePublic, isFlagLive } from "../utils/features";
+import { predictionTrackerPublic } from "../utils/predictions";
+import { isFeatureEnabled, isFeaturePublic, isFlagLive, isPlusWithheld } from "../utils/features";
 import { basketball, BASKETBALL_NAV, navMenu } from "../basketball/config";
+import { boardLabel } from "../utils/leaderboards";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import { championsLabel } from "../utils/champions";
@@ -12,7 +13,7 @@ import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
 import { sitePagePath } from "../utils/sitePages";
 import { GAME_WATCH_FLAG } from "../utils/gameWatchFlag";
-import { plusMark } from "../utils/plus";
+import { isPlusPageWithheld, plusMark } from "../utils/plus";
 import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusGoldViewer } from "../utils/plusLogo";
 
 const league: League = Astro.locals.league ?? 'cfb';
@@ -45,11 +46,16 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
 // basketball's grouped menus (BASKETBALL_NAV): only the entries this viewer's flags, league and the Cup window allow, and a
 // menu with none left does not render. A flag counts before its Plus gate (isFlagLive): once 'gop-plus' launches, a page
 // Plus sells (the WAR and Shot Making boards, Lineups, Shot Charts) stays in everyone's menu marked " (Plus)" (pm), and a
-// viewer without Plus gets the Plus card, as football's Plus entries do. Before the launch isFlagLive is isFeatureEnabled.
+// viewer without Plus gets the Plus card, as football's Plus entries do. Before the launch a visitor's menu leaves those pages
+// out (utils/plus.ts isPlusPageWithheld), and the pros' impact board is named for what it then holds, BPM.
 const bball = football ? null : (() => {
     const on = (f: string) => isFlagLive(f, Astro.locals);
     const cup = isCupWindow();
-    const menu = (m: keyof typeof BASKETBALL_NAV) => ({ label: BASKETBALL_NAV[m].label, sections: navMenu(league as BasketballLeague, BASKETBALL_NAV[m], on, cup) });
+    const withheld = isPlusWithheld(Astro.locals);
+    const open = (sections: ReturnType<typeof navMenu>) => (!withheld ? sections : sections
+        .map((s) => ({ ...s, items: s.items.filter((i) => !isPlusPageWithheld(lp(i.path), Astro.locals)).map((i) => (i.path === '/leaderboards?board=impact' ? { ...i, label: boardLabel('impact', true, true) } : i)) }))
+        .filter((s) => s.items.length > 0));
+    const menu = (m: keyof typeof BASKETBALL_NAV) => ({ label: BASKETBALL_NAV[m].label, sections: open(navMenu(league as BasketballLeague, BASKETBALL_NAV[m], on, cup)) });
     const [first, ...rest] = basketball(league).headerMenu;
     return { first, rest, menus: [menu('leaderboards'), menu('season')].filter((m) => m.sections.length > 0), tools: menu('tools').sections.flatMap((s) => s.items) };
 })();
@@ -251,7 +257,7 @@ const bball = football ? null : (() => {
                             {football && isFeaturePublic("team-series", Astro.locals) && (<li><a href={carryAdminParams(lp("/series"), Astro.url.search)} class="dropdown-item" id="nav-team-series">All-Time Series</a></li>)}
                             {league === 'cfb' && isFeaturePublic("playoff-projection", Astro.locals) && (<li><a href="/playoff" class="dropdown-item">Playoff Projection</a></li>)}
                             {/* college football's link shows in preview; the other leagues' only once the flag is public, so their preview renders stay main's bytes (the NBA and NFL byte-identity captures): promoting the flag adds it to every league's Tools menu */}
-                            {(league === 'cfb' ? isFeatureEnabled("prediction-tracker", Astro.locals) : isFeaturePublic("prediction-tracker", Astro.locals) && (PREGAME_FLAG[league] == null || isFeaturePublic(PREGAME_FLAG[league]!, Astro.locals))) && (<li><a href={carryAdminParams(lp("/predictions"), Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}
+                            {(league === 'cfb' ? isFeatureEnabled("prediction-tracker", Astro.locals) : predictionTrackerPublic(league, Astro.locals)) && (<li><a href={carryAdminParams(lp("/predictions"), Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}
                             {/* 'guides' (ACC-2026-0613): football only, listed only once the flag is public */}
                             {(league === 'cfb' || league === 'nfl') && isFeaturePublic("guides", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/guides"), Astro.url.search)} id="nav-guides">Guides</a></li>)}
                             {/* the league's sport once the glossary holds both (utils/glossaryNav.ts glossaryNavHref): every term one click away */}

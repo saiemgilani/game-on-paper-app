@@ -344,8 +344,12 @@ export const basketball = {
         leagues: BB, routes: [NBA_TEAM, MBB_TEAM], reads: stats(['team_strength']), prs: [470], evidence: [596],
     },
     'bball-depth-ladder': {
-        leagues: BB, // 2026: the 2027 WAR run covered 90 teams on 2026-12-05, not Duke, and the ladder hides with no tiers
-        routes: [NBA_TEAM, '/mbb/team/150?season=2026&tiers=d1'], reads: stats(['roster_tiers', 'roster_tier_shape']), prs: [505], evidence: [596],
+        leagues: PRO, routes: [NBA_TEAM, '/wnba/team/1611661313?season=2026'], reads: stats(['roster_tiers', 'roster_tier_shape'], PRO), prs: [505], evidence: [596],
+    },
+    'bball-depth-ladder-college': {
+        requires: ['bball-depth-ladder'],
+        leagues: COLLEGE, // 2026: the 2027 WAR run covered 90 teams on 2026-12-05, not Duke, and the ladder hides with no tiers
+        routes: ['/mbb/team/150?season=2026&tiers=d1'], reads: stats(['roster_tiers', 'roster_tier_shape'], COLLEGE), prs: [505], evidence: [596],
     },
     'bball-schedule-effect': {
         leagues: COLLEGE, routes: ['/mbb/team/150?season=2025#schedule-effect', '/wbb/team/2579?season=2025#schedule-effect'],
