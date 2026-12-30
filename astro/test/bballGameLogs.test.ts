@@ -307,8 +307,8 @@ describe('the logs', () => {
     test('a pro game the stats feed never had (the All-Star Game) is left out; the newest game keeps its row without numbers', async () => {
         const reads = await retrievePlayerGameLog('nba', 2026, PID);
         const before = playerLogRows(mpjGames(), reads, false);
-        const played = [...before.map((r) => ({ game_id: r.gameId, espn_game_id: r.espnGameId ?? r.gameId, date: r.game.date, home_away: 'home' as const, opponent_id: 1, opponent: r.game.opponent, win: true }))];
-        const blank = (id: string, date: string) => ({ game_id: id, espn_game_id: id, date, home_away: 'away' as const, opponent_id: 99, opponent: 'COOP', win: true });
+        const played = [...before.map((r) => ({ game_id: r.gameId, espn_game_id: r.espnGameId ?? r.gameId, date: r.game.date, home_away: 'home' as 'home' | 'away', opponent_id: 1, opponent: r.game.opponent, win: true }))];
+        const blank = (id: string, date: string) => ({ game_id: id, espn_game_id: id, date, home_away: 'away' as 'home' | 'away', opponent_id: 99, opponent: 'COOP', win: true });
         const ids = (xs: typeof played, college = false) => playerLogRows([], { ...reads, played: xs }, college).map((r) => r.gameId);
         const mid = [...played.slice(0, 5), blank('allstar', played[4].date), ...played.slice(5)];
         expect(ids(mid)).toEqual(played.map((p) => p.game_id));
