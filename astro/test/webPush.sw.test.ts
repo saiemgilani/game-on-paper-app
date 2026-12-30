@@ -176,3 +176,24 @@ test.each(['cfb', 'nfl'] as const)('the %s final tag recovers its exact game eve
     }
     expect(w.opened).toEqual([ORIGIN + alert.url, ORIGIN + alert.url]);
 });
+
+test('concurrent final clicks wait for their own game windows independently', async () => {
+    const cfb = capturedFinal('cfb'), nfl = capturedFinal('nfl');
+    const pending = Promise.withResolvers<void>();
+    const first = vi.fn(() => pending.promise), second = vi.fn(async () => {});
+    const w = worker([
+        { url: ORIGIN + cfb.url, focus: first },
+        { url: ORIGIN + nfl.url, focus: second },
+    ]);
+    const tap = (tag: string) => w.dispatch('notificationclick', { notification: { tag, close: vi.fn() } });
+    let finished = false;
+    const college = tap(cfb.tag).then(() => { finished = true; });
+    await tap(nfl.tag);
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+    expect(finished).toBe(false);
+    pending.resolve();
+    await college;
+    expect(finished).toBe(true);
+    expect(w.opened).toEqual([]);
+});

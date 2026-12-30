@@ -17,6 +17,34 @@ beforeEach(() => {
         game('/nfl/game/401873094') + game('//example.org/game/123') + game('/game/401866418') + '</div>';
 });
 
+test('a refused history update keeps the linked picker usable without an uncaught error', () => {
+    document.querySelector('section')!.id = 'game-pins';
+    window.history.replaceState({ kept: true }, '', '/?season=2026#game-pins');
+    const history = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {
+        throw new DOMException('history temporarily unavailable', 'SecurityError');
+    });
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => { errors.push(event.error); event.preventDefault(); };
+    window.addEventListener('error', onError);
+    try {
+        initGamePins(document, local);
+        const picker = document.querySelector('details')!;
+        picker.open = false;
+        picker.dispatchEvent(new Event('toggle'));
+        expect(history).toHaveBeenCalledOnce();
+        expect(errors).toEqual([]);
+        expect(window.history.state).toEqual({ kept: true });
+        expect(window.location.search).toBe('?season=2026');
+        picker.open = true;
+        document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+        expect(links()).toHaveLength(1);
+    } finally {
+        window.removeEventListener('error', onError);
+        history.mockRestore();
+        window.history.replaceState(null, '', '/');
+    }
+});
+
 test('restores pins changed by another tab without overwriting newer stored games', () => {
     initGamePins(document, local);
     first().click();

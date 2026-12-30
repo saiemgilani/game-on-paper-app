@@ -255,11 +255,18 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     expect(doc.activeElement?.textContent).toContain('Team Leaders');
     const up = (altKey: boolean) => doc.activeElement!.dispatchEvent(
         new win.KeyboardEvent('keydown', { key: 'ArrowUp', altKey, bubbles: true, cancelable: true }));
+    const dialog = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const status = doc.querySelector('[data-directory-filter] [role="status"]')!;
+    const announcement = status.textContent;
+    expect(announcement).toMatch(/destination/);
+    dialog.scrollTop = 220;
     expect(up(true)).toBe(true);
     expect(doc.activeElement).not.toBe(input);
     expect(up(false)).toBe(false);
     expect(doc.activeElement).toBe(input);
     expect(input.value).toBe('Team Leaders');
+    expect(dialog.scrollTop).toBe(0);
+    expect(status.textContent).toBe(announcement);
     input.value = 'team';
     input.dispatchEvent(new win.Event('input'));
     const matches = doc.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])');
