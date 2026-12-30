@@ -75,6 +75,12 @@ test('a dropped or ambiguous query cannot silently broaden a saved email filter'
     for (const query of ['pos=&metric=&min=', 'pos=WR&metric=rec_EPAplay&min=0&sort=name']) {
         expect(await controls(query), query).toEqual({ save: true, stop: true, guidance: false });
     }
+    delete memEnv.PRO_DIGEST_ENABLED;
+    expect(await controls('pos=QB', doc => {
+        expect(doc.getElementById('pro-digest-state')?.textContent).toContain('Delivery is paused');
+        expect(doc.getElementById('pro-digest-preview')).toBeNull();
+    })).toEqual({ save: false, stop: true, guidance: false });
+    memEnv.PRO_DIGEST_ENABLED = '1';
     // The first Apply must preserve the exact threshold, even when a different field needs correction.
     let reapplied = '';
     const repeated = 'pos=WR&pos=QB&metric=rec_EPAplay&min=78.25';
@@ -89,6 +95,14 @@ test('a dropped or ambiguous query cannot silently broaden a saved email filter'
     })).toEqual({ save: false, stop: true, guidance: true });
     expect(await controls(reapplied, doc => {
         const digest = doc.querySelector<HTMLFormElement>('#pro-digest-filters')!;
+        expect(doc.querySelector('a[href="#pro-digest-filters"]')?.textContent).toContain('stop morning emails');
+        expect(digest.tabIndex).toBe(-1);
+        expect(digest.getAttribute('aria-label')).toBe('Portal morning email');
+        const preview = digest.querySelector('#pro-digest-preview')!;
+        expect(preview.textContent).toContain('Replace your saved filters with');
+        expect(preview.textContent).toContain('78.25+');
+        expect(digest.querySelector('button[value="filters"]')?.getAttribute('aria-describedby')).toBe(preview.id);
+        expect(digest.querySelector('button[value="clear-filters"]')?.getAttribute('aria-describedby')).toBe('pro-digest-state');
         const values = new doc.defaultView!.FormData(digest);
         expect(values.getAll('pos')).toEqual(['WR']);
         expect(values.getAll('metric')).toEqual(['rec_EPAplay']);

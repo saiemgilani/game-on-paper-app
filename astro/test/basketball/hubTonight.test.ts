@@ -4,6 +4,7 @@
 // of those days (fixtures/README.md); the Data API is a mocked retrieveRowsFrom and fetch fails the file on any network call.
 import '../helpers/basketballPreview';
 import '../helpers/capturedSiteCss';
+import { capturedHubLines as LINES } from '../helpers/hubGameLines';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -23,7 +24,7 @@ vi.stubGlobal('fetch', async (u: unknown) => { fetched.push(String(u)); throw ne
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
 const fix = (p: string) => readFileSync(new URL(`../fixtures/${p}`, import.meta.url));
-const LINES = JSON.parse(fix('hub-game-lines.json').toString()) as Record<string, any[]>;
+
 const BOARDS: Record<BasketballLeague, string> = {
     nba: 'nba/scoreboard-20250115.json', wnba: 'wnba/scoreboard-20250801.json', mbb: 'mbb/scoreboard-20250222-top25.json', wbb: 'wbb/scoreboard-20260207-top25.json',
 };

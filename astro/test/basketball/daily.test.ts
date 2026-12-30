@@ -2,6 +2,7 @@
 // ACC-2026-0426 ('bball-daily'): /<nba|wnba>/daily, who moved in the latest ratings update and why, then today's games. The
 // ratings are two real dates of the public current-impact files per league (fixtures/README.md, daily-impact-update.json.gz)
 // and the games real ESPN scoreboard captures; the Data API is a mocked retrieveRowsFrom and any network call fails the file.
+import { capturedHubLines as LINES } from '../helpers/hubGameLines';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -23,7 +24,7 @@ afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 type Pro = 'nba' | 'wnba';
 const fix = (p: string) => readFileSync(new URL(`../fixtures/${p}`, import.meta.url));
 const UPDATES = JSON.parse(gunzipSync(fix('daily-impact-update.json.gz')).toString()) as Record<Pro, ImpactUpdate & { season: number; asOf: string; previous: string }>;
-const LINES = JSON.parse(fix('hub-game-lines.json').toString()) as Record<string, any[]>;
+
 const events = (lg: Pro) => JSON.parse(fix(lg === 'nba' ? 'nba/scoreboard-20250115.json' : 'wnba/scoreboard-20250801.json').toString()).content.sbData.events as any[];
 const DAY = { nba: '2025-01-15', wnba: '2025-08-01' };
 /** a day of the season each league's ratings are from */

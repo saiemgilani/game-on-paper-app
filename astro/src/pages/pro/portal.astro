@@ -96,13 +96,14 @@ const columns: [BoardSort | null, string, string][] = [
         {!board
             ? <Fragment>
                 <p class="text-muted" id="pro-board-unavailable">The board is unavailable right now.</p>
-                <PortalDigest here={here} savedFilters={savedFilters} />
+                <PortalDigest deliveryEnabled={emailAvailable} here={here} savedFilters={savedFilters} />
             </Fragment>
             : (
         <Fragment>
         <Panel id="pro-board" title="Portal Board" show={true} class="mb-3">
             <p slot="panel-subtitle" class="m-0 text-muted text-small" id="pro-board-cycle">{cycle} cycle{boardSeason < PRO_SEASON ? ` (the ${PRO_SEASON} window has not opened yet)` : ''}. Band is the percentile band's midpoint, among qualifiers at the position. Next yr: projected percentile with its 80% range (wider for players who change teams). Dollar values are model estimates at revenue-share rates, not deals. Updated {board.rendered}.</p>
             <Fragment slot="panel-body">
+                {savedFilters && <a class="d-inline-block py-2 mb-2" href="#pro-digest-filters">Manage or stop morning emails</a>}
                 <form method="get" action="/pro/portal" class="d-flex flex-wrap align-items-end gap-2 mb-3" id="pro-board-filters">
                     <div>
                         <label class="form-label text-muted text-small mb-0" for="board-pos">Position</label>
@@ -188,7 +189,7 @@ const columns: [BoardSort | null, string, string][] = [
                     </table>
                 </div>
                 {rows.length === 0 && <p class="m-0 text-muted text-small">No entrant matches these filters.</p>}
-                <PortalDigest here={here} savedFilters={savedFilters} filters={digestOn ? f : undefined} />
+                <PortalDigest deliveryEnabled={emailAvailable} here={here} savedFilters={savedFilters} filters={digestOn ? f : undefined} />
             </Fragment>
         </Panel>
 

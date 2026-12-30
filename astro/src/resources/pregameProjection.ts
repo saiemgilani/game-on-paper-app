@@ -63,10 +63,17 @@ export const servedPrior = (r: RatedPrior): RatedPrior => ({
 
 /** The game's row, or null when the producer has none (a preseason game, a non-D-I opponent). */
 export async function retrieveRatedPrior(league: BasketballLeague, season: number, gameId: string): Promise<RatedPrior | null> {
-    const rows = await retrieveRowsFrom<RatedPrior>(BASKETBALL[league].gamesSource, 'rated_priors', { season: String(season), game_id: gameId, limit: '1' },
+    const rows = await retrieveRowsFrom<RatedPrior>(BASKETBALL[league].gamesSource, 'rated_priors', { season: String(season), game_id: gameId, limit: '2' },
         RATED_PRIOR_TTL, true, NBA_READ_TIMEOUT_MS);
-    const row = rows[0] ?? null;
-    return row && PRO_LEAGUES.includes(league) ? servedPrior(row) : row;
+    if (!rows.length) return null;
+    const raw = rows[0];
+    if (rows.length !== 1 || raw?.season !== season || String(raw.game_id) !== gameId) throw new Error('Ambiguous basketball prior response');
+    const row = PRO_LEAGUES.includes(league) ? servedPrior(raw) : raw;
+    const p = row.rated_home_prob;
+    if (p != null && (!Number.isFinite(p) || p < 0 || p > 1)) throw new Error('Invalid basketball prior probability');
+    // A missing margin keeps a valid probability available to the Lines panel.
+    if (row.exp_home_margin != null && !Number.isFinite(row.exp_home_margin)) return { ...row, exp_home_margin: null };
+    return row;
 }
 
 const MATCHUP_COLS = 'game_date,home_team_id,away_team_id,neutral_site';

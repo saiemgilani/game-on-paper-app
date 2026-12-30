@@ -2,6 +2,7 @@
 // BB-G47's league hub behind 'bball-hub': the line copy, the page index and the /<league> render for all four leagues, on real
 // ESPN scoreboard captures and the real game_lines rows of those games (fixtures/README.md). The Data API read is the
 // resource's own call into a mocked retrieveRowsFrom, and fetch fails the file if anything reaches the network.
+import { capturedHubLines as LINES } from '../helpers/hubGameLines';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -18,7 +19,7 @@ vi.stubGlobal('fetch', async (u: unknown) => { fetched.push(String(u)); throw ne
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
 const fix = (p: string) => readFileSync(new URL(`../fixtures/${p}`, import.meta.url));
-const LINES = JSON.parse(fix('hub-game-lines.json').toString()) as Record<string, any[]>;
+
 const BOARDS: Record<BasketballLeague, string> = {
     nba: 'nba/scoreboard-20250115.json', wnba: 'wnba/scoreboard-20250801.json', mbb: 'mbb/scoreboard-20250222-top25.json', wbb: 'wbb/scoreboard-20260207-top25.json',
 };
@@ -145,7 +146,7 @@ describe('/<league> behind bball-hub', () => {
             const html = await render(lg);
             // one read per game, by its season and ESPN id, from the league's games schema
             const key = (x: unknown[]) => x.join(':');
-            expect(rows.mock.calls.map((c) => key([c[0].schema, c[2].season, c[2].game_id, c[2].limit])).sort()).toEqual(evs.map((e) => key([lg, e.season.year, e.id, '1'])).sort());
+            expect(rows.mock.calls.map((c) => key([c[0].schema, c[2].season, c[2].game_id, c[2].limit])).sort()).toEqual(evs.map((e) => key([lg, e.season.year, e.id, '2'])).sort());
             expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
             expect(html).toContain('id="hub-final"');
             for (const e of evs) expect(html, e.id).toContain(`data-hub-line="${e.id}"`);

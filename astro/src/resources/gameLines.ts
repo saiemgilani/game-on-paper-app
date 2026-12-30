@@ -8,7 +8,7 @@ import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
-import { LINES_FROM, type GameLine } from '../utils/gameLines';
+import { cover, LINES_FROM, type GameLine } from '../utils/gameLines';
 
 export interface GameLineRow {
     game_id: number | string;
@@ -21,7 +21,7 @@ export interface GameLineRow {
 
 /** Lines move once a night (the nightly build); the read's cache key also carries the table's ingest stamp. */
 const TTL = 6 * 60 * 60;
-const SELECT = 'game_id,n_books,spread_home_open,spread_home_close,total_open,total_close,market_home_wp_open,market_home_wp_close,ats_result';
+const SELECT = 'season,game_id,n_books,spread_home_open,spread_home_close,total_open,total_close,market_home_wp_open,market_home_wp_close,ats_result';
 // ponytail: one read per game (the API has no IN filter, and a college day's ESPN ids are not contiguous); a board past this
 // many games (an all-D-I fallback day) gets lines on its first cards only. A ranged or batched read if that matters.
 export const MAX_LINE_READS = 40;
@@ -30,20 +30,33 @@ export const MAX_LINE_READS = 40;
 export async function retrieveGameLines(league: BasketballLeague, games: readonly { id: string; season: number }[]): Promise<Map<string, GameLineRow>> {
     const src = BASKETBALL[league].gamesSource;
     const rows = await Promise.all(games.slice(0, MAX_LINE_READS).map(({ id, season }) =>
-        retrieveRowsFrom<GameLineRow>(src, 'game_lines', { season: String(season), game_id: id, select: SELECT, limit: '1' }, TTL, false, NBA_READ_TIMEOUT_MS)
-            .catch(() => [] as GameLineRow[])));
-    return new Map(rows.flat().map((r) => [String(r.game_id), r]));
+        retrieveRowsFrom<GameLineRow & { season: number }>(src, 'game_lines', { season: String(season), game_id: id, select: SELECT, limit: '2' }, TTL, false, NBA_READ_TIMEOUT_MS)
+            .catch(() => [])));
+    const lines = new Map<string, GameLineRow>();
+    rows.forEach((matches, i) => {
+        const { id, season } = games[i];
+        if (matches.length === 1 && matches[0]?.season === season && String(matches[0].game_id) === id) lines.set(id, matches[0]);
+    });
+    return lines;
 }
 
 const YEAR = 60 * 60 * 24 * 365;
 
 /** A finished game's settled row (its results are in) never changes. */
-export const settled = (l: GameLine | null) => l?.ats_result != null;
+export function settled(l: GameLine | null): boolean {
+    if (!l) return false;
+    const { home_margin: margin, spread_home_close: spread } = l;
+    return margin != null && Number.isSafeInteger(margin) && margin !== 0 && spread != null && Number.isFinite(spread)
+        && l.ats_result === cover(spread, margin, 0);
+}
 
 /** The row, or null when the game has none (an unmapped game, or a season before the odds files); strict, so a failed read throws. */
 export async function retrieveGameLine(league: BasketballLeague, season: number | null, gameId: string): Promise<GameLine | null> {
     if (season == null || season < LINES_FROM[league]) return null;
+    const matches = (rows: GameLine[]) => rows.length === 1 && rows[0]?.season === season && String(rows[0].game_id) === gameId;
     const rows = await retrieveRowsFrom<GameLine>(BASKETBALL[league].gamesSource, 'game_lines', { season: String(season), game_id: gameId, limit: '2' },
-        (c: any) => (settled(c?.data?.[0] ?? null) ? YEAR : TTL), true, NBA_READ_TIMEOUT_MS);
-    return rows[0] ?? null;
+        (c: any) => (Array.isArray(c?.data) && matches(c.data) && settled(c.data[0]) ? YEAR : TTL), true, NBA_READ_TIMEOUT_MS);
+    if (!rows.length) return null;
+    if (!matches(rows)) throw new Error('Ambiguous basketball market response');
+    return rows[0];
 }

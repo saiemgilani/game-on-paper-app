@@ -228,6 +228,40 @@ describe('a player board', () => {
         expect(Object.keys(kept.dom.window.history.state)).toHaveLength(2);
     });
 
+    test('an open menu follows width and moves focus when a choice disappears', async () => {
+        const p = await open(html);
+        const css = p.doc.head.appendChild(p.doc.createElement('style'));
+        const at = p.heads().indexOf('Games') + 1;
+        const button = p.root.querySelector('[data-columns-button]');
+        p.root.dispatchEvent(new p.dom.window.Event('show.bs.dropdown'));
+        p.box('Games').focus();
+        css.textContent = 'th:nth-child(' + at + ') {display:none}';
+        p.dom.window.dispatchEvent(new p.dom.window.Event('resize'));
+        expect(p.doc.activeElement).toBe(button);
+        expect(p.box('Games').closest('.d-none')).not.toBeNull();
+        p.toggle('Games');
+        expect(p.hide()).toBeNull();
+        css.remove();
+        p.dom.window.dispatchEvent(new p.dom.window.Event('resize'));
+        expect(p.box('Games').closest('.d-none')).toBeNull();
+        expect(p.box('Games').checked).toBe(true);
+    });
+
+    test('sort changes restore the same choice unless it becomes locked', async () => {
+        const p = await open(html);
+        const mark = (text: string) => {
+            const th = [...p.board().querySelectorAll('th')].find(t => t.textContent?.trim() === text)!;
+            th.setAttribute('aria-sort', 'descending');
+            p.board().dispatchEvent(new p.dom.window.Event('leader-sort'));
+        };
+        p.box('Games').focus();
+        mark('Team');
+        expect(p.doc.activeElement).toBe(p.box('Games'));
+        mark('Games');
+        expect(p.doc.activeElement).toBe(p.root.querySelector('[data-columns-button]'));
+        expect(p.box('Games').disabled).toBe(true);
+    });
+
     test('a phone: a column left out at that width is not offered, and Hide all turns off once the rest are hidden', async () => {
         const p = await open(html);
         // what d-none d-md-table-cell does below md
