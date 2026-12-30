@@ -35,7 +35,15 @@ const rows = sortBoard(filterBoard(all, f), sort, f.metric);
 // the morning email of new entrants runs only while PRO_DIGEST_ENABLED is "1" (worker.ts, switched on by hand per portal
 // window); off, the board offers no email it would never send (none at launch: owner 2026-12-15, ACC-2026-0177 O1), but a
 // subscriber with filters saved earlier keeps "Stop emails", so the next window can't mail them unasked
-const digestOn = digestEnabled();
+// Browsing tolerates old links. Saving a dropped or repeated filter could
+// replace a subscriber's selection with a broader one.
+const reapplyFilters = (['pos', 'metric', 'min'] as const).some(key => {
+    const values = params.getAll(key);
+    const first = values[0] ?? '';
+    return values.length > 1 || (first !== '' && (!first.trim() || f[key] === undefined));
+});
+const emailAvailable = digestEnabled();
+const digestOn = emailAvailable && !reapplyFilters;
 const [saved, savedFilters] = await Promise.all([readBoard(viewer.email), readFilters(viewer.email)]);
 const savedSet = new Set(saved);
 const mine = all.filter((e) => savedSet.has(entrantKey(e)));
@@ -114,6 +122,11 @@ const columns: [BoardSort | null, string, string][] = [
                     <button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button>
                     <a class="btn btn-sm btn-outline-secondary" href={`/pro/file/pro/${boardSeason}/portal/board.csv`} id="pro-board-csv">Download CSV</a>
                 </form>
+                {emailAvailable && reapplyFilters && (
+                    <p class="text-small mb-3" id="pro-digest-reapply">
+                        This link has repeated or invalid filters. Check your choices and select <strong>Apply</strong> before saving your morning email.
+                    </p>
+                )}
                 {board.scarcity && board.scarcity.length > 0 && (
                     <div class="d-flex flex-wrap gap-1 mb-2 align-items-center" id="pro-board-scarcity">
                         <span class="text-muted text-small me-1"><abbr title="P4 starting jobs opening (final-season starters and starters in the portal) per starter-caliber entrant this cycle; 1.0 = the average position">Scarcity this cycle</abbr>:</span>
