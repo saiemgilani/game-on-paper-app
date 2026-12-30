@@ -91,10 +91,23 @@ export function ratingsByTeam(rows: readonly { team_id?: number | string; net_ad
 }
 
 /** The season's team_opponent_splits to team id -> points for and against per game, over the games with both scores. */
-export function scoringAverages(rows: readonly Pick<SDVTeamOpponentSplit, 'team_id' | 'points_for' | 'points_against'>[]): Map<string, ScoringAvg> {
-    const sums = new Map<string, { pf: number; pa: number; games: number }>();
+type ScoringSplit = Pick<SDVTeamOpponentSplit, 'game_id' | 'team_id' | 'opponent_id' | 'points_for' | 'points_against'>;
+export function scoringAverages(rows: readonly ScoringSplit[]): Map<string, ScoringAvg> {
+    // A team can play the same opponent twice. Only repeated game IDs
+    // indicate overlap, and conflicting copies cannot establish a score.
+    const games = new Map<string, ScoringSplit | null>();
     for (const r of rows) {
-        if (r.points_for == null || r.points_against == null) continue;
+        if (r.points_for == null || r.points_against == null || !Number.isSafeInteger(r.points_for)
+            || !Number.isSafeInteger(r.points_against) || r.points_for < 0 || r.points_against < 0) continue;
+        const key = r.team_id + ':' + r.game_id;
+        const prior = games.get(key);
+        if (prior === undefined) games.set(key, r);
+        else if (prior && (prior.opponent_id !== r.opponent_id || prior.points_for !== r.points_for
+            || prior.points_against !== r.points_against)) games.set(key, null);
+    }
+    const sums = new Map<string, ScoringAvg>();
+    for (const r of games.values()) {
+        if (r?.points_for == null || r.points_against == null) continue;
         const s = sums.get(String(r.team_id)) ?? { pf: 0, pa: 0, games: 0 };
         s.pf += r.points_for; s.pa += r.points_against; s.games++;
         sums.set(String(r.team_id), s);
@@ -123,8 +136,12 @@ export function projectedSchedule(events: readonly SDVGame[], teamId: string, ra
     // the season total if we cannot tell which version is correct.
     const unique = new Map<string, SDVGame>();
     const fields = ['season', 'week', 'season_type', 'start_date', 'neutral_site', 'completed', 'home_id', 'away_id', 'home_points', 'away_points'] as const;
+    let season: number | undefined;
     for (const game of events) {
         if ((String(game.home_id) === teamId) === (String(game.away_id) === teamId)) continue;
+        if (!Number.isFinite(Date.parse(game.start_date))) return null;
+        if (season !== undefined && game.season !== season) return null;
+        season = game.season;
         const key = String(game.game_id);
         const prior = unique.get(key);
         if (prior && fields.some(k => game[k] !== prior[k])) return null;

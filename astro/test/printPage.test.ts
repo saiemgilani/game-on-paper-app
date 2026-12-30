@@ -141,3 +141,24 @@ test("the browser's own print during the wait is the only one", async () => {
     expect(prints).toEqual([]);
     expect($('.panel > div').className).toBe('collapse');
 });
+
+test('a native print stops the remaining chart scrolls', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    document.body.innerHTML = chart('ssr client="visible"').repeat(2);
+    const done = printPage();
+    window.print();
+    await vi.runAllTimersAsync();
+    await done;
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(prints).toHaveLength(1);
+});
+
+test('a chart error restores both axes and closes temporary panels', async () => {
+    document.body.innerHTML = panel('collapse', chart('ssr client="visible"'));
+    window.scrollTo = vi.fn();
+    Element.prototype.scrollIntoView = () => { throw new Error('scroll interrupted'); };
+    await expect(printPage()).rejects.toThrow('scroll interrupted');
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: window.scrollY, left: window.scrollX, behavior: 'instant' });
+    expect($('.panel > div').className).toBe('collapse');
+});

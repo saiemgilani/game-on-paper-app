@@ -28,7 +28,8 @@ function visible(state: { teams: Record<string, string[]>; set: string[] }, live
 export const GET: APIRoute = async ({ locals }) => {
     if (!locals.plus) return plusRequired();
     const live = liveLeagues(locals);
-    return plusOk(visible(await readSavedState(locals.plus.email, live), live));
+    try { return plusOk(visible(await readSavedState(locals.plus.email, live), live)); }
+    catch { return plusRefused(503, 'try again'); }
 };
 
 export const PUT: APIRoute = async ({ request, locals }) => {
@@ -50,7 +51,7 @@ export const PUT: APIRoute = async ({ request, locals }) => {
         if (ids.length && !clean[league as keyof typeof clean].length) return plusRefused(400, 'invalid team list');
     }
     try {
-        return plusOk(visible(await writeSavedTeams(locals.plus.email, body), live));
+        return plusOk(visible(await writeSavedTeams(locals.plus.email, body, live), live));
     } catch {
         // KV takes one write per key per second: a burst of saves gets a retryable answer, not a 500
         console.error('plus teams write failed');

@@ -41,13 +41,18 @@ export async function printPage(): Promise<void> {
         panels.forEach((p) => p.classList.add('print-open'));
         const waiting = withChart('astro-island[ssr]');
         if (waiting.length > 0) {
-            const y = window.scrollY;
+            const { scrollY: top, scrollX: left } = window;
             const until = Date.now() + LOAD_MS;
-            for (const el of waiting) {
-                if (el.getAttribute('client') === 'visible') (el.firstElementChild ?? el).scrollIntoView({ behavior: 'instant', block: 'center' });
-                while (el.hasAttribute('ssr') && Date.now() < until && !printed) await sleep(50);
+            try {
+                for (const el of waiting) {
+                    if (printed || over || Date.now() >= until) break;
+                    if (!el.isConnected || !el.hasAttribute('ssr')) continue;
+                    if (el.getAttribute('client') === 'visible') (el.firstElementChild ?? el).scrollIntoView({ behavior: 'instant', block: 'center' });
+                    while (el.isConnected && el.hasAttribute('ssr') && Date.now() < until && !printed && !over) await sleep(50);
+                }
+            } finally {
+                window.scrollTo({ top, left, behavior: 'instant' });
             }
-            window.scrollTo({ top: y, behavior: 'instant' });
         }
         if (shut) await sleep(REOPEN_MS);
         for (const until = Date.now() + DRAW_MS; drawing() && Date.now() < until && !printed;) await sleep(50);
