@@ -104,6 +104,14 @@ describe('the capture', () => {
 });
 
 describe('retrieveEpvBox', () => {
+    test('an absent EPV side is allowed, a repeated or unrelated one is not', async () => {
+        const first = CAP.teams[0];
+        expect((await reads({ ...CAP, teams: [first] })).team).toEqual([first]);
+        for (const second of [first, MORE.wnba.teams[0]]) {
+            await expect(reads({ ...CAP, teams: [first, second] })).rejects.toThrow('EPV team');
+        }
+    });
+
     test('the crosswalk first, then four reads in nba_stats, each season-filtered, by the stats game id, capped', async () => {
         const r = await reads();
         expect(api.calls[0]).toEqual({ schema: 'nba', table: 'schedule_crosswalk', query: { season: '2025', espn_game_id: '401703372', select: 'nba_game_id,nba_home_team_id,nba_away_team_id', limit: '1' } });

@@ -16,7 +16,7 @@
  */
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
-import { retrieveCollegeBox, retrieveProGame, retrieveProNames, titleCase, type ImpactName } from './impactBox';
+import { collegePageIds, validBoxTeams, retrieveCollegeBox, retrieveProGame, retrieveProNames, titleCase, type ImpactName } from './impactBox';
 import { BASKETBALL, type PeriodKind } from '../basketball/config';
 import { periodShort } from '../basketball/periods';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
@@ -126,6 +126,7 @@ export async function retrieveEpvBox(league: BasketballLeague, season: number, e
         ({ gameId, teams } = x);
         namesRead = league === 'nba' ? retrieveProNames(league, season, gameId) : retrieveWnbaNames(season);
     } else {
+        if (!validBoxTeams(homeId, awayId)) throw new Error('Invalid college game sides');
         const box = await retrieveCollegeBox(league, season, espnGameId);
         if (!box[0]?.contest_id) return EMPTY_EPV;
         gameId = String(box[0].contest_id);
@@ -133,8 +134,7 @@ export async function retrieveEpvBox(league: BasketballLeague, season: number, e
         // a non-D1 opponent's players carry no stats.ncaa.org id (and have no EPV rows)
         namesRead = Promise.resolve(box.filter((r) => r.player_id).map((r) => ({ player_id: String(r.player_id), name: r.clean_name || titleCase(String(r.player ?? r.player_id)) })));
         const pairs = (teamId: number) => seasonRead<NcaaPair>('ncaa_player_crosswalk', { espn_team_id: String(teamId), select: 'ncaa_player_id,espn_athlete_id', limit: PLAYER_LIMIT });
-        pageIdsRead = Promise.all([pairs(homeId), pairs(awayId)]).then((sides) =>
-            new Map(sides.flat().filter((r) => r.ncaa_player_id && r.espn_athlete_id != null).map((r) => [String(r.ncaa_player_id), String(r.espn_athlete_id)])));
+        pageIdsRead = Promise.all([pairs(homeId), pairs(awayId)]).then(collegePageIds);
     }
     const pagesRead = seasonRead<{ person_id: number | string }>('shot_season_players', { select: 'person_id', limit: PAGE_LIMIT }).then((rows) => {
         if (rows.length >= Number(PAGE_LIMIT)) throw new Error(`shot_season_players reached the ${PAGE_LIMIT}-row cap: the read is truncated`);
@@ -151,6 +151,10 @@ export async function retrieveEpvBox(league: BasketballLeague, season: number, e
         // the biggest plays (GOP Q35)
         read<EpvPlayRow>('epv_plays', PLAY_SELECT, PLAY_LIMIT, { order: '-epv_added' }),
     ]);
+    const sides = new Set([teams.home, teams.away]);
+    for (const row of team) {
+        if (!sides.delete(Number(row.team_id))) throw new Error('Unexpected or repeated EPV team');
+    }
     return { gameId, teams, players, team, names, pageIds, pages, plays };
 }
 

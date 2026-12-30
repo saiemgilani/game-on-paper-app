@@ -78,6 +78,7 @@ import { fromDataApi } from '../src/resources/nbaGame';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
+import { collegePageIds } from '../src/resources/impactBox';
 import { impactSide, shortName } from '../src/utils/impactBox';
 
 const reads = async (c: Capture): Promise<ImpactBoxReads> => {
@@ -124,6 +125,26 @@ describe('the captures', () => {
 });
 
 describe('retrieveImpactBox', () => {
+    test('mixed NCAA contests stop the box before player and lineup reads', async () => {
+        const c = CAPTURES.mbb;
+        await expect(reads({ ...c, box: [...c.box!, CAPTURES.wbb.box![0]] })).rejects.toThrow('contest');
+        expect(api.calls.map(r => r.table)).toEqual(['ncaa_player_box']);
+    });
+
+    test('a college team cannot occupy both sides of the impact box', async () => {
+        const c = CAPTURES.wbb;
+        await expect(reads({ ...c, schedule: [{ ...c.schedule[0], away_id: c.schedule[0].home_id }] })).rejects.toThrow('sides');
+        expect(api.calls).toEqual([]);
+    });
+
+    test('player links omit only conflicting mappings, independent of order', () => {
+        const [a, b] = Object.values(CAPTURES.mbb.xwalk!).flat().filter(r => r.ncaa_player_id && r.espn_athlete_id);
+        const conflict = { ...a, espn_athlete_id: b.espn_athlete_id };
+        for (const pairs of [[a, b, conflict, a], [conflict, a, b, b]]) {
+            expect(collegePageIds([pairs])).toEqual(new Map([[String(b.ncaa_player_id), String(b.espn_athlete_id)]]));
+        }
+    });
+
     test('a duplicate team ID stops the impact and lineup reads at the crosswalk', async () => {
         const game = CAPTURES.nba;
         const mapping = game.crosswalk![0];

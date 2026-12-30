@@ -39,7 +39,10 @@ export const GET: APIRoute = async ({ params, locals }) => {
         return new Response('Too many downloads at once. Try again in a few seconds.', { status: 429, headers: { ...headers, 'Retry-After': '10' } });
     }
     const claimedAt = new Date();
-    const claim = await claimExport(email, claimedAt);
+    const claim = await claimExport(email, claimedAt).catch(() => null);
+    if (claim === null) {
+        return new Response('Download usage unavailable. Try again shortly.', { status: 503, headers: { ...headers, 'Retry-After': '30' } });
+    }
     if (claim === 'over') {
         return new Response(`Download limit reached for today (${PLUS_EXPORTS_PER_DAY} files). It resets at midnight UTC.`, { status: 429, headers });
     }
