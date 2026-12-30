@@ -5,9 +5,10 @@ import {
 } from '../utils/pro';
 import {
     isBasketballPath, isPlusGatedPage, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, playerSectionLocked, plusTeamBoard, plusTeaserDefault, plusTeaserPage, teamBoardLive,
-    PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
+    PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, PLUS_TEASER_ROWS, type PlusViewer,
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
+import { METRIC_YEAR } from '../utils/constants';
 import { BASKETBALL_LEAGUES } from '../utils/league';
 
 export const audiences = ['guest', 'plus', ...PRO_TIERS] as const;
@@ -31,8 +32,10 @@ export const samples: Sample[] = [
     page('College scoreboard', '/'),
     page('NFL scoreboard', '/nfl', 'nfl'),
     page('College game', '/game/401729745'),
-    page('College player (QB)', '/players/5164313?season=2025', 'player-pages'),
-    page('College player (receiver)', '/players/5079720?season=2026', 'player-pages'),
+    page('College WAR (QB)', '/players/5164313?season=2025', 'player-pages'),
+    page('College WAR (receiver)', '/players/5079720?season=2026', 'player-pages'),
+    page('NFL WAR (receiver)', '/nfl/players/16800?season=2024', 'nfl', 'player-pages'),
+    page('All-time receiving · TEPA', '/nfl/all-time/players/receiving?sort=TEPA', 'nfl', 'all-time-leaderboards'),
     page('NFL game', `/nfl/game/${nflSample.game}`, 'nfl'),
     page('Pricing', '/pricing'),
     page('Plus home', '/plus'),
@@ -61,7 +64,8 @@ export const samples: Sample[] = [
             page('Coach careers', prefix + '/coaches/efficiency', ...flags, 'coaches'),
             page('One-season coaches', prefix + '/year/2025/coaches/efficiency', ...flags, 'coaches'),
             page('Usage', prefix + '/year/2026/players/usage', ...flags, 'usage-leaderboard'),
-            page('Form', prefix + '/year/2026/form', ...flags, 'form'),
+            page('Form', prefix + '/year/' + METRIC_YEAR + '/form', ...flags, 'form'),
+            page('Form · most improved', prefix + '/year/' + METRIC_YEAR + '/form?view=improved', ...flags, 'form'),
             page('Player chart', prefix + '/charts/builder?entity=player&category=passing', ...flags, 'chart-builder-v2', 'chart-builder-players'),
             ...(prefix ? PLUS_NFL_TEAM_BOARDS : PLUS_TEAM_BOARDS).map(slug =>
                 page('Team board', prefix + '/year/2025/teams/' + slug, ...flags)),
@@ -81,7 +85,7 @@ export const samples: Sample[] = [
         page('Career points', '/' + lg + '/all-time/players/pts', lg, 'bball-all-time'),
         page('League shots', '/' + lg + '/shots', lg, 'bball-league-shots'),
         ...['value', 'poe', 'lineups', 'impact'].map(board =>
-            page('Leaderboard', '/' + lg + '/leaderboards?board=' + board, lg, 'bball-leaderboards-v2',
+            page(board === 'value' ? 'WAR leaderboard' : 'Leaderboard', '/' + lg + '/leaderboards?board=' + board, lg, 'bball-leaderboards-v2',
                 ...(['value', 'poe'].includes(board) ? ['bball-war-boards'] : []))),
     ]),
     page('Pro home', '/pro'),
@@ -171,14 +175,20 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     const gated = plusOn && isPlusGatedPage(path, flags, query);
     if (gated || isPlusPath(path)) {
         if (!plus) {
-            if (!gated || !plusTeaserPage(path, flags, query) || plusTeaserDefault(path, query)) return result('Plus', 'Plus required');
+            if (!gated || !plusTeaserPage(path, flags, query)) return result('Plus', 'Plus required');
+            const home = plusTeaserDefault(path, query);
+            if (home) return result('Plus', 'Guests redirect to ' + home);
             locals.plusTeaser = true;
-            return result('Teaser', 'Limited rows');
+            return result('Teaser', sample.flags.includes('form')
+                ? 'Default view only, up to ' + PLUS_TEASER_ROWS + ' rows' : 'Limited rows');
         }
         locals.plus = plus;
     }
     if (isNbaTeamCapPath(path) && !plus) return result('Teaser', 'Subscription required for cap data');
     if (isNbaTeamCapPath(path) || (plusOn && isTeamLeadersPath(path, live)) || (isPlusLaunched(flags) && (isBasketballPath(path) || isPlusPlayerPath(path, live)))) locals.plus = plus;
+    if (/^\/nfl\/players\/\d+$/.test(path)) {
+        return result('Open', live('nfl-player-war') ? 'NFL WAR included when populated' : 'NFL WAR disabled');
+    }
     // Value gates one section. Readers still get the free player page.
     if (/^\/players\/\d+$/.test(path)) {
         if (!live('cfb-player-war')) return result('Open', 'College WAR disabled');

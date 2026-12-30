@@ -5,3 +5,8 @@ export function versionedObject(object: Pick<R2Object, 'key' | 'etag'> | null, p
     return object?.key === path && typeof object.etag === 'string'
         && /^\S+$/.test(object.etag) && object.etag !== '*' && object.etag !== priorEtag;
 }
+
+/** A fresh version alone cannot attest to a complete reservation write. */
+export function reservationWritten(object: Pick<R2Object, 'key' | 'etag' | 'size'>, path: string, body: string, priorEtag?: string): boolean {
+    return versionedObject(object, path, priorEtag) && object.size === new TextEncoder().encode(body).byteLength;
+}

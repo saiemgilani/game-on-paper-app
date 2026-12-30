@@ -175,6 +175,23 @@ describe('an all-time board as a teaser', () => {
         expect(jsonLd(full).find((x) => [x['@type']].flat().includes('Dataset')).isAccessibleForFree).toBe(true);
     });
 
+    test('the direct NFL passing capture shows its actual count and season link with or without Plus', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+        // The capture stops after five rows. It cannot establish the size of the full board.
+        for (const plusTeaser of [true, false]) {
+            const metric = plusTeaser ? 'TEPA' : 'dropbacks';
+            const rows = [...allTime.nfl_passing].sort((a, b) => b[metric] - a[metric]);
+            const html = await container.renderToString(Page, {
+                props: { category: 'passing', metric, rows, stamp: null },
+                request: new Request('https://gameonpaper.com/nfl/all-time/players/passing?sort=' + metric),
+                locals: { league: 'nfl', preview: true, plusTeaser } as App.Locals,
+            });
+            expect(html).toContain('Showing 5 player-seasons.');
+            expect(html).toContain(`player-seasons. <a href="/nfl/year/${METRIC_YEAR}/players/passing?sort=${metric}"`);
+            expect(html).not.toContain('plus-teaser');
+        }
+    });
+
     test('a full NFL board keeps the metric and preview path, with overrides only for admins', async () => {
         const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
         // A season slice of the same API rows, enough for the full 100-row board.

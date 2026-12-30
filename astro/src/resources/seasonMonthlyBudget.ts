@@ -1,4 +1,4 @@
-import { versionedObject } from '../utils/r2Quota';
+import { reservationWritten, versionedObject } from '../utils/r2Quota';
 import { throttled } from './seasonReadReservation';
 import { readerKV } from './seasonReaderKV';
 
@@ -56,9 +56,10 @@ async function readBudget(bucket: R2Bucket, date: Date) {
                 || !(microUsd <= limit * 1e6) || new Date().toISOString().slice(0, 7) !== month) return false;
             // An ambiguous write keeps the debit. No refunds or retries can
             // overwrite a later reservation made by another Worker.
-            const written = await readerKV(bucket.put(path, JSON.stringify({ month, microUsd, calls }),
+            const body = JSON.stringify({ month, microUsd, calls });
+            const written = await readerKV(bucket.put(path, body,
                 { onlyIf: { etagMatches: current.etag } }));
-            return written === null ? null : versionedObject(written, path, current.etag);
+            return written === null ? null : reservationWritten(written, path, body, current.etag);
         },
     };
 }
