@@ -18,23 +18,13 @@ const alone = keepPreviewSurface(chartEmbedPath(league, id, chart), Astro.origin
     </div>
 </details>
 <script>
+    import { bindEmbedCopy } from '../../utils/embedCopy';
     import { track } from '../../utils/track';
 
-    for (const box of document.querySelectorAll('[data-chart-embed]')) {
-        const button = box.querySelector('[data-embed-copy]') as HTMLButtonElement | null;
-        const code = box.querySelector('textarea');
-        const status = box.querySelector('[data-embed-status]');
-        if (!button || !code || !status || button.onclick) continue;
-        button.hidden = false;
-        button.onclick = async () => {
+    for (const box of document.querySelectorAll<HTMLDetailsElement>('[data-chart-embed]')) {
+        bindEmbedCopy(box, value => {
             track('Chart Embed');
-            code.select();
-            try {
-                await navigator.clipboard.writeText(code.value);
-                status.textContent = 'Copied';
-            } catch {
-                status.textContent = 'Copy the selected code';
-            }
-        };
+            return navigator.clipboard.writeText(value);
+        });
     }
 </script>
