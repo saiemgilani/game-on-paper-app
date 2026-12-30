@@ -320,3 +320,37 @@ test('shared coordinators cannot disagree on a unit rating or count twice', () =
     const changed = ROWS.map(r => r === split ? { ...r, rating: r.rating + 1 } : r);
     expect(coordinatorCheck({ ...page, data: changed })).toBe(false);
 });
+
+describe('publication integrity across coordinator seasons', () => {
+    const current = ROWS.find(r => r.team === 'KC' && r.season === 2022 && r.side === 'offense')!;
+    const vacancy = ROWS.find(r => !r.coach_name)!;
+    const ttl = (row: Row, patch: Row) => coordinatorTTL({
+        data: ROWS.map(r => r === row ? { ...r, ...patch } : r).reverse() as Parameters<typeof coordinatorTTL>[0]['data'],
+    });
+    const accepted = (patch: Row) => coordinatorCheck({ count: 1, next: null, data: [{ ...current, ...patch }] });
+
+    test('a unit rank must be an NFL place even when the prior season is absent', () => {
+        expect(accepted({})).toBe(true);
+        for (const key of ['rank', 'last_rank', 'talent_rank']) {
+            for (const rank of [-1, 0, 1.5, 33]) expect(accepted({ [key]: rank })).toBe(false);
+        }
+    });
+    test('assignment labels cannot reinterpret a string as interim status or a number as weeks', () => {
+        for (const patch of [{ is_interim: 'false' }, { weeks: 1 }, { weeks: ' ' }, { head_coach: ['Andy Reid'] }]) {
+            expect(accepted(patch)).toBe(false);
+        }
+    });
+    test('a vacant unit cannot certify weeks or an interim coach', () => {
+        expect(ttl(vacancy, {})).toBe(86400);
+        expect(ttl(vacancy, { weeks: '1-8' })).toBe(60);
+        expect(ttl(vacancy, { is_interim: true })).toBe(60);
+    });
+    test('both units of one team must carry the same seasonal team code', () => {
+        expect(ttl(current, { team: vacancy.team })).toBe(60);
+    });
+    test('the previous rank and change reconcile to the same team and side regardless of feed order', () => {
+        expect(ttl(current, {})).toBe(86400);
+        expect(ttl(current, { last_rank: current.last_rank + 1 })).toBe(60);
+        expect(ttl(current, { change: current.change + 0.00004 })).toBe(60);
+    });
+});

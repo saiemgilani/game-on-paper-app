@@ -56,6 +56,7 @@ export function coachBoardCheck(season: number | null, limit: number, select: st
 // A shared assignment has multiple people but only one set of unit
 // ratings. Fail before caching if row order would change a displayed value.
 const unitFields = ['team', 'adj_epa', 'rating', 'change', 'talent', 'expected', 'above_expected', 'rank', 'last_rank', 'talent_rank'];
+const nflPlace = (value: unknown) => positive(value) && value <= 32;
 const coordinatorFields = COORDINATOR_COLUMNS.split(',');
 export const coordinatorCheck: TableCheck = ({ data, count, next }) => {
     if (next !== null || count !== data.length || data.length >= COORDINATOR_LIMIT) return false;
@@ -63,6 +64,10 @@ export const coordinatorCheck: TableCheck = ({ data, count, next }) => {
     const assignments = new Set<string>();
     for (const r of data) {
         if (!r || !coordinatorFields.every(k => Object.hasOwn(r, k))
+            || ![r.rank, r.last_rank, r.talent_rank].every(v => v === null || nflPlace(v))
+            || (r.weeks !== null && !named(r.weeks))
+            || (r.head_coach !== null && !named(r.head_coach))
+            || (r.is_interim !== null && typeof r.is_interim !== 'boolean')
             || !positive(r.season) || !positive(r.team_id) || !named(r.team)
             || (r.side !== 'offense' && r.side !== 'defense') || !Number.isFinite(r.rating)
             || !Number.isFinite(r.adj_epa) || !positive(r.rank)
