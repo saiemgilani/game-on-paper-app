@@ -142,7 +142,7 @@ export function cleanName(raw: unknown): string {
 export function parseAccount(raw: unknown): AccountRecord {
     const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, any> : {};
     const out: AccountRecord = {};
-    const name = typeof r.name === 'string' ? cleanName(r.name) : '';
+    const name = typeof r.name === 'string' || Number.isFinite(r.name) ? cleanName(r.name) : '';
     if (name) out.name = name;
     const p = r.providers && typeof r.providers === 'object' ? r.providers : {};
     const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
