@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-30T14:58:29.718Z",
+ "generated_at": "2026-12-30T18:46:57.055Z",
  "base": "https://gameonpaper.com",
- "commit": "7226f586955f5cff2d30961bb02fae1f884a1e50",
+ "commit": "8aa63c1e058baa1733b12094739109d73d2966d9",
  "previewFlags": [
   "team-epa-timeline",
   "scoreboard-pins",
@@ -1140,14 +1140,14 @@
   "player-profile-tiles": {
    "servedVersions": {
     "/players/5197065?season=2025": [
-     "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+     "8aa63c1e058baa1733b12094739109d73d2966d9-52812243067"
     ],
     "/nfl/players/3117251?season=2025": [
-     "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+     "8aa63c1e058baa1733b12094739109d73d2966d9-52812243067"
     ]
    },
-   "generated_at": "2026-12-30T09:13:49.027Z",
-   "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+   "generated_at": "2026-12-30T18:46:57.055Z",
+   "commit": "8aa63c1e058baa1733b12094739109d73d2966d9",
    "manifestDigest": "d2d8c88641a4f7a0383efe35787d4342efb966c5f23e1377463a5345ecee62fd",
    "method": "production-preview",
    "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's.",
@@ -1155,17 +1155,17 @@
     "/players/5197065?season=2025",
     "/nfl/players/3117251?season=2025"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
-    "E1": "fail",
-    "E2": "fail",
+    "E1": "pass",
+    "E2": "pass",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "8c5d9a7f72bc6ea561d472e854633397eac56979bc804ac891d030e9b4e51cb6"
+   "verdict_digest": "8060360b04ce144c601890455335d79d16e066f35f472f1ccec60df87695ed67"
   },
   "nfl-props": {
    "servedVersions": {
@@ -1538,14 +1538,14 @@
   "usage-leaderboard": {
    "servedVersions": {
     "/year/2026/players/usage": [
-     "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+     "8aa63c1e058baa1733b12094739109d73d2966d9-52812243067"
     ],
     "/nfl/year/2026/players/usage": [
-     "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+     "8aa63c1e058baa1733b12094739109d73d2966d9-52812243067"
     ]
    },
-   "generated_at": "2026-12-30T09:13:49.027Z",
-   "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+   "generated_at": "2026-12-30T18:46:57.055Z",
+   "commit": "8aa63c1e058baa1733b12094739109d73d2966d9",
    "manifestDigest": "311e333bada708e9ddb902e2b0fc370dff1aaf47228bf000ba0afa2c9f9917c6",
    "method": "production-preview",
    "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
@@ -1553,17 +1553,17 @@
     "/year/2026/players/usage",
     "/nfl/year/2026/players/usage"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
-    "E1": "fail",
-    "E2": "fail",
+    "E1": "pass",
+    "E2": "pass",
     "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "5ba2068139b0865eb7c781f523710bf07c8d31ab2d258bf72e2cb1f298e95df9"
+   "verdict_digest": "442ef88707da60b765ac05401e9a16e12ea4ff238e1f2ba9a0e0f531be1f5310"
   },
   "prediction-tracker": {
    "servedVersions": {
