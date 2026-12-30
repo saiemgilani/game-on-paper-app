@@ -276,6 +276,54 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         dom.window.close();
     });
 
+    test('decodes a hidden target, tolerates malformed escapes and moves focus to the restored entry', async () => {
+        const { dom, d } = await browse(await page(ALL_BB), '#sport=basketball');
+        const target = d.getElementById('expected-points-added-epa')!;
+        const w = dom.window;
+        for (const hash of ['#bad%xx', '#%65xpected-points-added-epa']) {
+            w.history.replaceState(null, '', hash);
+            w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+            expect(target.hidden).toBe(hash === '#bad%xx');
+        }
+        expect(d.activeElement).toBe(target);
+    });
+
+    test('restores search after navigation, ignores external actions and clears the query with Escape', async () => {
+        const { dom, d, visible } = await browse(await page(ALL_BB), '#sport=football');
+        const w = dom.window;
+        const input = d.querySelector<HTMLInputElement>('#glossary-search')!;
+        const total = visible().length;
+        input.value = 'no such term';
+        w.dispatchEvent(new w.Event('pageshow'));
+        expect(visible()).toHaveLength(0);
+        const link = d.createElement('a');
+        link.href = '#expected-points-added-epa';
+        d.body.appendChild(link);
+        w.addEventListener('click', e => e.preventDefault());
+        for (const attr of ['target', 'download']) {
+            link.setAttribute(attr, '_blank');
+            link.click();
+            link.removeAttribute(attr);
+            expect(input.value).toBe('no such term');
+        }
+        input.focus();
+        for (const ctrlKey of [true, false]) {
+            input.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', ctrlKey }));
+            expect(visible()).toHaveLength(ctrlKey ? 0 : total);
+        }
+        expect(d.activeElement).toBe(input);
+    });
+
+    test('Back preserves text entered after following an older definition link', async () => {
+        const { dom, d, visible } = await browse(await page(ALL_BB), '#expected-points-added-epa');
+        const input = d.querySelector<HTMLInputElement>('#glossary-search')!;
+        input.value = 'no such term';
+        input.dispatchEvent(new dom.window.Event('input'));
+        dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pageshow', { persisted: true }));
+        expect(visible()).toHaveLength(0);
+        expect(input.value).toBe('no such term');
+    });
+
     test('search matches a name or a definition, not the sport badge, and says when nothing does', async () => {
         const { dom, d, visible } = await browse(await page(ALL_BB));
         const input = d.getElementById('glossary-search') as HTMLInputElement;

@@ -6,11 +6,13 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     const { league, season } = root.dataset;
     if (!['cfb', 'nfl'].includes(league ?? '') || !season || !/^\d{4}$/.test(season)) return;
     const key = 'gop:pins:' + league + ':' + season;
-    const details = root.querySelector('details')!;
-    const picker = root.querySelector('fieldset')!;
-    const list = root.querySelector('ul')!;
-    const clear = root.querySelector('button')!;
-    const notice = root.querySelector<HTMLElement>('[data-notice]')!;
+    const details = root.querySelector('details');
+    const picker = root.querySelector('fieldset');
+    const list = root.querySelector('ul');
+    const clear = root.querySelector('button');
+    const notice = root.querySelector<HTMLElement>('[data-notice]');
+    // A cached page may still have an earlier version of the picker.
+    if (!details || !picker || !list || !clear || !notice) return;
     let memoryOnly = false;
     const load = () => {
         const ids = new Set<string>();
@@ -59,7 +61,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     // A college slate can contain a hundred games. Do not mount two nodes
     // per choice on a scoreboard that may never open the picker.
     let filterChoices: (() => void) | undefined;
-    function populate() {
+    const populate = () => {
         if (!details.open || picker.querySelector('input')) return;
         details.removeEventListener('toggle', populate);
         if (linked) {
@@ -76,6 +78,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             const mine = doc.querySelector('[data-my-teams-view="mine"]');
             filterChoices = () => {
                 const query = field.value.trim().toLowerCase();
+                const tokens = query.split(/\s+/);
                 const filtering = mine?.getAttribute('aria-pressed') === 'true';
                 let visible = 0;
                 for (const { label, checkbox, banner } of choices.values()) {
@@ -83,17 +86,45 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
                     const row = checkbox.parentElement!;
                     // Keep every pin editable. A search still covers the entire
                     // slate without changing My teams or its saved selection.
-                    const hidden = query ? !label.toLowerCase().includes(query) : filtering && banner.hidden && !checkbox.checked;
+                    // Scores separate the teams in each label. Accept either order.
+                    const text = label.toLowerCase();
+                    const hidden = query ? !tokens.every(word => text.includes(word)) : filtering && banner.hidden && !checkbox.checked;
                     if (hidden && doc.activeElement === checkbox) field.focus();
                     row.hidden = hidden;
                     row.classList.toggle('d-block', !hidden);
                     if (!hidden) visible++;
                 }
                 const narrowed = !query && visible < choices.size;
-                results.textContent = query || narrowed ? visible + ' of ' + choices.size + ' games' +
+                const message = query || narrowed ? visible + ' of ' + choices.size + ' games' +
                     (narrowed ? '. Showing My teams and pinned games. Search all games above.' : '') : '';
+                if (results.textContent !== message) results.textContent = message;
             };
             field.addEventListener('input', filterChoices);
+            details.addEventListener('keydown', event => {
+                if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+                const typing = event.target === field;
+                if (!typing && !picker.contains(event.target as Node)) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    if (!typing) field.focus();
+                    else if (field.value) {
+                        field.value = '';
+                        filterChoices?.();
+                    } else {
+                        details.open = false;
+                        details.querySelector('summary')?.focus();
+                    }
+                    return;
+                }
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && !(typing && event.key === 'Enter')) return;
+                const boxes = Array.from(picker.querySelectorAll<HTMLInputElement>('label:not([hidden]) input'));
+                const index = boxes.findIndex(box => box === event.target);
+                const next = event.key === 'ArrowUp' ? (typing ? boxes.at(-1) : boxes[index - 1] ?? field) : boxes[index + 1];
+                if (next) {
+                    event.preventDefault();
+                    next.focus();
+                }
+            });
             // My teams sets aria-pressed after applying the filter, including
             // when a saved team list arrives after the picker opened.
             if (mine && doc.defaultView) new doc.defaultView.MutationObserver(filterChoices)
@@ -114,8 +145,8 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             picker.appendChild(row);
         }
         filterChoices?.();
-    }
-    function render() {
+    };
+    const render = () => {
         // A storage event from another tab must not throw a keyboard user
         // back to the top of the scoreboard. Keep surviving links in place.
         const prior = Array.from(list.querySelectorAll('a'));
@@ -152,7 +183,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             (memoryOnly ? 'Storage unavailable. Pins last until reload.' : '');
         // Avoid re-announcing the same pinned count on every tab switch.
         if (notice.textContent !== message) notice.textContent = message;
-    }
+    };
     // A foreground or storage event can arrive before Web Locks grants a
     // pending write. The last writer rereads storage and renders the merged
     // selection, so earlier renders must not reset the checkboxes.

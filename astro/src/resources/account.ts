@@ -75,12 +75,13 @@ export async function fillSubscriptionViews(email: string, have: Record<string, 
         // one id Stripe no longer has (deleted, or another mode's) doesn't hide the others
         // ponytail: such an id is asked for again on each /account load; a "no status" marker if that ever costs
         const read = await Promise.allSettled(missing.map(getSubscription));
-        for (const r of read) if (r.status === 'rejected') console.warn(`[account] a subscription status not read: ${(r.reason as Error)?.message}`);
-        const subs = read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])).filter((s) => subscriptionState(s).email === email);
+        for (const r of read) if (r.status === 'rejected') console.warn('[account] subscription status not read');
+        const subs = read.flatMap((r, i) => r.status === 'fulfilled' && r.value?.id === missing[i]
+            && subscriptionState(r.value).email === email ? [r.value] : []);
         await writeSubscriptionViews(email, subs, readAt);
         return { ...have, ...Object.fromEntries(subs.map((s) => [s.id, subscriptionView(s, readAt)])) };
-    } catch (err) {
-        console.warn(`[account] subscription status not read: ${(err as Error).message}`);
+    } catch {
+        console.warn('[account] subscription status not read');
         return have;
     }
 }
@@ -91,6 +92,13 @@ export async function fillSubscriptionViews(email: string, have: Record<string, 
 
 /** Reads only shown on /account: a hung Stripe costs the page seconds, not the 15 s a write may wait. */
 const DISPLAY_MS = 5_000;
+
+// Stripe may expand a customer reference. A conflicting reference cannot be displayed or exported.
+function checkCustomer(value: unknown, expected: string) {
+    if (value === undefined) return;
+    const id = typeof value === 'string' ? value : recordOrNull(value)?.id;
+    if (id !== expected) throw new Error('Billing customer mismatch');
+}
 
 /** One page of the customer's invoices, newest first; `after` = the last invoice id of the page before. A cursor
  * Stripe refuses (not this customer's, or gone) reads the first page instead. */
@@ -106,10 +114,19 @@ export async function listInvoices(customer: string, after?: string | null): Pro
         if (!cursor || !(err instanceof StripeError) || (err.status !== 400 && err.status !== 404)) throw err;
         return { ...(await listInvoices(customer, null)), first: true };
     }
-    const data: unknown[] = Array.isArray(page?.data) ? page.data : [];
+    if (!Array.isArray(page?.data) || typeof page.has_more !== 'boolean') throw new Error('Incomplete invoice page');
+    const data: unknown[] = page.data;
+    const seen = new Set<string>();
+    for (const row of data) {
+        if (!isRecord(row) || typeof row.id !== 'string' || !INVOICE_CURSOR.test(row.id)
+            || row.id === after || seen.has(row.id)) throw new Error('Invalid invoice page');
+        checkCustomer(row.customer, customer);
+        seen.add(row.id);
+    }
+    if (page.has_more && !data.length) throw new Error('Missing invoice cursor');
     // the cursor is the last invoice Stripe returned, a hidden draft included, so no page is skipped
     const last = data.length ? String(recordOrNull(data[data.length - 1])?.id ?? '') : '';
-    return { rows: data.map(invoiceRow).filter((r): r is InvoiceRow => r !== null), next: page?.has_more && INVOICE_CURSOR.test(last) ? last : null, first: !cursor };
+    return { rows: data.map(invoiceRow).filter((r): r is InvoiceRow => r !== null), next: page.has_more ? last : null, first: !cursor };
 }
 
 /** The method Stripe charges, in Stripe's own order: a live subscription's default (where Checkout puts it), else
@@ -121,16 +138,25 @@ export async function defaultCard(customer: string): Promise<CardView | null> {
     // Stripe's list leaves out canceled ones; a live one is preferred to an incomplete or paused one
     const subs = await stripe('subscriptions', { customer, limit: '10', 'expand[]': 'data.default_payment_method' }, 'GET', left());
     const data: unknown = recordOrNull(subs)?.data;
-    const all = Array.isArray(data) ? data.filter(isRecord) : [];
+    if (!Array.isArray(data) || !data.every(isRecord)) throw new Error('Incomplete billing methods');
+    const all = data;
+    const method = (value: unknown) => {
+        checkCustomer(recordOrNull(value)?.customer, customer);
+        return cardView(value);
+    };
     const LIVE = ['active', 'trialing', 'past_due'];
     // ponytail: one method shown; two live subscriptions on two cards show the newest subscription's
     for (const s of [...all.filter((s) => typeof s.status === 'string' && LIVE.includes(s.status)), ...all]) {
-        if (s?.default_payment_method) return cardView(s.default_payment_method);
+        checkCustomer(s.customer, customer);
+        if (s.default_payment_method) return method(s.default_payment_method);
     }
     const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', left());
-    if (c?.invoice_settings?.default_payment_method) return cardView(c.invoice_settings.default_payment_method);
+    if (!isRecord(c) || c.deleted) throw new Error('Billing customer unavailable');
+    checkCustomer(c.id, customer);
+    const invoiceMethod = recordOrNull(c.invoice_settings)?.default_payment_method;
+    if (invoiceMethod) return method(invoiceMethod);
     const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', left());
-    return cardView(pms?.data?.[0]);
+    return method(pms?.data?.[0]);
 }
 
 export async function readAccount(email: string): Promise<AccountRecord> {
