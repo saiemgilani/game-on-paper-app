@@ -272,6 +272,26 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     expect(doc.activeElement).toBe(matches[0]);
 });
 
+test('a delayed close event cannot steal focus from a reopened directory', async () => {
+    const { doc, enhance } = await render('cfb');
+    enhance();
+    const win = doc.defaultView!;
+    const dialog = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const more = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!;
+    const leaders = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Leaders"]')!;
+    Object.defineProperty(leaders, 'getClientRects', { value: () => [{}] });
+    more.click();
+    dialog.open = false;
+    leaders.click();
+    const link = dialog.querySelector<HTMLAnchorElement>('[data-task="Leaders"] a')!;
+    link.focus();
+    dialog.dispatchEvent(new win.Event('close'));
+    expect(doc.activeElement).toBe(link);
+    dialog.open = false;
+    dialog.dispatchEvent(new win.Event('close'));
+    expect(doc.activeElement).toBe(leaders);
+});
+
 test('public, disabled and unsupported clients keep the existing Header', async () => {
     expect((await render('cfb', {}, false)).doc.querySelector('#task-navigation')).toBeNull();
     expect((await render('nba', { 'task-navigation': false })).doc.querySelector('#task-navigation')).toBeNull();

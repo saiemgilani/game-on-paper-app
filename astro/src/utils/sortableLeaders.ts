@@ -291,7 +291,9 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             }
             url.hash = 'leader-controls';
             open.href = url.href;
-            const saved = url.searchParams.has('lsort');
+            // A board always has an ordering column. Treat an empty
+            // value like a missing key without rewriting storage on load.
+            const saved = Boolean(params.get('lsort')?.trim());
             if (name && saved) {
                 const season = params.get('season') ?? '';
                 const view = /^\d{4}$/.test(season) ? season : params.get('view') === 'programs'

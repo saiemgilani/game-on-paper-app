@@ -118,6 +118,21 @@ test('a visible game section wins over a hidden duplicate, but never across quer
     expect(w.opened).toEqual([]);
 });
 
+test.each(['cfb', 'nfl'] as const)('a %s final breaks a visibility and focus tie with the exact page', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const exact = vi.fn(), other = vi.fn();
+    const w = worker([
+        { url: url + '#scoring', visibilityState: 'visible', focused: false, focus: other },
+        { url: url + '/', visibilityState: 'visible', focused: false, focus: other },
+        { url, visibilityState: 'visible', focused: false, focus: exact },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag } });
+    expect(exact).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test('a final reuses the focused game with one trailing slash and keeps its section', async () => {
     const url = ORIGIN + '/nfl/game/401873094';
     const focused = vi.fn(), other = vi.fn();

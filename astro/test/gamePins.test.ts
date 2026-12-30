@@ -188,6 +188,27 @@ test('a failed clear does not persist a partial update', () => {
     expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
 });
 
+test('removing a focused off-team pin from another tab returns focus to search', () => {
+    const root = document.querySelector('section')!;
+    root.id = 'game-pins';
+    const mine = document.createElement('button');
+    mine.dataset.myTeamsView = 'mine';
+    mine.setAttribute('aria-pressed', 'true');
+    document.body.appendChild(mine);
+    document.querySelector<HTMLElement>('.game-banner')!.hidden = true;
+    local().setItem(key, '["401858528"]');
+    initGamePins(document, local);
+    const pin = root.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    pin.focus();
+    expect(pin.closest('label')!.hidden).toBe(false);
+    local().removeItem(key);
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    expect(pin.closest('label')!.hidden).toBe(true);
+    expect(document.activeElement).toBe(root.querySelector('input[type="search"]'));
+    expect(root.querySelector('[role="status"]')!.textContent).toContain('1 of 2 games');
+    expect(mine.getAttribute('aria-pressed')).toBe('true');
+});
+
 test('a link to Pin games opens the picker once and the team filter never drops pins', () => {
     const root = document.querySelector('section')!;
     root.id = 'game-pins';

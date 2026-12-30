@@ -619,6 +619,27 @@ describe('render', () => {
         expect(seasonBoardLink('cfb', 2025, 'offensive', 'constructor', {})).toBeNull();
     });
 
+    test('a blank stored sort cannot advertise a saved view or erase the stored record on load', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/leaders/teams' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/leaders/teams';
+        const invalid = '?season=2024&lsort=%20';
+        window.localStorage.setItem(key, invalid);
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        const remove = root.querySelector<HTMLButtonElement>('[data-remove-board]')!;
+        const save = root.querySelector<HTMLButtonElement>('[data-save-board]')!;
+        expect(open.hidden && remove.hidden).toBe(true);
+        expect(save.textContent).toBe('Save on this device');
+        expect(window.localStorage.getItem(key)).toBe(invalid);
+        save.click();
+        expect(open.hidden || remove.hidden).toBe(false);
+        expect(new URL(open.href).searchParams.get('lsort')?.trim()).toBeTruthy();
+        window.close();
+    });
+
     test('the canonical URL keeps the view, a total says what it favors, and a stat with no better side shows no season rank', async () => {
         const html = await render('cfb', { rows: fx.cfb_all_time, metric: 'plays_def' });
         expect(html).toMatch(/<link rel="canonical" href="[^"]*\/leaders\/teams\?sort=plays_def"/);
