@@ -28,7 +28,7 @@ interface BoxRow { game_id: string; min: number | null; pts: number | null; reb:
 interface RatesRow { ts_pct: number | null; usg_pct: number | null }
 interface ImpactRow { poss: number | null; plus_minus: number | null; off_rtg: number | null; def_rtg: number | null }
 /** One game he played, from his ESPN box row: the page's game id (the stats id for the pros), ESPN's, and the box's own date, side, opponent and result. */
-interface PlayedGame { game_id: string; espn_game_id: string; date: string; home_away: 'home' | 'away'; opponent_id: number | null; opponent: string; win: boolean | null }
+interface PlayedGame { disputed?: boolean; game_id: string; espn_game_id: string; date: string; home_away: 'home' | 'away'; opponent_id: number | null; opponent: string; win: boolean | null }
 export interface PlayerLogReads {
     /** every map is keyed by the page's game id (shot_player_games': the stats id for the pros, ESPN's for college) */
     box: Map<string, BoxRow>;
@@ -63,7 +63,7 @@ const by = <R extends Record<string, unknown>, V>(rows: R[], key: string, pick: 
 const settled = <T>(r: PromiseSettledResult<T>, empty: T): T => (r.status === 'fulfilled' ? r.value : empty);
 
 // Both directions are used. Drop only disputed pairs, allowing identical repeats and unmapped games.
-function gamePairs(rows: Record<string, unknown>[], source: string): Map<string, string> {
+function gamePairs(rows: Record<string, unknown>[], source: string) {
     const forward = new Map<string, string>();
     const reverse = new Map<string, string>();
     const disputed = new Set<string>();
@@ -80,11 +80,15 @@ function gamePairs(rows: Record<string, unknown>[], source: string): Map<string,
         forward.set(id, espn);
     }
     for (const id of disputed) forward.delete(id);
-    return forward;
+    // Keep the ESPN side of every rejected pair. A confirmed appearance with
+    // a broken mapping is not the same as an unpriced preseason exhibition.
+    const disputedEspn = new Set<string>();
+    for (const [espn, id] of reverse) if (disputed.has(id)) disputedEspn.add(espn);
+    return { forward, disputedEspn };
 }
 
 /** One pro season's ESPN game id per stats game id (schedule_crosswalk): one cached read shared by every page of the season. */
-async function proGames(league: BasketballLeague, season: number): Promise<Map<string, string>> {
+async function proGames(league: BasketballLeague, season: number) {
     const rows = await retrieveRowsFrom<Record<string, unknown>>(BASKETBALL[league].gamesSource, 'schedule_crosswalk',
         { season: String(season), select: `espn_game_id,${league}_game_id`, limit: SEASON_GAMES_LIMIT }, TTL, true);
     if (rows.length >= Number(SEASON_GAMES_LIMIT)) throw new Error('Game crosswalk may be truncated');
@@ -162,18 +166,22 @@ export async function retrievePlayerGameLog(league: BasketballLeague, season: nu
     for (const r of optional) if (r.status === 'rejected') console.error(`player ${personId} game log: a read failed: ${r.reason}`);
     // the impact and EPV rows' game id -> the page's: the stats id itself for the pros, the contest's ESPN game in college
     const contestRows = settled(contests, []) ?? [];
-    const toPage = pro ? null : gamePairs(contestRows, 'contest_id');
+    const toPage = pro ? null : gamePairs(contestRows, 'contest_id').forward;
     const rekey = <V>(rows: Record<string, unknown>[], pick: (r: Record<string, unknown>) => V) => new Map(rows.flatMap((r) => {
         const id = toPage ? toPage.get(String(r.game_id)) : String(r.game_id);
         return id ? [[id, pick(r)] as const] : [];
     }));
 
-    const toStats = settled(espnGame, null);
+    const pairs = settled(espnGame, null);
+    const toStats = pairs?.forward;
     // ESPN game id -> the page's id, for the ESPN-keyed rates
     const fromEspn = toStats ? new Map([...toStats].map(([k, v]) => [v, k])) : null;
     const ratesRows = settled(rates, []);
     const listRows = settled(playedRows, null);
     const played = listRows ? playedGames(listRows, fromEspn) : [];
+    for (const game of played) {
+        if (pairs?.disputedEspn.has(game.espn_game_id)) game.disputed = true;
+    }
     return {
         box: by(box.value, 'game_id', (r) => ({
             game_id: String(r.game_id), min: minutes(r.minutes), pts: num(r.points), reb: num(r.rebounds_total ?? r.rebounds), ast: num(r.assists),
@@ -190,7 +198,7 @@ export async function retrievePlayerGameLog(league: BasketballLeague, season: nu
         epv: rekey(settled(epv, []), (r) => num(r.epv_own)),
         espnGame: toStats ?? new Map(),
         played: played.length ? played : null,
-        degraded,
+        degraded: degraded || played.some(game => game.disputed),
     };
 }
 
@@ -215,7 +223,7 @@ export async function retrieveTeamGameFlow(league: BasketballLeague, season: num
     if (toEspn) {
         const out = new Map<string, FlowRow>();
         for (const g of games) {
-            const hits = flow.filter((f) => toEspn.get(f.game_id) === g.gameId);
+            const hits = flow.filter((f) => toEspn.forward.get(f.game_id) === g.gameId);
             if (hits.length === 1 && g.teamScore != null && g.oppScore != null
                 && hits[0].pts === g.teamScore && hits[0].opp_pts === g.oppScore) out.set(g.gameId, pick(hits[0]));
         }

@@ -310,6 +310,26 @@ describe('ambiguous game joins', () => {
     const raw = FLOW.nets.find((f: any) => f.game_id === pair.nba_game_id);
     const nba = () => retrieveTeamGameFlow('nba', 2026, NETS, NETS_ESPN, nets);
 
+    test('retain the confirmed NBA appearance without disputed values in either crosswalk order', async () => {
+        const id = '401809933';
+        const link = NBA_LOG.sched.find((x: any) => String(x.espn_game_id) === id);
+        const baseline = playerLogRows(mpjGames(), await retrievePlayerGameLog('nba', 2026, PID), false);
+        expect(baseline).toHaveLength(52);
+        for (const conflict of [{ ...link, nba_game_id: '0099999999' }, { ...link, espn_game_id: '999999999' }]) {
+            for (const schedule of [[conflict, ...NBA_LOG.sched], [...NBA_LOG.sched, conflict]]) {
+                sdv.overrides.set('nba.schedule_crosswalk', schedule);
+                const reads = await retrievePlayerGameLog('nba', 2026, PID);
+                const rows = playerLogRows(mpjGames(), reads, false);
+                expect(reads.degraded).toBe(true);
+                expect(rows).toHaveLength(baseline.length);
+                const held = rows.find(r => r.espnGameId === id)!;
+                expect(held.game.date).toBe('2025-10-22');
+                expect(Object.values(held.values).every(v => v === null)).toBe(true);
+                expect(rows.filter(r => r.espnGameId !== id)).toEqual(baseline.filter(r => r.espnGameId !== id));
+            }
+        }
+    });
+
     test('a disputed pro game in either direction cannot join, an identical repeat still can', async () => {
         sdv.overrides.set('nba.schedule_crosswalk', [...NBA_LOG.sched, pair]);
         const baseline = await nba();

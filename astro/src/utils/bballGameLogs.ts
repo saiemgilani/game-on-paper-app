@@ -72,15 +72,17 @@ const ma = (m: number | null | undefined, a: number | null | undefined) => (m ==
  */
 export function playerLogRows(games: PlayerGame[], reads: PlayerLogReads, college: boolean): PlayerLogRow[] {
     const shot = new Map(games.map((g) => [g.game_id, g]));
-    const list: (LogGame & { espn?: string })[] = reads.played
+    const list: (LogGame & { espn?: string; disputed?: boolean })[] = reads.played
         ? reads.played.map((p) => {
-            const g = shot.get(p.game_id);
-            return { game_id: p.game_id, date: p.date, opponent: g?.opponent ?? p.opponent, venue: g?.venue ?? p.home_away, win: p.win, espn: p.espn_game_id };
+            const g = p.disputed ? undefined : shot.get(p.game_id);
+            return { game_id: p.game_id, date: p.date, opponent: g?.opponent ?? p.opponent, venue: g?.venue ?? p.home_away, win: p.win, espn: p.espn_game_id, disputed: p.disputed };
         })
         : games;
     const rows = list.map((game) => {
         const id = game.game_id;
-        const b = reads.box.get(id) ?? null, r = reads.rates.get(id), i = reads.impact.get(id);
+        const b = game.disputed ? null : reads.box.get(id) ?? null;
+        const r = game.disputed ? undefined : reads.rates.get(id);
+        const i = game.disputed ? undefined : reads.impact.get(id);
         return {
             gameId: id, game,
             espnGameId: college ? id : game.espn ?? reads.espnGame.get(id) ?? null,
@@ -89,13 +91,13 @@ export function playerLogRows(games: PlayerGame[], reads: PlayerLogReads, colleg
                 min: b?.min ?? null, pts: b?.pts ?? null, reb: b?.reb ?? null, ast: b?.ast ?? null, stl: b?.stl ?? null, blk: b?.blk ?? null, tov: b?.tov ?? null,
                 ts_pct: r?.ts_pct ?? null, usg_pct: r?.usg_pct ?? null,
                 poss: i?.poss ?? null, plus_minus: i?.plus_minus ?? null, off_rtg: i?.off_rtg ?? null, def_rtg: i?.def_rtg ?? null,
-                poe: reads.poe.get(id) ?? null, epv: reads.epv.get(id) ?? null,
+                poe: game.disputed ? null : reads.poe.get(id) ?? null, epv: game.disputed ? null : reads.epv.get(id) ?? null,
             },
         };
     });
     const counted = (r: PlayerLogRow) => Object.values(r.values).some((v) => v !== null);
     const last = rows.findLastIndex(counted);
-    return college ? rows : rows.filter((r, i) => i > last || counted(r));
+    return college ? rows : rows.filter((r, i) => i > last || list[i].disputed || counted(r));
 }
 
 // ---- team --------------------------------------------------------------------------------------------------------
