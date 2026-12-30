@@ -173,7 +173,7 @@ async function page(req, event) {
         const response = await Promise.race([network, stall()]);
         return !response || response.status >= 500 ? kept : response;
     } catch {
-        return (await fallbackRead(copy)) ?? (await fallbackRead(lookup(SHELL_CACHE, OFFLINE_URL))) ?? Response.error();
+        return (await fallbackRead(copy)) ?? (await readShell(OFFLINE_URL)) ?? Response.error();
     }
 }
 
@@ -207,14 +207,20 @@ async function firstUsableAsset(kept, fresh) {
     return reusableAsset(first) ? first : fresh;
 }
 
+// A restored shell can contain a damaged page as well as a damaged icon.
+// Include verification in the same deadline as the cache read.
+function readShell(path) {
+    return fallbackRead(lookup(SHELL_CACHE, path)
+        .then(res => res && checkedShellAsset(path, res))
+        .catch(() => undefined));
+}
+
 // Only shellAsset can supply a new icon: an edge interstitial must
 // never replace the install-time digest-checked copy.
 function refreshIcon(event) {
     // The origin shares Cache Storage. Verify bytes from a restored or
     // damaged shell before letting that response win on reconnect.
-    const kept = fallbackRead(lookup(SHELL_CACHE, OFFLINE_ICON)
-        .then(res => res && checkedShellAsset(OFFLINE_ICON, res))
-        .catch(() => undefined));
+    const kept = readShell(OFFLINE_ICON);
     const fresh = shellAsset(OFFLINE_ICON);
     event.waitUntil(fresh.then(res => {
         const copy = res.clone();

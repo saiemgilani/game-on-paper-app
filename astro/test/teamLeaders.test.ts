@@ -388,6 +388,11 @@ describe('render', () => {
         restore();
         expect(option.disabled).toBe(true);
         expect(option.hidden).toBe(true);
+        const changes = new window.MutationObserver(() => {});
+        changes.observe(option, { attributes: true });
+        restore();
+        expect(changes.takeRecords()).toHaveLength(0);
+        changes.disconnect();
         window.localStorage.removeItem(key);
         restore();
         expect(option.disabled).toBe(false);

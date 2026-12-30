@@ -391,6 +391,7 @@ describe('college twin and the empty state', () => {
         expect(html).toContain('2024 College Football Head Coach Defense: EPA per Play Allowed');
         expect(html).toContain('href="/year/2024/team/12"');
         expect(html).toContain('teamlogos/ncaa/500/12.png');
+        expect(html).toMatch(/<img class="team-logo-12 me-2" width="20" height="20"[^>]* alt=""[^>]*>[^<]+<\/a>/);
         expect(html).not.toContain('href="/nfl/');
         // the tendency tables count every game, and CFB coaches come from CFBD, not ESPN
         expect(html).not.toContain('FBS vs FBS');

@@ -165,10 +165,17 @@
         // The mobile Search key should reveal the match without guessing
         // which destination the reader intended or submitting a form.
         const submit = typing && event.key === 'Enter' && filterWords().length > 0;
-        if (!submit && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        // Home and End keep their native caret behavior in the search field.
+        const edge = !typing && (event.key === 'Home' || event.key === 'End');
+        if (!edge && !submit && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         const matches = [...directory.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])')];
         const index = typing ? -1 : matches.indexOf(event.target);
         if (!typing && index < 0) return;
+        if (edge) {
+            event.preventDefault();
+            matches[event.key === 'Home' ? 0 : matches.length - 1].focus();
+            return;
+        }
         // Return to the originating shortcut before crossing into the
         // preceding task. Desktop and filtered lists still move link by link.
         if (event.key === 'ArrowUp' && canReturnToJump() &&
