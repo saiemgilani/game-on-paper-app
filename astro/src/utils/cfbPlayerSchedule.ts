@@ -101,7 +101,8 @@ export function adjustedLine(subject: AdjustedSubject, rows: AdvGameRow[], games
         if (r[spec.name] !== subject.name || String(r.pos_team_id) !== subject.teamId) continue;
         const game = String(r.game_id);
         if (only && !only.has(game)) continue;
-        const plays = subject.category === 'passing' ? count(r.Att) + count(r.Sck) : count(subject.category === 'rushing' ? r.Car : r.Tar);
+        // The scorer fills a null sack cell with zero, but still requires the column.
+        const plays = subject.category === 'passing' ? count(r.Att) + (r.Sck === null ? 0 : count(r.Sck)) : count(subject.category === 'rushing' ? r.Car : r.Tar);
         const defense = allowed.get(opponent.get(game) ?? '');
         if (!(plays > 0) || !finite(r.EPA) || defense === undefined) continue;
         if (seen.has(game)) return null;

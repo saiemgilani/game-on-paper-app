@@ -54,7 +54,10 @@ describe('the adjusted line', () => {
         const { subject, rows, games, defenses } = parts('mccord');
         const rest = adjustedLine(subject, rows.slice(1), games, defenses);
         expect(rest?.plays).toBe(516);
-        const changes: AdvGameRow[] = [{ Sck: -1 }, { Sck: null }, { Att: 40.5 }, { Att: ' ' }];
+        const withSacks = (Sck: number | null) => adjustedLine(subject, [{ ...rows[0], Sck }, ...rows.slice(1)], games, defenses);
+        expect(withSacks(null)).toMatchObject({ games: 12, plays: 556 });
+        expect(withSacks(null)).toEqual(withSacks(0));
+        const changes: AdvGameRow[] = [{ Sck: -1 }, { Sck: 0.5 }, { Att: 40.5 }, { Att: ' ' }];
         for (const change of changes) {
             expect(adjustedLine(subject, [{ ...rows[0], ...change }, ...rows.slice(1)], games, defenses)).toEqual(rest);
         }
