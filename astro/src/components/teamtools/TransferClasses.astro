@@ -15,7 +15,7 @@ import { freshnessStamp } from '../../utils/freshness';
 import { formatNumber } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
-import { TACKLES_FIRST_SEASON, backShare, sortClasses, type ClassSort, type Kept } from '../../utils/transferClasses';
+import { TACKLES_FIRST_SEASON, backShare, classSort, classSorts, sortClasses, type ClassSort, type Kept } from '../../utils/transferClasses';
 
 type Props = TransferClassProps;
 const { season, seasons, sort, sorts, board, players } = Astro.props;
@@ -31,6 +31,8 @@ const url = (change: { season?: number; sort?: ClassSort; team?: number | null }
     if (v.team !== null) q.set('team', String(v.team));
     return `/transfers${q.size ? `?${q}` : ''}`;
 };
+// Carry the selected comparison only when the destination season offers it.
+const seasonHref = (s: number) => url({ season: s, sort: classSort(sort, classSorts(s, s < seasons[0])) });
 const share = (v: number | null) => (v === null ? '—' : `${formatNumber(v * 100, 0, 0)}%`);
 const count = (n: number) => n.toLocaleString('en-US');
 const part = (k: Kept) => (k.of ? k.kept / k.of : null);
@@ -54,12 +56,12 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                 <h1 class="fs-3 m-0">{title}</h1>
                 <p data-intro class="m-0 mb-2 text-muted text-small">Players on an FBS roster in {season} who were with another Division I team in {season - 1}, walk-ons included.</p>
                 <FreshnessStamp stamp={stamp} />
-                <select id="transfers-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                    {seasons.map((s) => <option value={url({ season: s, sort: 'players' })} selected={s === season}>{s}</option>)}
+                <select id="transfers-season" class="form-select form-select-md w-auto mw-100" style="min-height: 44px" aria-label="Season" onchange={SELECT_NAV}>
+                    {seasons.map((s) => <option value={seasonHref(s)} selected={s === season}>{s}</option>)}
                 </select>
             </div>
         </div>
-        {board === null && <p class="text-muted" id="transfers-unavailable">The transfer classes are temporarily unavailable. Please try again shortly.</p>}
+        {board === null && <p class="text-muted" id="transfers-unavailable">The transfer classes are temporarily unavailable. <a href={keep(url({}))}>Retry the {season} transfer board</a> or choose another season.</p>}
         {board === undefined && <p class="text-muted" id="transfers-empty">Transfer classes start once the {season} season does.</p>}
         {board && (
             <Fragment>
@@ -101,8 +103,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                         <tbody>
                             {board.roles.map((r) => (
                                 <tr>
-                                    <td class="text-left">{r.title}{' '}<small class="text-nowrap" style="opacity: 50%">{r.min}+ {r.unit}</small></td>
-                                    {[r.moved, r.stayed].map((k) => <td class="text-center numeral text-nowrap">{share(part(k))} <small style="opacity: 50%">{k.kept} of {k.of}</small></td>)}
+                                    <th scope="row" class="text-left fw-normal">{r.title}{' '}<small class="text-nowrap text-body-secondary">{r.min}+ {r.unit}</small></th>
+                                    {[r.moved, r.stayed].map((k) => <td class="text-center numeral text-nowrap">{share(part(k))} <small class="text-body-secondary">{k.kept} of {k.of}</small></td>)}
                                 </tr>
                             ))}
                         </tbody>
@@ -111,7 +113,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                 <p class="text-muted text-small">The share who reached the same mark again in {season}. Players who left college football are not counted.{season === 2020 && ' Most teams played a short season in 2020.'}</p>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                     <h2 class="fs-5 m-0">What Transfers Gave Each Team</h2>
-                    <select id="transfers-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
+                    <select id="transfers-sort" class="form-select form-select-sm w-auto mw-100" style="min-height: 44px" aria-label="Sort by" onchange={SELECT_NAV}>
                         {sorts.map((s) => <option value={url({ sort: s })} selected={s === sort}>{LABEL[s].option}</option>)}
                     </select>
                 </div>
@@ -119,7 +121,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                     <table class="table table-sm table-fix-first-col mb-2" id="transfers-teams">
                         <thead><tr>
                             <th class="text-left">Team</th>
-                            {sorts.map((s) => <th class="text-center"><abbr title={LABEL[s].title}>{LABEL[s].head}</abbr></th>)}
+                            {sorts.map((s) => <th scope="col" class="text-center" aria-sort={s === sort ? 'descending' : undefined}>
+                                <a class="text-reset" href={keep(url({ sort: s }) + '#transfers-teams')} aria-label={`${LABEL[s].head}, sort by ${LABEL[s].option.toLowerCase()}`}><abbr title={LABEL[s].title}>{LABEL[s].head}</abbr></a>
+                            </th>)}
                         </tr></thead>
                         <tbody>
                             {teams.map((t, i) => (
@@ -127,7 +131,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                                     <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 5} /></td>
                                     {sorts.map((s) => (
                                         <td class="text-center numeral text-nowrap">
-                                            {s === 'players' ? t.players : s === 'back' ? <Fragment>{share(backShare(t))}{' '}<small style="opacity: 50%">{t.back}</small></Fragment> : share(t[s])}
+                                            {s === 'players' ? t.players : s === 'back' ? <Fragment>{share(backShare(t))}{' '}<small class="text-body-secondary">{t.back}</small></Fragment> : share(t[s])}
                                         </td>
                                     ))}
                                 </tr>
