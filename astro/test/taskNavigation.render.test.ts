@@ -104,6 +104,13 @@ test('phone shortcut keys stay among available tasks without activating them', a
     enhance();
     doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
     const jumps = [...doc.querySelectorAll<HTMLButtonElement>('[data-jump]')];
+    for (const jump of jumps.filter(b => !b.hidden)) {
+        const section = doc.getElementById(jump.getAttribute('aria-controls')!);
+        expect(section?.dataset.task).toBe(jump.dataset.jump);
+        const heading = doc.getElementById(section!.getAttribute('aria-labelledby')!);
+        expect(heading).toBe(section!.querySelector('h3'));
+        expect(heading!.textContent).toBe(jump.textContent);
+    }
     jumps[1].hidden = true;
     jumps[0].focus();
     const key = (key: string, ctrlKey = false) => doc.activeElement!.dispatchEvent(

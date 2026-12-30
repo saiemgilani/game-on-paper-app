@@ -265,8 +265,13 @@ self.addEventListener('notificationclick', (event) => {
         // In split screen keep the reader in the focused window, then
         // break ties with the exact page. Never change queries or focus
         // an embedding page, and respect any explicit destination fragment.
-        const matching = open.filter(client => client.frameType !== 'nested' && typeof client.url === 'string' &&
-            (client.url === target.href || client.url.split('#', 1)[0] === target.href));
+        // Final tags identify a canonical game. Astro serves it with or
+        // without one trailing slash. Keep follow links strictly literal.
+        const matching = open.filter(client => {
+            if (client.frameType === 'nested' || typeof client.url !== 'string') return false;
+            const page = client.url.split('#', 1)[0];
+            return client.url === target.href || page === target.href || (game && page === target.href + '/');
+        });
         matching.sort((a, b) => Number(b.visibilityState === 'visible') - Number(a.visibilityState === 'visible') ||
             Number(b.focused === true) - Number(a.focused === true) ||
             Number(b.url === target.href) - Number(a.url === target.href));
