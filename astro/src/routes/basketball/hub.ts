@@ -123,7 +123,7 @@ export async function prepareBasketballHub(Astro: AstroGlobal, league: Basketbal
     ]);
     if (trending && (!trending.results || !trending.games)) uncacheable(Astro);
     const lines = hubLines(board, rows);
-    return { board, lines, index: hubIndex(league), ...(tonight ? { tonight } : {}), ...(dashboards ? { dashboards } : {}), ...(trending ? { trending } : {}) };
+    return { board, lines, index: hubIndex(league, (f) => isFeatureEnabled(f, Astro.locals)), ...(tonight ? { tonight } : {}), ...(dashboards ? { dashboards } : {}), ...(trending ? { trending } : {}) };
 }
 
 /**

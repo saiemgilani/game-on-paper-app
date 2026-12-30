@@ -118,6 +118,13 @@ describe('hubTags and hubIndex', () => {
             expect(hubIndex(lg).every((p) => p.blurb), lg).toBe(true);
         }
     });
+    test('with every flag on, the open pages follow, each with its words, once, and no board view', () => {
+        const all = (lg: 'nba' | 'wnba' | 'mbb' | 'wbb') => hubIndex(lg, () => true);
+        expect(all('nba').map((p) => p.path)).toEqual(['/scoreboard', '/teams', '/players', '/leaders', '/scatter', '/leaderboards', '/coaches', '/daily', '/standings', '/series', '/best-games', '/players/compare', '/roster']);
+        expect(all('mbb').map((p) => p.path)).toEqual(['/scoreboard', '/teams', '/players', '/leaders', '/scatter', '/leaderboards', '/coaches', '/tournaments', '/conferences', '/best-games', '/players/compare', '/bracketology']);
+        for (const lg of ['nba', 'wnba', 'mbb', 'wbb'] as const) expect(all(lg).every((p) => p.blurb), lg).toBe(true);
+        expect(hubIndex('nba', (f) => f === 'bball-best-games').map((p) => p.path)).toContain('/best-games');
+    });
 });
 
 let container: AstroContainer;

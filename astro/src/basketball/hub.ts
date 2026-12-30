@@ -70,19 +70,32 @@ const BLURBS: Record<string, string> = {
     '/teams': "Every team's shooting line, with a shot chart and roster for each.",
     '/scatter': 'Every player plotted on two shooting or volume numbers.',
     '/leaders': 'Who is shooting best over their last games, and who is most improved.',
+    '/daily': 'Whose rating moved since the last update, and today\'s games.',
+    '/standings': 'The standings, with playoff, play-in and lottery chances.',
+    '/bracketology': 'The projected NCAA tournament field, the bubble and team sheets.',
+    '/conferences': 'Every conference by rating, and each one\'s standings.',
+    '/series': 'Every playoff series, game by game.',
+    '/tournaments': 'NCAA and conference tournament runs by season.',
+    '/best-games': 'The season\'s most exciting games.',
+    '/coaches': 'Head coaches by career or season.',
+    '/players/compare': 'Up to four players side by side.',
 };
 
 /**
  * The hub's page index: the league's Header pages that no flag gates (config.ts basketballPages: the top row, then Recent
- * Form and Scatter Plot from the menus), so a page lands here when it lands in the Header. The featured team's
+ * Form and Scatter Plot from the menus), then the flagged ones `enabled` turns on and BLURBS has words for (the menus hold
+ * the rest), so a page lands here when it lands in the Header. The featured team's
  * landing, /nba/roster (Nov 17, #458), is listed last; it keys off `featuredTeam`, since the Header has no entry for it (#438
- * dropped the Nets entry). A flagged menu entry (standings, bracketology, the Cup, best games) is added here with its flag
- * when it is wanted on the hub.
+ * dropped the Nets entry). To list another flagged menu entry, give it a blurb.
  */
-export function hubIndex(league: BasketballLeague): HubLink[] {
+export function hubIndex(league: BasketballLeague, enabled: (flag: string) => boolean = () => false): HubLink[] {
     const ft = BASKETBALL[league].featuredTeam;
+    const base = basketballPages(league);
+    const withBlurb = (m: { label: string; path: string }): HubLink => ({ ...m, ...(BLURBS[m.path] ? { blurb: BLURBS[m.path] } : {}) });
     return [
-        ...basketballPages(league).map((m) => ({ ...m, ...(BLURBS[m.path] ? { blurb: BLURBS[m.path] } : {}) })),
+        ...base.map(withBlurb),
+        ...(enabled('bball-leaderboards-v2') ? [{ label: 'Leaderboards', path: '/leaderboards', blurb: 'The season\'s ratings, ranked.' }] : []),
+        ...basketballPages(league, enabled).filter((m) => BLURBS[m.path] && !base.some((b) => b.path === m.path)).map(withBlurb),
         ...(ft ? [{ label: ft.menuLabel, path: '/roster', blurb: `Shot charts and shooting lines for every ${ft.menuLabel} player this season.` }] : []),
     ];
 }
