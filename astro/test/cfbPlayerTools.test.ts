@@ -37,6 +37,7 @@ const { ROOMS, positionRooms } = await import('../src/utils/positionRooms');
 const { MOVERS_SHOWN, moverWeeks, openingWeek, teamMoves } = await import('../src/utils/movers');
 const { retrievePlayerScore } = await import('../src/resources/playerScores');
 const { prepareMovers, preparePlayerList, preparePositionRooms } = await import('../src/routes/playerTools');
+const { playerList } = await import('../src/utils/playerLists');
 const { default: Rooms } = await import('../src/components/teamtools/PositionRooms.astro');
 const { default: List } = await import('../src/components/teamtools/PlayerList.astro');
 const { default: Movers } = await import('../src/components/teamtools/Movers.astro');
@@ -221,6 +222,44 @@ describe('player lists', () => {
         clean(h);
         expect(h).not.toContain('id="starter-line"');
         expect(await preparePlayerList(request('/players/positions/xx', { position: 'xx' }).astro)).toBeNull();
+    });
+    test('once Plus launched, a reader without it gets the first five and no way to page, sort or filter to the rest', async () => {
+        const locals = { flagOverrides: PLUS }, asked = '/players/positions/qb?season=2025&team=61&class=FR&sort=epa&dir=asc&page=2';
+        const full = (await preparePlayerList(request('/players/positions/qb?season=2025', { position: 'qb' }).astro))!;
+        const p = (await preparePlayerList(request(asked, { position: 'qb' }, locals).astro))!;
+        // whatever the URL asks for, the list's own first five of the season asked for
+        expect(p.rows!.map((r) => r.id)).toEqual(full.rows!.slice(0, 5).map((r) => r.id));
+        expect([p.season, p.matched, p.view]).toEqual([2025, full.total, full.view]);
+        const h = await html(List, p, asked, locals), doc = new JSDOM(h).window.document;
+        clean(h);
+        expect(doc.querySelectorAll('#player-list tbody tr[data-player]')).toHaveLength(5);
+        expect(doc.querySelector('#player-list-plus')!.textContent).toContain(`See all ${full.total} quarterbacks`);
+        for (const id of ['list-conference', 'list-team', 'list-class']) {
+            expect(doc.getElementById(id)!.hasAttribute('disabled'), id).toBe(true);
+            expect(doc.querySelectorAll(`#${id} option`), id).toHaveLength(1);
+        }
+        for (const id of ['list-next', 'list-previous']) expect(doc.getElementById(id), id).toBeNull();
+        expect(doc.querySelectorAll('#player-list thead a')).toHaveLength(0);
+        for (const id of ['list-position', 'list-season']) expect(doc.getElementById(id)!.hasAttribute('disabled'), id).toBe(false);
+        expect(h).not.toContain(full.rows![5].name);
+        // the capture holds linebackers only: the same rows under the linemen's list, for the irregular plural
+        const line = '/players/positions/lb?season=2025', lb = (await preparePlayerList(request(line, { position: 'lb' }, locals).astro))!;
+        expect(shown(await html(List, { ...lb, list: { ...lb.list, noun: playerList('dl')!.noun } }, line, locals))).toMatch(/See all [\d,]+ defensive linemen, sorted and filtered your way, with Game on Paper Plus\./);
+        // a Plus reader, and everyone before the launch, gets the whole page
+        for (const open of [{ ...locals, plus: { email: 'x' } }, {}]) {
+            const q = (await preparePlayerList(request('/players/positions/qb?season=2025', { position: 'qb' }, open).astro))!;
+            expect(q.rows).toHaveLength(100);
+            const whole = await html(List, q, '/players/positions/qb?season=2025', open);
+            expect(whole).not.toContain('id="player-list-plus"');
+            expect(new JSDOM(whole).window.document.querySelectorAll('#list-team:not([disabled]) option').length).toBeGreaterThan(100);
+        }
+        // the starters board links to one team's players, a filter this reader lacks
+        const starters = await preparePositionRooms(request('/rooms?season=2025&view=starters').astro), rooms = '/rooms?season=2025&view=starters';
+        expect(table(await html(Rooms, starters, rooms, { flagOverrides: { ...PLUS, 'cfb-player-lists': true } }), 'starters-table')).not.toContain('/players/positions/');
+        expect(table(await html(Rooms, starters, rooms, { flagOverrides: { 'cfb-player-lists': true } }), 'starters-table')).toContain('/players/positions/');
+        feed.fail = ['rosters'];
+        const down = (await preparePlayerList(request(asked, { position: 'qb' }, locals).astro))!;
+        expect(await html(List, down, asked, locals)).toContain('id="list-unavailable"');
     });
     test('failed and empty reads', async () => {
         feed.fail = ['rosters'];

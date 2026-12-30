@@ -70,6 +70,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'similar team seasons', plus: (off) => ['/year/2025/team/61', '/nfl/year/2025/team/12'].every((p) => isPlusPlayerPath(p, (f) => f === 'similar-team-seasons' && !off.includes(f))), off: ['similar-team-seasons'], words: /^the longer list of similar seasons on football team pages$/ },
     { what: 'college player score', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f === 'cfb-player-scores' && !off.includes(f)), off: ['cfb-player-scores'], words: /^what each college football player score is made of$/ },
     { what: 'college position rooms', plus: (off) => isPlusPlayerPath('/rooms', (f) => f === 'cfb-position-rooms' && !off.includes(f)), off: ['cfb-position-rooms'], words: /^the numbers and players behind each college football position room$/ },
+    { what: 'college player lists', plus: (off) => isPlusPlayerPath('/players/positions/qb', (f) => f === 'cfb-player-lists' && !off.includes(f)), off: ['cfb-player-lists'], words: /^the full lists of college football players by position$/ },
     { what: 'college movers', plus: (off) => isPlusPlayerPath('/movers', (f) => f === 'cfb-movers' && !off.includes(f)), off: ['cfb-movers'], words: /^the college football players changing most on Movers$/ },
     { what: 'college transfers by name', plus: (off) => isPlusPlayerPath('/transfers', (f) => f === 'cfb-transfer-players' && !off.includes(f)), off: ['cfb-transfer-players'], words: /^each college football team's transfers by name, with what they did before and after$/ },
     { what: 'college players\' yards', plus: (off) => isPlusPlayerPath('/yards', (f) => f === 'cfb-yards-projections' && !off.includes(f)), off: ['cfb-yards-projections'], words: /^college football players' projected yards each week$/ },
@@ -124,8 +125,9 @@ describe('the Plus card (plusCardItems)', () => {
         for (const f of BBALL_PLUS_FLAGS) expect(parts.some(([, flags]) => flags.includes(f)), `${f} belongs to a part`).toBe(true);
         for (const [name, flags] of parts) {
             for (const f of flags) {
-                // 'mbb' and 'bball-bracketology' are the tournament odds' page (plus.ts BBALL_PART_PAGE)
-                const line = plusCardItems((x) => x === 'nba' || x === 'mbb' || x === 'bball-bracketology' || x === f).find((l) => l.startsWith('basketball '));
+                // 'mbb' and 'bball-bracketology' are the tournament odds' page, 'bball-compare' the career charts', 'bball-team-season' the win
+                // profile's (plus.ts BBALL_PART_PAGE)
+                const line = plusCardItems((x) => x === 'nba' || x === 'mbb' || x === 'bball-bracketology' || x === 'bball-compare' || x === 'bball-team-season' || x === f).find((l) => l.startsWith('basketball '));
                 expect(line, f).toBe(`basketball ${name}`);
             }
             // every other flag on: the part's name drops out with its own flags

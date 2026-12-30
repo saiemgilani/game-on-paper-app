@@ -38,10 +38,11 @@ vi.mock('../src/resources/sdv', async (orig) => {
         return NBA.luck;
     } };
 });
-const block = vi.hoisted(() => ({ fn: vi.fn() }));
+const block = vi.hoisted(() => ({ fn: vi.fn(), league: vi.fn() }));
 vi.mock('../src/resources/teamSeason', async (orig) => ({
     ...(await orig<typeof import('../src/resources/teamSeason')>()),
     retrieveTeamSeason: (...a: unknown[]) => block.fn(...a),
+    retrieveLeagueGameRates: (...a: unknown[]) => block.league(...a),
 }));
 const oracle = JSON.parse(readFileSync(new URL('./fixtures/nba/league_context.json', import.meta.url)).toString());
 const shots = JSON.parse(readFileSync(new URL('./fixtures/nba/shots.json', import.meta.url)).toString()) as any[];
@@ -306,6 +307,30 @@ const fakeAstro = (path: string, locals: Record<string, unknown>) => {
 };
 const ok = <T,>(r: T) => { if (r && typeof r === 'object' && ('notFound' in r || 'unavailable' in r)) throw new Error(JSON.stringify(r)); return r as Exclude<T, { notFound: true } | { unavailable: true }>; };
 const PAGE = `/nba/team/${NETS}?season=2026`;
+
+describe("the win profile's Plus lock (ACC-2026-0516)", () => {
+    const at = async (flagOverrides: Record<string, boolean>, extra: object = {}) =>
+        ok(await prepareNbaTeam(fakeAstro(PAGE, { preview: true, flagOverrides: { 'bball-win-profile': true, ...flagOverrides }, ...extra }).astro)).winProfile;
+    test("locked for a reader without Plus once 'gop-plus' launched, never without its flag or the season block", async () => {
+        const nets = capture('team-season-nba-2026'), games = [...nets.home, ...nets.away], season = (list: any[]) => block.fn.mockResolvedValue({ rates: [], strength: null, games: list, gameRates: nets.gameRates });
+        season(games);
+        block.league.mockReset().mockRejectedValue(new Error('down'));
+        expect(await at({ 'gop-plus': true })).toBe('locked');
+        expect(await at({ 'gop-plus': true, 'bball-win-profile': false })).toBeUndefined();
+        expect(await at({ 'gop-plus': true, 'bball-team-season': false })).toBeUndefined();
+        // four wins: no profile yet for anyone, so nothing to sell
+        const won = (g: any) => (g.home_id === 17) === (g.home_score > g.away_score);
+        season([...games.filter((g) => !won(g)), ...games.filter(won).slice(0, 4)]);
+        expect(await at({ 'gop-plus': true })).toBe('none');
+        season([...games.filter((g) => !won(g)), ...games.filter(won).slice(0, 5)]);
+        expect(await at({ 'gop-plus': true })).toBe('locked');
+        expect(block.league).not.toHaveBeenCalled();
+        // a Plus reader, and everyone before the launch: the opponents are read (here that read fails)
+        expect(await at({ 'gop-plus': true }, { plus: { email: 'x' } })).toBeNull();
+        expect(await at({})).toBeNull();
+        expect(block.league).toHaveBeenCalledTimes(2);
+    });
+});
 
 describe('the flag', () => {
     test("'bball-team-trend' is a preview flag", () => { expect(FLAGS['bball-team-trend']).toBe('preview'); });

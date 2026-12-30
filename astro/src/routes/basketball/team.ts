@@ -30,7 +30,7 @@ import { parseTierView, scopeOf, type TierView } from '../../utils/depthLadder';
 import { retrieveScheduleEffect } from '../../resources/bballScheduleEffect';
 import type { BbScheduleEffect } from '../../utils/bballScheduleEffect';
 import { retrieveLeagueGameRates } from '../../resources/teamSeason';
-import { winProfile, type WinProfile } from '../../utils/winProfile';
+import { enoughForProfile, winProfile, type WinProfile } from '../../utils/winProfile';
 import { oddsLines, winColumns, type SimDay } from '../../utils/oddsHistory';
 import { spreadColumns } from '../../utils/winSpread';
 import { retrieveTeamResume, retrieveTeamSims, type TeamResumeRow } from '../../resources/bracketology';
@@ -51,7 +51,7 @@ import { bbGameSetOf, isSummedSet, type BbGameSet } from '../../utils/bballGameS
 import { retrieveTeamRankRows } from '../../resources/bballNeighbors';
 import { bballTeamNeighborLists } from '../../utils/bballNeighbors';
 import type { NeighborList } from '../../utils/neighbors';
-import { isFeatureEnabled } from '../../utils/features';
+import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { setNoindex } from '../../utils/seo';
 import { parseBasis, parseGate, parseLineupSort, parseUnit, playerNames, playerPages, sortUnits, unitLabels, type LineupsTab } from '../../utils/lineups';
 import { parseWowy, wowyLines, type OnOffTab } from '../../utils/onOff';
@@ -95,8 +95,9 @@ export interface BasketballTeamParams {
     onOff?: OnOffTab;
     /** BB-G25, only with 'bball-situational' on: the Situations section's control and rows; `reads` null when a read failed */
     situations?: SituationsTab;
-    /** ACC-2026-0516, only with 'bball-win-profile' and the season block on: null when the read failed, 'none' with too few wins or losses */
-    winProfile?: WinProfile | 'none' | null;
+    /** ACC-2026-0516, only with 'bball-win-profile' and the season block on: null when the read failed, 'none' with too few wins or losses,
+     *  'locked' (and no opponents read) for a reader without Plus once it launched */
+    winProfile?: WinProfile | 'none' | 'locked' | null;
     /** ACC-2026-0507, college only, with 'bball-team-resume' on: the latest team sheet; null when the read failed, 'none' before the season's first */
     resume?: (TeamResumeRow & { as_of_date: string }) | 'none' | null;
     /** ACC-2026-0529, with 'bball-odds-history' on and the season simulated: a row a day, and whether this viewer gets the odds; rows null when the read failed */
@@ -268,7 +269,9 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         ? await retrieveScheduleContext(league, season, espnIdOf(league, season, teamId)) : undefined;
     if (scheduleContext && (!scheduleContext.lines || !scheduleContext.strength || !scheduleContext.box || !scheduleContext.proj)) uncacheable(Astro);
     // ACC-2026-0516 rides on the block's schedule and rates, plus the season's game rates for the opponents'
-    const profile = seasonBlock && isFeatureEnabled('bball-win-profile', Astro.locals) ? await readWinProfile(league, season, espnIdOf(league, season, teamId), seasonBlock) : undefined;
+    const profile = seasonBlock && isFeatureEnabled('bball-win-profile', Astro.locals) ? await readWinProfile(league, season, espnIdOf(league, season, teamId), seasonBlock)
+        : seasonBlock && isFlagLive('bball-win-profile', Astro.locals)
+            ? (enoughForProfile(scheduleRows(seasonBlock.games, seasonBlock.gameRates, espnIdOf(league, season, teamId))) ? 'locked' as const : 'none' as const) : undefined;
     if (profile === null) uncacheable(Astro);
     const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(moves !== undefined ? { moves } : {}), ...(outlook === null || outlook?.length ? { oddsHistory: { rows: outlook, odds: oddsOn } } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
