@@ -124,3 +124,22 @@ test('even complete cards for the last successful deploy require a matching serv
     expect(() => requireServedBuild(build, 'a'.repeat(40) + '-11')).toThrow(/Serving build/);
     expect(() => requireServedBuild(build, build)).not.toThrow();
 });
+
+test('timing review separates repeated paths from individual costs and unrecorded trials', () => {
+    // Recorded page samples from flag-evidence-52775216062.
+    const rows = [
+        { phase: 'page', route: '/territory', ms: 7675 },
+        { phase: 'page', route: '/territory?season=2025&week=0', ms: 10650 },
+        { phase: 'page', route: '/territory?season=2025', ms: 10234 },
+        { phase: 'lighthouse', route: '/territory', ms: 34648, runs: 3 },
+        { phase: 'lighthouse', route: '/territory?private', ms: 1200, runs: 0 },
+        { phase: 'lighthouse', route: '//private.site', ms: 700 },
+        { phase: 'lighthouse', route: '/bad', ms: 9999, runs: -1 },
+    ];
+    const summary = timingSummary(rows.map(row => JSON.stringify(row)).join('\n'));
+    expect(summary).toContain('3 samples · 28.6 s');
+    expect(summary).toContain('2 samples · 35.8 s');
+    expect(summary).toContain('Samples without runs · 1 · 1.2 s · Unknown run counts · 1');
+    expect(summary).toContain('omitted · 1');
+    expect(summary).not.toMatch(/private|season|week|bad/);
+});

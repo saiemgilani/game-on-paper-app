@@ -24,6 +24,11 @@ const oddsPlot = lines.length ? careerPlot([...lines, { points: [{ x: lines[0].p
 const months = winPlot ? monthTicks(wins[0].x, wins.at(-1)!.x) : [];
 const oddsDays = lines.flatMap(l => l.points.map(point => point.x));
 const oddsMonths = oddsPlot ? monthTicks(Math.min(...oddsDays), Math.max(...oddsDays)) : [];
+// The accessible table uses the same vetted series and permission boundary as the charts.
+// Join by date, not point index: a simulation can report probabilities without wins.
+const dates = [...new Set([...wins.map(p => p.x), ...oddsDays])].sort((a, b) => b - a);
+const winByDay = new Map(wins.map(p => [p.x, fmtDec(p.value)]));
+const oddsByDay = lines.map(l => new Map(l.points.map(p => [p.x, fmtPct(p.value, 0)])));
 const month = (n: number) => new Date(`${dayOf(n)}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
 const path = (points: { x: number; value: number }[], p: NonNullable<typeof winPlot>) => points.map((d) => `${p.x(d.x).toFixed(1)},${p.y(d.value).toFixed(1)}`).join(' ');
 // a season over, or a team whose place is settled, has one bar: nothing to draw
@@ -34,10 +39,10 @@ const where = league === 'nba' && typeof today?.conference === 'string' ? `the $
 const last = <T,>(l: T[]) => l[l.length - 1];
 ---
 <section id="odds-history" class="mb-4" data-flag="bball-odds-history">
-  <h2 class="h5">Season outlook</h2>
+  <h2 class="h5">Season outlook <span class="text-muted">{label}</span></h2>
   {data === null ? (<p class="text-muted">The {label} outlook is temporarily unavailable.</p>) : !wins.length ? (<p class="text-muted">No {label} projections for {teamName} yet.</p>) : (<Fragment>
     <h3 class="h6 mb-1">Projected wins: {fmtDec(last(wins).value)}{interval && `, most likely ${fmtDec(interval.lo, 0)} to ${fmtDec(interval.hi, 0)}`}</h3>
-    {winPlot && (<div class="overflow-auto" style="direction: rtl"><svg viewBox={`0 0 ${winPlot.width} ${winPlot.height}`} role="img" aria-label={`${teamName}, projected wins by day, ${label}`} class="d-block w-100 me-auto" style="direction: ltr; min-width: 32rem; max-width: 56rem">
+    {winPlot && (<div class="overflow-auto" style="direction: rtl" tabindex="0" role="region" aria-label={`Projected wins chart, ${teamName}, ${label}`}><svg viewBox={`0 0 ${winPlot.width} ${winPlot.height}`} role="img" aria-label={`${teamName}, projected wins by day, ${label}`} class="d-block w-100 me-auto" style="direction: ltr; min-width: 32rem; max-width: 56rem">
       {winPlot.yTicks.map((v) => (<g><line x1={winPlot.box.left} x2={winPlot.box.right} y1={winPlot.y(v)} y2={winPlot.y(v)} stroke="currentColor" stroke-opacity="0.12" /><text x={winPlot.box.left - 6} y={winPlot.y(v)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{v}</text></g>))}
       {months.map((m) => (<text x={winPlot.x(m)} y={winPlot.box.bottom + 20} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{month(m)}</text>))}
       {bands.map(({ low, high }) => (<polygon points={`${path(high, winPlot)} ${path([...low].reverse(), winPlot)}`} fill="var(--bs-blue)" fill-opacity="0.15" />))}
@@ -48,12 +53,26 @@ const last = <T,>(l: T[]) => l[l.length - 1];
       <ul class="list-inline small mb-1 mt-2" id="odds-history-legend">
         {lines.map((l, i) => (<li class="list-inline-item"><svg width="28" height="10" class="align-middle" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" stroke={INK[i]} stroke-width="2" stroke-dasharray={DASH[i]} /></svg> {l.label}: <span class="numeral">{fmtPct(last(l.points).value, 0)}</span>{last(l.points).x !== last(wins).x && " as of " + snapshotDay(dayOf(last(l.points).x))}</li>))}
       </ul>
-      <div class="overflow-auto" style="direction: rtl"><svg viewBox={`0 0 ${oddsPlot.width} ${oddsPlot.height}`} role="img" aria-label={`${teamName}, season odds by day, ${label}`} class="d-block w-100 me-auto" style="direction: ltr; min-width: 32rem; max-width: 56rem">
+      <div class="overflow-auto" style="direction: rtl" tabindex="0" role="region" aria-label={`Season odds chart, ${teamName}, ${label}`}><svg viewBox={`0 0 ${oddsPlot.width} ${oddsPlot.height}`} role="img" aria-label={`${teamName}, season odds by day, ${label}`} class="d-block w-100 me-auto" style="direction: ltr; min-width: 32rem; max-width: 56rem">
         {[0, 0.25, 0.5, 0.75, 1].map((v) => (<g><line x1={oddsPlot.box.left} x2={oddsPlot.box.right} y1={oddsPlot.y(v)} y2={oddsPlot.y(v)} stroke="currentColor" stroke-opacity="0.12" /><text x={oddsPlot.box.left - 6} y={oddsPlot.y(v)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{fmtPct(v, 0)}</text></g>))}
         {oddsMonths.map((m) => (<text x={oddsPlot.x(m)} y={oddsPlot.box.bottom + 20} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{month(m)}</text>))}
         {lines.map((l, i) => (<polyline data-odds={l.key} points={path(l.points, oddsPlot)} fill="none" stroke={INK[i]} stroke-width="2" stroke-linejoin="round" stroke-dasharray={DASH[i]} />))}
       </svg></div>
     </Fragment>)}
+    {(winPlot || oddsPlot) && (<details class="my-2">
+      <summary class="py-2">View daily projections as a table</summary>
+      <div class="table-responsive" role="region" tabindex="0" aria-label={`Daily projections, ${teamName}, ${label}`}>
+        <table class="table table-sm small mb-0 text-end">
+          <caption class="caption-top">{teamName}, {label}. A dash means no estimate for that day.</caption>
+          <thead><tr><th scope="col" class="text-start">Date</th><th scope="col">Projected wins</th>{lines.map(l => <th scope="col">{l.label}</th>)}</tr></thead>
+          <tbody>{dates.map(day => (<tr>
+            <th scope="row" class="text-start text-nowrap">{snapshotDay(dayOf(day))}</th>
+            <td>{winByDay.get(day) ?? '—'}</td>
+            {oddsByDay.map(values => <td>{values.get(day) ?? '—'}</td>)}
+          </tr>))}</tbody>
+        </table>
+      </div>
+    </details>)}
     {totals.length > 1 && (<div id="win-spread" class="mt-3">
       <h3 class="h6 mb-1">Chance of each win total: {likeliest(totals).at} is the likeliest{atLeast(spread!, mark) >= 0.005 && `, ${mark} or more ${fmtPct(atLeast(spread!, mark), 0)}`}</h3>
       <ChanceBars id="win-spread-bars" bars={totals} label={`${teamName}, chance of each win total, ${label}`} head="Wins" name={(n) => `${n} ${n === 1 ? 'win' : 'wins'}`} every={totals.length > 24 ? 5 : totals.length > 14 ? 2 : 1} />
