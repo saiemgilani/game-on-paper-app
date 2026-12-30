@@ -141,7 +141,7 @@ describe("'queue-repacks' (resources/jobs.ts)", () => {
             const { settledKey } = await import('../src/resources/python');
             const { repack } = jobHandlers(async () => ({ success: true }));
             r2.objs.clear(); net.calls.length = 0;
-            expect(await repack([body])).toEqual([{ wait: expect.any(Number) }]);
+            expect(await repack([body])).toEqual([{ wait: expect.any(Number), why: `cfb game ${ID}: not settled yet` }]);
             expect(net.calls).toHaveLength(0);
             net.body = JSON.stringify(payload('fresh', 48.1));
             expect(await repack([{ ...body, at: Date.now() - 1 }, { ...body, at: Date.now() - 1 }])).toEqual(['done', 'done']);

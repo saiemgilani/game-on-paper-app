@@ -91,8 +91,8 @@ describe('asking for a repack', () => {
 
 describe('answering a batch', () => {
     test('each message is answered by itself', async () => {
-        expect(await answers('purge', ['done', { error: 'limited' }, { wait: 99.5 }, 'done'], [1, 1, 1, 1])).toEqual({ told: ['ack', 15, 100, 'ack'], reports: [] });
-        expect((await answers('repack', [{ wait: 50 * 3600 }], [1])).told).toEqual([MAX_DELAY_S]);
+        expect(await answers('purge', ['done', { error: 'limited' }, { wait: 99.5, why: 'w' }, 'done'], [1, 1, 1, 1])).toEqual({ told: ['ack', 15, 100, 'ack'], reports: [] });
+        expect((await answers('repack', [{ wait: 50 * 3600, why: 'w' }], [1])).told).toEqual([MAX_DELAY_S]);
     });
     test('waits double up to a cap, and together they last as long as the comments say', async () => {
         const hours: Record<JobKind, number> = { repack: 0, purge: 0, webhook: 0 };
@@ -137,14 +137,14 @@ describe('answering a batch', () => {
     test('the fifth failure and the last are reported, once for a batch that failed the same way', async () => {
         const last = QUEUES.webhook.consumer.max_retries + 1;
         for (const n of [1, REPORT_AT - 1, REPORT_AT + 1, last - 1]) expect((await answers('webhook', [{ error: 'x' }], [n])).reports).toEqual([]);
-        expect((await answers('webhook', [{ error: 'x' }], [REPORT_AT])).reports).toEqual(['webhook job failed 5 times and is still being tried: x']);
+        expect((await answers('webhook', [{ error: 'x' }], [REPORT_AT])).reports).toEqual(['webhook job failed on try 5 and is still being tried: x']);
         expect((await answers('webhook', [{ error: 'x' }], [last])).reports).toEqual([`webhook job given up after ${last} tries, kept in ${DEAD_QUEUE}: x`]);
         expect((await answers('purge', [{ error: 'x' }, { error: 'x' }, { error: 'y' }], [5, 5, 5])).reports).toHaveLength(2);
     });
     test('a job still waiting on its last try says where it ended', async () => {
         const last = QUEUES.repack.consumer.max_retries + 1;
-        expect((await answers('repack', [{ wait: 60 }], [last - 1])).reports).toEqual([]);
-        expect(await answers('repack', [{ wait: 60 }], [last])).toEqual({ told: [60], reports: [`repack job given up after ${last} tries, still waiting, kept in ${DEAD_QUEUE}`] });
+        expect((await answers('repack', [{ wait: 60, why: 'cfb game 7: not settled yet' }], [last - 1])).reports).toEqual([]);
+        expect(await answers('repack', [{ wait: 60, why: 'cfb game 7: not settled yet' }], [last])).toEqual({ told: [60], reports: [`repack job given up after ${last} tries, kept in ${DEAD_QUEUE}: cfb game 7: not settled yet`] });
     });
     test('a queue no job reads is an error, not a silent ack', async () => {
         await expect(runJobs({ queue: 'other', messages: [] } as unknown as MessageBatch, {} as JobHandlers, async () => {})).rejects.toThrow('other');
@@ -184,11 +184,19 @@ describe('what each job does', () => {
         build.football.mockResolvedValueOnce({ state: 'failed', error: 'busy' }).mockResolvedValueOnce({ state: 'failed', error: 'not a settled final (ESPN: not completed, or under two days)' });
         expect(await repack([{ league: 'cfb', id: '7' }, { league: 'cfb', id: '8' }])).toEqual([{ error: 'cfb game 7: busy' }, 'done']);
     });
-    test("an NFL final still waiting for the NFL's air yards is asked again in an hour, not counted as failed", async () => {
+    test("an NFL final still waiting for the NFL's air yards is asked again in four hours, past the next night's file, not counted as failed", async () => {
         build.football.mockResolvedValueOnce({ state: 'failed', error: "waiting for the NFL's air yards" });
-        expect(await repack([{ league: 'nfl', id: '7' }])).toEqual([{ wait: 3600 }]);
+        expect(await repack([{ league: 'nfl', id: '7' }])).toEqual([{ wait: 4 * 3600, why: "nfl game 7: waiting for the NFL's air yards" }]);
+        // every try spent on it, after two days to settle, still ends inside the four days a message is kept
+        expect(48 + 4 * QUEUES.repack.consumer.max_retries).toBeLessThan(96);
+        expect(4 * (QUEUES.repack.consumer.max_retries - 2)).toBeGreaterThanOrEqual(24);
         expect(calls).toEqual([]);
         expect(readFileSync(new URL('../src/resources/python.ts', import.meta.url), 'utf8')).toContain("error: \"waiting for the NFL's air yards\"");
+    });
+    test("a basketball rebuild whose rows can't replace the kept copy is dropped, not tried again", async () => {
+        build.basketball.mockResolvedValueOnce({ state: 'failed', error: "the Data API's rows no longer pass the gate; the kept copy stays" });
+        expect(await repack([{ league: 'nba', id: '7' }])).toEqual(['done']);
+        expect(readFileSync(new URL('../src/resources/basketballPack.ts', import.meta.url), 'utf8')).toContain('new Error("the Data API\'s rows no longer pass the gate');
     });
     test('both builders still open that answer with the words looked for here', () => {
         for (const f of ['python', 'basketballPack']) expect(readFileSync(new URL(`../src/resources/${f}.ts`, import.meta.url), 'utf8')).toContain("'not a settled final (");
@@ -272,5 +280,5 @@ test('src/worker.ts runs a batch through Site\'s purge, and reports a job that k
     const batch = { queue: 'gop-purge', messages: [{ body: { tags: ['season'] }, attempts: REPORT_AT, ack: () => told.push('ack'), retry: () => told.push('retry') }] };
     try { await (worker as any).queue(batch, { PYTHON_HTTP_URL: 'http://127.0.0.1:9', GOP_INGEST_KEY: 'k' }, ctx); } finally { vi.unstubAllGlobals(); }
     expect([purged, told]).toEqual([[['season']], ['retry']]);
-    expect(String(ingest.mock.calls[0][1].body)).toContain('purge job failed 5 times');
+    expect(String(ingest.mock.calls[0][1].body)).toContain('purge job failed on try 5');
 });

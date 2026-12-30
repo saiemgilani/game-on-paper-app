@@ -4,7 +4,10 @@ import { gamePurgeTags, purgeInCalls, type WorkersPurge } from '../pages/admin/a
 import { isBasketball } from '../utils/league';
 import { buildBasketballPack } from './basketballPack';
 import { enqueue, type JobHandlers, type Jobs, type Outcome } from './jobs';
-import { AIR_YARDS_WAIT, buildSettledPack, type PackLeague } from './python';
+import { buildSettledPack, type PackLeague } from './python';
+
+/** Four hours: a job's tries then reach past the next night's file, and end within the four days a message is kept. */
+const AIR_YARDS_RETRY_S = 4 * 60 * 60;
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -12,15 +15,17 @@ const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function jobHandlers(purge: WorkersPurge): JobHandlers {
     async function repack({ league, id, at = 0, seen }: Jobs['repack']): Promise<Outcome> {
         const left = (at - Date.now()) / 1000;
-        if (left > 0) return { wait: left };
+        if (left > 0) return { wait: left, why: `${league} game ${id}: not settled yet` };
         // football's is built only when this processor has not written one; a basketball page asked because its copy is due
         const r = isBasketball(league) ? await buildBasketballPack(league, id, true, false, seen) : await buildSettledPack(league as PackLeague, id);
         if (r.state === 'fresh') return 'done'; // an earlier message, a visit or the bulk builder got there
         if (r.state !== 'built') {
             // no later try changes ESPN's word: a game called off or still open is not a job that failed
             if (r.error?.startsWith('not a settled final')) { console.warn(`${league} game ${id}: ${r.error}`); return 'done'; }
-            // the NFL's file gets the game within hours: not a job that failed either, and asked again as often as the page would
-            if (r.error?.startsWith("waiting for the NFL's air yards")) return { wait: AIR_YARDS_WAIT };
+            // nor will one put a good copy in place of the one that stays (basketballPack.ts keepFinal)
+            if (r.error?.startsWith("the Data API's rows no longer pass the gate")) { console.warn(`${league} game ${id}: ${r.error}`); return 'done'; }
+            // the NFL's file is rebuilt nightly and can trail by days: not a job that failed either
+            if (r.error?.startsWith("waiting for the NFL's air yards")) return { wait: AIR_YARDS_RETRY_S, why: `${league} game ${id}: ${r.error}` };
             return { error: `${league} game ${id}: ${r.error ?? r.state}` };
         }
         // The game's pages were drawn from what was there before. A purge that fails is not worth a second build: the page asked
