@@ -8,6 +8,7 @@
 // branch protection, and a push to it deploys), but it can start or cancel any workflow here, deploy.yml included, so it
 // is a deploy credential. Unset, the button is off and says so. The repository is public, so everything the pull request
 // quotes is too: votes, overrides, gate notes, the caveat and the backfill items.
+import { reviewShots } from './flagReadyNotify';
 import { sameProductionBuild } from '../../scripts/lib/evidence-coverage.mjs';
 import { validIndexedVerdict } from '../../scripts/lib/evidence-verdict.mjs';
 import { matchesEvidenceRoutes } from '../../scripts/lib/evidence-route-match.mjs';
@@ -81,9 +82,14 @@ function vitals(card: Card): string {
     return [cls === undefined ? '' : `CLS ${cls.toFixed(3)}`, lcp === undefined ? '' : `LCP ${(lcp / 1000).toFixed(1)} s`].filter(Boolean).join(', ')
         + (card.method === 'local-build' && lcp !== undefined ? ' (a local build: LCP is not graded)' : '');
 }
-const shots = (card: Card): string[] => (Array.isArray(card.checks.E5?.shots) ? card.checks.E5.shots as { path?: unknown; surface?: unknown; device?: unknown }[] : [])
-    .filter((x) => typeof x?.path === 'string' && /^shots\/[\w./-]+$/.test(x.path) && !x.path.includes('..') && x.surface !== 'public')
-    .slice(0, 4).map((x) => `[${x.device === 'mobile' ? 'phone' : 'desktop'}](${EVIDENCE_BASE}${x.path})`);
+// Use the same route, device, filename and completeness rules as review mail.
+// Validate every page before trimming the PR to two complete pairs.
+async function shots(card: Card, manifest: FlagEvidence): Promise<string[]> {
+    if (manifest.privateShots || manifest.viewer || card.manifest?.privateShots || card.manifest?.viewer) return [];
+    const images = await reviewShots(card);
+    return (images ?? []).slice(0, 4).map(x =>
+        `[${x.device === 'mobile' ? 'phone' : 'desktop'}](${EVIDENCE_BASE}${x.path})`);
+}
 
 // pr-evidence.yml's own rule for a route; anything else would fail its job
 const ROUTE = /^\/[A-Za-z0-9/_.-]*(\?[A-Za-z0-9_.=,&-]*)?(#[A-Za-z0-9_-]*)?$/;
@@ -95,11 +101,11 @@ export function evidenceRoutes(manifests: FlagEvidence[]): string[] {
     return out.slice(0, 4);
 }
 
-function flagSection(a: Approval, manifest: FlagEvidence, stillOff: string[]): string {
+async function flagSection(a: Approval, manifest: FlagEvidence, stillOff: string[]): Promise<string> {
     const { flag, card, store, t } = a;
     const c = card!, after = (store.note?.backfill ?? []).filter((b) => b.when === 'after' && !b.done);
     const prs = Array.isArray(c.checks.E6?.prs) ? (c.checks.E6.prs as unknown[]).filter((n) => Number.isInteger(n) && (n as number) > 0) : [];
-    const speed = vitals(c), pictures = shots(c);
+    const speed = vitals(c), pictures = await shots(c, manifest);
     return [
         `### \`${flag}\``,
         c.summary ? `${typed(c.summary)}\n` : '',
@@ -119,14 +125,14 @@ function flagSection(a: Approval, manifest: FlagEvidence, stillOff: string[]): s
 const marker = (flags: string[]) => `<!-- flag-promotion: ${flags.join(' ')} -->`;
 const MARKER = /<!-- flag-promotion: ([a-z0-9 -]+) -->/;
 
-export function promotionBody(approvals: Approval[], by: string, manifests: Record<string, FlagEvidence>, states: Record<string, string>): string {
+export async function promotionBody(approvals: Approval[], by: string, manifests: Record<string, FlagEvidence>, states: Record<string, string>): Promise<string> {
     const flags = approvals.map((a) => a.flag);
     const routes = evidenceRoutes(flags.map((f) => manifests[f]));
     return [
         marker(flags),
         '## Summary',
         `${flags.length === 1 ? 'One preview feature goes' : `${flags.length} preview features go`} public: ${flags.map((f) => `\`${f}\``).join(', ')}. ${typed(by)} approved ${flags.length === 1 ? 'it' : 'each one'} on the admin Flags tab and asked for this pull request there. Merging it turns ${flags.length === 1 ? 'the feature' : 'them'} on for every visitor.`,
-        ...approvals.map((a) => flagSection(a, manifests[a.flag], (manifests[a.flag].requires ?? []).filter((f) => states[f] !== 'on' && !flags.includes(f)))),
+        ...await Promise.all(approvals.map((a) => flagSection(a, manifests[a.flag], (manifests[a.flag].requires ?? []).filter((f) => states[f] !== 'on' && !flags.includes(f))))),
         '## Tests',
         'Only the registry checks ran before this opened. Press **Approve workflows to run** in the merge box to start the tests and the evidence job. A test that assumes one of these flags is off fails here: turn the flag off in that test, in this pull request.',
         '## Evidence',

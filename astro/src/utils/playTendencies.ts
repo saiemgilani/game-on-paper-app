@@ -62,17 +62,19 @@ const counts = (p: TendencyPlay) => (p.pass === 1 || p.rush === 1) && p.two_poin
 const isDropback = (p: TendencyPlay) => p.qb_dropback === 1 && p.qb_spike !== 1;
 const isThrow = (p: TendencyPlay) => p.pass_attempt === 1 && p.sack !== 1 && p.qb_spike !== 1;
 
+const validRushers = (n: number | null) => n != null && Number.isInteger(n) && n > 0 && n <= 11;
+
 type Joined = TendencyPlay & { chart?: ChartedPlay };
 
 // each share: the plays it is out of, and which of those count
 const SHARES: { key: TendencyKey; label: string; charted?: true; of: (p: Joined) => boolean; hit: (p: Joined) => boolean }[] = [
     { key: 'called_pass', label: 'Called Pass', of: () => true, hit: isDropback },
     { key: 'no_huddle', label: 'No Huddle', of: () => true, hit: (p) => p.no_huddle === 1 },
-    { key: 'downfield', label: 'Downfield Throw', of: (p) => isThrow(p) && p.air_yards !== null, hit: (p) => p.air_yards! >= 10 },
-    { key: 'motion', label: 'Motion', charted: true, of: (p) => p.chart!.is_motion !== null, hit: (p) => p.chart!.is_motion === true },
-    { key: 'play_action_early', label: 'Play Action, 1st/2nd Down', charted: true, of: (p) => isDropback(p) && (p.down === 1 || p.down === 2) && p.chart!.is_play_action !== null, hit: (p) => p.chart!.is_play_action === true },
+    { key: 'downfield', label: 'Downfield Throw', of: (p) => isThrow(p) && Number.isFinite(p.air_yards), hit: (p) => p.air_yards! >= 10 },
+    { key: 'motion', label: 'Motion', charted: true, of: (p) => typeof p.chart!.is_motion === 'boolean', hit: (p) => p.chart!.is_motion === true },
+    { key: 'play_action_early', label: 'Play Action, 1st/2nd Down', charted: true, of: (p) => isDropback(p) && (p.down === 1 || p.down === 2) && typeof p.chart!.is_play_action === 'boolean', hit: (p) => p.chart!.is_play_action === true },
     // FTN writes 0 rushers on a dropback it did not count them on
-    { key: 'blitz', label: 'Blitz', charted: true, of: (p) => isDropback(p) && (p.chart!.n_pass_rushers ?? 0) > 0, hit: (p) => p.chart!.n_pass_rushers! >= 5 },
+    { key: 'blitz', label: 'Blitz', charted: true, of: (p) => isDropback(p) && validRushers(p.chart!.n_pass_rushers), hit: (p) => p.chart!.n_pass_rushers! >= 5 },
 ];
 
 /** the newest averaged season up to `season` */
@@ -82,9 +84,32 @@ export function averageSeason(season: number): number {
 
 /** The panel's rows, or null when the team has no play yet. The charted rows are left out when no play of the team's is charted. */
 export function playTendencyTable({ off, def, charted }: TeamPlayTendencies, season: number): PlayTendencyTable | null {
-    const charts = new Map((charted ?? []).map((c) => [playKey(c.nflverse_game_id, c.nflverse_play_id), c]));
-    const join = (side: TendencyPlay[]): Joined[] => side.filter(counts).map((p) => ({ ...p, chart: charts.get(playKey(p.game_id, p.play_id)) }));
-    const sides = { off: join(off), def: join(def) };
+    // FTN is optional. Conflicting copies remove only that snap's chart,
+    // leaving its independent play-by-play contribution in place.
+    const charts = new Map<string, ChartedPlay | null>();
+    for (const row of charted ?? []) {
+        const key = playKey(row.nflverse_game_id, row.nflverse_play_id);
+        const prior = charts.get(key);
+        if (prior === undefined) charts.set(key, row);
+        else if (prior && CHARTED_PLAY_COLUMNS.some(field => prior[field] !== row[field])) charts.set(key, null);
+    }
+    // Count one regular-season snap once. A conflict in the primary
+    // feed leaves no reliable denominator for the team's table.
+    const sides: { off: Joined[]; def: Joined[] } = { off: [], def: [] };
+    const seen = new Map<string, { side: 'off' | 'def'; play: TendencyPlay }>();
+    for (const [side, plays] of [['off', off], ['def', def]] as const) {
+        for (const play of plays) {
+            if (!counts(play)) continue;
+            const key = playKey(play.game_id, play.play_id);
+            const prior = seen.get(key);
+            if (prior) {
+                if (prior.side !== side || TENDENCY_PLAY_COLUMNS.some(field => prior.play[field] !== play[field])) return null;
+                continue;
+            }
+            seen.set(key, { side, play });
+            sides[side].push({ ...play, chart: charts.get(key) ?? undefined });
+        }
+    }
     const all = [...sides.off, ...sides.def];
     if (all.length === 0) return null;
     const share = (side: Joined[], { of, hit, charted: needsChart }: typeof SHARES[number]) => {

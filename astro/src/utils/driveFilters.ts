@@ -75,7 +75,7 @@ export function compareDrives(sort: string, a: DriveFacts, b: DriveFacts): numbe
     if (sort === 'sr' || sort === 'epa' || sort === 'epaPlay') {
         // a drive without the number (NaN) sorts after every drive with one, so the comparator stays consistent
         const [x, y] = [a[sort], b[sort]];
-        if (Number.isNaN(x) !== Number.isNaN(y)) return Number.isNaN(x) ? 1 : -1;
+        if (Number.isFinite(x) !== Number.isFinite(y)) return Number.isFinite(x) ? -1 : 1;
         const d = y - x;
         if (d !== 0 && Number.isFinite(d)) return d;
     }
@@ -92,7 +92,8 @@ export function driveDataAttributes(d: DriveFacts): Record<string, string> {
 }
 
 export function readFacts(row: { getAttribute(name: string): string | null }): DriveFacts {
-    const n = (k: string) => Number(row.getAttribute(k));
+    // A missing value must not outrank a real negative EPA.
+    const n = (k: string) => Number(row.getAttribute(k)?.trim() || NaN);
     return {
         team: row.getAttribute('data-drive-team') ?? '', period: n('data-drive-period'), result: row.getAttribute('data-drive-result') ?? '',
         group: GROUPS.find((g) => g === row.getAttribute('data-drive-group')) ?? '',
@@ -106,34 +107,39 @@ export function readFacts(row: { getAttribute(name: string): string | null }): D
  */
 export function wireDriveFilters(root: ParentNode): void {
     for (const bar of root.querySelectorAll<HTMLElement>('[data-drive-filters]')) {
-        const tbody = bar.parentElement?.querySelector(':scope > .table tbody');
-        if (!tbody) continue;
-        const readPairs = () => [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-drive-order]')]
-            .map((row) => ({ row, chart: row.nextElementSibling as HTMLElement | null, facts: readFacts(row) }));
-        let pairs = readPairs();
         const count = bar.querySelector<HTMLElement>('[data-drive-count]');
         const choice = (k: keyof DriveChoice) => selectElement(bar, `[data-drive-choice="${k}"]`)?.value ?? '';
         const apply = () => {
+            // A live refresh can replace the entire body or supply a summary
+            // without its chart. Never consume the next drive as a detail row.
+            const tbody = bar.parentElement?.querySelector(':scope > .table tbody');
+            if (!tbody) return;
+            const placed = [...tbody.querySelectorAll<HTMLTableRowElement>(':scope > tr[data-drive-order]')];
+            const pairs = placed.map(row => ({
+                row, chart: row.nextElementSibling?.matches('tr:not([data-drive-order])')
+                    ? row.nextElementSibling as HTMLTableRowElement : null, facts: readFacts(row),
+            }));
             const c: DriveChoice = { team: choice('team'), period: choice('period'), result: choice('result'), sort: choice('sort') };
             let shown = 0;
             const sorted = [...pairs].sort((a, b) => compareDrives(c.sort, a.facts, b.facts));
             // rows already in place stay put: moving one takes the keyboard focus out of it, and a live page applies this each minute
-            const placed = [...tbody.querySelectorAll('tr[data-drive-order]')];
             const move = sorted.some((p, i) => p.row !== placed[i]);
             for (const p of sorted) {
                 const visible = driveVisible(c, p.facts);
                 shown += visible ? 1 : 0;
                 for (const row of [p.row, p.chart]) {
                     if (!row) continue;
-                    row.hidden = !visible;
+                    if (row.hidden === visible) row.hidden = !visible;
                     if (move) tbody.appendChild(row);
                 }
             }
-            if (count) count.textContent = shown === pairs.length ? '' : `Showing ${shown} of ${pairs.length} drives`;
+            const message = shown === pairs.length ? '' : `Showing ${shown} of ${pairs.length} drives`;
+            if (count && count.textContent !== message) count.textContent = message;
         };
         bar.addEventListener('change', apply);
         apply();
         // a live page's refresh (utils/liveRefresh.ts) adds drives and changes the one under way
-        bar.ownerDocument.addEventListener('gop:refreshed', () => { pairs = readPairs(); apply(); });
+        bar.ownerDocument.addEventListener('gop:refreshed', apply);
+        bar.ownerDocument.defaultView?.addEventListener('pageshow', event => { if (event.persisted) apply(); });
     }
 }

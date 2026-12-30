@@ -35,6 +35,34 @@ const rows = () => [...document.querySelectorAll<HTMLElement>('tbody tr')]
 const count = () => document.querySelector('[data-drive-count]')!.textContent;
 
 describe('wireDriveFilters', () => {
+    test('a missing EPA sorts after losses and a missing chart cannot borrow another summary', () => {
+        mount();
+        document.querySelector('[data-drive-order="2"]')!.removeAttribute('data-drive-epa');
+        document.querySelector('[data-chart="0"]')!.remove();
+        document.dispatchEvent(new Event('gop:refreshed'));
+        choose('sort', 'epa');
+        expect(rows()).toEqual(['1', 'c1', '0', '3', 'c3', '2', 'c2']);
+    });
+
+    test('a refreshed body keeps the filter without repeating its announcement', () => {
+        mount({ team: '1' });
+        const body = document.querySelector('tbody')!;
+        body.replaceWith(body.cloneNode(true));
+        for (const row of document.querySelectorAll('tr')) row.hidden = false;
+        const live = document.querySelector('[data-drive-count]')!;
+        const initial = live.firstChild;
+        document.dispatchEvent(new Event('gop:refreshed'));
+        expect(rows()).toEqual(['0', 'c0', '1-', 'c1-', '2', 'c2', '3-', 'c3-']);
+        expect(live.firstChild).toBe(initial);
+    });
+
+    test('restoring a period without a change event reapplies it to both rows', () => {
+        mount();
+        selectElement(document, '[data-drive-choice="period"]')!.value = 'q4';
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        expect(rows()).toEqual(['0-', 'c0-', '1-', 'c1-', '2', 'c2', '3', 'c3']);
+    });
+
     test('untouched: game order, everything shown, no count', () => {
         mount();
         expect(rows()).toEqual(['0', 'c0', '1', 'c1', '2', 'c2', '3', 'c3']);
