@@ -73,3 +73,15 @@ test.each([
     island.dispatchEvent(new Event('astro:unmount'));
     island.remove();
 });
+
+test.each([['/game/1', 'cfb-wp-naive-lens'], ['/nfl/game/1', 'nfl-wp-naive-lens'], ['/preview/nfl/game/1', 'nfl-wp-naive-lens'], ['/mbb/game/1', 'bball-wp-lenses']])('the lens row on %s names the flag %s', async (path, flag) => {
+    history.replaceState(null, '', path);
+    const island = document.body.appendChild(document.createElement('astro-island'));
+    island.setAttribute('ssr', '');
+    await client(island)(WinProbabilityChart as any, { ...wpProps(80), lenses: [{ key: 'model', label: 'Our model' }] }, {}, { client: 'only' });
+    flushSync();
+    expect(island.querySelector('[aria-label="Win probability lens"]')?.getAttribute('data-flag')).toBe(flag);
+    island.dispatchEvent(new Event('astro:unmount'));
+    island.remove();
+    history.replaceState(null, '', '/');
+});

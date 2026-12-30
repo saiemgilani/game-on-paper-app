@@ -94,7 +94,7 @@ describe('the server copy against the chart', () => {
     const un = (v: any): any => (Array.isArray(v) ? (v[0] === 1 ? v[1].map(un) : v[0] === 0 && v[1] && typeof v[1] === 'object' && !Array.isArray(v[1]) ? Object.fromEntries(Object.entries(v[1]).map(([k, x]) => [k, un(x)])) : v[1]) : v);
     // the chart's script touches window and document at the top level; it is client:only, so stand them in
     async function renderChart(props: Record<string, unknown>) {
-        vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {} }), devicePixelRatio: 1 });
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {} }), devicePixelRatio: 1, location: { pathname: '/game/1' } });
         vi.stubGlobal('document', { readyState: 'loading', addEventListener() {} });
         try {
             const { render } = await import('svelte/server');
