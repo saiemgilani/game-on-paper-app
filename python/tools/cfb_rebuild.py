@@ -366,6 +366,18 @@ def schedule_parity(plays: pl.DataFrame, raw: bytes, digest: str) -> Row:
             or any(not schedule[key].dtype.is_integer() or schedule[key].null_count() for key in fields)
             or schedule.filter(pl.col("season").ne_missing(2026) | pl.col("status").ne_missing("STATUS_FINAL")).height):
         raise ContractError("expected unique completed 2026 schedule rows")
+    if schedule.filter((pl.col("home_id") == pl.col("away_id"))
+                       | (pl.min_horizontal("game_id", "home_id", "away_id") <= 0)
+                       | (pl.min_horizontal("home_score", "away_score") < 0)).height:
+        raise ContractError("invalid final teams or scores")
+    required = ("game_id", "season", "game_play_number", "period", "homeTeamId", "awayTeamId", "homeScore", "awayScore")
+    if any(k not in plays or not plays[k].dtype.is_integer() or plays[k].null_count() for k in required):
+        raise ContractError("expected complete integer play identities and scoreboards")
+    if plays.filter(pl.col("season") != 2026).height:
+        raise ContractError("wrong play season")
+    if ((plays["game_play_number"] <= 0).any()
+            or plays.select("game_id", "game_play_number").is_duplicated().any()):
+        raise ContractError("ambiguous game play order")
     # All 948 captures cover all four quarters. Nine include earlier-period
     # rows at the tail, so inspect the whole feed separately from its score.
     quarters = pl.col("period").filter(pl.col("period").is_in([1, 2, 3, 4])).n_unique()
@@ -384,7 +396,14 @@ def schedule_parity(plays: pl.DataFrame, raw: bytes, digest: str) -> Row:
     for game in sorted(expected.keys() | actual.keys()):
         if expected.get(game) != actual.get(game):
             raise ContractError(f"game {game} schedule {expected.get(game)} differs from plays {actual.get(game)}")
-    return {"schedule_sha256": digest, "matched_finals": len(expected), "passed": True}
+    # This check certifies final scores only. The pinned projection also
+    # contains impossible earlier scores. Localize those for the producer
+    # without treating a matching final as approval of the scoring path.
+    negative = (plays.filter(pl.min_horizontal("homeScore", "awayScore") < 0)
+                .group_by("game_id").agg(pl.len().alias("plays"), pl.col("game_play_number").min().alias("first_play"))
+                .sort("game_id").to_dicts())
+    return {"schedule_sha256": digest, "matched_finals": len(expected), "passed": True,
+            "negative_running_scores": negative}
 
 
 def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFrame) -> Row:

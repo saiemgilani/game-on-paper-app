@@ -16,6 +16,7 @@ vi.mock('../src/resources/python', async (orig) => ({ ...(await orig<typeof impo
 vi.mock('../src/resources/basketballPack', async (orig) => ({ ...(await orig<typeof import('../src/resources/basketballPack')>()), buildBasketballPack: build.basketball }));
 vi.mock('../src/pages/billing/webhook', () => ({ applyEvent: build.event }));
 import { askRepack, DEAD_QUEUE, enqueue, jobsOn, MAX_DELAY_S, QUEUES, REPORT_AT, runJobs, type JobHandlers, type JobKind, type Outcome } from '../src/resources/jobs';
+import worker from '../src/worker';
 import { jobHandlers } from '../src/resources/jobHandlers';
 import { FLAGS } from '../src/utils/features';
 import { PURGE_BATCH_LIMIT } from '../scripts/lib/football-delivery.mjs';
@@ -201,6 +202,27 @@ describe('what each job does', () => {
     test('both builders still open that answer with the words looked for here', () => {
         for (const f of ['python', 'basketballPack']) expect(readFileSync(new URL(`../src/resources/${f}.ts`, import.meta.url), 'utf8')).toContain("'not a settled final (");
     });
+    test('invalid queue entries cannot reach builders or repeat adjacent successful games', async () => {
+        build.football.mockRejectedValueOnce(new Error('upstream details')).mockResolvedValue({ state: 'built' });
+        const game = { league: 'cfb', id: '400869270' } as const;
+        const invalid = [null, { ...game, league: 'constructor' }, { ...game, id: '1/2' },
+            { ...game, at: Infinity }, { ...game, seen: -1 }, { ...game, id: 1 }];
+        const result = await repack([...invalid, game, { league: 'nfl', id: '401872922' }] as Parameters<typeof repack>[0]);
+        expect(result).toEqual([...invalid.map(() => ({ error: 'invalid rebuild request' })),
+            { error: 'cfb game 400869270: rebuild interrupted' }, 'done']);
+        expect(build.football).toHaveBeenCalledTimes(2);
+        expect(build.basketball).not.toHaveBeenCalled();
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).toContain('astro-path:/nfl/game/401872922');
+    });
+
+    test('bad tag lists fail independently and never send a partial purge', async () => {
+        const invalid = [null, {}, { tags: [] }, { tags: ['valid', ''] }, { tags: [1] }, { tags: ['invalid tag'] }];
+        expect(await purge([...invalid, { tags: ['shared', 'shared'] }] as Parameters<typeof purge>[0]))
+            .toEqual([...invalid.map(() => ({ error: 'invalid purge request' })), 'done']);
+        expect(calls).toEqual([['shared']]);
+    });
+
     test('purges are merged into one call, and only the messages it failed are tried again', async () => {
         expect(await purge([{ tags: ['a', 'b'] }, { tags: ['b', 'c'] }])).toEqual(['done', 'done']);
         expect(calls).toEqual([['a', 'b', 'c']]);
@@ -273,7 +295,6 @@ describe('wrangler.jsonc', () => {
 });
 
 test('src/worker.ts runs a batch through Site\'s purge, and reports a job that keeps failing', async () => {
-    const { default: worker } = await import('../src/worker');
     const purged: string[][] = [], told: unknown[] = [], ingest = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'));
     vi.stubGlobal('fetch', ingest);
     const ctx = { exports: { Site: { purge: async (tags: string[]) => { purged.push(tags); return { success: false, errors: [{ code: 1134 }] }; } } }, waitUntil: () => {}, passThroughOnException: () => {} };

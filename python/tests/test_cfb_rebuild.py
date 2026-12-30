@@ -937,6 +937,22 @@ def test_proposed_scoreboard_matches_independent_espn_schedule():
         return schedule_parity(plays.reverse(), raw, hashlib.sha256(raw).hexdigest())
 
     assert check(row)["matched_finals"] == 1
+    assert check(row)["negative_running_scores"] == []
+    first = bowl["game_play_number"].min()
+    early = pl.col("game_play_number") == first
+    # An impossible first-quarter score is a separate producer issue even
+    # if all four quarters are present and the last score agrees.
+    negative = bowl.with_columns(pl.when(early).then(-7).otherwise(pl.col("awayScore")).alias("awayScore"))
+    assert check(row, plays=negative)["negative_running_scores"] == [
+        {"game_id": row["game_id"], "plays": 1, "first_play": first}]
+    with pytest.raises(ContractError, match="play order"):
+        check(row, plays=pl.concat([bowl, bowl.head(1)]))
+    with pytest.raises(ContractError, match="play season"):
+        check(row, plays=bowl.with_columns(pl.when(early).then(2025).otherwise(pl.col("season")).alias("season")))
+    with pytest.raises(ContractError, match="complete integer"):
+        check(row, plays=bowl.with_columns(pl.when(early).then(None).otherwise(pl.col("homeScore")).alias("homeScore")))
+    with pytest.raises(ContractError, match="final teams"):
+        check(dict(row, away_id=row["home_id"]), plays=bowl.with_columns(pl.col("homeTeamId").alias("awayTeamId")))
     # A mismatched early play is invisible in the last scoreboard.
     changed = bowl.with_columns(pl.when(pl.col("period") == 1).then(pl.col("awayTeamId"))
                                 .otherwise(pl.col("homeTeamId")).alias("homeTeamId"))

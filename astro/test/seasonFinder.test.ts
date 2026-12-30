@@ -373,6 +373,80 @@ describe('the download', () => {
         expect((await get('player', 'cfb', CFB_PASS)).status).toBe(429);
     });
 
+    const stream = async (signal: AbortSignal) => {
+        const { GET } = await import('../src/pages/plus/export/[league]/team-seasons.csv');
+        const url = new URL('https://gameonpaper.com/plus/export/cfb/team-seasons.csv?' + CFB_TEAMS);
+        return await GET({ params: { league: 'cfb' }, url, locals: { preview: true, plus: { email: 'a@example.com' } },
+            request: new Request(url, { signal }) } as any) as Response;
+    };
+
+    test('disconnecting before or during the limiter never debits a file', async ({ onTestFinished }) => {
+        const claim = vi.spyOn(await import('../src/resources/plus'), 'claimExport');
+        onTestFinished(() => claim.mockRestore());
+        const controller = new AbortController();
+        h.env.FINDER_RATE = { limit: async () => { controller.abort(); return { success: true }; } };
+        for (const signal of [AbortSignal.abort(), controller.signal]) {
+            const response = await stream(signal);
+            expect(response.status).toBe(499);
+            expect(response.body).toBeNull();
+        }
+        expect(claim).not.toHaveBeenCalled();
+        expect(requests).toHaveLength(0);
+    });
+
+    test('uncertain claim is retryable without opening data or refunding an unconfirmed debit', async ({ onTestFinished }) => {
+        const claim = vi.spyOn(await import('../src/resources/plus'), 'claimExport').mockRejectedValueOnce(new Error('timeout'));
+        onTestFinished(() => claim.mockRestore());
+        const res = await stream(new AbortController().signal);
+        expect(res.status).toBe(503);
+        expect(res.headers.get('Retry-After')).toBe('30');
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        expect([requests.length, h.refunds]).toEqual([0, 0]);
+    });
+
+    test('a confirmed debit released after disconnect never opens the first page', async ({ onTestFinished }) => {
+        const controller = new AbortController();
+        const claim = vi.spyOn(await import('../src/resources/plus'), 'claimExport').mockImplementationOnce(async () => {
+            controller.abort();
+            return 'ok' as const;
+        });
+        onTestFinished(() => claim.mockRestore());
+        expect((await stream(controller.signal)).status).toBe(499);
+        expect([requests.length, h.refunds]).toEqual([0, 1]);
+    });
+
+    test('disconnect while the first real page loads releases exactly one file', async ({ onTestFinished }) => {
+        const controller = new AbortController();
+        const { answer } = await import('./helpers/seasonFinderAnswers');
+        const page = vi.spyOn(await import('../src/resources/sdv'), 'requestSDVGraphQL').mockImplementationOnce(async (...args) => {
+            const response = await answer(...args);
+            controller.abort();
+            return response;
+        });
+        onTestFinished(() => page.mockRestore());
+        expect((await stream(controller.signal)).status).toBe(499);
+        expect([requests.length, h.refunds]).toEqual([1, 1]);
+    });
+
+    test('cancelling during a pending second page cannot manufacture a refund after receiving bytes', async ({ onTestFinished }) => {
+        const { answer } = await import('./helpers/seasonFinderAnswers');
+        let unblock!: () => void;
+        const waiting = new Promise<void>((resolve) => { unblock = resolve; });
+        const page = vi.spyOn(await import('../src/resources/sdv'), 'requestSDVGraphQL')
+            .mockImplementationOnce(async (doc, vars, opts) => {
+                const got = await answer(doc, vars, opts) as any;
+                return { ...got, data: { ...got.data, endCursor: 'next' } };
+            }).mockImplementationOnce(async () => { await waiting; throw new Error('interrupted'); });
+        onTestFinished(() => { page.mockRestore(); });
+        const reader = (await stream(new AbortController().signal)).body!.getReader();
+        expect((await reader.read()).value!.length).toBeGreaterThan(0);
+        await vi.waitFor(() => expect(page).toHaveBeenCalledTimes(2));
+        const cancelled = reader.cancel();
+        unblock();
+        await cancelled;
+        expect(h.refunds).toBe(0);
+    });
+
     test('a HEAD reads nothing and spends no file', async () => {
         h.claim = 'over';
         const r = await get('player', 'cfb', CFB_PASS, undefined, 'HEAD');
@@ -394,7 +468,7 @@ describe('the download', () => {
         const recorded = await import('./helpers/seasonFinderAnswers');
         const real = recorded.answer;
         // the recorded answer on each page, its games the page's number: thousands of seasons are too many to keep
-        let pages = 3, fail: 'no' | 'down' | 'stale' | 'stuck' = 'no';
+        let pages = 3, fail: 'no' | 'down' | 'stale' | 'stuck' | 'cycle' = 'no';
         const cursors: unknown[] = [];
         const paged = vi.spyOn(await import('../src/resources/sdv'), 'requestSDVGraphQL').mockImplementation(async (doc: string, vars: any, options: any) => {
             cursors.push(vars.after);
@@ -402,7 +476,7 @@ describe('the download', () => {
             if ((last && fail === 'down') || cursors.length > 5) throw new Error('HTTP 503');
             const { data } = await real(doc, { ...vars, after: null }, options) as any;
             const nodes = data.nodes.map((n: any) => ({ ...n, games: cursors.length }));
-            const endCursor = fail === 'stuck' ? 'c1' : last ? null : `c${cursors.length}`;
+            const endCursor = fail === 'stuck' || (fail === 'cycle' && last) ? 'c1' : last ? null : `c${cursors.length}`;
             return { data: { ...data, nodes, endCursor }, stale: last && fail === 'stale' } as any;
         });
         try {
@@ -416,10 +490,11 @@ describe('the download', () => {
             expect(r.headers.get('content-disposition')).toBe('attachment; filename="gop-cfb-team-seasons.csv"');
             expect(h.refunds).toBe(0);
             vi.spyOn(console, 'error').mockImplementation(() => {});
-            for (const how of ['down', 'stale', 'stuck'] as const) {
+            for (const how of ['down', 'stale', 'stuck', 'cycle'] as const) {
                 fail = how; cursors.length = 0; h.refunds = 0;
                 await expect(get('team', 'cfb', CFB_TEAMS), how).rejects.toThrow();
                 expect(h.refunds, how).toBe(1);
+                if (how === 'cycle') expect(cursors).toEqual([null, 'c1', 'c2']);
                 if (how === 'stuck') expect(cursors).toEqual([null, 'c1']);
             }
         } finally { paged.mockRestore(); }
