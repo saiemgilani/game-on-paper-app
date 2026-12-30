@@ -298,7 +298,7 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         expect(visible()).toHaveLength(0);
         const link = d.createElement('a');
         link.href = '#expected-points-added-epa';
-        d.body.append(link);
+        d.body.appendChild(link);
         w.addEventListener('click', e => e.preventDefault());
         for (const attr of ['target', 'download']) {
             link.setAttribute(attr, '_blank');
