@@ -283,6 +283,63 @@ describe('the Plus sync', () => {
         expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['2']);
     });
 
+    test.each([{}, { ok: true, teams: {}, set: ['cfb'] },
+        { ok: true, teams: { cfb: ['1', null] }, set: ['cfb'] }])('an incomplete account read cannot clear or seed a list (%j)', async body => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(listKey('cfb'), '["2"]');
+        const calls: string[] = [];
+        initMyTeams(document, () => localStorage, async (_, init) => {
+            calls.push(init?.method ?? 'GET');
+            return Response.json(body);
+        });
+        await flush();
+        expect(calls).toEqual(['GET']);
+        expect(localStorage.getItem(listKey('cfb'))).toBe('["2"]');
+        expect(localStorage.getItem(syncedKey('cfb'))).toBeNull();
+    });
+
+    test('a late account read preserves both new choices and untouched remote stars', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        const response = Promise.withResolvers<Response>();
+        initMyTeams(document, () => localStorage, () => response.promise);
+        open();
+        const boxes = sheetOf().querySelectorAll<HTMLInputElement>('[data-my-team]');
+        boxes[1].checked = true;
+        response.resolve(Response.json({ ok: true, teams: { cfb: ['1'] }, set: ['cfb'] }));
+        await flush();
+        expect([boxes[0].checked, boxes[1].checked]).toEqual([true, true]);
+    });
+
+    test('a late GET does not overwrite a newer list from another tab', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        const response = Promise.withResolvers<Response>();
+        initMyTeams(document, () => localStorage, () => response.promise);
+        localStorage.setItem(listKey('cfb'), '["2"]');
+        response.resolve(Response.json({ ok: true, teams: { cfb: ['1'] }, set: ['cfb'] }));
+        await flush();
+        expect(localStorage.getItem(listKey('cfb'))).toBe('["2"]');
+    });
+
+    test.each(['different list', 'newer tab', 'newer edit'])('a stale confirmation leaves the save pending (%s)', async source => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(syncedKey('cfb'), String(Date.now()));
+        const first = Promise.withResolvers<Response>();
+        let count = 0;
+        initMyTeams(document, () => localStorage, async () => ++count === 1 ? first.promise : new Response(null, { status: 503 }));
+        const save = (index: number) => {
+            open();
+            sheetOf().querySelectorAll<HTMLInputElement>('[data-my-team]')[index].checked = true;
+            sheetOf().returnValue = 'save';
+            sheetOf().dispatchEvent(new Event('close'));
+        };
+        save(0);
+        if (source === 'newer tab') localStorage.setItem(listKey('cfb'), '["2"]');
+        if (source === 'newer edit') save(1);
+        first.resolve(Response.json({ ok: true, teams: { cfb: [source === 'different list' ? '2' : '1'] }, set: ['cfb'] }));
+        await flush();
+        expect(localStorage.getItem(pendingKey('cfb'))).toBe('1');
+    });
+
     test('a slow account read that started before a save never undoes it', async () => {
         localStorage.setItem(PLUS_HINT_KEY, '1');
         let releaseGet!: () => void;

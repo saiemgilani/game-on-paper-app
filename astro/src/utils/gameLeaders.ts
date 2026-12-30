@@ -127,18 +127,25 @@ export interface AssistWeb {
     zones: Record<Zone, { assisted: number; unassisted: number }>;
 }
 
+function hasAssist(p: NbaPlay): boolean {
+    return p.scoringPlay && (p.scoreValue === 2 || p.scoreValue === 3)
+        && p.athleteId !== null && Number.isSafeInteger(p.athleteId) && p.athleteId > 0
+        && p.athleteId2 !== null && Number.isSafeInteger(p.athleteId2) && p.athleteId2 > 0
+        && p.athleteId2 !== p.athleteId;
+}
+
 /** One side's assist web from the play-by-play: made shots by its team id, an assist being a second athlete who is not the shooter. */
 export function assistWeb(plays: readonly NbaPlay[], side: NbaSide): AssistWeb {
     const teamId = Number(side.team.id);
     // a block or a steal also fills the second athlete: only a made field goal's says the feed links assists
-    const linked = plays.some((p) => p.scoringPlay && p.scoreValue >= 2 && p.athleteId2 != null);
+    const linked = plays.some(hasAssist);
     const zones = Object.fromEntries(ZONES.map((z) => [z.key, { assisted: 0, unassisted: 0 }])) as AssistWeb['zones'];
     const pairs = new Map<string, AssistPair>();
     let assisted = 0;
     for (const p of plays) {
-        if (p.teamId !== teamId || !p.scoringPlay || p.scoreValue < 1 || p.scoreValue > 3) continue;
+        if (p.teamId !== teamId || !p.scoringPlay || !Number.isInteger(p.scoreValue) || p.scoreValue < 1 || p.scoreValue > 3) continue;
         const zone = zoneOf(p);
-        const by = zone !== 'ft' && linked && p.athleteId2 != null && p.athleteId2 !== p.athleteId ? p.athleteId2 : null;
+        const by = hasAssist(p) ? p.athleteId2 : null;
         zones[zone][by != null ? 'assisted' : 'unassisted'] += p.scoreValue;
         if (by == null || p.athleteId == null) continue;
         assisted++;

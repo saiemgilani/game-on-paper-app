@@ -223,13 +223,20 @@ function buildTeamGrid(doc: Document, sheet: HTMLElement, teams: readonly PageTe
     }
 }
 
-/** The API's `{teams, set}`; an unexpected body reads as an account with nothing saved. */
-async function stateOf(res: Response): Promise<{ teams: Record<string, unknown>; set: string[] }> {
-    const body: unknown = await res.json().catch(() => null);
-    const b = (body && typeof body === 'object' ? body : {}) as { teams?: unknown; set?: unknown };
-    const teams = b.teams && typeof b.teams === 'object' ? b.teams as Record<string, unknown> : {};
-    const set = Array.isArray(b.set) ? b.set.map(String) : [];
-    return { teams, set };
+// An invalid response is neither an empty account nor permission to seed one.
+async function stateOf(res: Response, league: string): Promise<{ teams: Record<string, unknown>; set: string[] }> {
+    const body = await res.json() as { ok?: unknown; teams?: Record<string, unknown>; set?: unknown };
+    if (body?.ok !== true || !body.teams || typeof body.teams !== 'object' || Array.isArray(body.teams)
+        || !Array.isArray(body.set) || !body.set.every(value => typeof value === 'string')) {
+        throw new Error('Invalid saved teams response');
+    }
+    const list = body.teams[league];
+    if (!Array.isArray(list) || list.length !== cleanIds(list).length ||
+        list.some(id => typeof id !== 'string' || !/^\d{1,8}$/.test(id)) ||
+        (list.length && !body.set.includes(league))) {
+        throw new Error('Incomplete saved teams list');
+    }
+    return { teams: body.teams, set: body.set };
 }
 
 export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn: Fetch): void {
@@ -268,7 +275,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         const res = await fetchFn(TEAMS_API, { credentials: 'same-origin' });
         if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return false; }
         if (!res.ok) return false;
-        remote = await stateOf(res);
+        remote = await stateOf(res, league);
         write(store, syncedKey(league), String(Date.now()));
         return true;
     };
@@ -278,6 +285,7 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
 
     const push = async () => {
         if (!hinted()) return;
+        const revision = edits;
         try {
             // only this league is sent: the server keeps the other league's list, whatever this page last saw of it
             const res = await fetchFn(TEAMS_API, {
@@ -288,7 +296,13 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
             if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return; }
             // the save is confirmed only when the account now lists this league (the server drops a league that is not
             // live for this request, ACC-2026-0360)
-            if (res.ok) { remote = await stateOf(res); if (remote?.set.includes(league)) write(store, pendingKey(league), null); }
+            if (!res.ok) return;
+            const confirmed = await stateOf(res, league);
+            if (edits !== revision || !confirmed.set.includes(league)) return;
+            const ids = cleanIds(confirmed.teams[league]);
+            if (ids.length !== mine.size || !ids.every(id => mine.has(id))) return;
+            // Another tab can save while the response is in flight.
+            if (store?.getItem(listKey(league)) === JSON.stringify([...mine])) write(store, pendingKey(league), null);
         } catch { /* offline: the local list stands, still pending, and the next load pushes it */ }
     };
 
@@ -300,14 +314,21 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
         if (Date.now() - last < SYNC_EVERY_MS) return;
         try {
             const before = edits;
+            const prior = store?.getItem(listKey(league));
             if (!(await fetchRemote()) || !remote) return;
+            if (before === edits && prior !== store?.getItem(listKey(league))) return;
             if (pending() || edits !== before) {
                 // this browser saved since the account last confirmed (a failed or in-flight PUT): its list wins
                 await push();
             } else if (remote.set.includes(league)) {
                 // the account's list wins once this league was ever saved, an empty one included, so a removal or a
                 // clear on another device sticks
+                const previous = mine;
                 mine = new Set(cleanIds(remote.teams[league]));
+                // Refresh untouched boxes in an open sheet without undoing a local edit.
+                sheet?.querySelectorAll<HTMLInputElement>('[data-my-team]').forEach(box => {
+                    if (box.checked === previous.has(box.value)) box.checked = mine.has(box.value);
+                });
                 write(store, listKey(league), JSON.stringify([...mine]));
                 render();
             } else if (mine.size) {
