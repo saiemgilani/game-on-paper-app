@@ -33,7 +33,7 @@ test('guest loss counts use ranked teams, never per-position rows or truncated c
         expect(row.exampleRows).toEqual({ season: 2025, full: 136, shown: 5, hidden: 131 });
     }
     expect(report.guestChanges.filter(row => row.guest === 'Teaser' && !row.exampleRows)
-        .map(row => row.name)).toEqual(['All-time passing', 'All-time passing']);
+        .map(row => row.name)).toEqual(['All-time receiving · TEPA', 'All-time passing', 'All-time passing']);
     for (const row of complete) {
         expect(row.seasons).toEqual([row.exampleRows, { season: 2026, full: 138, shown: 5, hidden: 133 }]);
     }

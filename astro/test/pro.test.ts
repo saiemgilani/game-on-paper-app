@@ -336,7 +336,7 @@ describe('licensed downloads', () => {
         expect([...PRO_BUCKET.m.keys()]).toEqual([key]);
     });
     test('ambiguous quota acknowledgments do not retry the debit or return the report', async () => {
-        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key: 'another counter', etag: 'v' });
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key: 'another counter', etag: 'v', size: 1 });
         try {
             const response = await download(key);
             expect(response.status).toBe(503);
@@ -348,7 +348,7 @@ describe('licensed downloads', () => {
         const viewer = { email: 'coach@example.edu', ...live } as any;
         await spend(viewer, 1);
         const [path, { etag }] = [...PRO_BUCKET.m.entries()][0];
-        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key: path, etag });
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key: path, etag, size: 1 });
         onTestFinished(() => { put.mockRestore(); });
         expect((await download(key)).status).toBe(503);
         expect(put).toHaveBeenCalledTimes(1);
