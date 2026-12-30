@@ -55,12 +55,13 @@ test('a dropped or ambiguous query cannot silently broaden a saved email filter'
     await SESSION.put('pro:filters:' + pro.email, JSON.stringify({ pos: 'WR' }));
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
     const { default: Page } = await import('../src/pages/pro/portal.astro');
-    const controls = async (query: string) => {
+    const controls = async (query: string, check?: (doc: Document) => void) => {
         const request = new Request('https://gameonpaper.com/pro/portal?' + query);
         const html = await container.renderToString(Page, { locals: { pro, preview: true } as any, request });
         const { window } = new JSDOM(html);
         try {
             const doc = window.document;
+            check?.(doc);
             return {
                 save: !!doc.querySelector('#pro-digest-filters button[value="filters"]'),
                 stop: !!doc.querySelector('#pro-digest-filters button[value="clear-filters"]'),
@@ -74,5 +75,24 @@ test('a dropped or ambiguous query cannot silently broaden a saved email filter'
     for (const query of ['pos=&metric=&min=', 'pos=WR&metric=rec_EPAplay&min=0&sort=name']) {
         expect(await controls(query), query).toEqual({ save: true, stop: true, guidance: false });
     }
+    // The first Apply must preserve the exact threshold, even when a different field needs correction.
+    let reapplied = '';
+    const repeated = 'pos=WR&pos=QB&metric=rec_EPAplay&min=78.25';
+    expect(await controls(repeated, doc => {
+        const form = doc.querySelector<HTMLFormElement>('#pro-board-filters')!;
+        const min = form.querySelector<HTMLInputElement>('#board-min')!;
+        expect(min.value).toBe('78.25');
+        expect(form.checkValidity()).toBe(true);
+        const params = new URLSearchParams();
+        new doc.defaultView!.FormData(form).forEach((value, key) => params.append(key, String(value)));
+        reapplied = params.toString();
+    })).toEqual({ save: false, stop: true, guidance: true });
+    expect(await controls(reapplied, doc => {
+        const digest = doc.querySelector<HTMLFormElement>('#pro-digest-filters')!;
+        const values = new doc.defaultView!.FormData(digest);
+        expect(values.getAll('pos')).toEqual(['WR']);
+        expect(values.getAll('metric')).toEqual(['rec_EPAplay']);
+        expect(values.getAll('min')).toEqual(['78.25']);
+    })).toEqual({ save: true, stop: true, guidance: false });
     expect(await SESSION.get('pro:filters:' + pro.email, 'json')).toEqual({ pos: 'WR' });
 }, 60_000);

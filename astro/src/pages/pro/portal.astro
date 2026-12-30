@@ -116,7 +116,7 @@ const columns: [BoardSort | null, string, string][] = [
                     </div>
                     <div>
                         <label class="form-label text-muted text-small mb-0" for="board-min">Band at least</label>
-                        <input class="form-control form-control-sm" style="width: 6em" type="number" min="0" max="100" id="board-min" name="min" value={f.min ?? ''} />
+                        <input class="form-control form-control-sm" style="width: 6em" type="number" min="0" max="100" step="any" id="board-min" name="min" value={f.min ?? ''} />
                     </div>
                     {sort && <input type="hidden" name="sort" value={sort} />}
                     <button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button>
