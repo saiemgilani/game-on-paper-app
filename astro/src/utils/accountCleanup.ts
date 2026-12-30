@@ -19,6 +19,18 @@ export type PlanEnd = { state: 'live' } | { state: 'ended'; at: number } | { sta
 const ENDED = new Set(['canceled', 'incomplete_expired']);
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
 
+// Display and renewals accept historic Date.parse formats. Deletion needs a
+// complete, verifiable calendar day, including on legacy RFC timestamps.
+function retentionTime(raw: unknown): number {
+    if (typeof raw !== 'string') return NaN;
+    const date = raw.trim();
+    if (/^\d{4}-\d{2}-\d{2}(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i.test(date)) {
+        return storedExpiryTime(date);
+    }
+    const time = Date.parse(date);
+    return Number.isFinite(time) && new Date(time).toUTCString() === date ? time : NaN;
+}
+
 /** From the plan row (pro:ent) and the subscription views (bill:subs), the latest end either one names. */
 export function planEnd(ent: unknown, views: unknown, now: number): PlanEnd {
     const parts = entitlementParts(ent, now);
@@ -27,7 +39,7 @@ export function planEnd(ent: unknown, views: unknown, now: number): PlanEnd {
     if (ent != null) {
         if (!isRecord(ent) || !(ENTITLEMENT_TIERS as readonly unknown[]).includes(ent.tier)) return { state: 'unreadable' };
         ends.push(...[ent.expires, ...(ent.plusExpires === undefined ? [] : [ent.plusExpires])]
-            .map(storedExpiryTime));
+            .map(retentionTime));
     }
     if (views != null) {
         if (!isRecord(views)) return { state: 'unreadable' };
@@ -60,7 +72,7 @@ export function pastKeep(at: number, now: number): boolean {
 /** With no record of a plan: the later of when the sweep first saw it so (`mark`) and the last sign-in (`acct`, by day,
  * counted to that day's end). Null without a readable mark. */
 export function noPlanSince(mark: unknown, acct: unknown): number | null {
-    const seen = storedExpiryTime(mark);
+    const seen = retentionTime(mark);
     if (!Number.isFinite(seen)) return null;
     if (acct != null && !isRecord(acct)) return null;
     // Display can omit a damaged sign-in. Cleanup cannot assume it predates the mark.

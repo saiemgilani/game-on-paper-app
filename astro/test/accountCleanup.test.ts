@@ -133,6 +133,20 @@ describe('deleting', () => {
         expect(left(email)).toEqual(before);
     });
 
+    test('ambiguous historical dates hold both grants and planless accounts', async () => {
+        const dates = ['2021-2-29', 'Feb 29 2021', '2021/02', 'Mon, 29 Feb 2021 00:00:00 GMT', '2021-02-28T24:00:00Z'];
+        for (const [i, date] of dates.entries()) {
+            await kv.put('pro:ent:old' + i + '@example.com', JSON.stringify({ tier: 'plus', expires: date }));
+            await kv.put('pro:noplan:mark' + i + '@example.com', JSON.stringify(date));
+        }
+        const before = everything();
+        for (const mode of ['count', '1']) {
+            expect(await run(mode)).toMatchObject({ due: 0, deleted: 0, unreadable: dates.length * 2 });
+            expect(everything()).toBe(before);
+            expect(calls).toEqual([]);
+        }
+    });
+
     test('bad markers and unreadable sign-ins cannot age a planless account out', async () => {
         await kv.put('pro:noplan:mark@example.com', JSON.stringify('2024-02-31'));
         await kv.put('pro:noplan:signin@example.com', JSON.stringify(iso(NOW - 800 * DAY)));
