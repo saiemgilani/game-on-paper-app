@@ -71,7 +71,7 @@ describe('retrieveRatedPrior: one season- and game-filtered row of the league ga
         ['wnba', 2026, '401856990', 'wnba'],
     ] as const)('%s %s %s', async (league, season, id, schema) => {
         const r = await retrieveRatedPrior(league, season, id);
-        expect(api.calls).toEqual([{ schema, table: 'rated_priors', query: { season: String(season), game_id: id, limit: '1' } }]);
+        expect(api.calls).toEqual([{ schema, table: 'rated_priors', query: { season: String(season), game_id: id, limit: '2' } }]);
         const raw = row(`${schema}.${season}.${id}`);
         // college as published; the pros with the rated prior in the closed form's place
         expect(r).toEqual(league === 'mbb' || league === 'wbb' ? raw : servedPrior(raw));
@@ -83,6 +83,24 @@ describe('retrieveRatedPrior: one season- and game-filtered row of the league ga
             .toEqual([raw.wp_prior_exp_home_margin, raw.wp_prior_home_prob, raw.wp_prior_home_rating, raw.wp_prior_away_rating, raw.wp_prior_home_rank, raw.wp_prior_away_rank, raw.wp_prior_hfa]);
         expect(r.rated_home_prob).not.toBe(raw.rated_home_prob); // the closed form differs on these rows, so the swap is seen
         expect([r.home_games, r.away_games]).toEqual([raw.home_games, raw.away_games]);
+    });
+    test('a duplicate, stale season or different game is a failed read', async () => {
+        const k = 'wbb.2027.401911739', r = row(k);
+        for (const rows of [[r, r], [{ ...r, season: 2026 }], [{ ...r, game_id: 401909524 }]]) {
+            api.rows[k] = rows;
+            await expect(retrieveRatedPrior('wbb', 2027, '401911739')).rejects.toThrow('Ambiguous');
+        }
+    });
+    test('validate the probability actually served and keep it if only the margin is unusable', async () => {
+        const a = 'nba.2027.401909994', b = 'mbb.2027.401909524';
+        for (const p of [-0.1, 1.1, '0.8', false]) {
+            api.rows[a] = [{ ...row(a), wp_prior_home_prob: p }];
+            api.rows[b] = [{ ...row(b), rated_home_prob: p }];
+            await expect(retrieveRatedPrior('nba', 2027, '401909994')).rejects.toThrow('probability');
+            await expect(retrieveRatedPrior('mbb', 2027, '401909524')).rejects.toThrow('probability');
+        }
+        api.rows[a] = [{ ...row(a), wp_prior_exp_home_margin: ' ', rated_home_prob: -1 }];
+        expect(await retrieveRatedPrior('nba', 2027, '401909994')).toMatchObject({ exp_home_margin: null, rated_home_prob: row(a).wp_prior_home_prob });
     });
     test('no row (a preseason game): null', async () => expect(await retrieveRatedPrior('nba', 2027, '401898403')).toBeNull());
     test('strict: an outage throws, never a game with no row', async () => {

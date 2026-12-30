@@ -8,7 +8,7 @@ import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
-import { LINES_FROM, type GameLine } from '../utils/gameLines';
+import { cover, LINES_FROM, type GameLine } from '../utils/gameLines';
 
 export interface GameLineRow {
     game_id: number | string;
@@ -32,18 +32,31 @@ export async function retrieveGameLines(league: BasketballLeague, games: readonl
     const rows = await Promise.all(games.slice(0, MAX_LINE_READS).map(({ id, season }) =>
         retrieveRowsFrom<GameLineRow>(src, 'game_lines', { season: String(season), game_id: id, select: SELECT, limit: '1' }, TTL, false, NBA_READ_TIMEOUT_MS)
             .catch(() => [] as GameLineRow[])));
-    return new Map(rows.flat().map((r) => [String(r.game_id), r]));
+    const lines = new Map<string, GameLineRow>();
+    rows.forEach((matches, i) => {
+        const { id } = games[i];
+        if (matches.length === 1 && String(matches[0]?.game_id) === id) lines.set(id, matches[0]);
+    });
+    return lines;
 }
 
 const YEAR = 60 * 60 * 24 * 365;
 
 /** A finished game's settled row (its results are in) never changes. */
-export const settled = (l: GameLine | null) => l?.ats_result != null;
+export function settled(l: GameLine | null): boolean {
+    if (!l) return false;
+    const { home_margin: margin, spread_home_close: spread } = l;
+    return margin != null && Number.isSafeInteger(margin) && margin !== 0 && spread != null && Number.isFinite(spread)
+        && l.ats_result === cover(spread, margin, 0);
+}
 
 /** The row, or null when the game has none (an unmapped game, or a season before the odds files); strict, so a failed read throws. */
 export async function retrieveGameLine(league: BasketballLeague, season: number | null, gameId: string): Promise<GameLine | null> {
     if (season == null || season < LINES_FROM[league]) return null;
+    const matches = (rows: GameLine[]) => rows.length === 1 && rows[0]?.season === season && String(rows[0].game_id) === gameId;
     const rows = await retrieveRowsFrom<GameLine>(BASKETBALL[league].gamesSource, 'game_lines', { season: String(season), game_id: gameId, limit: '2' },
-        (c: any) => (settled(c?.data?.[0] ?? null) ? YEAR : TTL), true, NBA_READ_TIMEOUT_MS);
-    return rows[0] ?? null;
+        (c: any) => (Array.isArray(c?.data) && matches(c.data) && settled(c.data[0]) ? YEAR : TTL), true, NBA_READ_TIMEOUT_MS);
+    if (!rows.length) return null;
+    if (!matches(rows)) throw new Error('Ambiguous basketball market response');
+    return rows[0];
 }

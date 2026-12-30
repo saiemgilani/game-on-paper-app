@@ -38,7 +38,7 @@ import NbaGamePage from '../src/components/nba/game/NbaGamePage.astro';
 import NbaPreGamePage from '../src/components/nba/game/NbaPreGamePage.astro';
 import NbaGameRoute from '../src/components/routes/NbaGameRoute.astro';
 import { fromDataApi, type NbaGame } from '../src/resources/nbaGame';
-import { retrieveGameLine } from '../src/resources/gameLines';
+import { retrieveGameLine, retrieveGameLines, settled } from '../src/resources/gameLines';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
@@ -136,6 +136,29 @@ describe('pace', () => {
 
 describe('retrieveGameLine', () => {
     beforeEach(() => { api.calls = []; api.rows = []; api.fail = false; });
+    test('wrong games, seasons and duplicate rows cannot take a year in cache', async () => {
+        const line = row(401809234);
+        for (const reply of [[row(401809235)], [{ ...line, season: 2025 }], [line, line]]) {
+            api.rows = reply;
+            await expect(retrieveGameLine('nba', 2026, '401809234')).rejects.toThrow('Ambiguous');
+            const ttl = api.calls.at(-1)!.ttl as (c: unknown) => number;
+            expect(ttl({ data: reply })).toBe(6 * 60 * 60);
+        }
+    });
+    test('a hub read cannot populate another card', async () => {
+        api.rows = [row(401809235)];
+        expect(await retrieveGameLines('nba', [{ id: '401809234', season: 2026 }])).toEqual(new Map());
+        api.rows = [row(401809234), row(401809234)];
+        expect(await retrieveGameLines('nba', [{ id: '401809234', season: 2026 }])).toEqual(new Map());
+    });
+    test('settlement requires a consistent closing result, including a real push', () => {
+        for (const l of FX.game_lines) expect(settled(l)).toBe(l.ats_result !== null);
+        const line = row(401809234);
+        expect(settled({ ...line, ats_result: 'away' })).toBe(false);
+        expect(settled({ ...line, home_margin: 0 })).toBe(false);
+        expect(settled({ ...line, spread_home_close: null })).toBe(false);
+        expect(settled({ ...line, spread_home_close: -line.home_margin!, ats_result: 'push' })).toBe(true);
+    });
     test('one read by season and game id, from the league games schema', async () => {
         api.rows = [row(401809234)];
         expect(await retrieveGameLine('nba', 2026, '401809234')).toEqual(row(401809234));
@@ -157,6 +180,8 @@ describe('retrieveGameLine', () => {
     });
 });
 
+// The rendered game and the captured quotes come from separate fixtures. Bind them only in these route tests.
+const forRoute = (quote: GameLine): GameLine => ({ ...quote, game_id: 401766458, season: 2025 });
 function fakeAstro(locals: Record<string, unknown>) {
     const cache: unknown[] = []; const headers = new Headers();
     return { astro: { params: { id: '401766458' }, url: new URL('https://gameonpaper.com/nba/game/401766458'), locals: { pro: PRO_VIEWER, ...locals, flagOverrides: { ...bballOnly('bball-lines'), ...(locals.flagOverrides as object) } }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
@@ -178,7 +203,7 @@ describe('prepareBasketballGame', () => {
     });
     test("on, Pro's panel (owner 2026-12-11): a free or Plus-only viewer gets no lines, no WP of ours and no read; Pro gets both", async () => {
         for (const viewer of [{ pro: null }, { pro: null, plus: PLUS_VIEWER }]) {
-            api.rows = [row(401809235)]; api.prior = FX.rated_priors['401766458']; ingested();
+            api.rows = [forRoute(row(401809235))]; api.prior = FX.rated_priors['401766458']; ingested();
             const { astro, cache, headers } = fakeAstro({ preview: true, ...viewer });
             const r = await prepareBasketballGame(astro, 'nba');
             expect('game' in r).toBe(true);
@@ -187,24 +212,24 @@ describe('prepareBasketballGame', () => {
             expect((cache.at(-1) as any).maxAge).toBeGreaterThan(YEAR); // the free final keeps its year, as with the flag off
             expect(headers.get('Cache-Control')).toBeNull();
         }
-        api.rows = [row(401809235)]; api.prior = FX.rated_priors['401766458']; ingested();
+        api.rows = [forRoute(row(401809235))]; api.prior = FX.rated_priors['401766458']; ingested();
         const r = await prepareBasketballGame(fakeAstro({ preview: true, pro: PRO_VIEWER }).astro, 'nba') as any;
-        expect(r.lines).toEqual(row(401809235));
+        expect(r.lines).toEqual(forRoute(row(401809235)));
         expect(r.ourHomeWp).toBe(FX.rated_priors['401766458'][0].wp_prior_home_prob);
     });
     test("on, a row: lines and our pregame WP (the rated prior's, not the closed form's), the year-long final cache kept", async () => {
-        api.rows = [row(401809235)]; api.prior = FX.rated_priors['401766458']; ingested();
+        api.rows = [forRoute(row(401809235))]; api.prior = FX.rated_priors['401766458']; ingested();
         const { astro, cache } = fakeAstro({ preview: true });
         const r = await prepareBasketballGame(astro, 'nba') as any;
-        expect(r.lines).toEqual(row(401809235));
+        expect(r.lines).toEqual(forRoute(row(401809235)));
         expect(r.ourHomeWp).toBe(FX.rated_priors['401766458'][0].wp_prior_home_prob);
         expect(r.ourHomeWp).not.toBe(FX.rated_priors['401766458'][0].rated_home_prob);
-        expect(api.calls.map((c) => [c.table, c.query])).toEqual([['game_lines', { season: '2025', game_id: '401766458', limit: '2' }], ['rated_priors', { season: '2025', game_id: '401766458', limit: '1' }]]);
+        expect(api.calls.map((c) => [c.table, c.query])).toEqual([['game_lines', { season: '2025', game_id: '401766458', limit: '2' }], ['rated_priors', { season: '2025', game_id: '401766458', limit: '2' }]]);
         expect(cache).toHaveLength(1);
         expect((cache[0] as any).maxAge).toBeGreaterThan(YEAR);
     });
     test("on, the rated prior: no row or a home side that is not ESPN's, no WP of ours; a failed read, none and never cached", async () => {
-        api.rows = [row(401809235)]; ingested();
+        api.rows = [forRoute(row(401809235))]; ingested();
         const old = fakeAstro({ preview: true });
         expect((await prepareBasketballGame(old.astro, 'nba') as any).ourHomeWp).toBeNull();
         expect((old.cache.at(-1) as any).maxAge).toBeGreaterThan(YEAR); // an old final: no row is coming
@@ -224,7 +249,7 @@ describe('prepareBasketballGame', () => {
         api.failPrior = true; ingested();
         const { astro, headers } = fakeAstro({ preview: true });
         const r = await prepareBasketballGame(astro, 'nba') as any;
-        expect(r.lines).toEqual(row(401809235));
+        expect(r.lines).toEqual(forRoute(row(401809235)));
         expect(r.ourHomeWp).toBeNull();
         expect(headers.get('Cache-Control')).toBe('no-store');
     });
@@ -234,7 +259,7 @@ describe('prepareBasketballGame', () => {
         expect('lines' in (await prepareBasketballGame(old.astro, 'nba'))).toBe(false);
         expect((old.cache.at(-1) as any).maxAge).toBeGreaterThan(YEAR);
         vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2025-05-01T00:00Z'));
-        for (const rs of [[], [row(401909088)]]) { // no row; a row with no result yet
+        for (const rs of [[], [forRoute(row(401909088))]]) { // no row; a row with no result yet
             api.rows = rs; ingested();
             const recent = fakeAstro({ preview: true });
             await prepareBasketballGame(recent.astro, 'nba');
@@ -242,7 +267,7 @@ describe('prepareBasketballGame', () => {
         }
     });
     test('on, a row with no quote at all (never had a line): no key, no panel (Nov 17 decisions, #459)', async () => {
-        api.rows = [noLine()]; ingested();
+        api.rows = [forRoute(noLine())]; ingested();
         const r = await prepareBasketballGame(fakeAstro({ preview: true }).astro, 'nba');
         expect('game' in r && 'lines' in r).toBe(false);
         expect(api.calls.map((c) => c.table)).toEqual(['game_lines']); // no line, no panel: our WP is never read
