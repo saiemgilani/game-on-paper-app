@@ -190,7 +190,7 @@ describe('the template', () => {
     test("a season board: the producer's ranks and percentile shading, pace plain, the partial rows unranked, the notice", async () => {
         const html = await render({ league: 'nba', seasons: seasonsOf('nba'), season: 2025, board: 'ratings', sort: 'net_rtg', rows: fx.nba.seasons });
         expect(html).toContain('2024-25 NBA Head Coaches: Ratings');
-        expect(html).toMatch(/id="coach-coverage"[^>]*>Every regular-season game since 1996-97 counts for the head coach that day\. In the season being played/);
+        expect(html).toMatch(/id="coach-coverage"[^>]*>Every regular-season game since 1996-97 counts for the head coach that day\. A coaching change this season can take a few days to show\./);
         // a muted one-line note like football's, not a warning box, and no list of the uncredited teams
         expect(html).toMatch(/<p class="[^"]*text-muted[^"]*" id="coach-coverage">[^<]*<\/p>/);
         expect(html).not.toContain('alert-warning');

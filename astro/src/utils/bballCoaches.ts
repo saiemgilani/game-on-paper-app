@@ -28,8 +28,8 @@ export const BBALL_COACH_FIRST_SEASON: Record<BballCoachLeague, number> = { nba:
 
 /**
  * The coverage notice. The pros credit every regular-season game to the coach a per-game list names (sdv-db's
- * `team_game_head_coach`), except 14 games of 2004 that two Los Angeles Sparks coaches shared; the season being played is
- * credited from the staff lists until that list reaches it, which can leave out a team that has just changed coach. College
+ * `team_game_head_coach`), except 14 games of 2004 that two Los Angeles Sparks coaches shared; a game played
+ * since that list was built goes to the coach the staff lists have that day, else to the team's last listed coach. College
  * seasons leave out a team-season whose card record falls short of the team's by more than a game and a loss (mostly a
  * coach change mid-season): 47 of 4,625 MBB and 47 of 4,595 WBB carded team-seasons, 2014-2026 (sdv-db #412 backfill,
  * 2026-12-12). The share is the producer's measurement, quoted, not computed here.
@@ -40,7 +40,7 @@ export function bballCoachCoverage(league: BballCoachLeague, careers: boolean): 
     }
     const shared = league === 'wnba' ? ', except 14 in 2004 when two Los Angeles Sparks coaches shared the job' : '';
     const first = league === 'nba' ? '1996-97' : '1997';
-    return `Every regular-season game since ${first} counts for the head coach that day${shared}${careers ? '; earlier games are not in these careers' : ''}. In the season being played, a team that has just changed coach can be missing for a while.`;
+    return `Every regular-season game since ${first} counts for the head coach that day${shared}${careers ? '; earlier games are not in these careers' : ''}. A coaching change this season can take a few days to show.`;
 }
 
 /**
