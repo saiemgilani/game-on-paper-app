@@ -14,7 +14,7 @@ const VERSION = 'v1';
 // the offline page and its icon, never trimmed
 // Pin both checked-in files. Update their SHA-256 digests when either file
 // changes (LF for offline.html). An interrupted update cannot mix versions.
-const PAGE_SHA = '2432148dd8549d250d8c3b956c07ff721bea2f7ede0a8895081fe65dcff9b066';
+const PAGE_SHA = '830e19e106ffff335fe8dacbcc666b0255ee7f9c137528c2ae24f2ca6a4ec513';
 const ICON_SHA = '8928f3a514863d40db04d520d68583c9ea98c8c93147ffa8d5f4c35e006bb07f';
 const SHELL_CACHE = `gop-shell-${PAGE_SHA}-${ICON_SHA}`;
 const STATIC_CACHE = `gop-static-${VERSION}`;

@@ -48,7 +48,7 @@ export interface TeamStyle {
 export interface TeamStyles {
     teams: TeamStyle[]; short: string[];
     /** every listed offense together: EPA a play on the opening drives and after */
-    first: number; rest: number;
+    first: number | null; rest: number | null;
     chart: { xTicks: { v: number; x: number }[]; yTicks: { v: number; y: number }[]; left: number; right: number; top: number; bottom: number } | null;
 }
 
@@ -119,7 +119,16 @@ function ranks(teams: readonly TeamStyle[], of: (t: TeamStyle) => number | null,
 
 export function teamStyles(rows: readonly TendencyRow[], fbs: readonly StyleTeamRow[], games: readonly StyleGameRow[]): TeamStyles | null {
     const names = new Map(fbs.map((t) => [Number(t.team_id), t.pos_team ?? String(t.team_id)]));
-    const listed = rows.filter((r) => names.has(Number(r.pos_team_id)));
+    const unique = new Map<number, TendencyRow>();
+    const fields = STYLE_COLUMNS.split(',').filter(k => k !== 'pos_team_id');
+    for (const r of rows) {
+        const id = Number(r.pos_team_id);
+        if (!names.has(id)) continue;
+        const prior = unique.get(id);
+        if (prior && fields.some(k => prior[k] !== r[k])) return null;
+        unique.set(id, r);
+    }
+    const listed = [...unique.values()];
     const short = listed.filter((r) => (r.games ?? 0) < STYLE_MIN_GAMES).map((r) => names.get(Number(r.pos_team_id))!).sort((a, b) => a.localeCompare(b));
     const full = listed.filter((r) => (r.games ?? 0) >= STYLE_MIN_GAMES);
     if (full.length < MIN_TEAMS) return null;
@@ -145,13 +154,27 @@ export function teamStyles(rows: readonly TendencyRow[], fbs: readonly StyleTeam
     ranks(teams, (t) => t.script.off.first, false, (t, k) => { t.script.off.rank = k; });
     ranks(teams, (t) => t.script.def.first, true, (t, k) => { t.script.def.rank = k; });
     ranks(teams, (t) => t.pace.adjusted, true, (t, k) => { t.pace.rank = k; });
-    const sum = (c: (typeof TOTALS)[number]) => full.reduce((s, r) => s + (numberOrNull(r[c]) ?? 0), 0);
+    // The headline describes every ranked offense. A missing numerator or
+    // denominator cannot be silently filled with zero for that side.
+    const aggregate = (prefix: 'scripted' | 'non_scripted') => {
+        let epa = 0, plays = 0;
+        for (const r of full) {
+            const value = numberOrNull(r[prefix + '_epa']), count = numberOrNull(r[prefix + '_plays']);
+            if (value === null || count === null || !Number.isSafeInteger(count) || count < 0 || (!count && value !== 0)) return null;
+            epa += value;
+            plays += count;
+        }
+        return plays ? epa / plays : null;
+    };
 
     // the five numbers, for teams that have them all
     const by = new Map(full.map((r) => [Number(r.pos_team_id), r]));
     const styled = teams.flatMap((t) => {
         const r = by.get(t.id)!;
-        const v = [t.pace.adjusted, ...STYLE.map((c) => numberOrNull(r[c]))];
+        const v = [t.pace.adjusted, ...STYLE.map(c => {
+            const rate = numberOrNull(r[c]);
+            return rate !== null && rate >= 0 && rate <= 1 ? rate : null;
+        })];
         return v.every((x) => x !== null) ? [{ t, v: v as number[] }] : [];
     });
     let chart: TeamStyles['chart'] = null;
@@ -163,9 +186,9 @@ export function teamStyles(rows: readonly TendencyRow[], fbs: readonly StyleTeam
         const lowX = Math.floor(Math.min(...cols[1]) * 10 + 1e-9) / 10, highX = Math.ceil(Math.max(...cols[1]) * 10 - 1e-9) / 10;
         const lowY = Math.floor(Math.min(...cols[0])), highY = Math.ceil(Math.max(...cols[0]));
         const right = STYLES_W - RIGHT, bottom = STYLES_H - BOTTOM;
-        const x = (v: number) => round1(LEFT + ((v - lowX) / (highX - lowX)) * (right - LEFT));
+        const x = (v: number) => round1(highX === lowX ? (LEFT + right) / 2 : LEFT + ((v - lowX) / (highX - lowX)) * (right - LEFT));
         // fewer seconds a play sits higher
-        const y = (v: number) => round1(TOP + ((v - lowY) / (highY - lowY)) * (bottom - TOP));
+        const y = (v: number) => round1(highY === lowY ? (TOP + bottom) / 2 : TOP + ((v - lowY) / (highY - lowY)) * (bottom - TOP));
         for (const { t, v } of styled) {
             const share = Object.fromEntries(AXES.map((a, k) => {
                 const under = cols[k].filter((o) => (a === 'pace' ? o > v[k] : o < v[k])).length, tied = cols[k].filter((o) => o === v[k]).length - 1;
@@ -179,8 +202,7 @@ export function teamStyles(rows: readonly TendencyRow[], fbs: readonly StyleTeam
         }
         chart = { xTicks: ticks(lowX, highX, 0.1).map((v) => ({ v, x: x(v) })), yTicks: ticks(lowY, highY, 2).map((v) => ({ v, y: y(v) })), left: LEFT, right, top: TOP, bottom };
     }
-    const plays = [sum('scripted_plays'), sum('non_scripted_plays')];
-    return { teams, short, first: plays[0] ? sum('scripted_epa') / plays[0] : 0, rest: plays[1] ? sum('non_scripted_epa') / plays[1] : 0, chart };
+    return { teams, short, first: aggregate('scripted'), rest: aggregate('non_scripted'), chart };
 }
 
 export const STYLE_SORTS = { script: ['first', 'rest', 'change', 'points', 'def'], tempo: ['pace', 'all', 'plays', 'allowed'], style: ['pass', 'pace', 'explosive', 'success', 'go'] } as const satisfies Record<StyleView, readonly string[]>;

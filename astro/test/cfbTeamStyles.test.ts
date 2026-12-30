@@ -65,6 +65,24 @@ describe('the numbers', () => {
             AXES.forEach((a) => expect(t.style!.rank[a], `${t.id} ${a}`).toBeLessThanOrEqual(1 + (1 - t.style!.share[a]) * 135 + 1e-9));
         }
     });
+    test('one style per FBS offense even on overlapping pages', () => {
+        const [a] = DATA.team_tendencies;
+        const render = (extra: Row) => teamStyles([...DATA.team_tendencies, extra] as any, DATA.team_summaries as any, DATA.schedule as any);
+        expect(render({ ...a, pos_team_id: String(a.pos_team_id) })).toEqual(rowsOf());
+        expect(render({ ...a, games: a.games + 1 })).toBeNull();
+    });
+    test('an incomplete aggregate withholds only the affected league average', () => {
+        const [a, ...rest] = DATA.team_tendencies;
+        const patch = (fields: Row) => teamStyles([{ ...a, ...fields }, ...rest] as any, DATA.team_summaries as any, DATA.schedule as any)!;
+        expect(patch({ scripted_epa: null })).toMatchObject({ first: null, rest: rowsOf().rest });
+        expect(patch({ non_scripted_plays: null })).toMatchObject({ first: rowsOf().first, rest: null });
+        expect(patch({ pass_rate_neutral: a.pass_rate_neutral * 100 }).teams.find(t => t.id === a.pos_team_id)?.style).toBeNull();
+    });
+    test('identical pass shares and neutral tempos give finite centered coordinates', () => {
+        const rows = DATA.team_tendencies.map(t => ({ ...t, pass_rate_neutral: 0.5, sec_per_play_neutral: 25, def_sec_per_play_neutral: 25 }));
+        const board = teamStyles(rows as any, DATA.team_summaries as any, DATA.schedule as any)!;
+        for (const t of board.teams) expect(t.style).toMatchObject({ x: 337, y: 197, share: { pace: 0.5, pass: 0.5 } });
+    });
     test('a schedule row that repeats, or a game not played, is no second opponent', () => {
         const g = (home_id: number, away_id: number, start_date: string, completed = true) => ({ home_id, away_id, start_date, completed });
         const met = opponents([g(1, 2, '2025-09-06T16:00Z'), g(2, 1, '2025-09-06T19:00Z'), g(1, 2, '2025-12-06T16:00Z'), g(1, 99, '2025-09-13T16:00Z'), g(1, 3, '2025-09-20T16:00Z', false)], new Set([1, 2, 3]));

@@ -55,12 +55,20 @@ function cell(row: Record<string, unknown> | undefined, key: string, ranked: boo
 /** One row per season: a season with several rows (a college transfer's team rows) keeps the one with the most possessions. */
 function bySeason<T extends Record<string, unknown>>(rows: readonly T[], size: (r: T) => number): Map<number, T> {
     const out = new Map<number, T>();
+    const ambiguous = new Set<number>();
     for (const r of rows) {
         const s = numberOrNull(r.season);
         if (s == null) continue;
         const had = out.get(s);
-        if (!had || size(r) > size(had)) out.set(s, r);
+        if (!had || size(r) > size(had)) {
+            out.set(s, r);
+            ambiguous.delete(s);
+        } else if (size(r) === size(had) && [...Object.keys(had), ...Object.keys(r)].some((k) => r[k] !== had[k])) {
+            // A tie between conflicting stints cannot be settled by API row order.
+            ambiguous.add(s);
+        }
     }
+    for (const season of ambiguous) out.delete(season);
     return out;
 }
 
@@ -101,7 +109,11 @@ export function trendPoints(rows: readonly CareerRow[], key: string, w: number, 
     let run: string[] = [];
     rows.forEach((r, idx) => {
         const p = r.cells[key]?.pct;
-        if (p == null) { if (run.length > 1) runs.push(run.join(' ')); run = []; return; }
+        if (p == null || (idx > 0 && rows[idx - 1].season + 1 !== r.season)) {
+            if (run.length > 1) runs.push(run.join(' '));
+            run = [];
+        }
+        if (p == null) return;
         dots.push([x(idx), y(p)]);
         run.push(`${x(idx)},${y(p)}`);
     });
