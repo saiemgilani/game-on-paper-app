@@ -10,6 +10,9 @@ export async function monthlyBudget(bucket: R2Bucket, date: Date) {
         calls: initial.calls,
         usd: initial.usd,
         async reserve(estimate: number, limit: number, startBy: number) {
+            // Neither an unbounded deadline nor a limit that overflows in
+            // microdollars can authorize a paid call.
+            if (!Number.isFinite(startBy) || !Number.isFinite(limit) || !Number.isFinite(limit * 1e6)) return false;
             let snapshot = initial;
             let delayed = false;
             for (let attempt = 0; attempt < 3 && Date.now() < startBy; attempt++) {
