@@ -40,13 +40,19 @@ function classify(load) {
     const cors = errors.find(error => error.startsWith("Access to script at '") && error.includes('blocked by CORS policy'));
     const failed = errors.find(error => error.startsWith('Failed to load resource: net::ERR_FAILED '));
     const url = cors?.split("'")[1];
-    return url && script.test(url) && failed === 'Failed to load resource: net::ERR_FAILED ' + url
+    // The diagnostic listener also sees query strings and subpaths. Restrict
+    // attribution to the versioned script and origin seen in the capture.
+    return url && /^https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/v[a-f0-9]+$/.test(url)
+        && cors.startsWith("Access to script at '" + url + "' from origin 'https://gameonpaper.com' has been blocked by CORS policy")
+        && failed === 'Failed to load resource: net::ERR_FAILED ' + url
         ? 'paired' : 'other';
 }
 
 export function insightsSummary(cards) {
     const flags = [];
     const loads = new Map();
+    const versions = new Set();
+    let additionalFailures = 0;
     const cors = new Set();
     // A route can serve multiple flags with different required roots. If any
     // copy fails a second check, keep the whole route/device pair under review.
@@ -56,20 +62,31 @@ export function insightsSummary(cards) {
         for (const load of card.checks.E2.loads) {
             const key = JSON.stringify([load.route, load.device]);
             if (!load.insights) {
-                if (load.ok !== true) other.add(key);
+                // A conflicting success is evidence of intermittent behavior.
+                other.add(key);
                 continue;
             }
             affected = true;
+            for (const version of card.servedVersions?.[load.route] ?? []) versions.add(version);
             const kind = classify(load);
             if (loads.has(key) && loads.get(key) !== kind) other.add(key);
             loads.set(key, kind);
             if (load.insights.cors) cors.add(key);
         }
-        if (affected) flags.push(card.flag);
+        if (!affected) continue;
+        flags.push(card.flag);
+        if (Object.entries(card.checks).some(([id, check]) => id !== 'E2' && check?.status === 'fail')) {
+            additionalFailures++;
+        }
     }
     if (!flags.length) return '';
     const counts = { paired: 0, redacted: 0, other: 0 };
-    for (const [key, kind] of loads) counts[other.has(key) ? 'other' : kind]++;
+    const devices = { mobile: 0, desktop: 0, unknown: 0 };
+    for (const [key, kind] of loads) {
+        counts[other.has(key) ? 'other' : kind]++;
+        const device = JSON.parse(key)[1];
+        devices[device === 'mobile' || device === 'desktop' ? device : 'unknown']++;
+    }
     return [
         '### Cloudflare Insights console errors',
         '',
@@ -77,6 +94,9 @@ export function insightsSummary(cards) {
         'HTTP 200 with only the captured beacon error pair: ' + counts.paired + '.',
         'Redacted console, attribution unverified: ' + counts.redacted + '.',
         'Mixed failures or other signatures: ' + counts.other + '.',
+        'Mobile: ' + devices.mobile + '. Desktop: ' + devices.desktop + '. Unknown device: ' + devices.unknown + '.',
+        'Distinct recorded builds on affected routes: ' + versions.size + '.',
+        'Affected flags also failing checks outside E2: ' + additionalFailures + '.',
         'Compare the blocked script in a clean profile. Inspect mixed and redacted loads separately. No errors waived.',
         '',
         'Affected flags (' + flags.length + '): ' + flags.join(', '),

@@ -63,6 +63,33 @@ describe('shared Cloudflare Insights failures', () => {
         }
     });
 
+    test('keeps conflicting captures and nonstandard scripts out of the isolated pair', () => {
+        const daily = edge['bball-daily'];
+        const success = { route: daily.route, device: daily.device, ok: true };
+        const card = (load: unknown) => ({ flag: 'daily', checks: { E2: { loads: [load] } } });
+        for (const cards of [[card(success), card(daily)], [card(daily), card(success)]]) {
+            expect(insightsSummary(cards)).toContain('Mixed failures or other signatures: 1.');
+        }
+        for (const suffix of ['/extra', '?token=private', '.js']) {
+            const bad = JSON.parse(JSON.stringify(daily).replaceAll(url, url + suffix));
+            expect(insightsSummary([card(bad)])).toContain('Mixed failures or other signatures: 1.');
+        }
+    });
+
+    test('reports the device split, distinct builds and flags with other failed checks without printing details', () => {
+        const daily = edge['bball-daily'];
+        const card = {
+            flag: 'daily', servedVersions: { [daily.route]: ['private-build'] },
+            checks: { E2: { loads: ['mobile', 'desktop', 'private-device'].map(device => ({ ...daily, device })) },
+                E1: { status: 'fail' }, E3: { status: 'fail' } },
+        };
+        const summary = insightsSummary([card, { ...card, flag: 'second', checks: { E2: card.checks.E2 } }]);
+        expect(summary).toContain('Mobile: 1. Desktop: 1. Unknown device: 1.');
+        expect(summary).toContain('Distinct recorded builds on affected routes: 1.');
+        expect(summary).toContain('Affected flags also failing checks outside E2: 1.');
+        expect(summary).not.toContain('private-');
+    });
+
     test('only shares response classifications for the exact script host', () => {
         const page = new EventEmitter();
         const inspect = watchInsights(page, base);
