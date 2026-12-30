@@ -5,16 +5,16 @@
 // shared listener (utils/imageFallback.ts) handles a failed load, so there is no inline onerror.
 import { isFeatureEnabled } from '../../utils/features';
 import { FALLBACK_SRC } from '../../utils/imageFallback';
-interface Props { src: string | null; name: string; size?: number; decorative?: boolean; priority?: boolean; class?: string }
-const { src, name, size = 96, decorative = false, priority = false, class: className } = Astro.props;
+interface Props { src: string | null; name: string; size?: number; decorative?: boolean; class?: string }
+const { src, name, size = 96, decorative = false, class: className } = Astro.props;
 const NOPHOTO = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nophoto.png&w=150&scale=crop';
 const h = Math.round((size * 254) / 350);
 const art = isFeatureEnabled('image-fallback', Astro.locals);
 ---
 {art ? (
-<img src={src ?? FALLBACK_SRC.player} alt={decorative ? '' : name} width={size} height={h} loading={priority ? 'eager' : 'lazy'} fetchpriority={priority ? 'high' : undefined}
+<img src={src ?? FALLBACK_SRC.player} alt={decorative ? '' : name} width={size} height={h} loading="lazy"
      class:list={['nba-headshot', 'rounded', className]} data-fallback="player" />
 ) : (
-<img src={src ?? NOPHOTO} alt={decorative ? '' : name} width={size} height={h} loading={priority ? 'eager' : 'lazy'} fetchpriority={priority ? 'high' : undefined}
+<img src={src ?? NOPHOTO} alt={decorative ? '' : name} width={size} height={h} loading="lazy"
      class:list={['nba-headshot', 'rounded', className]} onerror={`this.onerror=null;this.src='${NOPHOTO}'`} />
 )}

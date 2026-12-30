@@ -334,7 +334,7 @@ describe('the player page', () => {
         expect(ok(await prepareNbaPlayer(b.astro)).poe).toBeNull();
         expect(b.cache.at(-1)).toBe(false);
     });
-    test('the player portrait loads eagerly with a full-width shooting section, without changing other portraits', async () => {
+    test('the shooting section spans the full row and keeps the same portrait loading behavior', async () => {
         const { default: Page } = await import('../src/components/routes/NbaPlayerRoute.astro');
         const { astro } = fakeAstro('/nba/players', String(PID), ON);
         const data = ok(await prepareNbaPlayer(astro));
@@ -344,7 +344,7 @@ describe('the player page', () => {
             locals: { ...ON, league: 'nba' } as App.Locals,
         });
         const html = await render(true);
-        expect(html).toMatch(/<img [^>]*loading="eager" fetchpriority="high"[^>]*nba-headshot/);
+        expect(html).toMatch(/<img [^>]*loading="lazy"[^>]*nba-headshot/);
         expect(html).toMatch(/<\/div>\s*<\/div>\s*<div id="nba-poe"/);
         const off = await render(false);
         expect(off).not.toContain('id="nba-poe"');
