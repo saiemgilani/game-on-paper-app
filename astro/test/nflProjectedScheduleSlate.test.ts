@@ -205,3 +205,38 @@ describe('slate sorts: the NFL', () => {
         expect([...new Set([...grid.matchAll(/href="\/nfl\/game\/(\d+)"/g)].map((x) => x[1]))].slice(0, 16)).toEqual(NFL_MARGIN_ORDER);
     });
 });
+
+describe('projection inputs on the 2026 Chiefs schedule', () => {
+    const games = events('12');
+    const panel = (rows: SDVGame[], teamRatings = ratings()) => projectedSchedule(rows, '12', teamRatings, null, NOW, 'nfl');
+    const first = games[0];
+    test('a foreign game or a team playing itself cannot change projected wins', () => {
+        expect(panel([events('26')[0]])).toBeNull();
+        expect(panel([{ ...first, away_id: first.home_id }])).toBeNull();
+        expect(panel([...games, events('26')[0]])).toEqual(panel(games));
+    });
+    test('repeating a final or remaining game does not add another win probability', () => {
+        expect(panel([...games, first, games.at(-1)!])).toEqual(panel(games));
+        const conflict = { ...first, away_points: first.home_points! + 1 };
+        for (const rows of [[first, conflict], [conflict, first]]) expect(panel(rows)).toBeNull();
+    });
+    test('a corrupt recent final must not become a projection or a win', () => {
+        for (const home_points of [null, -1, 31.5, Number.NaN]) {
+            const now = Date.parse(first.start_date) + 3_600_000;
+            expect(projectedSchedule([{ ...first, home_points } as SDVGame], '12', ratings(), null, now, 'nfl')).toBeNull();
+        }
+    });
+    test('fractional valid games cannot set the NFL model slope', () => {
+        const counts = ratingsByTeam(SUMMARIES.map(r => r.team_id === 25 ? { ...r, valid_games: 4.5 } : r));
+        expect(panel(games, counts)?.remaining.find(g => g.week === 16)?.p).toBeNull();
+        expect(panel(games, counts)?.projected).toBe(4);
+    });
+    test('conflicting ratings leave only that opponent unprojected in either order', () => {
+        const row = SUMMARIES.find(r => r.team_id === 25)!;
+        const changed = { ...row, net_adj_epa: row.net_adj_epa + 0.01 };
+        for (const rows of [[...SUMMARIES, changed, row], [changed, ...SUMMARIES]]) {
+            expect(panel(games, ratingsByTeam(rows))?.projected).toBe(4);
+        }
+        expect(panel(games, ratingsByTeam([...SUMMARIES, row]))).toEqual(panel(games));
+    });
+});

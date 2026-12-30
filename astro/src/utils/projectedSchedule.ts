@@ -73,9 +73,19 @@ export interface ProjectedSchedule {
 /** team_summaries rows (season-wide) to team id -> Net Adj EPA/Play and its rank (and the NFL's valid_games, when read); a row without a rating is left out. */
 export function ratingsByTeam(rows: readonly { team_id?: number | string; net_adj_epa?: number | null; net_adj_epa_rank?: number | null; valid_games?: number | null }[]): Map<string, ProjRating> {
     const m = new Map<string, ProjRating>();
+    const disputed = new Set<string>();
     for (const r of rows) {
         if (r.team_id == null || r.net_adj_epa == null || !Number.isFinite(r.net_adj_epa)) continue;
-        m.set(String(r.team_id), { net: r.net_adj_epa, rank: r.net_adj_epa_rank ?? null, ...('valid_games' in r ? { games: Number.isFinite(Number(r.valid_games)) && r.valid_games != null ? Number(r.valid_games) : null } : {}) });
+        const id = String(r.team_id);
+        if (disputed.has(id)) continue;
+        const count = r.valid_games == null ? NaN : Number(r.valid_games);
+        const games = Number.isSafeInteger(count) && count >= 0 ? count : null;
+        const rating = { net: r.net_adj_epa, rank: r.net_adj_epa_rank ?? null, ...('valid_games' in r ? { games } : {}) };
+        const prior = m.get(id);
+        if (prior && (prior.net !== rating.net || prior.games !== rating.games || prior.rank !== rating.rank)) {
+            disputed.add(id);
+            m.delete(id);
+        } else m.set(id, rating);
     }
     return m;
 }
@@ -109,7 +119,19 @@ export function projectedSchedule(events: readonly SDVGame[], teamId: string, ra
     const us = ratings.get(teamId);
     if (!us || events.length === 0) return null;
     const out: ProjectedSchedule = { finals: [], remaining: [], wins: 0, losses: 0, ties: 0, expectedWins: 0, projected: 0, unprojected: 0, notPlayed: 0 };
-    for (const g of [...events].sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date))) {
+    // Schedule reads can overlap. Count the same game once, but withhold
+    // the season total if we cannot tell which version is correct.
+    const unique = new Map<string, SDVGame>();
+    const fields = ['season', 'week', 'season_type', 'start_date', 'neutral_site', 'completed', 'home_id', 'away_id', 'home_points', 'away_points'] as const;
+    for (const game of events) {
+        if ((String(game.home_id) === teamId) === (String(game.away_id) === teamId)) continue;
+        const key = String(game.game_id);
+        const prior = unique.get(key);
+        if (prior && fields.some(k => game[k] !== prior[k])) return null;
+        unique.set(key, game);
+    }
+    if (!unique.size) return null;
+    for (const g of [...unique.values()].sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date))) {
         const home = String(g.home_id) === teamId;
         const neutral = g.neutral_site === true;
         const base: Row = {
@@ -118,7 +140,9 @@ export function projectedSchedule(events: readonly SDVGame[], teamId: string, ra
         };
         const start = Date.parse(g.start_date);
         // a final is one that had started by `now` too, so a past season can be replayed as of a date (the golden test)
-        if (g.completed === true && g.home_points != null && g.away_points != null && start <= now) {
+        if (g.completed === true && start <= now) {
+            if (g.home_points == null || g.away_points == null || !Number.isSafeInteger(g.home_points)
+                || !Number.isSafeInteger(g.away_points) || g.home_points < 0 || g.away_points < 0) return null;
             const teamScore = home ? g.home_points : g.away_points, oppScore = home ? g.away_points : g.home_points;
             const result = teamScore > oppScore ? 'W' : teamScore < oppScore ? 'L' : 'T';
             if (result === 'W') out.wins++; else if (result === 'L') out.losses++; else out.ties++;
