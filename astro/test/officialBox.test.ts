@@ -17,6 +17,38 @@ const VAN = 238, NYJ = 20;
 const teamsOf = (box: any) => [...new Set((box.espn_players as EspnPlayerRow[]).map((r) => r.team_id))];
 const rowsOf = (box: any, k: string, team: number) => (box[k] as any[]).filter((r) => r.pos_team == team);
 
+describe('partial Buffalo player boxes (401873054)', () => {
+    const ids = playerIdsByName(NFL, 2);
+    const rows = (key: string) => rowsOf(NFL, key, 2);
+    const patch = (name: string, fields: Record<string, unknown>) =>
+        NFL.espn_players.map((e: EspnPlayerRow) => e.athlete === name ? { ...e, ...fields } : e);
+
+    test('an inverted completion pair keeps both play counts', () => {
+        const lines = officialPassing(rows('pass'), patch('Josh Allen', { 'completions/passingAttempts': '21/11' }), 2, ids);
+        expect(lines[0]).toMatchObject({ Comp: 11, Att: 21, source: 'pbp' });
+    });
+    test('a damaged sack line retains the actual sack and marks the fallback', () => {
+        const lines = officialPassing(rows('pass'), patch('Josh Allen', { 'sacks-sackYardsLost': '-1-8' }), 2, ids);
+        expect(lines[0]).toMatchObject({ Sck: 1, source: 'pbp' });
+    });
+    test('a fractional carry count keeps the actual volume', () => {
+        const lines = officialRushing(rows('rush'), patch('James Cook III', { rushingAttempts: 1.8 }), 2, ids);
+        expect(lines[0]).toMatchObject({ Car: 18, source: 'pbp' });
+    });
+    test('targets below catches fall back to charted targets or remain missing', () => {
+        const stats = patch('DJ Moore', { receivingTargets: 3 });
+        expect(officialReceiving(rows('receiver'), stats, 2, ids)[0]).toMatchObject({ Rec: 4, Tar: 6, source: 'pbp' });
+        const only = officialReceiving<Record<string, unknown>>([], stats, 2, ids);
+        expect(only.find(r => String(r.espn_athlete_id) === '3915416')).toMatchObject({ Rec: 4, Tar: null });
+    });
+    test('misshapen field goals and extra points fall back independently', () => {
+        for (const field of ['fieldGoalsMade/fieldGoalAttempts', 'extraPointsMade/extraPointAttempts']) {
+            const lines = officialKickers(rows('st_kickers'), patch('Tyler Bass', { [field]: '4/1' }), 2);
+            expect(lines[0]).toMatchObject({ fg_made: 1, fg_attempts: 1, fg_long: 37, xp_made: 4, xp_attempts: 4, source: 'pbp' });
+        }
+    });
+});
+
 describe('every counting stat ESPN publishes is ESPN\'s, never the play-by-play\'s', () => {
     // Walks ESPN's own lines and finds each one in the overlaid output by athlete id, so a
     // single count still taken from pbp where ESPN has a number fails here.

@@ -192,17 +192,23 @@ const keepOr = (espn: number | null, pbp: unknown) => {
     return espn ?? n(pbp) ?? 0;
 };
 
+/** Do not mix a bad numerator with a fallback denominator, or the reverse. */
+function playerAttempts(v: unknown): [number | null, number | null] {
+    const values = pair(v);
+    return attemptLine(values) === null ? [null, null] : values;
+}
+
 export function officialPassing<T extends Row>(rows: T[], espn: EspnPlayerRow[] | undefined, teamId: string | number, ids: Map<string, string>): Sourced<T>[] {
     return overlay(rows, espn, teamId, 'passing', (r) => r.passer_player_name, (r) => ids.get(String(r.passer_player_name ?? '')),
         (e, r) => {
-            const [comp, att] = pair(e['completions/passingAttempts']);
+            const [comp, att] = playerAttempts(e['completions/passingAttempts']);
             // the NFL box carries sacks per passer; the college box has none, so CFB keeps the pbp count
             const [sacks] = pair(e['sacks-sackYardsLost']);
             return {
                 Comp: keepOr(comp, r?.Comp), Att: keepOr(att, r?.Att), Yds: keepOr(n(e.passingYards), r?.Yds),
                 Pass_TD: keepOr(n(e.passingTouchdowns), r?.Pass_TD), Int: keepOr(n(e.interceptions), r?.Int),
-                // not keepOr: a pbp sack count is the design in CFB, not a blank ESPN stat, so it does not mark the line
-                Sck: sacks ?? n(r?.Sck) ?? 0,
+                // A missing column is normal in college. Mark a fallback when the field itself is broken.
+                Sck: Object.hasOwn(e, 'sacks-sackYardsLost') ? keepOr(teamCount(sacks), r?.Sck) : n(r?.Sck) ?? 0,
             };
         },
         (e) => ({ pos_team: e.team_id, passer_player_name: e.athlete }) as unknown as T);
@@ -211,8 +217,8 @@ export function officialPassing<T extends Row>(rows: T[], espn: EspnPlayerRow[] 
 export function officialRushing<T extends Row>(rows: T[], espn: EspnPlayerRow[] | undefined, teamId: string | number, ids: Map<string, string>): Sourced<T>[] {
     return overlay(rows, espn, teamId, 'rushing', (r) => r.rusher_player_name, (r) => ids.get(String(r.rusher_player_name ?? '')),
         (e, r) => ({
-            Car: keepOr(n(e.rushingAttempts), r?.Car), Yds: keepOr(n(e.rushingYards), r?.Yds),
-            Rush_TD: keepOr(n(e.rushingTouchdowns), r?.Rush_TD),
+            Car: keepOr(teamCount(e.rushingAttempts), r?.Car), Yds: keepOr(n(e.rushingYards), r?.Yds),
+            Rush_TD: keepOr(teamCount(e.rushingTouchdowns), r?.Rush_TD),
         }),
         (e) => ({ pos_team: e.team_id, rusher_player_name: e.athlete, Fum: 0, Fum_Lost: 0 }) as unknown as T);
 }
@@ -226,12 +232,20 @@ export function officialReceiving<T extends Row>(rows: T[], espn: EspnPlayerRow[
 
 function officialReceivingLines<T extends Row>(rows: T[], espn: EspnPlayerRow[] | undefined, teamId: string | number, ids: Map<string, string>): Sourced<T>[] {
     return overlay(rows, espn, teamId, 'receiving', (r) => r.receiver_player_name, (r) => ids.get(String(r.receiver_player_name ?? '')),
-        (e, r) => ({
-            Rec: keepOr(n(e.receptions), r?.Rec), Yds: keepOr(n(e.receivingYards), r?.Yds),
-            Rec_TD: keepOr(n(e.receivingTouchdowns), r?.Rec_TD),
-            // NFL only: the college box has no targets, so CFB keeps the pbp count
-            Tar: n(e.receivingTargets) ?? r?.Tar ?? null,
-        }),
+        (e, r) => {
+            const rec = keepOr(teamCount(e.receptions), r?.Rec);
+            const targets = teamCount(e.receivingTargets);
+            const fallback = teamCount(r?.Tar);
+            const useOfficial = targets !== null && targets >= rec;
+            const usePbp = !useOfficial && fallback !== null && fallback >= rec;
+            if (usePbp && Object.hasOwn(e, 'receivingTargets')) retained = true;
+            return {
+                Rec: rec, Yds: keepOr(n(e.receivingYards), r?.Yds),
+                Rec_TD: keepOr(teamCount(e.receivingTouchdowns), r?.Rec_TD),
+                // Keep official catches. An incomplete target count cannot explain them.
+                Tar: useOfficial ? targets : usePbp ? fallback : null,
+            };
+        },
         (e) => ({ pos_team: e.team_id, receiver_player_name: e.athlete, Fum: 0, Fum_Lost: 0 }) as unknown as T);
 }
 
@@ -245,8 +259,8 @@ export function officialKickers<T extends Row>(rows: T[], espn: EspnPlayerRow[] 
 function kickerLines<T extends Row>(rows: T[], espn: EspnPlayerRow[] | undefined, teamId: string | number): Sourced<T>[] {
     return overlay(rows, espn, teamId, 'kicking', (r) => r.player_name, (r) => r.player_id,
         (e, r) => {
-            const [fgm, fga] = pair(e['fieldGoalsMade/fieldGoalAttempts']);
-            const [xpm, xpa] = pair(e['extraPointsMade/extraPointAttempts']);
+            const [fgm, fga] = playerAttempts(e['fieldGoalsMade/fieldGoalAttempts']);
+            const [xpm, xpa] = playerAttempts(e['extraPointsMade/extraPointAttempts']);
             const long = n(e.longFieldGoalMade);
             return {
                 fg_made: keepOr(fgm, r?.fg_made), fg_attempts: keepOr(fga, r?.fg_attempts),
