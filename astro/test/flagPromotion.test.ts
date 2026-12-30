@@ -337,15 +337,15 @@ describe("the pull request's text", () => {
         t: { state: 'approved', blockers: [], waiting: [], votes: [], ownerApproved: true, openBlocks: [] }, ...over });
     const vote = (over: object) => ({ name: 'Jack', decision: 'block', status: 'stale', reason: 'totals\n## wrong @team', spotcheck: '', ...over }) as unknown as Approval['t']['votes'][number];
 
-    test('carries the evidence, every vote and override, gates, notes and what is left to do', () => {
+    test('carries the evidence, every vote and override, gates, notes and what is left to do', async () => {
         const a = approval(A, {
             store: { votes: [], overrides: [], gates: { 'live-game-check': { cleared: true, note: 'watched one', link: '', by: 'Jack', ts: '' }, open: null },
                 note: { rev: 2, text: 'one caveat', lag: { producer: 'nightly', expected: '2026-12-30' }, by: 'S', ts: '', backfill: [{ item: 'purge pages', when: 'after', done: false }, { item: 'old', when: 'after', done: true }, { item: 'first', when: 'before', done: true }] } },
             t: { ...approval(A).t, votes: [vote({ override: { by: 'Saiem', reason: 'fixed in #660' } }), vote({ name: 'Saiem', decision: 'approve', status: 'current', reason: '', spotcheck: '3 teams' }), vote({ name: 'Gone', decision: 'withdraw' })] },
         });
-        const body = promotionBody([a], 'Saiem', FLAG_EVIDENCE, FLAGS);
+        const body = await promotionBody([a], 'Saiem', FLAG_EVIDENCE, FLAGS);
         expect(body).toContain('E1 pass, E2 pass, E3 pass, E4 warn. CLS 0.030, LCP 2.2 s.');
-        expect(body).toContain('pr-previews/flag-evidence/shots/a/x.jpg)');
+        expect(body).not.toContain('pr-previews/flag-evidence/shots/a/x.jpg)'); // incomplete and off-route
         expect(body).not.toContain('before.jpg');
         expect(body).toContain('- Built in #568');
         expect(body).toContain('- Jack: block (stale). totals #\u200b#\u200b wrong @\u200bteam **Overridden by Saiem:** fixed in #\u200b660');
@@ -360,18 +360,41 @@ describe("the pull request's text", () => {
         expect(body).not.toMatch(/undefined|NaN|\[object|generated (by|with)|co-authored/i);
     });
 
-    test('names the preview flags it still needs, except those in the same batch', () => {
-        const needy = preview.find((f) => FLAG_EVIDENCE[f].requires?.some((r) => FLAGS[r] === 'preview'))!;
-        const needed = FLAG_EVIDENCE[needy].requires!.filter((r) => FLAGS[r] === 'preview');
-        expect(promotionBody([approval(needy)], 'S', FLAG_EVIDENCE, FLAGS)).toContain(`until these are on too:** ${needed.map((f) => `\`${f}\``).join(', ')}`);
-        expect(promotionBody([needy, ...needed].map((f) => approval(f)), 'S', { ...FLAG_EVIDENCE, ...Object.fromEntries(needed.map((f) => [f, { ...FLAG_EVIDENCE[f], requires: [] }])) }, FLAGS)).not.toContain('until these are on too');
+    test('links only verified pairs from the review capture and respects private surfaces', async () => {
+        const capture = (await import('./fixtures/flag-evidence/nba-2026-12-04.json')).default;
+        const a = approval(A);
+        const pair = capture.checks.E5.shots.slice(0, 2);
+        const render = async (shots: unknown[], policy = {}) => {
+            const manifest = { ...FLAG_EVIDENCE[A], routes: ['/nba'], ...policy };
+            const c = card(A, { method: capture.method as Card['method'], manifest,
+                checks: { ...card(A).checks, E5: { complete: true, shots } } });
+            return promotionBody([{ ...a, card: c }], 'S', { [A]: manifest }, FLAGS);
+        };
+        const body = await render([...pair].reverse());
+        expect(body).toContain('[phone]');
+        expect(body).toContain('[desktop]');
+        expect(body.indexOf('[phone]')).toBeLessThan(body.indexOf('[desktop]'));
+        for (const shots of [pair.slice(1), [...pair, pair[0]], [pair[0], { ...pair[1], route: '/wbb' }],
+            [pair[0], { ...pair[1], path: pair[0].path }]]) {
+            expect(await render(shots)).not.toContain('flag-evidence/shots/');
+        }
+        for (const policy of [{ privateShots: true }, { viewer: 'plus' }]) {
+            expect(await render(pair, policy)).not.toContain('flag-evidence/shots/');
+        }
     });
 
-    test('the evidence line takes four routes at most, a flag at a time, and never a withheld page', () => {
+    test('names the preview flags it still needs, except those in the same batch', async () => {
+        const needy = preview.find((f) => FLAG_EVIDENCE[f].requires?.some((r) => FLAGS[r] === 'preview'))!;
+        const needed = FLAG_EVIDENCE[needy].requires!.filter((r) => FLAGS[r] === 'preview');
+        expect(await promotionBody([approval(needy)], 'S', FLAG_EVIDENCE, FLAGS)).toContain(`until these are on too:** ${needed.map((f) => `\`${f}\``).join(', ')}`);
+        expect(await promotionBody([needy, ...needed].map((f) => approval(f)), 'S', { ...FLAG_EVIDENCE, ...Object.fromEntries(needed.map((f) => [f, { ...FLAG_EVIDENCE[f], requires: [] }])) }, FLAGS)).not.toContain('until these are on too');
+    });
+
+    test('the evidence line takes four routes at most, a flag at a time, and never a withheld page', async () => {
         const m = (routes: string[], over = {}) => ({ leagues: ['cfb'], routes, reads: [], prs: [1], ...over }) as never;
         expect(evidenceRoutes([m(['/a', '/b', '/c']), m(['/x?ids=1,2', '/bad path', '/y'])])).toEqual(['/a', '/x?ids=1,2', '/b', '/y']);
         expect(evidenceRoutes([m(['/a'], { viewer: 'plus' }), m(['/b'], { privateShots: true })])).toEqual([]);
-        expect(promotionBody([approval(A)], 'S', FLAG_EVIDENCE, FLAGS)).toMatch(/^Evidence routes: \["\//m);
+        expect(await promotionBody([approval(A)], 'S', FLAG_EVIDENCE, FLAGS)).toMatch(/^Evidence routes: \["\//m);
     });
 
     test('a batch of the largest size with long votes is refused before GitHub is asked, not cut', async () => {

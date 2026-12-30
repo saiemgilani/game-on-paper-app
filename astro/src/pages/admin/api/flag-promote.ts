@@ -57,7 +57,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (unverifiable.length) return bad(`cannot verify published evidence: ${unverifiable.map(a => a.flag).join(', ')}. Refresh after the next evidence run`, 409);
 
     const ts = new Date(now).toISOString();
-    const body = promotionBody(approvals, user.name, FLAG_EVIDENCE, FLAGS);
+    const body = await promotionBody(approvals, user.name, FLAG_EVIDENCE, FLAGS);
     // claimed before GitHub is asked, so a second press can't start a second run; given back when nothing started. KV is not
     // atomic: two presses in the same second both start, and the workflow, one run at a time, refuses the second's flags
     await kv.put(REQUEST_KEY, flags.join(' '), { expirationTtl: REQUEST_TTL_S });

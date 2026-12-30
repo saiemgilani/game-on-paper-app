@@ -71,7 +71,7 @@ export interface Note { rev: number; text: string; lag: { producer: string; expe
 /** the parts of a published card the tab reads (scripts/flag-evidence.mjs writeCards) */
 export interface Card {
     flag: string; commit?: string; servedVersions?: Record<string, string[]>; generated_at: string; method?: string; method_note?: string; summary?: string | null;
-    manifest?: { leagues?: string[]; routes?: string[]; reads?: string[]; sources?: string[]; gates?: string[]; todo?: string };
+    manifest?: { privateShots?: true; viewer?: 'plus'; leagues?: string[]; routes?: string[]; reads?: string[]; sources?: string[]; gates?: string[]; todo?: string };
     checks: Record<string, { status?: string | null; reason?: string; [k: string]: unknown }>;
     automated_state: 'passing' | 'failing' | 'incomplete' | string;
     verdict_digest: string;
