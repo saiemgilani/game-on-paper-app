@@ -125,7 +125,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         if (backingOff(value, now)) down.add(user);
     }
     const backedOff = down.size;
-    type Job = { flag: string; digest: string; about: Parameters<typeof composeReadyEmail>[0]['entry']; shots: ReturnType<typeof previewShots> };
+    type Job = { flag: string; digest: string; about: Parameters<typeof composeReadyEmail>[0]['entry']; shots: Awaited<ReturnType<typeof previewShots>> };
     type Reviewer = (typeof reviewers)[number];
     const retries: { reviewer: Reviewer; at: number; job: Job; before: string[] }[] = [];
 
