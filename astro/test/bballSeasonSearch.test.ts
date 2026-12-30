@@ -8,14 +8,16 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 // time from player_season_stats. Real rows (fixtures/bball-season-search.json, captured 2026-12-12 from the Data API):
 // NBA seasons of 2,400+ points and 500+ assists, and WBB seasons of 780+ points (one athlete there has no name row).
 const fx = JSON.parse(readFileSync(new URL('./fixtures/bball-season-search.json', import.meta.url), 'utf8'));
-const st = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string>; timeoutMs?: number }[], league: 'nba', failSearch: false, failTeams: new Set<string>(), rows: null as unknown[] | null, inFlight: 0, maxInFlight: 0, delayMs: 0, lateDone: false }));
+const st = vi.hoisted(() => ({ pages: new Map<string, { count?: number; next?: string | null }>(), calls: [] as { table: string; q: Record<string, string>; timeoutMs?: number }[], league: 'nba', failSearch: false, failTeams: new Set<string>(), rows: null as unknown[] | null, inFlight: 0, maxInFlight: 0, delayMs: 0, lateDone: false }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRowsFrom: async (_source: unknown, table: string, query: Record<string, string>, _ttl: number, _cache: boolean, timeoutMs?: number) => {
+    retrieveRowsFrom: async (_source: unknown, table: string, query: Record<string, string>, _ttl: number, _cache: boolean, timeoutMs?: number, check?: (page: { data: unknown[] }) => boolean) => {
         st.calls.push({ table, q: query, timeoutMs });
         if (table === 'player_season_box_rates') {
             if (st.failSearch) throw new Error('Data API down');
-            return st.rows ?? fx[st.league].rows;
+            const data = st.rows ?? fx[st.league].rows;
+            if (check && !check({ data, ...st.pages.get('search') })) throw new Error('Invalid search response');
+            return data;
         }
         if (table === 'player_season_stats') {
             st.maxInFlight = Math.max(st.maxInFlight, ++st.inFlight);
@@ -23,7 +25,9 @@ vi.mock('../src/resources/sdv', async (orig) => ({
                 if (st.delayMs) await new Promise((r) => setTimeout(r, st.delayMs));
                 if (query.team_id === '7777') st.lateDone = true;
                 if (st.failTeams.has(query.team_id)) throw new Error('timeout');
-                return fx[st.league].teams[query.team_id] ?? [];
+                const data = fx[st.league].teams[query.team_id] ?? [];
+                if (check && !check({ data, ...st.pages.get(query.team_id) })) throw new Error('Incomplete team response');
+                return data;
             } finally { st.inFlight--; }
         }
         throw new Error(`unexpected read ${table}`);
@@ -36,7 +40,70 @@ import { isPlusGatedPage } from '../src/utils/plus';
 import { CACHE_KEY_PARAMS } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
 
-beforeEach(() => { st.calls = []; st.league = 'nba'; st.failSearch = false; st.failTeams = new Set(); st.rows = null; st.inFlight = 0; st.maxInFlight = 0; st.delayMs = 0; });
+beforeEach(() => { st.pages.clear(); st.calls = []; st.league = 'nba'; st.failSearch = false; st.failTeams = new Set(); st.rows = null; st.inFlight = 0; st.maxInFlight = 0; st.delayMs = 0; });
+
+describe('the returned search contract', () => {
+    const search = () => retrieveBballSeasonSearch('nba', { pts: 2400, ast: 500 });
+    const [first, second] = fx.nba.rows;
+    test('a short search with missing rows fails, a full top-200 page is intentional', async () => {
+        st.pages.set('search', { count: fx.nba.rows.length + 1, next: null });
+        expect(await search()).toBeNull();
+        st.pages.set('search', { count: fx.nba.rows.length, next: 'more' });
+        expect(await search()).toBeNull();
+        expect(st.calls).toHaveLength(2);
+        st.rows = Array.from({ length: 200 }, (_, i) => ({ ...first, athlete_id: first.athlete_id + i }));
+        st.pages.set('search', { count: 200, next: 'more' });
+        expect((await search())?.rows).toHaveLength(200);
+    });
+    test('incomplete team responses degrade only names, even below the row cap', async () => {
+        // This team alone supplies the third name. The first two occur on several teams.
+        const team = String(fx.nba.rows[2].team_id);
+        for (const page of [{ next: 'more' }, { count: fx.nba.teams[team].length + 1, next: null }]) {
+            st.pages.set(team, page);
+            const found = (await search())!;
+            expect(found.degraded).toBe(true);
+            expect(found.rows[2].name).toBeNull();
+            expect(found.rows[1].name).toBe('Russell Westbrook');
+        }
+    });
+    test('every threshold must hold before names are fetched', async () => {
+        for (const ast of [499, null, true, '500']) {
+            st.rows = [{ ...first, ast }];
+            expect(await search()).toBeNull();
+        }
+        expect(st.calls.every(({ table }) => table === 'player_season_box_rates')).toBe(true);
+    });
+    test('a later higher score invalidates the list, ties are allowed', async () => {
+        st.rows = [second, first];
+        expect(await search()).toBeNull();
+        st.rows = [first, { ...second, pts: first.pts }];
+        expect((await search())?.rows).toHaveLength(2);
+    });
+    test('a player-season cannot occupy two slots under different teams', async () => {
+        st.rows = [first, { ...first, athlete_id: String(first.athlete_id), team_id: second.team_id }];
+        expect(await search()).toBeNull();
+    });
+    test('invalid season and identity keys never turn into team lookups', async () => {
+        for (const patch of [{ team_id: -1 }, { season: 2019.5 }, { athlete_id: [first.athlete_id] }]) {
+            st.rows = [{ ...first, ...patch }];
+            expect(await search()).toBeNull();
+        }
+        expect(st.calls).toHaveLength(3);
+    });
+    test('a conflicting name uses the ESPN fallback in either order without losing other players', async () => {
+        const names = fx.nba.teams[first.team_id];
+        const conflict = { athlete_id: first.athlete_id, athlete_display_name: 'Other player' };
+        try {
+            for (const order of [[conflict, ...names], [...names, conflict]]) {
+                fx.nba.teams[first.team_id] = order;
+                const found = (await search())!;
+                expect(found.degraded).toBe(true);
+                expect(found.rows[0].name).toBeNull();
+                expect(found.rows[1].name).toBe('Russell Westbrook');
+            }
+        } finally { fx.nba.teams[first.team_id] = names; }
+    });
+});
 
 describe('the reads', () => {
     test('one threshold read (each filter a __gte, the first descending, 200 rows), then one name read per team', async () => {
@@ -232,7 +299,7 @@ describe('the page', () => {
         st.rows = [
             { season: 2005, athlete_id: 1, team_id: 4, games: 34, minutes: 1200, pts: 600, reb: 200, ast: 100 },   // Houston Comets
             { season: 2008, athlete_id: 2, team_id: 3, games: 34, minutes: 1100, pts: 550, reb: 150, ast: 90 },    // Detroit Shock
-            { season: 2024, athlete_id: 3, team_id: 3, games: 40, minutes: 1300, pts: 700, reb: 300, ast: 120 },   // Dallas Wings
+            { season: 2024, athlete_id: 3, team_id: 3, games: 40, minutes: 1300, pts: 525, reb: 300, ast: 120 },   // Dallas Wings
         ];
         const html = await render('wnba', '?pts=500');
         const rows = bodyRows(html);
@@ -256,7 +323,7 @@ describe('the page', () => {
     test('wnba: the 2000-02 Fire, which ESPN files under the 2026 Fire\'s 132052, reads POR then and PDX now', async () => {
         st.rows = [
             { season: 2002, athlete_id: 1, team_id: 132052, games: 32, minutes: 1000, pts: 500, reb: 100, ast: 50 },
-            { season: 2026, athlete_id: 2, team_id: 132052, games: 40, minutes: 1100, pts: 520, reb: 120, ast: 60 },
+            { season: 2026, athlete_id: 2, team_id: 132052, games: 40, minutes: 1100, pts: 500, reb: 120, ast: 60 },
         ];
         const rows = bodyRows(await render('wnba', '?pts=500'));
         expect(rows[0]).toContain('<span>POR</span>');

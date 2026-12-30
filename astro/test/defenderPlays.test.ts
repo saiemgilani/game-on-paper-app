@@ -169,6 +169,28 @@ describe('joining by name', () => {
         expect(withDefenderCredits([line(l)], [row(r)], 1).map((d) => d.name)).toEqual([l, r]);
     });
 
+    test('a shortened name cannot override a conflicting suffix in the box', () => {
+        const will = CAR_TB.advBoxScore.defensive_players.find((r: any) => r.player_name === 'Will Lee III');
+        const out = withDefenderCredits([line('W.Lee Jr.')], [will], 29);
+        expect(out[0]).toEqual(line('W.Lee Jr.'));
+        expect(out[1]).toMatchObject({ name: 'Will Lee III', FF: 1 });
+    });
+    test('the complete defense controls whether an abbreviated recovery can be merged', () => {
+        const jacob = CAR_TB.advBoxScore.defensive_players.find((r: any) => r.player_name === 'Jacob Parrish');
+        const short = { ...jacob, player_name: 'J.Parrish', forced_fumbles: 0, fumble_recoveries: 1 };
+        const out = withDefenderCredits([line('Jacob Parrish'), line('Jalen Parrish')], [jacob, short], 27);
+        expect(out[0]).toMatchObject({ FF: 1, FR: 0 });
+        expect(out[1]).toEqual(line('Jalen Parrish'));
+        expect(out[2]).toMatchObject({ name: 'J.Parrish', FR: 1, playsOnly: true });
+    });
+    test('empty lines and unnamed credits do not steal a real recovery', () => {
+        const josh = JAX_CLE.advBoxScore.defensive_players.find((r: any) => r.player_name === 'Josh Hines-Allen');
+        const empty = { ...josh, player_name: 'James Hines-Allen', forced_fumbles: 0, fumble_recoveries: 0, sacks: 0 };
+        expect(withDefenderCredits([line('J.Hines-Allen')], [empty, josh, { ...josh, player_name: '  ' }], 30))
+            .toEqual([{ name: 'J.Hines-Allen', FF: 1, FR: 1 }]);
+        expect(withDefenderCredits(NONE, [{ ...josh, forced_fumbles: -1, fumble_recoveries: 0.5 }], 30)[0])
+            .toMatchObject({ SACK: 1.5, FF: 0, FR: 0 });
+    });
     test('one player the rows name two ways is one line, with both counts', () => {
         const rows = [row('OKSt Devante Averette', { fumble_recoveries: 1 }), row('D.Averette', { sacks: 1 }), row('Devante Averette', { sacks: 1 })];
         const out = withDefenderCredits(NONE, rows, 1, new Set(['okst']));

@@ -90,6 +90,19 @@ describe('the class', () => {
 });
 
 describe('the page', () => {
+    test('season changes retain available comparisons and headers link to that season', async () => {
+        for (const sort of ['touches', 'tackles', 'back']) {
+            const path = '/transfers?season=2025&sort=' + sort;
+            const page = await html(await prepareTransferClasses(request(path).astro), path);
+            const picker = page.split('id="transfers-season"')[1].split('</select>')[0].replaceAll('&amp;', '&');
+            expect(picker).toContain('season=2024&sort=' + sort);
+            if (sort === 'tackles') expect(picker).not.toContain('season=2022&sort=tackles');
+            if (sort === 'back') expect(picker).not.toContain('/transfers?sort=back');
+            expect(page.match(/aria-sort="descending"/g)).toHaveLength(1);
+            expect(page).toContain('sort=touches#transfers-teams');
+            expect(page).toContain('scope="row"');
+        }
+    });
     test('names teams and no player, says what a share leaves out, and is held', async () => {
         const { astro, cache } = request('/transfers?season=2025&sort=touches');
         const page = await html(await prepareTransferClasses(astro), '/transfers?season=2025&sort=touches');
@@ -111,6 +124,7 @@ describe('the page', () => {
         const { astro, cache } = request('/transfers?season=2025');
         const page = await html(await prepareTransferClasses(astro), '/transfers');
         expect(page).toContain(`id="transfers-${notice}"`);
+        if (notice === 'unavailable') expect(page).toContain('href="/transfers?season=2025">Retry the 2025 transfer board');
         expect(held(cache)).toBe(false);
         expect(shown(page)).not.toMatch(/\bNaN\b|undefined|Infinity|\bnull\b/);
     });

@@ -34,7 +34,9 @@ export interface DefenderCredits {
 
 interface LineLike { name: string }
 
-const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+// Half sacks are legitimate. Other defensive events are whole counts.
+const count = (v: unknown, sacks: boolean): number =>
+    typeof v === 'number' && v > 0 && Number.isSafeInteger(sacks ? 2 * v : v) ? v : 0;
 
 /** The names the game's play text calls its teams by ("to the CMich 11" -> "cmich"), which are not always ESPN's
  * abbreviations (CMU). */
@@ -64,6 +66,7 @@ function shortForm(name: string): { init: string, rest: string } | undefined {
 /** Whether one of the two is a short form the other can be: the first name starts the same, and the surname is the
  * same, read past a middle name ("A.St. Brown" is "Amon-Ra St. Brown"). */
 function shortFor(a: string, b: string): boolean {
+    if (suffix(a) && suffix(b) && suffix(a) !== suffix(b)) return false;
     const s = shortForm(a), o = shortForm(b);
     if (s && o) return s.rest === o.rest && (s.init.startsWith(o.init) || o.init.startsWith(s.init));
     const short = s ?? o;
@@ -95,15 +98,19 @@ type Credits = { name: string } & Record<typeof CREDITS[number][0], number>;
 
 /** The team's rows, one per player: the text can name one man two ways ("OKSt Devante Averette", "Devante Averette").
  * Two full names with different suffixes stay two players ("Michael Carter", "Michael Carter II"). */
-function teamCredits(rows: DefenderRow[], teamId: string | number, labels?: ReadonlySet<string>): Credits[] {
+function teamCredits(rows: DefenderRow[], teamId: string | number, lines: LineLike[], labels?: ReadonlySet<string>): Credits[] {
     const length = (name: string) => shortForm(name)?.init.length ?? 99;
-    const named = rows.filter((r) => String(r?.def_pos_team) === String(teamId) && r.player_name)
-        .map((r) => ({ name: withoutTeamPrefix(String(r.player_name), labels), ...Object.fromEntries(CREDITS.map(([k, col]) => [k, count(r[col])])) }) as Credits)
+    const named = rows.filter((r) => String(r?.def_pos_team) === String(teamId) && typeof r.player_name === 'string' && nameKey(r.player_name))
+        .map((r) => ({ name: withoutTeamPrefix(String(r.player_name), labels), ...Object.fromEntries(CREDITS.map(([k, col]) => [k, count(r[col], k === 'SACK')])) }) as Credits)
+        .filter(row => CREDITS.some(([key]) => row[key] > 0))
         // the fullest names first, so a shorter one is folded into the only fuller name it fits
         .sort((a, b) => length(b.name) - length(a.name));
     const out: Credits[] = [];
     for (const r of named) {
-        const same = linesFor(out, r.name, false);
+        // A short form may look unique in the play log only because the
+        // second candidate has no logged credit. Check the box as well.
+        const ambiguous = shortForm(r.name) && linesFor(lines, r.name).length > 1;
+        const same = ambiguous ? out.filter(c => sameName(c.name, r.name)) : linesFor(out, r.name, false);
         if (same.length === 1) for (const [k] of CREDITS) same[0][k] += r[k];
         else out.push(r);
     }
@@ -123,7 +130,7 @@ export function withDefenderCredits<T extends LineLike>(
     labels?: ReadonlySet<string>,
 ): (T & DefenderCredits)[] {
     const out: (T & DefenderCredits)[] = lines.map((l) => ({ ...l }));
-    const claims = teamCredits(rows ?? [], teamId, labels).map((c) => ({ c, hits: linesFor(out, c.name) }));
+    const claims = teamCredits(rows ?? [], teamId, lines, labels).map((c) => ({ c, hits: linesFor(out, c.name) }));
     const added: Credits[] = [];
     for (const { c, hits } of claims) {
         const [line] = hits;
