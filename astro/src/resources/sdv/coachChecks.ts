@@ -64,15 +64,14 @@ export const coordinatorCheck: TableCheck = ({ data, count, next }) => {
     const assignments = new Set<string>();
     for (const r of data) {
         if (!r || !coordinatorFields.every(k => Object.hasOwn(r, k))
-            || !positive(r.season) || !positive(r.team_id) || !named(r.team)
-            || (r.side !== 'offense' && r.side !== 'defense') || !Number.isFinite(r.rating)
-            || !Number.isFinite(r.adj_epa) || !nflPlace(r.rank)
-            || (r.last_rank !== null && !nflPlace(r.last_rank))
-            || (r.talent_rank !== null && !nflPlace(r.talent_rank))
+            || ![r.rank, r.last_rank, r.talent_rank].every(v => v === null || nflPlace(v))
             || (r.weeks !== null && !named(r.weeks))
             || (r.head_coach !== null && !named(r.head_coach))
             || (r.is_interim !== null && typeof r.is_interim !== 'boolean')
-            || !['change', 'talent', 'expected', 'above_expected'].every(k => r[k] === null || Number.isFinite(r[k]))
+            || !positive(r.season) || !positive(r.team_id) || !named(r.team)
+            || (r.side !== 'offense' && r.side !== 'defense') || !Number.isFinite(r.rating)
+            || !Number.isFinite(r.adj_epa) || !positive(r.rank)
+            || !['change', 'talent', 'expected', 'above_expected', 'last_rank', 'talent_rank'].every(k => r[k] === null || Number.isFinite(r[k]))
             || (r.coach_name !== null && !named(r.coach_name))
             || (r.coach_id !== null && (!named(r.coach_id) || r.coach_name === null))
             || (r.share !== null && !(typeof r.share === 'number' && r.share >= 0 && r.share <= 1))) return false;
