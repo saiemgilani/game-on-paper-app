@@ -241,9 +241,11 @@ export async function claimLoginSend(email: string, now = Date.now()): Promise<b
     if (b) {
         try {
             const sha = await sha256Hex(email);
-            if (!(await b.put(`auth/cool/${sha}/${Math.floor(now / 60_000)}.json`, '{}', { onlyIf: { etagDoesNotMatch: '*' } }))) return false;
-        } catch (e) {
-            console.warn(`[pro email] sign-in cooldown unavailable, not sent: ${e}`);
+            const path = 'auth/cool/' + sha + '/' + Math.floor(now / 60_000) + '.json';
+            const receipt = await b.put(path, '{}', { onlyIf: { etagDoesNotMatch: '*' } });
+            if (!receipt || !reservationWritten(receipt, path, '{}')) return false;
+        } catch {
+            console.warn('[pro email] sign-in cooldown unavailable, not sent');
             return false;
         }
         return await claimDailySlot(b, `auth/day/${await sha256Hex(email)}.json`, LOGIN_LINKS_PER_DAY, now) === 'taken' && await claimMailBudget('signin', now);
@@ -283,15 +285,17 @@ async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: numb
         if (attempt) await new Promise((r) => setTimeout(r, 100 + Math.random() * 200 * attempt));  // spread the retries
         try {
             const cur = await b.get(key);
-            const q = (cur ? await cur.json().catch(() => null) : {}) as { day?: string; n?: number } | null;
-            if (!q) return 'busy';  // unreadable: refuse rather than start a fresh count (the daily sweep clears it)
-            if (q.day && q.day > day) return 'busy';  // a claim from before midnight never overwrites the new day's count
-            const n = q.day === day ? Number(q.n) || 0 : 0;
+            if (cur !== null && !versionedObject(cur, key)) return 'busy';
+            const q = cur ? await cur.json<{ day?: unknown; n?: unknown }>().catch(() => null) : { day, n: 0 };
+            if (!q || !validCounterDay(q.day) || q.day > day || !counterValue(q.n)) return 'busy';
+            const n = q.day === day ? q.n : 0;
             if (step > 0 ? n >= limit : n <= 0) return 'spent';
-            if (await b.put(key, JSON.stringify({ day, n: n + step }), { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } })) return 'taken';
-        } catch (e) {
-            // R2 answers 429 past one write a second per key: a lost race, so try again
-            console.warn(`[pro email] counter ${key}, try ${attempt + 1}: ${e}`);
+            const body = JSON.stringify({ day, n: n + step });
+            const written = await b.put(key, body, { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } });
+            if (written !== null) return reservationWritten(written, key, body, cur?.etag) ? 'taken' : 'busy';
+        } catch {
+            // Avoid logging the address digest or the upstream error text.
+            console.warn('[pro email] budget read or write failed');
         }
     }
     return 'busy';
@@ -453,13 +457,17 @@ export async function sweepLoginMarkers(now = Date.now()): Promise<number> {
     return swept;
 }
 
+function validCounterDay(value: unknown): value is string {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
+const counterValue = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+
 /** Both account display and file claims must reject an incomplete receipt before considering rollover. */
 function downloadUsage(raw: unknown, day: string) {
     const q = raw as { day?: unknown; month?: unknown; n?: unknown; pdf?: unknown } | null;
-    const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
-    if (typeof q?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(q.day)
-        || !Number.isFinite(Date.parse(q.day)) || new Date(q.day).toISOString().slice(0, 10) !== q.day
-        || q.month !== q.day.slice(0, 7) || !count(q.n) || !count(q.pdf)) throw new Error('invalid download counter');
+    if (!validCounterDay(q?.day) || q.month !== q.day.slice(0, 7) || !counterValue(q.n) || !counterValue(q.pdf)) throw new Error('invalid download counter');
     // A retry straddling midnight may see a newer counter. Never replace
     // that valid receipt with yesterday's usage or a corruption marker.
     if (q.day > day) return null;

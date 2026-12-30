@@ -135,6 +135,49 @@ describe('mail budgets', () => {
     });
 });
 
+describe('verified mail and report reservations', () => {
+    const key = 'auth/budget/data-report.json';
+    test('a malformed day or count can neither reserve nor release a report', async () => {
+        const write = vi.spyOn(PRO_BUCKET, 'put');
+        for (const value of [{}, { day: '2026-02-29', n: 5 }, ...[-1, 0.5, '1', null].map(n => ({ day: '2026-12-06', n }))]) {
+            await PRO_BUCKET.put(key, JSON.stringify(value));
+            write.mockClear();
+            expect(await claimDataReportSlot(T0)).toBe('busy');
+            await releaseDataReportSlot(T0);
+            expect(write).not.toHaveBeenCalled();
+        }
+    });
+
+    test('a mismatched read cannot replace the current allowance', async () => {
+        await PRO_BUCKET.put(key, JSON.stringify({ day: '2026-12-06', n: 5 }));
+        const obj = (await PRO_BUCKET.get(key))!;
+        vi.spyOn(PRO_BUCKET, 'get').mockResolvedValueOnce({ ...obj, key: 'other' });
+        const write = vi.spyOn(PRO_BUCKET, 'put');
+        expect(await claimDataReportSlot(T0)).toBe('busy');
+        expect(write).not.toHaveBeenCalled();
+    });
+
+    test('an ambiguous debit never claims success or takes another slot', async () => {
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key, etag: 'etag', size: 1 });
+        expect(await claimDataReportSlot(T0)).toBe('busy');
+        expect(put).toHaveBeenCalledOnce();
+    });
+
+    test('a cooldown for a different key cannot consume either mail budget', async () => {
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockResolvedValueOnce({ key, etag: 'etag', size: 2 });
+        expect(await claimLoginSend('local', T0)).toBe(false);
+        expect(put).toHaveBeenCalledOnce();
+        expect(PRO_BUCKET.m.size).toBe(0);
+    });
+
+    test('a cooldown outage refuses delivery without exposing storage details', async () => {
+        vi.spyOn(PRO_BUCKET, 'put').mockRejectedValueOnce(new Error('private path'));
+        const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(await claimLoginSend('local', T0)).toBe(false);
+        expect(JSON.stringify(log.mock.calls)).not.toContain('private path');
+    });
+});
+
 describe('verifyTurnstile', () => {
     const base = { siteKey: 'k', secret: 's', token: 'tok', ip: '203.0.113.9', action: 'pro-login', hostname: 'gameonpaper.com' };
     const reply = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
