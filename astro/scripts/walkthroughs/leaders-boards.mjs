@@ -41,8 +41,13 @@ export default async (page, base) => {
   if (await heading.getAttribute('aria-sort') !== 'descending' || new URL(page.url()).searchParams.get('sort') !== 'success_off_rush') {
     throw new Error('sorting the rushing EPA column must keep the original success metric');
   }
+  const firstRank = () => page.locator('#team-leaders tbody tr:not([hidden]) td').first().innerText();
+  if (!/^(T-)?1$/.test((await firstRank()).trim()) || !/rush/i.test(await page.locator('[data-ranked-by]').first().innerText())) {
+    throw new Error('Rk did not follow the rushing EPA sort');
+  }
   await heading.getByRole('button').press('Enter');
   if (await heading.getAttribute('aria-sort') !== 'ascending') throw new Error('keyboard sort did not reverse rushing EPA');
+  if (/^(T-)?1$/.test((await firstRank()).trim())) throw new Error('reversing the sort renumbered the worst team first');
   await page.mouse.wheel(0, 900);
   await page.waitForTimeout(1500);
   // Special Teams Leaders ('special-teams-leaders'): kicking, then punting

@@ -1,12 +1,25 @@
 import { selectElement } from './selectElement';
 
-/** Reorder only rows already on the page. The API's focal metric, rank and cohort never change. */
 export function compareLeaderValues(a: string | undefined, b: string | undefined, ascending: boolean): number {
     const x = a?.trim() ? Number(a) : NaN;
     const y = b?.trim() ? Number(b) : NaN;
     if (!Number.isFinite(x)) return Number.isFinite(y) ? 1 : 0;
     if (!Number.isFinite(y)) return -1;
     return ascending ? x - y : y - x;
+}
+
+/**
+ * A column's ranks as schedule strength numbers them: one more than the rows strictly better, whichever way the rows
+ * run, so reversing a sort never makes the worst team first. Shared places read T-3, a missing value "-".
+ */
+export function leaderRanks(values: (string | undefined)[], lowFirst: boolean): string[] {
+    const sorted = values.toSorted((a, b) => compareLeaderValues(a, b, lowFirst));
+    return values.map(v => {
+        if (!v?.trim() || !Number.isFinite(Number(v))) return '-';
+        const same = (o: string | undefined) => compareLeaderValues(o, v, lowFirst) === 0;
+        const first = sorted.findIndex(same);
+        return `${sorted.findLastIndex(same) === first ? '' : 'T-'}${first + 1}`;
+    });
 }
 
 /** How many rows show, and what they are sorted by. */
@@ -20,6 +33,10 @@ const reveal = (el: Element | null) => { el?.removeAttribute('hidden'); el?.clas
 // comparison key folds initials, apostrophes and typographic separators.
 const searchKey = (text: string) => text.toLowerCase().replace(/[.’']/g, '').replace(/[-–—]/g, ' ');
 
+/**
+ * Reorder only rows already on the page. A board with `data-rerank` holds every row of its cohort, so its Rk cells
+ * follow the sorted column; any other board keeps the API's focal ranks.
+ */
 export function setupLeaderTable(root: HTMLElement) {
     const win = root.ownerDocument.defaultView;
     const table = root.querySelector('table');
@@ -33,6 +50,9 @@ export function setupLeaderTable(root: HTMLElement) {
 
     const clear = root.querySelector<HTMLButtonElement>('[data-clear-leaders]');
     const rows = Array.from(body.rows);
+    const rankColumn = headers.find(h => h.dataset.order === 'rank')?.cellIndex ?? -1;
+    const focalRanks = rows.map(row => row.cells[rankColumn]?.textContent.trim() ?? '');
+    const rankedBy = 'rerank' in root.dataset && rankColumn >= 0 ? root.querySelector('[data-ranked-by]') : null;
     const names = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
     const entries = rows.map(row => ({
         row, name: searchKey(Array.from(row.querySelectorAll('[data-player], [data-team]'), c => c.textContent.trim()).join(' ')),
@@ -107,14 +127,14 @@ export function setupLeaderTable(root: HTMLElement) {
         const key = current.dataset.order;
         const column = current.cellIndex;
         const text = key === 'player' || key === 'team' || key === 'conference';
-        const value = (r: HTMLTableRowElement) => {
+        const value = (r: HTMLTableRowElement, i: number) => {
             const cell = r.cells[column];
             if (key === 'conference') return r.dataset.conference;
             // The server labels ties T-1, T-3, etc. Compare those as ranks and keep the server's tiebreaker.
-            if (key === 'rank') return cell?.textContent.trim().replace(/^T-/, '');
+            if (key === 'rank') return focalRanks[i].replace(/^T-/, '');
             return text ? cell?.textContent.trim() : cell?.dataset.value;
         };
-        const values = new Map(rows.map(row => [row, value(row)]));
+        const values = new Map(rows.map((row, i) => [row, value(row, i)]));
         const compare = (a?: string, b?: string) => {
             if (!text) return compareLeaderValues(a, b, asc);
             if (!a || !b) return Number(!a) - Number(!b);
@@ -126,6 +146,13 @@ export function setupLeaderTable(root: HTMLElement) {
             const fragment = root.ownerDocument.createDocumentFragment();
             for (const row of sorted) fragment.appendChild(row);
             body.appendChild(fragment);
+        }
+        if (rankedBy) {
+            // Names and Rk have no order of merit of their own, so the opening stat's ranks come back.
+            const own = !text && key !== 'rank' && current !== focal;
+            const ranks = own ? leaderRanks(rows.map(row => values.get(row)), current.dataset.first === 'asc') : focalRanks;
+            rows.forEach((row, i) => { row.cells[rankColumn].textContent = ranks[i]; });
+            rankedBy.textContent = (own ? current : focal).dataset.label ?? '';
         }
         table.dispatchEvent(new win.Event('leader-sort'));
         updateChoices();

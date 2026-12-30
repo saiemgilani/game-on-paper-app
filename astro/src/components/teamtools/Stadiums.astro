@@ -36,15 +36,6 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
         <p data-intro class="m-0 mb-2 text-muted text-small" id="stadiums-lead">A bigger dot is a bigger stadium. Crowds are the announced ones at home in {season}.</p>
         {list ? (
             <Fragment>
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    <select id="stadiums-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
-                        <option value={url({ conference: null })} selected={!conference}>All conferences</option>
-                        {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
-                    </select>
-                    <select id="stadiums-sort" class="form-select form-select-sm w-auto" aria-label="Order" onchange={SELECT_NAV}>
-                        {(Object.keys(STADIUM_SORTS) as StadiumSort[]).map((k) => <option value={url({ sort: k })} selected={k === sort}>{STADIUM_SORTS[k].label}</option>)}
-                    </select>
-                </div>
                 <div class="position-relative mx-auto mb-3" style="max-width: 800px">
                 <svg id="stadiums-map" viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100" role="group" tabindex="0" aria-label={`Map of ${list.length} home stadiums. The left and right arrow keys move between them, and the table below lists them.`}>
                     <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1" />
@@ -55,6 +46,16 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
                     ))}
                 </svg>
                 <div id="stadiums-label" class="tooltip show pe-none" role="status" hidden><div class="tooltip-inner"></div></div>
+                </div>
+                {/* a conference changes the map too, so it loads at the top; the order changes only the table, so it loads here */}
+                <div class="d-flex flex-wrap gap-2 mb-3" id="stadiums-controls">
+                    <select id="stadiums-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                        <option value={url({ conference: null })} selected={!conference}>All conferences</option>
+                        {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
+                    </select>
+                    <select id="stadiums-sort" class="form-select form-select-sm w-auto" aria-label="Order" onchange={SELECT_NAV}>
+                        {(Object.keys(STADIUM_SORTS) as StadiumSort[]).map((k) => <option value={`${url({ sort: k })}#stadiums-controls`} selected={k === sort}>{STADIUM_SORTS[k].label}</option>)}
+                    </select>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle" id="stadiums-table">

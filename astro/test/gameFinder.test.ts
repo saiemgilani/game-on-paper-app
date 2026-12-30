@@ -289,7 +289,8 @@ describe('the page', () => {
     });
     test('playoff games carry the P badge; without a threshold the page shows the form and an example', async () => {
         const html = await render('?pts=20&reb=10&from=2025&to=2025&type=3');
-        expect(section(html, 'game-finder-games')).toContain('title="Playoffs"><span aria-hidden="true">P</span><span class="visually-hidden">Playoffs</span>');
+        // Bootstrap 5.0 has no text-bg-*: the letter was white on white
+        expect(section(html, 'game-finder-games')).toContain('class="badge bg-secondary ms-1" title="Playoffs"><span aria-hidden="true">P</span><span class="visually-hidden">Playoffs</span>');
         const start = await render('');
         expect(start).toContain('id="game-finder-start"');
         expect(start).not.toContain('id="game-finder-games"');
