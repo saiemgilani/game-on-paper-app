@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { ENTITLEMENT_TIERS, isEmail, normalizeEmail, PRO_ADDONS, PRO_TIERS, type EntitlementTier, type ProAddon } from '../../../utils/pro';
 import { isFeatureEnabled } from '../../../utils/features';
 import { deleteEntitlement, updateEntitlement } from '../../../resources/pro';
-import { grantEntitlement, seatContract, SEAT_TIERS } from '../../../utils/entitlements';
+import { grantEntitlement, seatContract, seatOrganization, SEAT_TIERS, storedExpiryTime } from '../../../utils/entitlements';
 import { auditAdmin } from '../../../utils/telemetry';
 import { capRequest, tooLarge } from '../../../utils/feedback';
 import { readHold, StripeError, subscriptionIdsFor } from '../../../resources/billing';
@@ -98,12 +98,12 @@ const save: APIRoute = async ({ request, locals }) => {
     // 'gop-plus': `plus` is a tier too (Plus only); off, the Pro tiers only, as before
     const tiers: readonly string[] = isFeatureEnabled('gop-plus', locals) ? ENTITLEMENT_TIERS : PRO_TIERS;
     const day = field('expires');
-    if (!tiers.includes(tier) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day))) {
+    if (!tiers.includes(tier) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(storedExpiryTime(day))) {
         return back('error: tier and an expiry date are required');
     }
     // a Plus row is the tier and its expiry only: a Program team or a Pro add-on means nothing there
     const isPlus = tier === 'plus';
-    const team = isPlus ? '' : field('team').slice(0, 100);
+    const team = isPlus ? '' : seatOrganization(field('team'));
     const seat = (SEAT_TIERS as readonly string[]).includes(tier);
     const contract = isPlus ? undefined : seatContract(tier, field('contract'));
     const addons = isPlus ? [] : (form?.getAll('addons') ?? []).map(String).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));

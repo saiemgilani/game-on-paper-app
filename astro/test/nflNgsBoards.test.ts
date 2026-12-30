@@ -16,6 +16,7 @@ const reads: string[] = [];
 let down = false;
 let indexDown = false;
 let teamsDown = false;
+let omitTeam = false;
 vi.mock('../src/resources/ngs', async (orig) => ({
     ...(await orig<typeof import('../src/resources/ngs')>()),
     retrieveNgsRows: async (board: { slug: string }, season: number, week: number | null) => {
@@ -25,6 +26,11 @@ vi.mock('../src/resources/ngs', async (orig) => ({
     },
     retrieveNgsTeams: async () => {
         if (teamsDown) throw new Error('private team response');
+        if (omitTeam) {
+            const partial = new Map(teams);
+            partial.delete(Number(fx.receiving[0].team_id));
+            return partial;
+        }
         return teams;
     },
     retrieveNgsWeeks: async () => {
@@ -289,6 +295,34 @@ describe('the NGS board pages', () => {
         }
     });
 
+    test('the boards explain units and ranks without deriving tracking rates from total volume', async () => {
+        const passing = await (await render('passing')).text();
+        expect(passing).toContain('CPOE is measured in percentage points');
+        expect(passing).toContain('Time to Throw (s)');
+        const receiving = await (await render('receiving')).text();
+        expect(receiving).toContain('Air Yds Share %');
+        expect(receiving).toContain('Ranks use unrounded values');
+        const rushing = await (await render('rushing')).text();
+        expect(rushing).toContain('Time to LOS (s)');
+        expect(rushing).toContain('carries with an estimate');
+        const henry = fx.rushing.find((r: any) => r.player_display_name === 'Derrick Henry');
+        expect((henry.rush_yards_over_expected / henry.rush_attempts).toFixed(2)).toBe('1.04');
+        const row = rushing.split('Derrick Henry</strong>')[1].split('</tr>')[0];
+        for (const value of ['+1.05', '43.4', '39.1']) expect(row).toContain('>' + value + '<');
+    }, 60_000);
+
+    test('a partial team directory retains available links and all ranks without caching', async () => {
+        omitTeam = true;
+        try {
+            const res = await render('receiving');
+            const html = await res.text();
+            expect(html).toContain('Some team links are unavailable.');
+            expect(html).toMatch(/href="\/nfl\/year\/2025\/team\/\d+">[A-Z]{2,3}</);
+            expect(order(html)).toHaveLength(120);
+            expect(res.headers.get('Cache-Control')).toBe('no-store');
+        } finally { omitTeam = false; }
+    }, 60_000);
+
     test('team lookup failures preserve the ordered board and week links without caching', async () => {
         const intact = await (await render('receiving', '?week=3')).text();
         teamsDown = true;
@@ -327,6 +361,12 @@ describe('the NGS board pages', () => {
             const html = await res.text();
             expect(html).toContain('Next Gen Stats are unavailable right now.');
             expect(order(html)).toEqual([]);
+            expect(html).toContain('href="/nfl/year/2025/ngs/passing?week=19">Wild Card<');
+            indexDown = true;
+            try {
+                const week = await (await render('receiving', '?week=3&sort=targets')).text();
+                expect(week).toContain('href="/nfl/year/2025/ngs/receiving?sort=targets">Season</a>');
+            } finally { indexDown = false; }
             expect(res.headers.get('Cache-Control')).toBe('no-store');
             expect(JSON.stringify(log.mock.calls)).not.toContain('Data API down');
         } finally { down = false; log.mockRestore(); }

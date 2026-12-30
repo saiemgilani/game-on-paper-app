@@ -73,6 +73,9 @@ export const seatLabel = (s: string) => s.trim().replace(/\s+/g, ' ');
 // Stored labels predate the form's spacing rule. Apply the same limit
 // after normalization so padding cannot push significant text off the end.
 export const contractLabel = (s: string) => seatLabel(s).slice(0, CONTRACT_MAX).trimEnd();
+// Collapse form whitespace before limiting the organization to 100 UTF-16
+// units. A cutoff in the middle of a character must not reach the audit log.
+export const seatOrganization = (s: string) => seatLabel(s).slice(0, 100).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
 /** One contract typed twice in different letter case or spacing is one contract. */
 export const seatKey = (s: string) => seatLabel(s).toLowerCase();
 /** the contract a seat is under; nothing on a tier that isn't sold by the seat */
@@ -152,7 +155,7 @@ export function grantEntitlement(current: unknown, g: Grant, opts: { now?: numbe
             const transfer = switchedSeat || (SEAT_TIERS.includes(g.tier) && g.contract !== undefined
                 && (!named || !prior || seatKey(named) !== seatKey(prior)));
             const renew = transfer ? null : own;
-            const team = g.team !== undefined ? str(typeof g.team === 'string' ? g.team.slice(0, 100) : '') : str(renew?.team);
+            const team = g.team !== undefined ? str(typeof g.team === 'string' ? seatOrganization(g.team) : '') : str(renew?.team);
             // an admin save with no contract given also keeps a lapsed seat's: it is a record, not something bought
             const lapsed = !own && !g.sub && raw.tier === g.tier && SEAT_TIERS.includes(g.tier) ? raw.contract : undefined;
             const contract = g.contract !== undefined ? named : prior ?? seatContract(g.tier, lapsed);

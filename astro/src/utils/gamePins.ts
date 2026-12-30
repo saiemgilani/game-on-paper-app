@@ -25,6 +25,9 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
                 return ids;
             }
             for (const id of raw) {
+                // Structured entries can belong to a newer version. Keep the
+                // readable IDs on first load, but do not flatten that record.
+                if (id !== null && typeof id === 'object') memoryOnly = true;
                 if (typeof id === 'string' && /^\d{1,12}$/.test(id)) ids.add(id);
             }
         } catch { memoryOnly = true; }
@@ -116,10 +119,12 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
                     }
                     return;
                 }
-                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && !(typing && event.key === 'Enter')) return;
+                const boundary = !typing && (event.key === 'Home' || event.key === 'End');
+                if (!boundary && event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && !(typing && event.key === 'Enter')) return;
                 const boxes = Array.from(picker.querySelectorAll<HTMLInputElement>('label:not([hidden]) input'));
                 const index = boxes.findIndex(box => box === event.target);
-                const next = event.key === 'ArrowUp' ? (typing ? boxes.at(-1) : boxes[index - 1] ?? field) : boxes[index + 1];
+                const next = boundary ? boxes.at(event.key === 'Home' ? 0 : -1)
+                    : event.key === 'ArrowUp' ? (typing ? boxes.at(-1) : boxes[index - 1] ?? field) : boxes[index + 1];
                 if (next) {
                     event.preventDefault();
                     next.focus();
@@ -146,6 +151,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         }
         filterChoices?.();
     };
+    let hadPins = false;
     const render = () => {
         // A storage event from another tab must not throw a keyboard user
         // back to the top of the scoreboard. Keep surviving links in place.
@@ -179,7 +185,8 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         }
         if (!count && doc.activeElement === clear) details.querySelector('summary')?.focus();
         clear.disabled = !count;
-        const message = (count ? count + ' pinned here. ' : '') +
+        if (count) hadPins = true;
+        const message = (count ? count + ' pinned here. ' : hadPins ? 'No pins left on this page. ' : '') +
             (memoryOnly ? 'Storage unavailable. Pins last until reload.' : '');
         // Avoid re-announcing the same pinned count on every tab switch.
         if (notice.textContent !== message) notice.textContent = message;

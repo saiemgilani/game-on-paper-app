@@ -63,6 +63,23 @@ describe('shared Cloudflare Insights failures', () => {
         }
     });
 
+    test('names independent repairs once across retries without exposing a route', () => {
+        const load = edge['bball-daily'];
+        const card = (flag: string, loads: unknown[]) => ({ flag, checks: { E2: { loads }, E3: { status: 'fail' } } });
+        const a = card('bball-daily', [load, { route: '/private', ok: null }, { route: '/missing', ok: false }]);
+        const b = card('other', [{ ...load, insights: null, ok: true }]);
+        for (const cards of [[a, a, b], [b, a]]) {
+            const result = insightsSummary(cards);
+            expect(result).toContain('Affected flags (1): bball-daily');
+            expect(result).toContain('Loads with missing or multiple build observations: 1.');
+            for (const label of ['Check other failed gates', 'Inspect separate page errors',
+                'Complete missing page checks', 'Verify mixed or withheld console evidence']) {
+                expect(result).toContain(label + ' (1): bball-daily');
+            }
+            expect(result).not.toMatch(/private|missing\\b.*route|other,|beacon[.]min/);
+        }
+    });
+
     test('keeps conflicting captures and nonstandard scripts out of the isolated pair', () => {
         const daily = edge['bball-daily'];
         const success = { route: daily.route, device: daily.device, ok: true };

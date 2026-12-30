@@ -187,6 +187,13 @@ test.each(['cfb-summaries-2024', 'nfl-summaries-2025'])('%s per-game split volum
                 const columns = teamLeaderColumns(metric, advanced);
                 expect(columns.slice(0, 2)).toEqual([metric, share]);
                 expect(seasonChartCompanions(columns)[0]).toBe(share);
+                for (const base of ['plays', 'playsgame']) {
+                    const axes = seasonChartCompanions(teamLeaderColumns(base + '_' + side + '_' + phase, advanced));
+                    expect(axes.slice(0, 2)).toEqual([share, base + '_' + side]);
+                }
+                const yardage = seasonChartCompanions(teamLeaderColumns('yardsgame_' + side + '_' + phase, advanced));
+                expect(yardage).toContain(metric);
+                expect(yardage.indexOf(metric)).toBeLessThan(yardage.indexOf('plays_' + side + '_' + phase));
             }
         }
     }

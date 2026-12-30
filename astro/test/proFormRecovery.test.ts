@@ -4,7 +4,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { JSDOM } from 'jsdom';
 import { afterEach, expect, test, vi } from 'vitest';
 import { CONTRACT_MAX, entitlementParts, seatContract } from '../src/utils/entitlements';
-import { seatsOf } from '../src/utils/seatRecord';
+import { seatNote, seatsOf } from '../src/utils/seatRecord';
 import { POST as saveSeat } from '../src/pages/admin/api/pro-entitlement';
 import { GET } from '../src/pages/pro/file/[...key]';
 import { POST } from '../src/pages/pro/board';
@@ -40,6 +40,38 @@ test('five competing claims release the opened file and preserve the other write
     expect(get).toHaveBeenCalledTimes(6);
     expect(put).toHaveBeenCalledTimes(5);
     expect(JSON.parse([...PRO_BUCKET.m.values()][0].v)).toMatchObject({ n: 5, pdf: 0 });
+});
+
+test('seat names fit the audit field without losing words to padding or splitting a symbol', async () => {
+    const email = 'seat@example.org', symbol = '\u{1f3c8}';
+    for (const [team, expected] of [['A' + ' '.repeat(100) + 'B', 'A B'], ['a'.repeat(99) + symbol, 'a'.repeat(99)], ['x'.repeat(98) + symbol, 'x'.repeat(98) + symbol]]) {
+        const request = new Request('https://gameonpaper.com/admin/api/pro-entitlement', {
+            method: 'POST', body: new URLSearchParams({ email, tier: 'agency', team, expires: '2099-01-01', action: 'save' }),
+        });
+        expect((await saveSeat({ request, locals: { adminAuthed: true } } as any)).status).toBe(303);
+        const raw = await SESSION.get('pro:ent:' + email, 'json');
+        expect(raw.team).toBe(expected);
+        expect(seatsOf([{ email, raw }])[0].team).toBe(expected);
+    }
+});
+
+test('an impossible save returns the form error and leaves the existing grant intact', async () => {
+    const email = 'seat@example.org', key = 'pro:ent:' + email;
+    const prior = { tier: 'program', expires: '2099-01-01', team: 'State' };
+    await SESSION.put(key, JSON.stringify(prior));
+    const request = new Request('https://gameonpaper.com/admin/api/pro-entitlement', {
+        method: 'POST', body: new URLSearchParams({ email, tier: 'agency', expires: '2099-02-29', action: 'save' }),
+    });
+    const response = await saveSeat({ request, locals: { adminAuthed: true } } as any);
+    expect(response.status).toBe(303);
+    expect(decodeURIComponent(response.headers.get('Location')!)).toContain('error: tier and an expiry date are required');
+    expect(await SESSION.get(key, 'json')).toEqual(prior);
+});
+
+test('the seat roster does not label a normalized invalid day as a known expiry', () => {
+    const seats = seatsOf([{ email: 'seat@example.org', raw: { tier: 'program', expires: '2025-02-29' } }]);
+    expect(seats[0]).toMatchObject({ live: false, expires: null });
+    expect(seatNote(seats)).toContain('1 with unknown end date');
 });
 
 test('the seat form, active reader and archived roster preserve whole characters at the contract limit', async () => {
