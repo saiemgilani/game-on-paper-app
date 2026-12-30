@@ -1,0 +1,202 @@
+---
+/**
+ * Play Finder ('play-finder', preview, ACC-2026-0373 step 6): the plays of one college or NFL team's season that fit a
+ * search, each with a link to its game. The URL is the search (features/playFinder/filters.ts); the season comes from the
+ * Data API in one bounded read (features/playFinder/data.ts). Rendered only: the plays are never offered as a file. Any Pro
+ * tier. no-store and noindex, whatever the answer. The table is the game page's play table, with the game in the first column.
+ */
+import GenericPage from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../../components/DarkModeLogos.astro';
+import PbpTextRowStyle from '../../components/game/plays/PbpTextRowStyle.astro';
+import ProNav from '../../components/pro/ProNav.astro';
+import { PLAY_FINDER_PATH, preparePlayFinder } from '../../features/playFinder/route';
+import {
+    playHref, PLAYER_MAX, PLAY_DISTANCES, PLAY_DOWNS, PLAY_RESULTS, PLAY_ROWS, PLAY_SCORES, PLAY_SIDES, PLAY_SORTS, PLAY_SPOTS, PLAY_TYPES,
+    type FinderSide, type FoundPlay, type PlayFilter,
+} from '../../features/playFinder/filters';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
+import { isFeatureEnabled } from '../../utils/features';
+import { leaguePath, teamLogoUrl } from '../../utils/league';
+import { cleanAbbreviation, cleanTextForTeam, formatDistance, formatYardline, roundNumber } from '../../utils/misc';
+import { playShade } from '../../utils/playShade';
+import { proAllows } from '../../utils/pro';
+
+// the middleware has already asked both; the page asks again so it is safe alone
+if (!isFeatureEnabled('play-finder', Astro.locals)) return Astro.rewrite('/404');
+const viewer = Astro.locals.pro;
+if (!viewer || !proAllows(viewer, PLAY_FINDER_PATH)) return Astro.redirect('/pricing', 302);
+
+const { filter, teams, seasons, current, result, problem } = await preparePlayFinder(Astro);
+const { league, team, season } = filter;
+const link = (change: Partial<PlayFilter>) => carryAdminParams(playHref(PLAY_FINDER_PATH, { ...filter, page: 1, ...change }, current), Astro.url.search);
+const bare = (l: PlayFilter['league']) => carryAdminParams(l === 'nfl' ? `${PLAY_FINDER_PATH}?league=nfl` : PLAY_FINDER_PATH, Astro.url.search);
+const count = (n: number) => n.toLocaleString('en-US');
+
+const teamName = teams.find((t) => t.id === team)?.name ?? '';
+const opponents = result?.opponents ?? [];
+const played = filter.opp === null || opponents.some((o) => o.id === filter.opp);
+const oppName = teams.find((t) => t.id === filter.opp)?.name ?? 'that team';
+const missing = result && filter.opp !== null && !played ? [{ id: filter.opp, name: oppName }] : [];
+
+// an empty choice stays out of the link (the form's onsubmit), and the season at its default too
+const narrow = [
+    { key: 'type', label: 'Play type', options: PLAY_TYPES }, { key: 'down', label: 'Down', options: PLAY_DOWNS },
+    { key: 'dist', label: 'To go', options: PLAY_DISTANCES }, { key: 'spot', label: 'Field position', options: PLAY_SPOTS },
+    { key: 'score', label: 'Score', options: PLAY_SCORES }, { key: 'result', label: 'Result', options: PLAY_RESULTS },
+    { key: 'sort', label: 'Sort by', options: PLAY_SORTS },
+] as const;
+const wide = 'max-width: 14rem';
+
+const epas = (result?.found ?? []).flatMap(({ play }) => (play.epa === null ? [] : [play.epa]));
+const meanEpa = epas.length ? epas.reduce((a, b) => a + b, 0) / epas.length : null;
+const gamesFound = new Set((result?.found ?? []).map(({ game }) => game.id)).size;
+
+const abbr = (side: FinderSide) => cleanAbbreviation({ id: side.id, location: side.name, abbreviation: side.abbreviation });
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+function cells({ play, game }: FoundPlay) {
+    const offense = play.offense === game.home.id ? game.home : game.away;
+    const defense = offense === game.home ? game.away : game.home;
+    const atHome = game.home.id === team;
+    const down = play.down !== null && play.down > 0 && play.distance !== null && play.toGoal !== null
+        ? `(${formatDistance(play.period, play.down, play.type, play.distance, play.toGoal)} at ${formatYardline(play.toGoal, abbr(offense), abbr(defense), play.type)}) ` : '';
+    return {
+        offense,
+        when: game.postseason && game.date ? shortDate(game.date) : `Wk ${game.week ?? '?'}`,
+        versus: `${atHome || game.neutral ? 'vs' : '@'} ${abbr(atHome ? game.away : game.home)}`,
+        // a college overtime has no clock: its rows all say 0:00
+        clock: [play.period > 5 ? `${play.period - 4}OT` : play.period === 5 ? 'OT' : `Q${play.period}`, play.period > 4 && play.clock === '0:00' ? null : play.clock].filter(Boolean).join(' '),
+        text: `${down}${play.text ?? play.type}`,
+        score: play.homeScore === null || play.awayScore === null ? null : `${abbr(game.away)} ${play.awayScore}, ${abbr(game.home)} ${play.homeScore}`,
+        shade: playShade({ type: { text: play.type }, text: play.text, start: { down: play.down, distance: play.distance }, statYardage: play.yards, scoringPlay: play.scoring, turnover_vec: play.turnover } as Parameters<typeof playShade>[0]),
+    };
+}
+const percent = (value: number | null) => (value === null ? '—' : `${roundNumber(value * 100, 3, 1)}%`);
+const logos = [...new Set((result?.rows ?? []).map((row) => cells(row).offense.id))];
+---
+<GenericPage title="Play Finder | Game on Paper Pro" subtitle="Search every play of a team's season" slug="/pro/plays"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Play Finder', active: true }]} heading="Play Finder">
+    <ProNav active="plays" />
+    <div class="container" data-flag="play-finder">
+        <h1 class="fs-3">Play Finder</h1>
+        <div class="d-flex flex-wrap gap-1 mb-3" id="play-finder-leagues">
+            {([['cfb', 'College'], ['nfl', 'NFL']] as const).map(([key, label]) => (
+                <a href={bare(key)} class:list={['btn btn-sm btn-outline-secondary', { active: key === league }]} aria-current={key === league ? 'page' : undefined}>{label}</a>
+            ))}
+        </div>
+        <form id="play-finder-form" method="get" action={PLAY_FINDER_PATH} class="row g-2 align-items-end mb-3" onsubmit="const off = [...this.elements].filter((e) => e.name && (!e.value || e.value === e.dataset.default)); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
+            {adminParams(Astro.url.search).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+            <input type="hidden" name="league" value={league} data-default="cfb" />
+            <div class="col-auto">
+                <label class="form-label small text-muted mb-0" for="play-finder-team">Team</label>
+                <select id="play-finder-team" name="team" class="form-select form-select-sm" style={wide} required onchange="if (this.form.opp) this.form.opp.value = ''">
+                    <option value="" selected={team === null}>Choose a team</option>
+                    {teams.map((t) => (<option value={t.id} selected={t.id === team}>{t.name}</option>))}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small text-muted mb-0" for="play-finder-season">Season</label>
+                <select id="play-finder-season" name="season" class="form-select form-select-sm" data-default={String(current)} onchange="if (this.form.opp) this.form.opp.value = ''">
+                    {[...seasons].reverse().map((s) => (<option value={s} selected={s === season}>{s}</option>))}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small text-muted mb-0" for="play-finder-side">Side of the ball</label>
+                <select id="play-finder-side" name="side" class="form-select form-select-sm">
+                    {PLAY_SIDES.map(([key, label]) => (<option value={key} selected={key === filter.side}>{label}</option>))}
+                </select>
+            </div>
+            {(opponents.length > 0 || missing.length > 0) && (
+                <div class="col-auto">
+                    <label class="form-label small text-muted mb-0" for="play-finder-opp">Opponent</label>
+                    <select id="play-finder-opp" name="opp" class="form-select form-select-sm" style={wide}>
+                        <option value="" selected={filter.opp === null}>Any opponent</option>
+                        {[...opponents, ...missing].map((o) => (<option value={o.id} selected={o.id === filter.opp}>{cleanTextForTeam(o.name, o.id)}</option>))}
+                    </select>
+                </div>
+            )}
+            {narrow.map(({ key, label, options }) => (
+                <div class="col-auto">
+                    <label class="form-label small text-muted mb-0" for={`play-finder-${key}`}>{label}</label>
+                    <select id={`play-finder-${key}`} name={key} class="form-select form-select-sm" style={wide}>
+                        {options.map(([value, text]) => (<option value={value} selected={value === filter[key]}>{text}</option>))}
+                    </select>
+                </div>
+            ))}
+            <div class="col-auto">
+                <label class="form-label small text-muted mb-0" for="play-finder-player">Player</label>
+                <input id="play-finder-player" name="player" type="search" class="form-control form-control-sm" style={wide} maxlength={PLAYER_MAX} value={filter.player} placeholder="Passer, runner or receiver" list={result ? 'play-finder-players' : undefined} autocomplete="off" />
+                {result && (<datalist id="play-finder-players">{result.players.map((name) => (<option value={name}></option>))}</datalist>)}
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-primary">Find plays</button>
+                {team !== null && (<a class="btn btn-sm btn-link" href={bare(league)} id="play-finder-clear">Clear</a>)}
+            </div>
+        </form>
+
+        {team === null && (<p class="text-muted" id="play-finder-start">Choose a team to see every play of its season, then narrow them down.</p>)}
+        {problem && (
+            <p class="text-muted" id="play-finder-problem" role="status">{problem === 'limited' ? 'Too many searches. Wait a minute and try again.' : 'Search is busy right now. Try again in a minute.'}</p>
+        )}
+        {result && (
+            <div id="play-finder-summary">
+                <p class="mb-1">
+                    {result.games === 0 ? `${teamName} has no finished games in ${season}.`
+                        : !played ? `${teamName} did not play ${oppName} in ${season}.`
+                        : result.found.length === 0 ? 'No plays match.'
+                        : (<Fragment><span class="fw-bold numeral">{count(result.found.length)}</span> {`${result.found.length === 1 ? 'play' : 'plays'} in ${gamesFound} ${gamesFound === 1 ? 'game' : 'games'}`}{meanEpa !== null && (<Fragment>, <span class="fw-bold numeral">{roundNumber(meanEpa, 2, 2)}</span> EPA per play for the offense</Fragment>)}.</Fragment>)}
+                </p>
+                {result.empty > 0 && (<p class="small text-muted mb-1" id="play-finder-empty">{result.empty} of {result.games} games {result.empty === 1 ? 'has' : 'have'} no play-by-play.</p>)}
+                {result.stale && (<p class="small text-muted mb-1" id="play-finder-stale">Search is busy right now, so this is an earlier answer to the same search.</p>)}
+            </div>
+        )}
+
+        {result && result.rows.length > 0 && (
+            <Fragment>
+                <DarkModeLogos teamIds={logos} league={league} />
+                <PbpTextRowStyle max={449.98} />
+                <div class="table table-responsive">
+                    <table class="table table-sm table-responsive pbp-tr" style="border-collapse:collapse;--pbp-cols:4" role="table" id="play-finder-table">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" style="text-align: left;">Game</th>
+                                <th role="columnheader" class="text-center">Offense</th>
+                                <th role="columnheader" class="pbp-text" style="text-align: left;">Play Description</th>
+                                <th role="columnheader" style="text-align: center;">EPA</th>
+                                <th role="columnheader" style="text-align: center;">WP%</th>
+                                <th role="columnheader" style="text-align: right;">WPA</th>
+                            </tr>
+                        </thead>
+                        <tbody role="rowgroup">
+                            {result.rows.map((row) => {
+                                const c = cells(row);
+                                const { play, game } = row;
+                                return (
+                                    <tr role="row" class={c.shade || undefined}>
+                                        <td role="cell" class="text-nowrap" style="text-align: left;"><a href={leaguePath(league, `/game/${game.id}`)}>{c.when} {c.versus}</a><br /><span class="small text-muted">{c.clock}</span></td>
+                                        <td role="cell" class="text-center"><a href={leaguePath(league, `/year/${season}/team/${c.offense.id}`)}><img class={`img-fluid team-logo-${c.offense.id}`} width="35" height="35" src={teamLogoUrl(league, c.offense.id, false)} alt={abbr(c.offense)} loading="lazy" /></a></td>
+                                        <td role="cell" class="pbp-text" style="text-align: left;">{c.text}{c.score && (<Fragment> - {play.scoring ? (<strong>{c.score}</strong>) : (<span>{c.score}</span>)}</Fragment>)}</td>
+                                        <td role="cell" class="numeral" style="text-align: center;">{play.epa === null ? '—' : roundNumber(play.epa, 2, 2)}</td>
+                                        <td role="cell" class="numeral" style="text-align: center;">{percent(play.wpBefore)}</td>
+                                        <td role="cell" class="numeral" style="text-align: right;">{percent(play.wpa)}</td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+                {result.pages > 1 && (
+                    <nav class="d-flex align-items-center gap-2 mb-3" id="play-finder-pages" aria-label="Pages of plays">
+                        {filter.page > 1 && (<a class="btn btn-sm btn-outline-secondary" href={link({ page: filter.page - 1 })} rel="prev">Previous</a>)}
+                        <span class="small text-muted">Plays <span class="numeral">{count((filter.page - 1) * PLAY_ROWS + 1)}</span> to <span class="numeral">{count(Math.min(filter.page * PLAY_ROWS, result.found.length))}</span> of <span class="numeral">{count(result.found.length)}</span></span>
+                        {filter.page < result.pages && (<a class="btn btn-sm btn-outline-secondary" href={link({ page: filter.page + 1 })} rel="next">Next</a>)}
+                    </nav>
+                )}
+            </Fragment>
+        )}
+
+        <p class="small text-muted mt-3" id="play-finder-method">
+            How this works: one team's finished games in one season, regular season and postseason. Score is the team's lead before the play.
+            EPA, WP% (before the play) and WPA are the offense's; on a kickoff the offense is the team receiving it. Yellow is a penalty, red a turnover and green a score.
+        </p>
+    </div>
+</GenericPage>
