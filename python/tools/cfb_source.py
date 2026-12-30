@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import polars as pl
@@ -200,6 +201,7 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
         raise ContractError("unexpected 2010 scoring sequence")
     previous_home = previous_away = 0
     scorer = None
+    previous_clock = None
     for play, event in events.items():
         home, away, quarter, home_id, away_id = season.filter(pl.col("id") == play).select(
             "homeScore", "awayScore", "period.number", "homeTeamId", "awayTeamId"
@@ -212,6 +214,17 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
             home, away, quarter, str(scorer)
         ):
             raise ContractError(f"2010 scoring sequence disagrees at {play}")
+        # The source folds successful PATs into the touchdown score. The
+        # repeated total must share the same clock as its touchdown.
+        stamp = event["clock"]["displayValue"]
+        if not isinstance(stamp, str) or not re.fullmatch(r"(?:[0-9]|1[0-4]):[0-5][0-9]|15:00", stamp):
+            raise ContractError(f"invalid scoring clock at {play}")
+        minutes, seconds = map(int, stamp.split(":"))
+        elapsed = quarter * 900 - (minutes * 60 + seconds)
+        repeated = (home, away) == (previous_home, previous_away)
+        if previous_clock is not None and (elapsed < previous_clock or (repeated and elapsed != previous_clock)):
+            raise ContractError(f"inconsistent scoring clock at {play}")
+        previous_clock = elapsed
         previous_home, previous_away = home, away
     return windows
 
@@ -378,7 +391,14 @@ def verify_refresh() -> list[Row]:
             and len(frames["summary"]) == 1
             and story_final_matches(game, schedule[0], frames["summary"][0])
         )
-        report["expected_moment"] = _expected_moment(game, report, plays, schedule)
+        # A changed final can preserve the winner and therefore the same
+        # winner WPA. Never show a proposed row against a final contradicted
+        # by the pinned SDK summary. Missing bundles still get diagnostics.
+        pinned_summary = read_digest(frames["summary"]) == STORY_SHA256[game]["summary"]
+        report["expected_moment"] = (
+            _expected_moment(game, report, plays, schedule)
+            if not pinned_summary or report["schedule_matches"] else None
+        )
         report["passed"] = report["passed"] and report["schedule_matches"] and report["expected_moment"] is not None
         reports.append(report)
     # Avoid a second pass on known failures. Only a successful snapshot could

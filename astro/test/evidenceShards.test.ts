@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { combineShards, coordinatePaths, identity, sample, shardPlan, shardSummary } from '../scripts/lib/evidence-shards.mjs';
+import { combineShards, coordinatePaths, identity, sample, shardDeadline, shardPlan, shardSummary } from '../scripts/lib/evidence-shards.mjs';
 import { gradeVitals } from '../scripts/lib/flag-evidence-checks.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS } from '../src/features/flags/registry';
@@ -26,6 +26,15 @@ const plan = shardPlan({ 'bball-schedule-effect': { routes: [duke, duke + '#sche
 const parts = () => plan.map((paths: string[], index: number) => ({
     index, ...key, started: index + 1, samples: paths.map(path => sample(path, captured[path], 32000)),
 }));
+
+test('shard trials leave time for the last browser process, cleanup and upload after a slow setup', () => {
+    const start = 1798603576000, minute = 60_000;
+    expect(shardDeadline(start + minute, String(start))).toBe(start + 65 * minute);
+    expect(shardDeadline(start + 8 * minute, String(start))).toBe(start + 68 * minute);
+    expect(shardDeadline(start + 69 * minute, String(start))).toBeLessThan(start + 69 * minute);
+    expect(() => shardDeadline(start, 'bad')).toThrow('Invalid shard start time');
+    expect(() => shardDeadline(start, start + 1)).toThrow('Invalid shard start time');
+});
 
 test('production medians and their grades survive the split and the oldest measurement starts the clock', () => {
     const result = combineShards(plan, key, parts(), 10);

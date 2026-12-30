@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
 import { measurePaths } from './lib/evidence-lighthouse.mjs';
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
-import { BASE, RUNS, identity, sample, shardPlan } from './lib/evidence-shards.mjs';
+import { BASE, RUNS, identity, sample, shardDeadline, shardPlan } from './lib/evidence-shards.mjs';
 import { loadChromium } from './lib/browser.mjs';
 import { mintPreviewCookie } from './lib/journey.mjs';
 
@@ -31,7 +31,7 @@ const result = await measurePaths(paths, {
     chromium: await loadChromium(), cookies, deployment, base: BASE, runs: RUNS,
     timing: (_, path, start) => timing.set(path, Date.now() - start),
     retries: 2, backoff: attempt => new Promise(resolve => setTimeout(resolve, 5000 * 3 ** attempt)),
-    deadline: started + 60 * 60_000,
+    shard: true, deadline: shardDeadline(started, process.env.SHARD_START_MS),
 });
 const samples = paths.map(path => sample(path, result[path], timing.get(path)));
 deployment.forRoutes(samples.filter(row => !row.retry).map(row => row.path));

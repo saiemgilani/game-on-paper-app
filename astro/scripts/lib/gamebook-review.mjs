@@ -41,8 +41,13 @@ function reference(source, groupMirrors = false) {
             }).replace(/\/+$/, '');
             // The school and sport scope the box score ID. Season and
             // opponent slugs may change without creating another source.
-            url.pathname = url.pathname.replace(
-                /^(\/sports\/(?:mens|womens)-basketball\/stats)\/[\d-]+\/[\w.~-]+(\/boxscore\/\d+)$/, '$1$2');
+            const box = /^(\/sports\/(?:mens|womens)-basketball\/stats)(?:\/[\d-]+\/[\w.~-]+)?(\/boxscore\/\d+)$/.exec(url.pathname);
+            if (box) {
+                url.pathname = box[1] + box[2];
+                // This numeric ID identifies the complete game. Alternate
+                // views of it are not independent school publications.
+                url.search = '';
+            }
         }
         // Analytics tags and query order cannot turn one gamebook into two.
         for (const key of [...url.searchParams.keys()]) {

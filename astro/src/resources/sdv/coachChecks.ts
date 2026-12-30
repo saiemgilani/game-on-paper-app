@@ -56,6 +56,12 @@ export const coordinatorCheck: TableCheck = ({ data, count, next }) => {
             || (r.coach_name !== null && !named(r.coach_name))
             || (r.coach_id !== null && (!named(r.coach_id) || r.coach_name === null))
             || (r.share !== null && !(typeof r.share === 'number' && r.share >= 0 && r.share <= 1))) return false;
+        // Each of the three published terms is rounded separately to
+        // five decimals. A missing model estimate also has no residual.
+        const { expected, above_expected: residual } = r;
+        if ((expected === null) !== (residual === null)
+            || (typeof expected === 'number' && typeof residual === 'number'
+                && Math.abs(Number(r.rating) - expected - residual) > 0.000015)) return false;
         const key = [r.season, r.team_id, r.side].join('/');
         const unit = units.get(key);
         if (unit && unitFields.some(k => unit[k] !== r[k])) return false;

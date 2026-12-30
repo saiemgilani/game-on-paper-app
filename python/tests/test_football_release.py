@@ -224,6 +224,14 @@ def test_independent_2013_passing_totals_and_2007_opener():
     mapped = opener_crosswalk(espn, independent)
     assert mapped["espn_id"].null_count() == 150
     assert mapped.filter(pl.col("espn_id") == 2709060110638)["play_id"].item() == 3525
+    # The fumble return and the pick-six were defensive scores. The
+    # scoreboard and final totals alone cannot validate the credited team.
+    for play, field, bad in [(950, "td_team", "IND"), (3925, "td_team", "NO"),
+                             (458, "field_goal_result", "made"), (3947, "extra_point_result", None)]:
+        changed = independent.with_columns(pl.when(pl.col("play_id") == play).then(pl.lit(bad))
+                                          .otherwise(pl.col(field)).alias(field))
+        with pytest.raises(ContractError, match=f"opener scoring.*{play}"):
+            opener_crosswalk(espn, changed)
     missing_pat = independent.with_columns(pl.when(pl.col("play_id") == 658).then(6)
                                            .otherwise(pl.col("total_home_score")).alias("total_home_score"))
     with pytest.raises(ContractError, match="opener scoring"):
@@ -280,7 +288,7 @@ def test_independent_2013_passing_totals_and_2007_opener():
 
 def test_exhibition_reconciles_both_ends_of_each_completion():
     from tools.nfl_archive_replay import passing_projection
-    from tools.nfl_exhibition import replay, replay_details, replay_with_spots
+    from tools.nfl_exhibition import replay, replay_details, replay_with_spots, unnamed_attempts
     from tools.nfl_usage import ContractError
 
     plays = pl.read_parquet(FIXTURE.with_name("nfl_2013_exhibition.parquet"))
@@ -288,6 +296,10 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     passing = passing_projection(capture()["passing"])
     rows, spots, targets = replay_details(plays.reverse(), summary, passing)
     assert replay_with_spots(plays, summary, passing)[1].equals(spots)
+    attempts = unnamed_attempts(plays.reverse())
+    assert attempts.height == attempts["play_id"].n_unique() == 16
+    assert attempts["order"].is_sorted() and attempts["interception"].sum() == 6
+    assert attempts.filter(pl.col("play_id") == 3401260350049)["passer"].item() == "D.Brees"
     assert targets.height == 20
     assert targets["targets_without_named_play"].sum() == 10
     assert targets.filter(pl.col("athlete_id") == 15705)["targets_without_named_play"].item() == 2

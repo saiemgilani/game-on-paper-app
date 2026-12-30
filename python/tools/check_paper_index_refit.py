@@ -154,6 +154,13 @@ def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = Non
     bad_flags = [field for field in flags if not _binary_flag(scrimmage[field])]
     if bad_flags:
         blockers.append(f"Invalid scrimmage indicators: {bad_flags}")
+    # Some fumbles have neither designation, but a snap must not enter
+    # both the rushing and passing populations.
+    if not {"pass", "rush"}.intersection(bad_flags):
+        both = scrimmage.filter(pl.col("pass").cast(pl.Boolean) & pl.col("rush").cast(pl.Boolean))
+        if both.height:
+            first = both.select("game_id", "game_play_number").row(0)
+            blockers.append(f"Ambiguous pass and rush ({both.height} affected), first game/order {first}")
     # Recompute the producer's EPA flags independently of their binary encoding.
     if scrimmage["EPA"].dtype.is_numeric():
         expected = {"EPA_success": pl.col("EPA") > 0}

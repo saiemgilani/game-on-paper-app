@@ -60,6 +60,11 @@ SEVERITY = {
     "live.timeouts_increased": "error",
 }
 
+#: Rows that are not plays (sdv-py's ``clock_stoppage_vec``, both leagues' spellings).
+_STOPPAGES = frozenset({
+    "timeout", "official timeout", "two-minute warning", "end period", "end of half", "end of game",
+})
+
 #: Games whose previous poll is remembered, oldest evicted first.
 _MAX_TRACKED = 64
 
@@ -134,6 +139,10 @@ _STATE_FROM_NAME = {
 _PHASE_RANK = {"pre": 0, "in": 1, "post": 2}
 
 
+def _stoppage(play):
+    return str((play.get("type") or {}).get("text") or "").strip().lower() in _STOPPAGES
+
+
 def summarize(payload):
     """The digest of one poll that the next poll's rules compare against.
 
@@ -150,7 +159,10 @@ def summarize(payload):
     if not isinstance(period, int):
         period = last.get("period")
     rows = {}
-    for p in plays[:-1]:  # the last row is still being amended; not yet finished
+    # A play's wp_after is the next real play's wp_before, so until one arrives it is an estimate
+    # that is meant to move, a timeout or the end of a quarter after it or not.
+    settled = max((i for i, p in enumerate(plays) if not _stoppage(p)), default=0)
+    for i, p in enumerate(plays[:-1]):  # the last row is still being amended; not yet finished
         pid = p.get("id")
         if pid is None:
             continue
@@ -163,7 +175,7 @@ def summarize(payload):
                 end.get("down"), end.get("distance"), end.get("yardsToEndzone"),
                 end.get("homeScore"), end.get("awayScore"),
             ),
-            "wp": (_num(p.get("wp_before")), _num(p.get("wp_after"))),
+            "wp": (_num(p.get("wp_before")), _num(p.get("wp_after")) if i < settled else None),
             "m": p.get("modified"),
         }
     return {
@@ -256,8 +268,9 @@ def validate_live(prev_summary, curr_payload):
         # --- win probability on rows that did not change ---------------------
         moved_wp = [pid for pid, now in curr["rows"].items()
                     if (was := (prev_summary.get("rows") or {}).get(pid)) is not None
-                    and was["d"] == now["d"] and tuple(was["wp"]) != tuple(now["wp"])
-                    and None not in was["wp"] and None not in now["wp"]]
+                    and was["d"] == now["d"]
+                    and any(a is not None and b is not None and a != b
+                            for a, b in zip(was["wp"], now["wp"]))]
         if moved_wp:
             fire("live.wp_continuity", len(moved_wp), moved_wp[0])
 
