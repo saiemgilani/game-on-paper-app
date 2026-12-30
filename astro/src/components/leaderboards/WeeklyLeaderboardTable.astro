@@ -29,11 +29,12 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
 // each column's values best first, so a cell's shade is its rank among the rows shown
-const ranked = Object.fromEntries(Object.keys(columns).map((k) => [k, rows.map((r) => r.stats[k]).toSorted((a, b) => b - a)]));
+const ranked = Object.fromEntries(Object.keys(columns).map((k) => [k, rows.map((r) => r.stats[k]).filter(Number.isFinite).toSorted((a, b) => b - a)]));
 function cell(r: WeekRow, k: string, visibility = ""): string {
     const c = columns[k];
+    if (!Number.isFinite(r.stats[k])) return `<td class="text-center ${visibility}" colspan="1">-</td>`;
     const value = r.stats[k] * (c.percent ? 100 : 1);
-    const shade = generateColorRampValue(ranked[k].indexOf(r.stats[k]) + 1, rows.length, true);
+    const shade = generateColorRampValue(ranked[k].indexOf(r.stats[k]) + 1, ranked[k].length, true);
     return `<td class="text-center ${shade ?? ""}${visibility ? ` ${visibility}` : ""}" colspan="1">${roundNumber(value, 2, c.fixed)}${c.percent ? "%" : ""}</td>`;
 }
 const league = Astro.locals.league === 'nfl' ? 'nfl' : 'cfb';

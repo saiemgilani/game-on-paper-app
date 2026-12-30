@@ -118,6 +118,9 @@ const ADV: Record<WeeklyCategory, string> = {
     receiving: 'Tar,Rec,Yds,Rec_TD,EPA,EPA_per_Play,SR',
 };
 const n = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
+// A missing measure stays unranked. Numeric zero is still an observation.
+const measure = (v: unknown): number => typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN;
+const display = (v: number) => Number.isFinite(v) ? String(v) : '-';
 const td = (k: number, label = 'TD') => (k > 0 ? `, ${k} ${label}` : '');
 
 /**
@@ -140,18 +143,19 @@ function sacksOf(passing: readonly Row[]): Map<string, number> {
  * per target. SR stays the producer's: it publishes no success count to put over another denominator.
  */
 function statsOf(category: WeeklyCategory, r: Row, sacks: number, league: WeeklyLeague = 'cfb'): { volume: number; stats: Record<string, number>; line: string } {
-    const common = { yards: n(r.Yds), TEPA: n(r.EPA), success: n(r.SR) };
-    const per = (count: number) => (count > 0 ? n(r.EPA) / count : 0);
+    const success = measure(r.SR);
+    const common = { yards: measure(r.Yds), TEPA: measure(r.EPA), success: success >= 0 && success <= 1 ? success : NaN };
+    const per = (count: number) => (count > 0 ? common.TEPA / count : 0);
     if (category === 'passing') {
         const dropbacks = n(r.Att) + n(r.Sck);
-        return { volume: dropbacks, stats: { dropbacks, ...common, EPAplay: per(dropbacks) }, line: `${n(r.Comp)}/${n(r.Att)}, ${n(r.Yds)} yds${td(n(r.Pass_TD))}${td(n(r.Int), 'INT')}` };
+        return { volume: dropbacks, stats: { dropbacks, ...common, EPAplay: per(dropbacks) }, line: `${display(measure(r.Comp))}/${display(measure(r.Att))}, ${display(common.yards)} yds${td(n(r.Pass_TD))}${td(n(r.Int), 'INT')}` };
     }
     if (category === 'rushing') {
         const runs = league === 'nfl' ? nflRuns(r) : Math.max(0, n(r.Car) - sacks);
         const { yards: _boxYards, ...rates } = common; // no Yards column: see WEEKLY_METRICS
-        return { volume: runs, stats: { plays: runs, ...rates, EPAplay: per(runs) }, line: `${n(r.Car)} car, ${n(r.Yds)} yds${td(n(r.Rush_TD))}` };
+        return { volume: runs, stats: { plays: runs, ...rates, EPAplay: per(runs) }, line: `${n(r.Car)} car, ${display(common.yards)} yds${td(n(r.Rush_TD))}` };
     }
-    return { volume: n(r.Tar), stats: { targets: n(r.Tar), comp: n(r.Rec), ...common, EPAplay: per(n(r.Tar)) }, line: `${n(r.Rec)} rec, ${n(r.Yds)} yds${td(n(r.Rec_TD))}` };
+    return { volume: n(r.Tar), stats: { targets: n(r.Tar), comp: measure(r.Rec), ...common, EPAplay: per(n(r.Tar)) }, line: `${display(measure(r.Rec))} rec, ${display(common.yards)} yds${td(n(r.Rec_TD))}` };
 }
 
 /**
@@ -163,8 +167,11 @@ function statsOf(category: WeeklyCategory, r: Row, sacks: number, league: Weekly
  */
 function nflRuns(r: Row): number {
     if (r.EPA_per_Play === null || r.EPA_per_Play === undefined) return 0;
-    const perPlay = Number(r.EPA_per_Play);
-    return perPlay !== 0 && Number.isFinite(perPlay) ? Math.round(n(r.EPA) / perPlay) : n(r.Car);
+    const perPlay = measure(r.EPA_per_Play);
+    if (!Number.isFinite(perPlay)) return 0;
+    if (perPlay === 0) return n(r.Car);
+    const runs = Math.round(measure(r.EPA) / perPlay);
+    return runs > 0 && runs <= n(r.Car) ? runs : 0;
 }
 
 /**
@@ -223,9 +230,10 @@ export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[]
 /** A week board: the rows that clear the minimum (and the filter), best `metric` first (total EPA breaks ties). */
 export function weekBoard(rows: readonly WeekRow[], category: WeeklyCategory, metric: string, filter: BoardFilter, season: number, limit = 150): WeekRow[] {
     const keep = isFiltered(filter) ? keepRow(filter, season) : () => true;
+    const tiebreak = (r: WeekRow) => Number.isFinite(r.stats.TEPA) ? r.stats.TEPA : -Infinity;
     return rows
-        .filter((r) => r.volume >= WEEKLY_MINIMUMS[category].min && keep(r))
-        .toSorted((a, b) => (b.stats[metric] - a.stats[metric]) || (b.stats.TEPA - a.stats.TEPA))
+        .filter((r) => r.volume >= WEEKLY_MINIMUMS[category].min && Number.isFinite(r.stats[metric]) && keep(r))
+        .toSorted((a, b) => (b.stats[metric] - a.stats[metric]) || (tiebreak(b) - tiebreak(a)))
         .slice(0, limit);
 }
 
@@ -248,9 +256,16 @@ export interface Performance {
  */
 export function topPerformances(byCategory: Partial<Record<WeeklyCategory, readonly WeekRow[]>>, limit = 5): Performance[] {
     const games = new Map<string, Performance>();
+    const incomplete = new Set<string>();
     for (const category of WEEKLY_CATEGORIES) {
         for (const r of byCategory[category] ?? []) {
             const key = `${r.game_id}|${r.team_id}|${r.name}`;
+            if (!Number.isFinite(r.stats.TEPA)) {
+                incomplete.add(key);
+                games.delete(key);
+                continue;
+            }
+            if (incomplete.has(key)) continue;
             const p = games.get(key);
             if (p) {
                 p.epa += r.stats.TEPA;
