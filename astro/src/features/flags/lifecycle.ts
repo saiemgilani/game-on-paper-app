@@ -50,7 +50,7 @@ const releases: ReadonlySet<string> = new Set<FlagName>([
     'bball-game-info', 'bball-game-leaders', 'bball-game-logs', 'bball-game-set', 'bball-game-shooting',
     'bball-garbage-time', 'bball-gei', 'bball-hub', 'bball-hub-dashboards', 'bball-hub-tonight', 'bball-hub-trending',
     'bball-impact-factors', 'bball-inside-the-game', 'bball-latest-strip', 'bball-leaderboards-conference',
-    'bball-lineup-sum', 'bball-matchup-projection', 'bball-methods', 'bball-metric-help', 'bball-mini-games',
+    'bball-lineup-sum', 'bball-live-lineups', 'bball-matchup-projection', 'bball-methods', 'bball-metric-help', 'bball-mini-games',
     'bball-minutes-box', 'bball-nba-cup', 'bball-ncaa-history', 'bball-odds-history', 'bball-packs',
     'bball-pbp-controls', 'bball-player-box-views', 'bball-player-rank-table', 'bball-player-ranks',
     'bball-playoff-picture', 'bball-possession-breakdown', 'bball-prediction-log', 'bball-pregame-projection',

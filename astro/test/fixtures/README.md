@@ -806,6 +806,9 @@ needs a new id and a new snapshot in its own PR.
   `mbb/pbp/parquet/play_by_play_<season>.parquet` (commit 55d7a2a23), and `linesFromSeason`, the first season from which every season
   through 2023 has lined games (2024-2026 lack lines in the release: owner ruling D33's producer issue). Owner ruling D39.
   **Used by:** `test/mbb/lineNote.test.ts`. **To regenerate:** `plans/2026-10-11-mbb-games-gop.md` Task 5 Step 0.
+- `mbb/game_401926140_live_processor.json`: `GET /mbb/401926140/process` through the processor's test client on
+  `python/tests/fixtures/mbb_summary_401926140_live.json.gz`, San Diego State at UCLA read from ESPN on 2026-12-29 (ET) with 5:39 left. Used by
+  `test/liveLineups.test.ts`.
 - `mbb/espn_page_401820775.json` and `mbb/pregame_401920982.json`: ESPN cdn game pages
   (`https://cdn.espn.com/core/mens-college-basketball/playbyplay?gameId=<id>&xhr=1&render=false&userab=18`, the GOP `requestESPN` UA),
   captured 2026-10-18, trimmed to `{ gameId, gamepackageJSON: { header } }`. 401820775 is Task 3's OT final; 401920982 (Villanova vs Notre Dame,
@@ -3350,7 +3353,10 @@ player, who passed each mark and who is one average game from the next.
 ## `cfb-territory.json.gz`
 Behind `/territory`, from the public `cfb_schedules` files of 2004, 2012, 2020, 2025 and 2026 and `cfb_team_info` 2026 (downloaded 2026-12-24, no edits): `games` is every
 game between two FBS teams (11 columns) and `places` each of those teams' stadium and color. `python` is a second simulation that keeps an owner for each home
-area, step by step. `near` holds places on the mainland with the 2026 team whose stadium is nearest by great circle, and by how much.
+area, step by step, and `land` in it is each holder's part of the map. `home` is every county (five-digit FIPS) with the 2026 team whose stadium is nearest
+its middle by great circle, and by how many miles. Both come from us-atlas 3.0.1's county shapes (`counties-albers-10m.json` for areas, `counties-10m.json`
+for middles), measured on December 30, 2026 with shapely, apart from `python/tools/build_county_map.py`. The Census Bureau's own inside points (2017 county
+gazetteer) give the same team in 3,122 of the 3,142 counties; the rest are close calls or counties whose point counts the water in them.
 
 ## `early-events.json.gz`
 The schedule behind ACC-2026-0526: every regular-season game with a note before January 10 in the men's 2025-26 and 2026-27 and the women's 2026-27

@@ -153,8 +153,9 @@ describe('the page', () => {
         expect(reader.page).not.toContain('id="yards-plus"');
         expect((await open('/yards', LAUNCHED)).page).toContain('id="yards-table"');
     });
-    test('a cut list says so once, above the table and outside what Compact view hides', async () => {
-        const { props, page } = await open('/yards?view=passers');
+    test.each([['team-passing', 'teams'], ['team-rushing', 'teams'], ['passers', 'passers'], ['runners', 'runners'], ['receivers', 'receivers']])(
+        'a cut %s list says so once, above the table and outside what Compact view hides', async (view, noun) => {
+        const { props, page } = await open(`/yards?view=${view}`);
         expect(page).not.toContain('id="yards-more"');
         // the fixture has two games, so its real lines are repeated past the 100 that are listed
         const { lines } = props.board!, many = Array.from({ length: 120 }, (_, i) => lines[i % lines.length]);
@@ -162,7 +163,7 @@ describe('the page', () => {
         expect(await cutList(true)).not.toContain('id="yards-more"');
         const long = await cutList(false);
         const { document } = new JSDOM(long).window, notes = document.querySelectorAll('#yards-more');
-        expect([...notes].map((n) => n.textContent)).toEqual([`The 100 highest are listed, of 120. Pick a conference to see all of its ${props.view.label.toLowerCase()}.`]);
+        expect([...notes].map((n) => n.textContent)).toEqual([`The 100 highest are listed, of 120. Pick a conference to see all of its ${noun}.`]);
         expect(long.match(/highest are listed/g)).toHaveLength(1);
         expect(notes[0].closest('[data-intro]')).toBeNull();
         expect(notes[0].previousElementSibling!.hasAttribute('data-intro')).toBe(true);

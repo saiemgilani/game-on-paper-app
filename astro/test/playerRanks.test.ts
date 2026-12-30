@@ -144,6 +144,13 @@ describe("the page, 'bball-player-rank-table'", () => {
         expect(asked.html).toContain('id="player-ranks-empty"');
         expect(asked.control).toContain('no-store');
     });
+    test('a season whose box scores hold no minutes says why nobody is ranked', async () => {
+        sdv.from.mockImplementation(async () => []);
+        const empty = async (season: number) => text((await get('wnba', `?season=${season}`)).html.split('id="player-ranks-empty">')[1].split('</p>')[0]);
+        expect(await empty(2002)).toBe("ESPN's 2002 box scores don't list minutes, so nobody can be ranked.");
+        expect(await empty(2003)).toBe('No ranked players for 2003.');
+        expect((await get('wnba', '?season=2002')).html).toContain('selected>2002</option>');
+    });
     test('a failed read: the ranks or the names take the page down as unavailable; the links or conferences only go missing, uncached', async () => {
         for (const table of ['player_season_ranks', 'player_career_box']) {
             state.down = table;
