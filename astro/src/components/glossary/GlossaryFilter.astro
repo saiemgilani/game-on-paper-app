@@ -158,10 +158,10 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
                 apply();
             }
         });
-        window.addEventListener('pageshow', () => {
-            if (location.hash) sport = fromHash() ?? sport;
+        window.addEventListener('pageshow', (event) => {
+            if (!event.persisted) sport = fromHash() ?? sport;
             apply();
-            reveal(location.hash)?.scrollIntoView?.();
+            if (!event.persisted) reveal(location.hash)?.scrollIntoView?.();
         });
         apply();
     };

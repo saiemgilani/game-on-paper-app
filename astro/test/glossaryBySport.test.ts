@@ -314,6 +314,16 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         expect(d.activeElement).toBe(input);
     });
 
+    test('Back preserves text entered after following an older definition link', async () => {
+        const { dom, d, visible } = await browse(await page(ALL_BB), '#expected-points-added-epa');
+        const input = d.querySelector<HTMLInputElement>('#glossary-search')!;
+        input.value = 'no such term';
+        input.dispatchEvent(new dom.window.Event('input'));
+        dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pageshow', { persisted: true }));
+        expect(visible()).toHaveLength(0);
+        expect(input.value).toBe('no such term');
+    });
+
     test('search matches a name or a definition, not the sport badge, and says when nothing does', async () => {
         const { dom, d, visible } = await browse(await page(ALL_BB));
         const input = d.getElementById('glossary-search') as HTMLInputElement;
