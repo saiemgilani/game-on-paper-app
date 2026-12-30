@@ -700,19 +700,24 @@ export async function mbbBuilder(): Promise<BuilderDoc | null> {
 
 const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv; charset=utf-8', json: 'application/json' };
 
-function validReport(obj: Pick<R2Object, 'key' | 'size'>, key: string) {
-    return obj.key === key && Number.isSafeInteger(obj.size) && obj.size > 0;
+function validReport(obj: Pick<R2Object, 'key' | 'size' | 'range'>, key: string) {
+    if (obj.key !== key || !Number.isSafeInteger(obj.size) || obj.size <= 0) return false;
+    // This endpoint serves whole attachments only. Never charge a download for a partial object.
+    const range = obj.range;
+    if (range === undefined) return true;
+    return !!range && typeof range === 'object' && !('suffix' in range)
+        && range.offset === 0 && range.length === obj.size;
 }
 
 /** A file to stream to an entitled viewer (the route checks entitlement first). */
-export async function proFile(key: string, head = false): Promise<{ body: BodyInit | null; contentType: string } | null> {
+export async function proFile(key: string, head = false): Promise<{ body: BodyInit | null; contentType: string; size: number } | null> {
     const contentType = CONTENT_TYPES[key.split('.').pop() ?? ''] ?? 'application/octet-stream';
     // Never open a private report stream just to answer a metadata probe.
     if (head && env.PRO_BUCKET) {
         const meta = await env.PRO_BUCKET.head(key);
         if (meta !== null) {
             if (!validReport(meta, key)) throw new Error('Invalid report metadata');
-            return { body: null, contentType };
+            return { body: null, contentType, size: meta.size };
         }
     }
     const obj = head ? null : await env.PRO_BUCKET?.get(key);
@@ -724,11 +729,11 @@ export async function proFile(key: string, head = false): Promise<{ body: BodyIn
             if (obj.body instanceof ReadableStream) await obj.body.cancel().catch(() => {});
             throw new Error('Invalid report object');
         }
-        return { body: obj.body, contentType };
+        return { body: obj.body, contentType, size: obj.size };
     }
     if (LOCAL) {
         const text = await fixtureText(key);
-        if (text !== null) return { body: head ? null : text, contentType };
+        if (text !== null) return { body: head ? null : text, contentType, size: new TextEncoder().encode(text).byteLength };
     }
     return null;
 }

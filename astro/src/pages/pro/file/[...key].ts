@@ -36,6 +36,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         headers: {
             ...headers,
             'Content-Type': file.contentType,
+            'Content-Length': String(file.size),
             'Content-Disposition': `attachment; filename="${key.split('/').slice(-3).join('-')}"`,
         },
     });

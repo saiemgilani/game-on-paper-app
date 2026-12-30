@@ -320,11 +320,13 @@ describe('licensed downloads', () => {
         const probe = (viewer: unknown, name = key) => (GET as any)({ params: { key: name }, request, locals: { pro: viewer } });
         expect((await probe(analyst)).status).toBe(403);
         expect(head).not.toHaveBeenCalled();
-        await PRO_BUCKET.put(key, readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url), 'utf8'));
+        const bytes = readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url));
+        await PRO_BUCKET.put(key, bytes.toString());
         const response = await probe(pro);
         expect(response.status).toBe(200);
         expect(response.headers.get('Content-Disposition')).toContain('2026-portal-board.csv');
         expect(response.headers.get('Content-Type')).toContain('text/csv');
+        expect(response.headers.get('Content-Length')).toBe(String(bytes.byteLength));
         expect(response.body).toBeNull();
         expect(head).toHaveBeenCalledExactlyOnceWith(key);
         expect((await probe(pro, 'pro/2026/portal/absent.csv')).status).toBe(404);
@@ -366,20 +368,35 @@ describe('licensed downloads', () => {
             get.mockRestore();
         }
     });
-    test('a matching nonempty report is streamed with its attachment and one quota claim', async () => {
+    test.each([false, true])('the full report streams with one quota claim (explicit range %s)', async (explicitRange) => {
         const bytes = readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url));
         const body = new ReadableStream({ start(controller) { controller.enqueue(bytes); controller.close(); } });
-        const get = vi.spyOn(PRO_BUCKET, 'get').mockResolvedValueOnce({ key, size: bytes.length, body } as any);
+        const range = explicitRange ? { offset: 0, length: bytes.byteLength } : undefined;
+        const get = vi.spyOn(PRO_BUCKET, 'get').mockResolvedValueOnce({ key, size: bytes.length, body, range } as any);
         try {
             const response: Response = await download(key);
             expect(response.status).toBe(200);
             expect(response.headers.get('Content-Disposition')).toContain('2026-portal-board.csv');
+            expect(response.headers.get('Content-Length')).toBe(String(bytes.byteLength));
             expect(await response.text()).toBe(bytes.toString());
             const [claim] = [...PRO_BUCKET.m.values()];
             expect(JSON.parse(claim.v).n).toBe(1);
         } finally {
             get.mockRestore();
         }
+    });
+    test('a partial report cannot consume quota or be presented as a full download', async ({ onTestFinished }) => {
+        const bytes = readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url));
+        const get = vi.spyOn(PRO_BUCKET, 'get');
+        onTestFinished(() => get.mockRestore());
+        for (const range of [{ offset: 1, length: bytes.length }, { offset: 0, length: bytes.length - 1 }, { suffix: 3 }]) {
+            const cancel = vi.fn();
+            const body = new ReadableStream({ cancel });
+            get.mockResolvedValueOnce({ key, size: bytes.byteLength, range, body } as any);
+            expect((await download(key)).status).toBe(503);
+            expect(cancel).toHaveBeenCalledOnce();
+        }
+        expect(PRO_BUCKET.m.size).toBe(0);
     });
     test('bad metadata and storage failures close the stream without returning private details', async () => {
         const get = vi.spyOn(PRO_BUCKET, 'get');

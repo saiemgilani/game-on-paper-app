@@ -5,6 +5,7 @@ import CompactViewHead from "../components/CompactViewHead.astro";
 import SiteIcons from "../components/SiteIcons.astro";
 import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
+import { escapeHtml } from "../utils/misc";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
 import { isBasketball } from "../utils/league";
 import { isFeatureEnabled } from "../utils/features";
@@ -12,7 +13,13 @@ import SaveImageTools from "../components/nba/SaveImageTools.astro";
 import "../styles/bootstrap-icons-subset.css";
 import { assetUrl } from '../utils/assetUrl';
 
-export interface PageBreadcrumb { title: string, url?: string, active: boolean }
+export interface PageBreadcrumb {
+    title: string;
+    url?: string;
+    /** The visible link may retain filters or preview context. JSON-LD always uses url. */
+    navigationUrl?: string;
+    active: boolean;
+}
 
 interface Props {
     title: string
@@ -63,7 +70,8 @@ const compactView = !isBasketball(Astro.locals.league) && isFeatureEnabled('comp
 const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals);
 
 function generateBreadcrumbHtml(b: PageBreadcrumb): string {
-    let anchorContent = b.url ? `<a href="${b.url}">${b.title}</a>` : b.title;
+    const href = b.navigationUrl ? escapeHtml(b.navigationUrl) : b.url;
+    let anchorContent = href ? `<a href="${href}">${b.title}</a>` : b.title;
     if (b.active) {
         anchorContent = b.title;
     }

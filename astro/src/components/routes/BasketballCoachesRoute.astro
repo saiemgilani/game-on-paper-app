@@ -46,8 +46,8 @@ const description = careers
     ? `${shortName} head coaches across every season since ${seasons[seasons.length - 1]}: win percentage, offensive, defensive and net rating, pace and the four factors, ranked.`
     : `${shortName} head coaches in the ${label} season: win percentage, offensive, defensive and net rating, pace and the four factors, ranked.`;
 const breadcrumbs: PageBreadcrumb[] = [
-    { title: shortName, url: leaguePath(league, '/'), active: false },
-    careers ? { title: 'Head Coaches', active: true } : { title: 'Head Coaches', url: path, active: false },
+    { title: shortName, url: leaguePath(league, '/'), navigationUrl: keep(leaguePath(league, '/')), active: false },
+    careers ? { title: 'Head Coaches', active: true } : { title: 'Head Coaches', url: path, navigationUrl: keep(url({ season: '' })), active: false },
     ...(careers ? [] : [{ title: label, active: true }]),
 ];
 
