@@ -245,7 +245,7 @@ describe('the template', () => {
     });
     test('a tied producer rank prints as a tie (the WNBA 2025 win% cohort)', async () => {
         const html = await render({ league: 'wnba', seasons: seasonsOf('wnba'), season: 2025, board: 'ratings', sort: 'win_pct', rows: fx.wnba.seasons });
-        expect(html).toContain('except 14 in 2004 when two Los Angeles Sparks coaches shared the job.');
+        expect(html).toContain('except 14 in 2004 when two Los Angeles Sparks coaches shared the job and three the league\'s game files lack.');
         expect(html).toMatch(/T-2/);
     });
     test('the careers board: teams and season spans, no team logos, careers wording', async () => {
