@@ -207,6 +207,16 @@ test('a per-game figure and its total are available for explicit chart sorts but
     }
 });
 
+test('a margin defaults to another margin while each component remains available for sorting', () => {
+    for (const split of ['', '_rush', '_pass']) {
+        for (const [base, other] of [['EPAplay', 'success'], ['success', 'EPAplay'], ['TEPA', 'EPAplay']]) {
+            const axes = seasonChartCompanions(teamLeaderColumns(base + '_margin' + split, false));
+            expect(axes[0]).toBe(other + '_margin' + split);
+            for (const side of ['off', 'def']) expect(axes).toContain(base + '_' + side + split);
+        }
+    }
+});
+
 test('both shared play-selection sorts can show the opposite share without charting it', () => {
     for (const side of ['off', 'def']) {
         const metric = 'passrate_' + side;
@@ -228,6 +238,8 @@ test('play selection pairs with efficiency and volume for that type of play', ()
             for (const advanced of [true, false]) {
                 const actual = teamLeaderColumns(rate, advanced);
                 expect(actual.slice(0, columns.length)).toEqual(columns);
+                expect(actual).toContain('playsgame' + split);
+                expect(seasonChartCompanions(actual)).toContain('playsgame' + split);
                 expect(seasonChartCompanions(actual)[0]).toBe(columns[1]);
                 expect(actual.slice(1).some(key => key.startsWith('passrate') || key.startsWith('rushrate'))).toBe(false);
             }
