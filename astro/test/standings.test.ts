@@ -292,3 +292,23 @@ describe("loadStandings (nfl)", () => {
         ]);
     });
 });
+
+it.each([
+    ['overall', '5-1-'], ['overall', '5-1-0-0'], ['vs. Conf.', '6-1'], ['vs. Div.', '4-0'],
+    ['pointDifferential', '-26'], ['streak', 'L2'], ['streak', 'W6'], ['overall', 'duplicate'],
+])('holds only the affected NFL row when %s becomes %s', async (name, value) => {
+    const afc = capture('nfl', '8');
+    const entry = afc.children[0].standings.entries[0];
+    const stat = entry.stats.find((s: { name: string }) => s.name === name);
+    if (value === 'duplicate') entry.stats.push({ ...stat, displayValue: '1-5' });
+    else stat.displayValue = value;
+    espn.everyGroup = true;
+    espn.individual.mockReturnValueOnce(afc);
+    try {
+        const { complete, groups } = await readStandings('nfl');
+        expect(complete).toBe(false);
+        const teams = groups.flatMap(g => g.rows.map(r => r.teamId));
+        expect(teams).toHaveLength(31);
+        expect(teams).not.toContain(entry.team.id);
+    } finally { espn.everyGroup = false; }
+});

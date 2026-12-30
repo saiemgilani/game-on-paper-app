@@ -1000,6 +1000,30 @@ describe('render', () => {
         }
         expect(destinations()).toEqual(original);
         expect(menu.value).toBe(selected);
+        for (const [phrase, label] of [['epa per play', 'EPA/Play'], ['success pct', 'Success %']]) {
+            input.value = phrase;
+            window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+            expect(Array.from(menu.options).some(o => o.text.includes(label))).toBe(true);
+            expect(menu.options.length).toBeLessThan(original.length);
+        }
+        const edits = new window.MutationObserver(() => {});
+        edits.observe(menu, { childList: true, subtree: true });
+        input.value = '  SUCCESS   %';
+        input.dispatchEvent(new window.Event('input'));
+        expect(edits.takeRecords()).toHaveLength(0);
+        edits.disconnect();
+        input.focus();
+        const press = (key: string, isComposing = false) => input.dispatchEvent(
+            new window.KeyboardEvent('keydown', { key, isComposing, cancelable: true }));
+        press('Enter', true);
+        expect(window.document.activeElement).toBe(input);
+        press('Enter');
+        expect(window.document.activeElement).toBe(menu);
+        input.focus();
+        press('Escape');
+        expect(input.value).toBe('');
+        expect(destinations()).toEqual(original);
+        expect(menu.value).toBe(selected);
         window.close();
     });
 

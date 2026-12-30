@@ -46,11 +46,18 @@ export interface PlayerLogReads {
 
 export interface FlowRow { lead_pct: number | null; lead_changes: number | null; largest_lead: number | null; max_run: number | null }
 
-const num = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const num = (v: unknown): number | null => {
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim())) return null;
+    return Number.isFinite(Number(v)) ? Number(v) : null;
+};
 /** "34:12" (stats box) or 34.2 (ESPN box) -> minutes */
 const minutes = (v: unknown): number | null => {
-    if (typeof v === 'string' && v.includes(':')) { const [m, s] = v.split(':').map(Number); return Number.isFinite(m) && Number.isFinite(s) ? m + s / 60 : null; }
-    return num(v);
+    if (typeof v === 'string' && v.includes(':')) {
+        const clock = /^(\d+):([0-5]\d)$/.exec(v.trim());
+        return clock && Number.isSafeInteger(Number(clock[1])) ? Number(clock[1]) + Number(clock[2]) / 60 : null;
+    }
+    const value = num(v);
+    return value !== null && value >= 0 ? value : null;
 };
 const by = <R extends Record<string, unknown>, V>(rows: R[], key: string, pick: (r: R) => V) => new Map(rows.map((r) => [String(r[key]), pick(r)]));
 const settled = <T>(r: PromiseSettledResult<T>, empty: T): T => (r.status === 'fulfilled' ? r.value : empty);
@@ -72,7 +79,7 @@ const PLAYED_SELECT = 'game_id,game_date,home_away,opponent_team_id,opponent_tea
  */
 function playedGames(rows: Record<string, unknown>[], fromEspn: Map<string, string> | null): PlayedGame[] {
     return rows
-        .filter((r) => r.did_not_play !== true && (num(r.minutes) ?? 0) > 0 && r.game_date && (r.home_away === 'home' || r.home_away === 'away'))
+        .filter((r) => r.did_not_play !== true && (minutes(r.minutes) ?? 0) > 0 && r.game_date && (r.home_away === 'home' || r.home_away === 'away'))
         .map((r) => {
             const espn = String(r.game_id);
             return {
@@ -84,12 +91,26 @@ function playedGames(rows: Record<string, unknown>[], fromEspn: Map<string, stri
         .sort((a, b) => a.date.localeCompare(b.date) || a.game_id.localeCompare(b.game_id));
 }
 
+function athleteId(rows: Record<string, unknown>[], field: string): string | null {
+    const ids = new Set(rows.map(row => row[field]).filter(value => value != null).map(String));
+    if (ids.size === 0) return null;
+    const [id] = ids;
+    if (ids.size !== 1 || !/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) <= 0) {
+        throw new Error('Ambiguous player crosswalk');
+    }
+    return id;
+}
+
 /** The player log's reads; `parts` false leaves that column's read out. Throws when the box read fails (no log without it); any other failed read leaves its columns blank. */
 export async function retrievePlayerGameLog(league: BasketballLeague, season: number, personId: number, parts: { poe: boolean; epv: boolean } = { poe: true, epv: true }): Promise<PlayerLogReads> {
     const s = String(season), p = String(personId);
     const stats = leagueSource(league), games = BASKETBALL[league].gamesSource;
     const pro = PRO_LEAGUES.includes(league);
-    const read = (src: typeof stats, table: string, q: Record<string, string>) => retrieveRowsFrom<Record<string, unknown>>(src, table, { season: s, ...q, limit: GAME_LIMIT }, TTL, true);
+    const read = (src: typeof stats, table: string, q: Record<string, string>) =>
+        retrieveRowsFrom<Record<string, unknown>>(src, table, { season: s, ...q, limit: GAME_LIMIT }, TTL, true).then(rows => {
+            if (rows.length >= Number(GAME_LIMIT)) throw new Error('Player game log may be truncated');
+            return rows;
+        });
 
     const boxR = pro
         ? read(stats, 'player_box', { person_id: p, select: 'game_id,minutes,points,rebounds_total,assists,steals,blocks,turnovers,field_goals_made,field_goals_attempted,three_pointers_made,three_pointers_attempted,free_throws_made,free_throws_attempted' })
@@ -97,7 +118,7 @@ export async function retrievePlayerGameLog(league: BasketballLeague, season: nu
     // the pros' rates are ESPN-keyed: his ESPN athlete id first, then his rows, then the season's game crosswalk
     const espnGameR = pro ? proGames(league, season) : Promise.resolve(null);
     const athleteR: Promise<string | null> = pro
-        ? read(games, 'player_crosswalk', { [`${league}_player_id`]: p, select: 'espn_athlete_id' }).then(([x]) => (x?.espn_athlete_id ? String(x.espn_athlete_id) : null))
+        ? read(games, 'player_crosswalk', { [`${league}_player_id`]: p, select: 'espn_athlete_id' }).then(rows => athleteId(rows, 'espn_athlete_id'))
         : Promise.resolve(p);
     const ratesR = athleteR.then((a) => (a ? read(games, 'game_player_rates', { athlete_id: a, select: 'game_id,ts_pct,usg_pct' }) : []));
     // the pros' game list is his ESPN box (the stats box has no date, opponent or result); college's is the box read itself
@@ -106,7 +127,7 @@ export async function retrievePlayerGameLog(league: BasketballLeague, season: nu
     // college: his season's stats.ncaa.org id first (null: no matched pair, so no impact or EPV read), then his contests'
     // ESPN games. The crosswalk's espn_athlete_id is a bigint and ncaa_player_id text: both are compared as strings.
     const ncaaR: Promise<string | null> = pro ? Promise.resolve(p) : read(stats, 'ncaa_player_crosswalk', { espn_athlete_id: p, select: 'ncaa_player_id' })
-        .then(([x]) => (x?.ncaa_player_id ? String(x.ncaa_player_id) : null));
+        .then(rows => athleteId(rows, 'ncaa_player_id'));
     const contestsR = pro ? Promise.resolve(null) : ncaaR.then((id) => (id ? read(stats, 'ncaa_player_box', { player_id: id, select: 'contest_id,espn_game_id' }) : []));
     const byPlayer = (table: string, select: string) => ncaaR.then((id) => (id ? read(stats, table, { player_id: id, select }) : []));
     const impactR = byPlayer('game_player_impact', 'game_id,poss,plus_minus,off_rtg,def_rtg');
