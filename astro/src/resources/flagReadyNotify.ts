@@ -38,7 +38,7 @@ export interface FlagNotifyDeps {
 
 export interface FlagNotifyResult { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number; baselined?: number; backedOff?: number }
 
-type Card = { method?: unknown; commit?: unknown; servedVersions?: unknown; flag?: unknown; generated_at?: unknown; verdict_digest?: unknown; automated_state?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown } };
+type Card = { method?: unknown; commit?: unknown; servedVersions?: unknown; flag?: unknown; generated_at?: unknown; verdict_digest?: unknown; automated_state?: unknown; summary?: unknown; manifest?: { routes?: unknown; requires?: unknown; privateShots?: unknown; viewer?: unknown } };
 
 async function getJson(fetchFn: typeof fetch, url: string): Promise<unknown> {
     const r = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
@@ -194,6 +194,12 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 continue;
             }
             if (card.automated_state !== 'passing') { console.info(`flag-ready ${flag}: the card is ${String(card.automated_state)}, not passing; next run`); continue; }
+            // A passing verdict cannot override a manifest that withholds
+            // screenshots. Check before creating or reusing any pending mail.
+            if (card.manifest?.privateShots || card.manifest?.viewer === 'plus') {
+                console.info(`flag-ready ${flag}: private review only`);
+                continue;
+            }
             const shots = await reviewShots(card);
             if (!shots) { console.info(`flag-ready ${flag}: incomplete preview screenshots; next run`); continue; }
             const job: Job = {

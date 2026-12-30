@@ -44,6 +44,7 @@ test('the fixed preview badge clears the phone task strip only when navigation i
         expect(badge.id).toBe(enabled ? 'task-preview-badge' : '');
     }
     expect(css).toMatch(/#task-preview-badge[^{}]*\{[^}]*translate:[^}]*var\(--task-space\)/);
+    expect(css).toMatch(/#task-preview-badge:not\(\[data-admin-preview\]\)\s*\{[^}]*pointer-events:\s*none/);
 });
 
 test('the script runs before the page below the Header is drawn', async () => {

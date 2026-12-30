@@ -9,6 +9,7 @@ import { retrieveRows } from './sdv';
 import type { BasketballLeague } from '../utils/league';
 import type { Snapshot } from '../utils/bracketology';
 import type { SimDay } from '../utils/oddsHistory';
+import type { TableCheck } from './sdv/response';
 
 /** The snapshots move once a day (the 16:00 UTC season-products run): the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -121,7 +122,21 @@ export async function retrieveTeamResume(league: BasketballLeague, season: numbe
     return rows[0] ?? null;
 }
 
+// The latest headline uses the last day. A repeated date can contradict
+// the plotted series, while a gap between publication days is legitimate.
+const chronologicalDays: TableCheck = ({ data, count, next }) => {
+    if (next != null || (count != null && count !== data.length) || data.length >= Number(LIMIT)) return false;
+    let previous = '';
+    for (const { as_of_date: day } of data) {
+        if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day <= previous) return false;
+        const time = Date.parse(day);
+        if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== day) return false;
+        previous = day;
+    }
+    return true;
+};
+
 /** One team's daily simulations of a season, `cols` alone ('bball-odds-history', ACC-2026-0529): a row a day, all four leagues. Strict. */
 export function retrieveTeamSims(league: BasketballLeague, season: number, teamId: number, cols: readonly string[]): Promise<SimDay[]> {
-    return retrieveRows<SimDay>(league, 'season_sims', { season: String(season), team_id: String(teamId), select: ['as_of_date', ...cols].join(','), order: 'as_of_date', limit: LIMIT }, TTL, true);
+    return retrieveRows<SimDay>(league, 'season_sims', { season: String(season), team_id: String(teamId), select: ['as_of_date', ...cols].join(','), order: 'as_of_date', limit: LIMIT }, TTL, true, chronologicalDays);
 }

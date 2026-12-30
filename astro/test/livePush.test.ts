@@ -288,6 +288,23 @@ describe('the connection', () => {
         stop();
     });
 
+    test('a ping that throws on a broken network schedules only one replacement', () => {
+        const { got, stop } = start();
+        const [first] = Fake.made;
+        first.send = () => { throw new Error('network changed'); };
+        vi.advanceTimersByTime(45_000);
+        expect(first.closed).toBe(true);
+        expect(first.onclose).toBeNull();
+        stop.check();
+        expect(Fake.made).toHaveLength(1);
+        vi.advanceTimersByTime(3001);
+        expect(Fake.made).toHaveLength(2);
+        const latest = line(POSTS[2]);
+        Fake.made[1].onmessage!({ data: JSON.stringify(latest) });
+        expect(got).toEqual([latest]);
+        stop();
+    });
+
     test('a refused connection backs off and a stop cancels the retry', () => {
         vi.useFakeTimers();
         const blocked = vi.fn(class { constructor() { throw new Error('Connection unavailable'); } });
