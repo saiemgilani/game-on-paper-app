@@ -94,6 +94,38 @@ describe('the filter', () => {
         expect(calls).toEqual([]);
     });
 
+    test('searching a long slate never submits the dialog or drops a hidden star', () => {
+        initMyTeams(document, () => localStorage, async () => new Response('{}'));
+        open();
+        const sheet = sheetOf();
+        sheet.open = true; // the local showModal stub does not set the open attribute
+        const field = sheet.querySelector<HTMLInputElement>('input[type="search"]')!;
+        const filter = (term: string) => { field.focus(); field.value = term; field.dispatchEvent(new Event('input')); };
+        const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        const ttu = sheet.querySelector<HTMLInputElement>('[data-my-team][value="1"]')!;
+        filter('ttu');
+        expect(press('Enter')).toBe(false);
+        expect(document.activeElement).toBe(ttu);
+        ttu.click();
+        press('ArrowUp');
+        expect(document.activeElement).toBe(field);
+        filter('zzz');
+        expect(press('Enter')).toBe(false);
+        expect(sheet.querySelector('[role=status]')!.textContent).toContain('No matching');
+        expect(press('Escape')).toBe(false);
+        expect(field.value).toBe('');
+        filter('Utah');
+        expect(ttu.parentElement!.hidden).toBe(true);
+        expect(sheet.querySelector('[role=status]')!.textContent).toBe('1 of 3 teams');
+        sheet.returnValue = 'save';
+        sheet.dispatchEvent(new Event('close'));
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['1']);
+        open();
+        expect(field.value).toBe('');
+        expect(ttu.checked).toBe(true);
+        expect(ttu.parentElement!.hidden).toBe(false);
+    });
+
     test('init builds the dialog after the bar (no team list yet), with its styles, once', () => {
         expect(sheetOf()).toBeNull();
         initMyTeams(document, () => localStorage, async () => new Response('{}'));

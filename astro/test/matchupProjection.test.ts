@@ -21,6 +21,26 @@ import { keyedRequest } from '../src/utils/cacheKey';
 import { bballOnly } from './helpers/flags';
 
 describe("the producer's numbers, from its ratings", () => {
+    test('an invalid game or blank rating cannot displace the newest valid team rating', () => {
+        const row = ROWS.nba[0], id = row.home_team_id;
+        for (const changed of [{ away_team_id: id }, { game_date: '2025-02-29' }, { wp_prior_home_rating: false }]) {
+            expect(sideRating([{ ...row, ...changed }], id, true)).toBeNull();
+        }
+    });
+    test('invalid tempo, deviation or venue falls back to the next valid professional prior', () => {
+        const row = ROWS.nba[0];
+        for (const patch of [{ wp_prior_poss: 0 }, { wp_prior_margin_sd: -1 }, { wp_prior_hfa: ' ' }, { neutral_site: null }]) {
+            const bad = { ...row, game_date: '2025-03-16', ...patch };
+            expect(matchupModel([bad], true)).toBeNull();
+            expect(matchupModel([bad, row], true)).toEqual(matchupModel([row], true));
+        }
+    });
+    test('college margins cannot imply negative variance or reversed team strength', () => {
+        const row = ROWS.mbb.find(r => matchupModel([r], false))!;
+        expect(row).toBeDefined();
+        expect(matchupModel([{ ...row, rated_home_prob: 1 - row.rated_home_prob }], false)).toBeNull();
+        expect(matchupModel([{ ...row, home_rating: row.away_rating, away_rating: row.home_rating }], false)).toBeNull();
+    });
     test.each([['nba', true, 'wp_prior_', 'wp_prior_exp_home_margin', 'wp_prior_home_prob'], ['mbb', false, '', 'exp_home_margin', 'rated_home_prob']] as const)('%s: every game in the fixture, margin and chance', (lg, pro, p, margin, prob) => {
         // the pros' possessions and home court move by the day, so each row is its own model; college's two are the season's
         const season = matchupModel(ROWS[lg], pro)!;

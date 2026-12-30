@@ -25,7 +25,16 @@ export interface PriorRow {
 export interface SideRating { rating: number; rank: number | null }
 export interface MatchupModel { scale: number; hfa: number; sd: number }
 
-const newest = (rows: readonly PriorRow[]) => [...rows].sort((a, b) => b.game_date.localeCompare(a.game_date));
+function usableGame(r: PriorRow) {
+    const id = (value: unknown) => (typeof value === 'number' || typeof value === 'string')
+        && /^[1-9]\d*$/.test(String(value)) && Number.isSafeInteger(Number(value));
+    const day = r.game_date;
+    return id(r.home_team_id) && id(r.away_team_id) && String(r.home_team_id) !== String(r.away_team_id)
+        && typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day))
+        && new Date(day).toISOString().startsWith(day);
+}
+
+const newest = (rows: readonly PriorRow[]) => rows.filter(usableGame).sort((a, b) => b.game_date.localeCompare(a.game_date));
 
 /** The team's rating before its newest game in `rows`: today's for a season under way, the last one of a finished season. */
 export function sideRating(rows: readonly PriorRow[], espnId: number, pro: boolean): SideRating | null {
@@ -33,19 +42,21 @@ export function sideRating(rows: readonly PriorRow[], espnId: number, pro: boole
     for (const r of newest(rows)) {
         const side = Number(r.home_team_id) === espnId ? 'home' : Number(r.away_team_id) === espnId ? 'away' : null;
         const rating = side && (r as unknown as Record<string, number | null | undefined>)[`${p}${side}_rating`];
-        if (side && rating != null) return { rating: Number(rating), rank: (r as unknown as Record<string, number | null | undefined>)[`${p}${side}_rank`] ?? null };
+        if (side && rating != null && Number.isFinite(rating)) return { rating, rank: (r as unknown as Record<string, number | null | undefined>)[`${p}${side}_rank`] ?? null };
     }
     return null;
 }
 
-/** A college team's rating on a day: the one its next game that day or later carries, else its last game's. `rows` are oldest first. */
+/** A college team's rating on a day: the one its next game that day or later carries, else its last game's. */
 export function ratingOn(rows: readonly PriorRow[], espnId: number, day: string): number | null {
-    let last: number | null = null;
+    let best: string | undefined, last: number | null = null;
     for (const r of rows) {
         const rating = Number(r.home_team_id) === espnId ? r.home_rating : Number(r.away_team_id) === espnId ? r.away_rating : null;
-        if (rating == null) continue;
-        last = Number(rating);
-        if (r.game_date.slice(0, 10) >= day) break;
+        if (rating == null || !Number.isFinite(rating) || !usableGame(r)) continue;
+        if (!best || (best < day ? r.game_date > best : r.game_date >= day && r.game_date < best)) {
+            best = r.game_date;
+            last = rating;
+        }
     }
     return last;
 }
@@ -60,16 +71,20 @@ function zOf(p: number): number {
 /** The league's constants from its newest usable non-neutral row; null when there is none. */
 export function matchupModel(rows: readonly PriorRow[], pro: boolean): MatchupModel | null {
     for (const r of newest(rows)) {
-        if (r.neutral_site) continue;
+        if (r.neutral_site !== false) continue;
         if (pro) {
-            if (r.wp_prior_poss != null && r.wp_prior_hfa != null && r.wp_prior_margin_sd != null) return { scale: r.wp_prior_poss / 100, hfa: r.wp_prior_hfa, sd: r.wp_prior_margin_sd };
+            if (r.wp_prior_poss != null && r.wp_prior_hfa != null && r.wp_prior_margin_sd != null
+                && [r.wp_prior_poss, r.wp_prior_hfa, r.wp_prior_margin_sd].every(Number.isFinite)
+                && r.wp_prior_poss > 0 && r.wp_prior_margin_sd > 0) return { scale: r.wp_prior_poss / 100, hfa: r.wp_prior_hfa, sd: r.wp_prior_margin_sd };
             continue;
         }
         if (r.home_rating == null || r.away_rating == null || r.hfa == null || r.exp_home_margin == null || r.rated_home_prob == null) continue;
+        if (![r.home_rating, r.away_rating, r.hfa, r.exp_home_margin, r.rated_home_prob].every(Number.isFinite)) continue;
         const gap = r.home_rating - r.away_rating, z = zOf(r.rated_home_prob);
         // a small gap, a coin flip or a sure thing carries too little to divide by
         if (Math.abs(gap) < 3 || Math.abs(z) < 0.2 || Math.abs(z) > 2.5) continue;
-        return { scale: (r.exp_home_margin - r.hfa) / gap, hfa: r.hfa, sd: r.exp_home_margin / z };
+        const scale = (r.exp_home_margin - r.hfa) / gap, sd = r.exp_home_margin / z;
+        if (Number.isFinite(scale) && scale > 0 && Number.isFinite(sd) && sd > 0) return { scale, hfa: r.hfa, sd };
     }
     return null;
 }

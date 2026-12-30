@@ -125,6 +125,9 @@ describe('the panel', () => {
     test('the table: six rows, three columns, FTN credited', async () => {
         const container = await AstroContainer.create();
         const html = withoutRoot(await container.renderToString(PlayTendenciesTable, { props: { table: playTendencyTable(kc, 2025)!, season: 2025 }, locals: { league: 'nfl' } as App.Locals }));
+        for (const sample of [581, 509, 686, 582, 495, 396]) {
+            expect(html).toContain('title="' + sample + ' eligible plays"');
+        }
         const cells = [...html.matchAll(/<tr data-tendency="(\w+)"[^>]*>([\s\S]*?)<\/tr>/g)].map(([, key, row]) => [key, ...[...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].trim())]);
         expect(cells).toEqual([
             ['called_pass', 'Called Pass', '65.6%', '59.6%', '60.1%'],
@@ -217,6 +220,20 @@ describe('Kansas City charting joins', () => {
         expect(playTendencyTable({ ...kc, off: [...kc.off, dropback] }, 2025)).toEqual(baseline);
         const conflict = { ...dropback, air_yards: 0 };
         for (const off of [[...kc.off, conflict], [conflict, ...kc.off]]) expect(playTendencyTable({ ...kc, off }, 2025)).toBeNull();
+    });
+    test('a correction changing eligibility cannot leave the original pass in the sample', () => {
+        for (const change of [{ play_type: 'no_play' }, { two_point_attempt: 1 }]) {
+            const revised = { ...dropback, ...change };
+            for (const off of [[revised, ...kc.off], [...kc.off, revised]]) expect(playTendencyTable({ ...kc, off }, 2025)).toBeNull();
+        }
+    });
+    test('only chart fields that can contribute to a rate establish coverage', () => {
+        const empty = { ...chart, is_motion: null, is_play_action: null, n_pass_rushers: 0 };
+        expect(playTendencyTable({ ...kc, charted: [empty] }, 2025)).toEqual(playTendencyTable({ ...kc, charted: [] }, 2025));
+        const partial = playTendencyTable({ ...kc, charted: [{ ...empty, is_motion: false }] }, 2025)!;
+        expect(partial.chartedGames).toBe(1);
+        expect(partial.rows.map(r => r.key)).toEqual(['called_pass', 'no_huddle', 'downfield', 'motion']);
+        expect(partial.rows.at(-1)).toMatchObject({ off: 0, def: null, samples: { off: 1, def: 0 } });
     });
     test('a snap cannot belong to both sides of the same team', () => {
         expect(playTendencyTable({ ...kc, def: [...kc.def, dropback] }, 2025)).toBeNull();

@@ -192,3 +192,47 @@ describe('the Feedback tab keeps half-typed edits', () => {
         expect(field(A, 'note').value).toBe('');
     });
 });
+
+test('an older refresh cannot replace a newer reload', async () => {
+    const stale = tab.refreshFeedback();
+    document.getElementById('fb-reload')!.click();
+    gets.pop()!({ ok: true, entries: [entry(A, { rev: 5 })] });
+    await tick();
+    gets.shift()!({ ok: true, entries: [entry(A)] });
+    await stale;
+    expect(form(A).dataset.rev).toBe('5');
+});
+
+test('a damaged refresh does not discard typed notes', async () => {
+    type(A, 'note', 'survives');
+    document.getElementById('fb-reload')!.click();
+    type(A, 'note', 'after click');
+    gets.shift()!({ ok: true, entries: [null] });
+    await tick();
+    expect(document.getElementById('fb-list')!.textContent).toContain('could not load');
+    const retry = tab.refreshFeedback();
+    gets.shift()!({ ok: true, entries: [entry(A)] });
+    await retry;
+    expect(field(A, 'note').value).toBe('after click');
+});
+
+test.each([null, { ok: true, entry: entry(B) }])('a duplicate or mismatched save keeps the original draft %j', async reply => {
+    type(A, 'note', 'keep');
+    for (let n = 0; n < 2; n++) form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(posts).toHaveLength(1);
+    posts.shift()!(reply);
+    await tick();
+    expect(field(A, 'note').value).toBe('keep');
+    expect(form(A).textContent).toContain('Unable to verify');
+});
+
+test('lock resync until a valid or invalid response arrives', async () => {
+    const button = document.querySelector<HTMLButtonElement>('#fb-resync')!;
+    button.click();
+    button.click();
+    expect(posts).toHaveLength(1);
+    posts.shift()!(null);
+    await tick();
+    expect(button.disabled).toBe(false);
+    expect(document.getElementById('fb-resync-msg')!.textContent).toBe('failed');
+});

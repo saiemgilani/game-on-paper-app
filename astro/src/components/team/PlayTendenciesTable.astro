@@ -12,8 +12,8 @@ interface Props {
 
 const { table, season } = Astro.props;
 const { rows, leagueSeason, games, chartedGames } = table;
-const caption = "Defense = opponents' plays against this team. Called Pass = dropbacks, sacks and scrambles included, as a share of plays. No Huddle and Motion = share of plays. Downfield Throw = share of throws of 10+ air yards."
-    + (chartedGames > 0 ? ' Play Action = share of first- and second-down dropbacks. Blitz = share of dropbacks with five or more pass rushers, faced on offense and sent on defense.' : '');
+const caption = "Defense = opponents' plays against this team. Called Pass = dropbacks, sacks and scrambles included, as a share of plays. No Huddle and Motion = share of plays. Downfield Throw = share of throws with recorded air yards that traveled at least 10 yards."
+    + (chartedGames > 0 ? ' Play Action = share of first- and second-down dropbacks. Blitz = share of dropbacks with a recorded rush count that faced five or more rushers on offense or sent five or more on defense.' : '');
 ---
 
 <TeamPlayerTable id="play-tendencies" title="Play Tendencies" show={true} note="Regular season only." caption={caption} flag="nfl-team-tendencies">
@@ -37,8 +37,12 @@ const caption = "Defense = opponents' plays against this team. Called Pass = dro
         {rows.map((r) => (
             <tr data-tendency={r.key}>
                 <td class="text-left text-nowrap">{r.label}</td>
-                <td class="numeral text-center">{formatPercent(r.off)}</td>
-                <td class="numeral text-center">{formatPercent(r.def)}</td>
+                {(['off', 'def'] as const).map(side => {
+                    const n = r.samples[side];
+                    const sample = n ? n.toLocaleString('en-US') + (n === 1 ? ' eligible play' : ' eligible plays') : 'No eligible plays';
+                    const value = formatPercent(r[side]);
+                    return <td class="numeral text-center" title={sample} aria-label={n ? value + ', ' + sample : sample}>{value}</td>;
+                })}
                 <td class="numeral text-center">{formatPercent(r.league)}</td>
             </tr>
         ))}

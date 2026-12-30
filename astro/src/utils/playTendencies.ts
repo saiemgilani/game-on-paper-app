@@ -45,6 +45,7 @@ export interface TendencyRow {
     off: number | null;
     def: number | null;
     league: number | null;
+    samples: { off: number; def: number };
 }
 
 export interface PlayTendencyTable {
@@ -99,14 +100,16 @@ export function playTendencyTable({ off, def, charted }: TeamPlayTendencies, sea
     const seen = new Map<string, { side: 'off' | 'def'; play: TendencyPlay }>();
     for (const [side, plays] of [['off', off], ['def', def]] as const) {
         for (const play of plays) {
-            if (!counts(play)) continue;
             const key = playKey(play.game_id, play.play_id);
             const prior = seen.get(key);
             if (prior) {
+                // A revised no-play or two-point flag disputes eligibility itself.
+                if (!counts(prior.play) && !counts(play)) continue;
                 if (prior.side !== side || TENDENCY_PLAY_COLUMNS.some(field => prior.play[field] !== play[field])) return null;
                 continue;
             }
             seen.set(key, { side, play });
+            if (!counts(play)) continue;
             sides[side].push({ ...play, chart: charts.get(key) ?? undefined });
         }
     }
@@ -114,14 +117,19 @@ export function playTendencyTable({ off, def, charted }: TeamPlayTendencies, sea
     if (all.length === 0) return null;
     const share = (side: Joined[], { of, hit, charted: needsChart }: typeof SHARES[number]) => {
         const pool = side.filter((p) => (!needsChart || p.chart !== undefined) && of(p));
-        return pool.length > 0 ? pool.filter(hit).length / pool.length : null;
+        return { value: pool.length > 0 ? pool.filter(hit).length / pool.length : null, size: pool.length };
     };
-    const chartedGames = new Set(all.filter((p) => p.chart).map((p) => p.game_id)).size;
+    // An empty chart row does not establish coverage. Count games only
+    // when a play contributes to at least one FTN denominator.
+    const chartedGames = new Set(all.filter(p => p.chart && SHARES.some(s => s.charted && s.of(p))).map(p => p.game_id)).size;
     const leagueSeason = averageSeason(season);
     const league = (averages.seasons as Record<string, Record<TendencyKey, number | null>>)[String(leagueSeason)];
     return {
-        rows: SHARES.filter((s) => !s.charted || chartedGames > 0)
-            .map((s) => ({ key: s.key, label: s.label, off: share(sides.off, s), def: share(sides.def, s), league: league[s.key] })),
+        rows: SHARES.flatMap(s => {
+            const off = share(sides.off, s), def = share(sides.def, s);
+            if (s.charted && !off.size && !def.size) return [];
+            return [{ key: s.key, label: s.label, off: off.value, def: def.value, league: league[s.key], samples: { off: off.size, def: def.size } }];
+        }),
         leagueSeason,
         games: new Set(all.map((p) => p.game_id)).size,
         chartedGames,

@@ -172,6 +172,12 @@ function draw() {
     restoreDrafts();
 }
 
+let latestLoad = 0;
+function validRow(row: FeedbackEntry | null | undefined): row is FeedbackEntry {
+    return !!row && typeof row.id === 'string' && Number.isSafeInteger(row.rev)
+        && FEEDBACK_STATUSES.includes(row.status) && Array.isArray(row.log) && Array.isArray(row.prs);
+}
+
 async function post(body: Record<string, unknown>): Promise<any> {
     const r = await fetch('/admin/api/feedback-tracker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
@@ -183,15 +189,17 @@ async function post(body: Record<string, unknown>): Promise<any> {
  * was before that save.
  */
 async function load(force = false): Promise<void> {
+    const request = ++latestLoad;
     const seen = edits;
     const seenSaves = saves;
     const d: any = await fetch('/admin/api/feedback-tracker').then((r) => r.json()).catch(() => ({ ok: false, error: 'network error' }));
+    if (request !== latestLoad) return;
     if (saves !== seenSaves) return force ? load(true) : undefined;
     // an edit begun, or a save made, while the list loaded: keep it rather than draw what came before it
     if (!force && (busy() || edits !== seen)) return;
-    if (!d.ok) {
+    if (d?.ok !== true || !Array.isArray(d.entries) || !d.entries.every(validRow)) {
         keepDrafts();
-        $('fb-list').innerHTML = `<p class="admin-muted">${esc(d.error ?? 'could not load the feedback')}</p>`;
+        $('fb-list').innerHTML = `<p class="admin-muted">${esc(typeof d?.error === 'string' ? d.error : 'could not load the feedback')}</p>`;
         return;
     }
     entries = d.entries;
@@ -209,9 +217,13 @@ function wire() {
         who.innerHTML = options([signedAs], signedAs, (s) => s);
         who.disabled = true;
     } else {
-        who.innerHTML = '<option value="">Who are you?</option>' + options(FEEDBACK_SENDERS, localStorage.getItem(WHO_KEY) ?? '', (s) => s);
+        let remembered = '';
+        try { remembered = localStorage.getItem(WHO_KEY) ?? ''; } catch { /* storage unavailable */ }
+        who.innerHTML = '<option value="">Who are you?</option>' + options(FEEDBACK_SENDERS, remembered, (s) => s);
     }
-    who.addEventListener('change', () => localStorage.setItem(WHO_KEY, who.value));
+    who.addEventListener('change', () => {
+        try { localStorage.setItem(WHO_KEY, who.value); } catch { /* use this selection for the current tab */ }
+    });
     // a permalink followed from inside the tab (an entry's own link, or a pasted #ACC-…) changes only the
     // fragment, with no page load: find and outline its entry again
     window.addEventListener('hashchange', () => {
@@ -235,11 +247,16 @@ function wire() {
         };
         // this form is locked until the save answers, so nothing typed meanwhile is lost to the redraw
         const id = String(body.id);
+        if (saving.has(id)) return;
         saving.add(id);
         edits++;
         lock(form, true);
         msg.textContent = 'Saving…';
-        const d = await post(body).catch(() => ({ ok: false, error: 'network error' }));
+        const reply = await post(body).catch(() => ({ ok: false, error: 'network error' }));
+        // Never clear another entry's draft or advance to an unrelated revision on a mismatched response.
+        const d = (reply?.ok === false && !reply.entry) ||
+            (typeof reply?.ok === 'boolean' && validRow(reply.entry) && reply.entry.id === id)
+            ? reply : { ok: false, error: 'Unable to verify the saved report.' };
         saving.delete(id);
         edits++;
         saves++;
@@ -279,9 +296,13 @@ function wire() {
         load(true);
     });
     $('fb-resync').addEventListener('click', async () => {
+        const button = $<HTMLButtonElement>('fb-resync');
+        if (button.disabled) return;
+        button.disabled = true;
         $('fb-resync-msg').textContent = 'Resyncing…';
         const d = await post({ op: 'resync' }).catch(() => ({ ok: false, error: 'network error' }));
-        $('fb-resync-msg').textContent = d.ok ? `${d.count} copied (${d.mirrored === 'off' ? 'no Data API token set' : 'Data API took them'})` : d.error ?? 'failed';
+        button.disabled = false;
+        $('fb-resync-msg').textContent = d?.ok === true && Number.isSafeInteger(d.count) && d.count >= 0 ? `${d.count} copied (${d.mirrored === 'off' ? 'no Data API token set' : 'Data API took them'})` : d?.error ?? 'failed';
     });
 }
 
