@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.14"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -1504,7 +1504,7 @@ wheels = [
 [[package]]
 name = "sportsdataverse"
 version = "0.2.0"
-source = { git = "https://github.com/sportsdataverse/sportsdataverse-py?branch=main#6a12c8ef9bb9008af1baddca520f3ba80664f31d" }
+source = { git = "https://github.com/sportsdataverse/sportsdataverse-py?branch=main#4f2e4179e472c52089a77af7c603f7f9024b3811" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "cyclopts" },
