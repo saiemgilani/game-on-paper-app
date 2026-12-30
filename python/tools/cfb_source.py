@@ -121,10 +121,10 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
     # These three early changes already include the later TD's entire credit.
     # The September FAU scoring summary independently fixes the scoring
     # team, quarter, clock and score after each conversion attempt.
-    for field, prior, start, end, team, quarter, clock, score in (
-        ("awayScore", 302450005049, 302450005052, 302450005068, "2226", 2, "3:36", (14, 12)),
-        ("homeScore", 302450005068, 302450005077, 302450005078, "5", 2, "0:46", (21, 12)),
-        ("homeScore", 302450005079, 302450005094, 302450005095, "5", 3, "11:50", (28, 12)),
+    for field, prior, prior_clock, start, end, team, quarter, clock, score in (
+        ("awayScore", 302450005049, "11:59", 302450005052, 302450005068, "2226", 2, "3:36", (14, 12)),
+        ("homeScore", 302450005068, "3:36", 302450005077, 302450005078, "5", 2, "0:46", (21, 12)),
+        ("homeScore", 302450005079, "0:46", 302450005094, 302450005095, "5", 3, "11:50", (28, 12)),
     ):
         if min((i for i in events if i >= start), default=None) != end:
             raise ContractError("unexpected scoring play")
@@ -132,6 +132,15 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
         # repeats 078's totals, but is a separate event in the summary.
         if max((i for i in events if i < start), default=None) != prior:
             raise ContractError(f"unexpected scoring play before {start}")
+        # All three preceding scores belong to the offense on these
+        # specific snaps. The drive export omits the clock.
+        anchor = season.filter(pl.col("id") == prior)
+        if (
+            events[prior]["team"]["id"],
+            events[prior]["period"]["number"],
+            events[prior]["clock"]["displayValue"],
+        ) != (str(anchor["pos_team_id"].item()), anchor["period.number"].item(), prior_clock):
+            raise ContractError(f"scoring team or clock differs at {prior}")
         previous = season.filter(pl.col("id") == start - 1)
         if (events[prior]["homeScore"], events[prior]["awayScore"]) != previous.select(
             "homeScore", "awayScore"
@@ -207,6 +216,7 @@ CONTEXT_FIELDS = [
     "homeScore",
     "awayScore",
 ]
+MOMENT_FIELDS = {"period": "period.number", "clock": "clock.displayValue", "text": "text"}
 CONTEXT_SHA256 = {
     272580024: "d7f01648de7146a976b77ce1b4d40b799cc71f1f97bd6ca4ca0b6a07048c8012",
     302450005: "5ccfc0d443e0dc10a310fee434351e90f423009e241f16c2308f38812fbda80b",
@@ -255,6 +265,11 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     ):
         home_wpa = play["wpa"] if offense == home else -play["wpa"]
     report["moment_matches_play"] = finite(moment.get("wpa")) and home_wpa == moment["wpa"]
+    # Keep display mismatches separate from a wrong price or selection.
+    report["moment_details_match"] = play is not None and all(
+        play.get(column) is not None and play[column] == moment.get(key)
+        for key, column in MOMENT_FIELDS.items()
+    )
     # A partial feed can end with the eventual loser ahead. Use the
     # result in the summary, checked against the final in verify_refresh.
     winner = summary.get("winner_team_id")
@@ -284,6 +299,7 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
         and report["play_revision_matches"]
         and report["play_context_matches"]
         and report["moment_matches_play"]
+        and report["moment_details_match"]
         and report["moment_matches_winner"]
         and report["moment_is_leader"]
     )
@@ -306,9 +322,8 @@ def verify_refresh() -> list[Row]:
             name: snapshot(f"game_story_{name}?season={season}&game_id={game}")
             for name in STORY_SHA256[game]
         }
-        plays = snapshot(
-            f"pbp?season={season}&game_id={game}&select={','.join(CONTEXT_FIELDS)},wpa,EPA"
-        )
+        columns = [*CONTEXT_FIELDS, *MOMENT_FIELDS.values(), "wpa", "EPA"]
+        plays = snapshot(f"pbp?season={season}&game_id={game}&select={','.join(columns)}")
         schedule = snapshot(
             f"schedule?season={season}&game_id={game}&select={','.join(SCHEDULE)}"
         )

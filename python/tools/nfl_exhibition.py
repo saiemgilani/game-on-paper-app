@@ -1,6 +1,6 @@
 """Reconcile the 2013 NFL exhibition separately from the weekly passer archive."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from decimal import ROUND_HALF_UP, Decimal
 
 import polars as pl
@@ -137,6 +137,11 @@ def replay_with_spots(
     if str(summary["header"]["id"]) != str(GAME) or read_digest(roster) != ROSTER:
         raise ContractError("unexpected exhibition roster")
     attempts, catches, spots = _credits(pbp)
+    # The 16 throws without a named receiver cannot be assigned from
+    # this feed. Named incompletions use initial.surname on this roster.
+    throws = [play for group in attempts.values() for play in group]
+    named = Counter((p["pos_team_id"], p["receiver_player_name"]) for p in throws)
+    available = Counter(p["pos_team_id"] for p in throws)
     lines = passing.filter(pl.col("game_id") == GAME)
     if lines["athlete_id"].n_unique() != lines.height:
         raise ContractError("duplicate exhibition passing line")
@@ -190,6 +195,15 @@ def replay_with_spots(
                     )
                 else:
                     rows = catches.pop(name, [])
+                    short = name[0] + "." + name.split()[-1]
+                    if not isinstance(line.get("TGTS"), str) or not line["TGTS"].isdecimal():
+                        raise ContractError(f"missing or invalid exhibition targets for {name}")
+                    targets = int(line["TGTS"])
+                    if targets < named[drive, name] + named[drive, short]:
+                        raise ContractError(f"exhibition targets below named throws for {name}")
+                    available[drive] -= targets
+                    if available[drive] < 0:
+                        raise ContractError(f"exhibition targets exceed team attempts for {drive}")
                     if len(rows) != int(line["REC"]) or max(
                         (p["yds_receiving"] for p in rows), default=0
                     ) != int(line["LONG"]):

@@ -88,6 +88,20 @@ test('reports only cap readability, including when the renderer would refuse pri
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'unsupported' });
 });
 
+test('owner diagnostics separate digest, reported season and Brooklyn coverage without exposing the report', async () => {
+    const file = JSON.parse(readFileSync(new URL('./fixtures/nba-team-cap.json', import.meta.url), 'utf8'));
+    read.mockResolvedValueOnce({ ok: true, file, digestVerified: true, stale: true, failure: 'asset-read' });
+    const result = await accessSources();
+    expect(result).toMatchObject({ netsCap: 'stale', capDigest: 'matched', netsSeason: 'current', capFailure: 'asset-read' });
+    expect(JSON.stringify(result)).not.toMatch(/as_of_date|salary|sha256|2026-12-13|150000000/);
+    expect(sourceRows(result)).toContainEqual({ name: 'Cap file · served copy', status: 'Release digest matched' });
+    read.mockResolvedValueOnce({ ok: true, file: { ...file, season: 2028 }, digestVerified: false });
+    expect(await accessSources()).toMatchObject({ capDigest: 'unverified', netsSeason: 'different' });
+    file.teams[0].by_season = file.teams[0].by_season.slice(1);
+    read.mockResolvedValueOnce({ ok: true, file, digestVerified: true });
+    expect(await accessSources()).toMatchObject({ netsSeason: 'missing' });
+});
+
 test('the cap inspection distinguishes release, asset and schema failures', async () => {
     for (const [failure, check] of [['release-denied', 'denied'], ['release-limited', 'rate limit'],
         ['release-not-found', 'visibility'], ['release-read', 'release access'], ['asset-lookup', 'asset listing'],

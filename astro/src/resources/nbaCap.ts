@@ -14,9 +14,9 @@ export const CAP_TTL_MS = 6 * 60 * 60 * 1000;
 export type CapRead = { ok: true; file: CapFile; stale?: true } | { ok: false; reason: 'unconfigured' | 'unavailable' };
 
 type Failure = 'release-denied' | 'release-limited' | 'release-not-found' | 'release-read' | 'asset-lookup' | 'asset-read' | 'invalid-file';
-type CapInspection = CapRead & { failure?: Failure };
+type CapInspection = CapRead & { failure?: Failure; digestVerified?: boolean };
 let lastFailure: Failure | undefined;
-let memo: { at: number; file: CapFile } | null = null;
+let memo: { at: number; file: CapFile; digestVerified: boolean } | null = null;
 /** When the last read failed: no retry for a minute, so an outage costs one GitHub round trip a minute per isolate, not one per view. */
 let failedAt = -Infinity;
 const RETRY_MS = 60_000;
@@ -31,7 +31,7 @@ let inflight: Promise<CapInspection> | null = null;
 
 /** The cap file, from memory while under 6 hours old, else from the release. A missing token or any failure is a reason, never a throw. */
 export async function readCapFile(now = Date.now()): Promise<CapRead> {
-    const { failure: _, ...result } = await inspectCapFile(now);
+    const { failure: _, digestVerified: _digest, ...result } = await inspectCapFile(now);
     return result;
 }
 
@@ -39,9 +39,9 @@ export async function readCapFile(now = Date.now()): Promise<CapRead> {
 export async function inspectCapFile(now = Date.now()): Promise<CapInspection> {
     const token = getSecret('NBA_CAP_DATA_TOKEN');
     if (!token) return { ok: false, reason: 'unconfigured' };
-    if (memo && now - memo.at < CAP_TTL_MS) return { ok: true, file: memo.file };
+    if (memo && now - memo.at < CAP_TTL_MS) return { ok: true, file: memo.file, digestVerified: memo.digestVerified };
     const stale = (): CapInspection => memo && now - memo.at < STALE_MS
-        ? { ok: true, file: memo.file, stale: true, failure: lastFailure }
+        ? { ok: true, file: memo.file, digestVerified: memo.digestVerified, stale: true, failure: lastFailure }
         : { ok: false, reason: 'unavailable', failure: lastFailure };
     if (now - failedAt < RETRY_MS) return stale();
     return (inflight ??= refresh(token, now, stale).finally(() => { inflight = null; }));
@@ -98,8 +98,10 @@ async function refresh(token: string, now: number, stale: () => CapInspection): 
         const file: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
         if (!isCapFile(file)) throw new Error('asset is not a cap file');
         lastFailure = undefined;
-        memo = { at: now, file };
-        return { ok: true, file };
+        // Keep the verification result with the served bytes, including on fallback.
+        const digestVerified = asset.digest != null;
+        memo = { at: now, file, digestVerified };
+        return { ok: true, file, digestVerified };
     } catch {
         lastFailure = stage;
         console.error('[nba-cap] ' + stage);

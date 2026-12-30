@@ -131,6 +131,27 @@ describe('a season', () => {
         expect(ttl([...ROWS].reverse())).toBe(86400);
         expect(ttl(ROWS.map(r => r === full ? { ...r, share: 0.5 } : r))).toBe(60);
     });
+    test('a full share cannot hide overlapping weeks in a change of coordinator', async () => {
+        const late = ROWS.find(r => r.season === 2026 && r.team === 'LAC' && r.weeks === '14-15')!;
+        const ttl = (rows: Row[]) => coordinatorTTL({ data: rows as Parameters<typeof coordinatorTTL>[0]['data'] });
+        for (const weeks of ['13-15', '14-19', '15-14', 'shared', null]) {
+            feed.rows = ROWS.map(r => r === late ? { ...r, weeks } : r);
+            expect(ttl(feed.rows)).toBe(60);
+            expect(ttl([...feed.rows].reverse())).toBe(60);
+        }
+        const sameUnit = (r: Row) => r.season === late.season && r.team === late.team && r.side === late.side;
+        const undated = ROWS.map(r => sameUnit(r) ? { ...r, weeks: 'shared' } : r);
+        expect(ttl(undated)).toBe(60);
+        const halves = undated.map(r => sameUnit(r) ? { ...r, share: 0.5 } : r);
+        expect(ttl(halves)).toBe(ttl(ROWS));
+        expect(ttl(halves.map(r => sameUnit(r) ? { ...r, coach_id: late.coach_id } : r))).toBe(60);
+        feed.rows = ROWS.map(r => r === late ? { ...r, weeks: '13-15' } : r);
+        const path = '/nfl/coordinators?season=2026';
+        expect((await open(path)).text).toContain('Incomplete coordinator credits');
+        const { astro, cache } = request(path);
+        await prepareCoordinators(astro);
+        expect(cache.at(-1)).toMatchObject({ maxAge: 60, swr: 0 });
+    });
     test('season rows distinguish known open weeks from incomplete publication', async () => {
         expect((await open('/nfl/coordinators?season=2022')).text).toContain('No coordinator listed for week 9');
         const path = '/nfl/coordinators?season=2023&side=defense';

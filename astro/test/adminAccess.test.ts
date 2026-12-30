@@ -11,6 +11,8 @@ import AccessPage from '../src/pages/admin/access.astro';
 import { renderSample } from '../src/admin/accessFrame';
 import { renderLocals } from './helpers/renderLocals';
 import { FLAGS, isFlagName } from '../src/utils/features';
+import { METRIC_YEAR } from '../src/utils/constants';
+import { PLUS_TEASER_ROWS } from '../src/utils/plus';
 import { hasPlus, proAllows } from '../src/utils/pro';
 
 const owner = { user: 'owner', role: 'owner', name: 'Owner' } as const;
@@ -145,6 +147,28 @@ test.each(audiences)('college players stay open while launch gates the WAR secti
     }
 });
 
+test.each(audiences)('NFL WAR stays available with the feature and Form limits its guest view for %s', tier => {
+    const plan = { ...guest, tier };
+    const receiver = sample('/nfl/players/16800?season=2024');
+    expect(inspect(receiver, { ...plan, surface: 'public' })).toMatchObject({ access: 'Open', reason: 'NFL WAR disabled' });
+    for (const surface of ['preview', 'launch'] as const) {
+        const view = { ...plan, surface };
+        expect(inspect(receiver, view)).toMatchObject({ access: 'Open', reason: 'NFL WAR included when populated' });
+        const expected = tier === 'guest' ? 'Teaser' : 'Open';
+        expect(inspect(sample('/nfl/all-time/players/receiving?sort=TEPA'), view).access).toBe(expected);
+        for (const prefix of ['', '/nfl']) {
+            const path = prefix + '/year/' + METRIC_YEAR + '/form';
+            const form = inspect(sample(path), view);
+            const improved = inspect(sample(path + '?view=improved'), view);
+            expect(form.access).toBe(expected);
+            if (tier === 'guest') {
+                expect(form.reason).toBe('Default view only, up to ' + PLUS_TEASER_ROWS + ' rows');
+                expect(improved).toMatchObject({ access: 'Plus', reason: 'Guests redirect to ' + path });
+            } else expect(improved.access).toBe('Open');
+        }
+    }
+});
+
 test('preview distinguishes paid NFL decisions from guest EPA timelines', () => {
     const decisions = sample('/plus/fourth-downs?league=nfl&season=2025');
     expect(inspect(decisions, guest).access).toBe('Plus');
@@ -184,6 +208,12 @@ test('admin-access is owner only even with the flag on', async () => {
     const response = await render(allowed);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     const doc = new JSDOM(await response.text()).window.document;
+    const comparison = new JSDOM(await (await render(allowed, '&surface=launch')).text()).window.document;
+    const label = (path: string) => comparison.querySelector('[data-route$="' + path + '"] th')?.textContent;
+    expect(label('/nfl/players/16800?season=2024')).toContain('Guest and Plus · NFL WAR included when populated');
+    expect(label('/players/5164313?season=2025')).toContain('Guest · College WAR requires Plus');
+    expect(label('/players/5164313?season=2025')).toContain('Plus · College WAR included when populated');
+    expect(label('/nfl/year/' + METRIC_YEAR + '/form')).toContain('Guest · Default view only, up to ' + PLUS_TEASER_ROWS + ' rows');
     const report = doc.querySelector('[data-route$="/pro/file/pro/mbb/2027/rosters/97.pdf"]');
     expect(report?.querySelector('[data-access]')?.textContent).toContain('Pro or Program required');
     expect(report?.querySelector('a')).toBeNull();

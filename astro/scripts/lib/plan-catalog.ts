@@ -40,7 +40,7 @@ function route(sample: Sample): Feature {
     const board = searchParams.get('board');
     const team = plusTeamBoard(pathname);
     if (team) return { ...sample, scope: team.league, name: 'Team board · ' + team.slug.replaceAll('-', ' ') };
-    if (sample.name === 'Leaderboard' && board && ['impact', 'value', 'poe', 'lineups'].includes(board)) {
+    if (sample.flags.includes('bball-leaderboards-v2') && board && ['impact', 'value', 'poe', 'lineups'].includes(board)) {
         const name = board === 'impact' ? (league === 'mbb' || league === 'wbb' ? 'College impact board (RAPM)' : 'Impact board (BPM headline)')
             : board === 'value' ? 'WAR and value board' : board === 'poe' ? 'Shot making board' : 'Lineups board';
         return { ...sample, name, scope: league };

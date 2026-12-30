@@ -2,7 +2,7 @@
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
 import { readFileSync } from 'node:fs';
-import { allowResource, cacheState, consumerState, deliveryState, firstScreenReady, layoutShiftWindow, mobileSummary, receiptEvidence } from './lib/football-delivery.mjs';
+import { ageSeconds, allowResource, cacheState, consumerState, deliveryState, firstScreenReady, layoutShiftWindow, mobileSummary, receiptEvidence } from './lib/football-delivery.mjs';
 
 const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
@@ -27,6 +27,7 @@ const browser = await (await loadChromium()).launch(launchOptions());
 async function read(path) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 },
         isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    let phase = 'setup';
     try {
         const page = await context.newPage();
         await page.route('**/*', route => {
@@ -63,16 +64,21 @@ async function read(path) {
                 window.paintType = last?.url ? 'image' : 'text';
             }).observe({ type: 'largest-contentful-paint', buffered: true });
         });
+        phase = 'navigation';
         const response = await page.goto(origin + path, { waitUntil: 'load', timeout: 30000 });
         const status = response?.status();
-        if (status !== 200) return { status };
+        if (status !== 200) return { status, phase };
+        phase = 'visual-readiness';
+        let readinessTimeout = false;
         try {
             await page.waitForFunction(firstScreenReady, undefined, { timeout: 5000 });
         } catch (error) {
             if (error.name !== 'TimeoutError') throw error;
+            readinessTimeout = true;
         }
         await page.waitForTimeout(1500);
         const screen = await page.evaluate(firstScreenReady, true);
+        phase = 'measurement';
         const { shifts, ...timing } = await page.evaluate(() => ({
             shifts: window.shifts,
             canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
@@ -81,6 +87,7 @@ async function read(path) {
                     .map(p => p.textContent.trim()).filter(value => value.startsWith('App version:'));
                 return versions.length === 1 ? versions[0].match(/^App version:\s*([a-f0-9]{40}-\d+)$/)?.[1] ?? null : null;
             })(),
+            responseStartMs: Math.round(performance.timeOrigin + performance.getEntriesByType('navigation')[0].responseStart),
             ttfb: Math.round(performance.getEntriesByType('navigation')[0].responseStart),
             lcp: Math.round(window.lastPaint) || null,
             paintType: window.paintType ?? null,
@@ -91,8 +98,11 @@ async function read(path) {
         // The biggest single shift can fall outside the window that determines CLS.
         const worstWindow = shifts ? layoutShiftWindow(shifts) : null;
         const cls = shifts ? (worstWindow?.score ?? 0) : null;
-        return { status, ...screen, cls, worstWindow, cache: cacheState(response.headers()['cf-cache-status']), ...timing };
-    } catch { return { status: null }; }
+        // Late assets can look complete at the end without a full observation window.
+        const headers = response.headers();
+        return { status, ...screen, readinessTimeout, cls, worstWindow, cache: cacheState(headers['cf-cache-status']),
+            ageSeconds: ageSeconds(headers.age), ...timing };
+    } catch { return { status: null, phase }; }
     finally { await context.close(); }
 }
 try {

@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { LAST_KNOWN_SEASON } from '../nba/seasonRange';
 import { teamById } from '../nba/data/teams';
 import { inspectCapFile } from '../resources/nbaCap';
 import { retrieveNflPlayerProps } from '../resources/playerProps';
@@ -34,7 +35,13 @@ async function mbb(rest: string) {
 }
 
 type Failure = NonNullable<Awaited<ReturnType<typeof inspectCapFile>>['failure']>;
-type CapStatus = { capFailure?: Failure; netsCap: StoreState | 'unsupported' | 'stale'; netsValue?: 'eligible' | 'ineligible' };
+type CapStatus = {
+    capFailure?: Failure;
+    netsCap: StoreState | 'unsupported' | 'stale';
+    capDigest?: 'matched' | 'unverified';
+    netsSeason?: 'current' | 'different' | 'missing';
+    netsValue?: 'eligible' | 'ineligible';
+};
 
 async function capStatus(): Promise<CapStatus> {
     try {
@@ -50,6 +57,9 @@ async function capStatus(): Promise<CapStatus> {
         const shown = stripAdminOnly(sheet, read.file.admin_only_fields);
         return {
             ...detail, netsCap: read.stale ? 'stale' : 'present',
+            capDigest: read.digestVerified ? 'matched' : 'unverified',
+            netsSeason: sheet.season !== LAST_KNOWN_SEASON ? 'different'
+                : sheet.team.by_season?.some(row => row.season === sheet.season) ? 'current' : 'missing',
             netsValue: capValueAllowed(shown) ? 'eligible' : 'ineligible',
         };
     } catch {
@@ -96,12 +106,14 @@ export async function accessSources() {
     return { ...cap, odds, nflProps, mbb: { season: PRO_MBB_SEASON, player, roster } };
 }
 
-type State = Failure | CapStatus['netsCap'] | NonNullable<CapStatus['netsValue']> | PropsState;
+type State = NonNullable<CapStatus[keyof CapStatus]> | PropsState;
 const labels: Record<State, string> = {
     'release-denied': 'Release request denied', 'release-limited': 'Release rate limit reached',
     'release-not-found': 'Check release tag and visibility (404)',
     'release-read': 'Check release access and availability', 'asset-lookup': 'Check the release asset listing',
     'asset-read': 'Check the asset download', 'invalid-file': 'Check file format and required fields',
+    matched: 'Release digest matched', unverified: 'No verified release digest',
+    current: 'Season row present', different: 'Report covers a different base season', missing: 'Season row missing',
     eligible: 'Inputs available after redaction', ineligible: 'Required inputs missing after redaction',
     present: 'Present', absent: 'Missing', unconfigured: 'Not configured',
     stale: 'Fallback copy', 'not-found': 'Not found (404)', denied: 'Access denied', invalid: 'Invalid lines',
@@ -114,6 +126,8 @@ export function sourceRows(result: Awaited<ReturnType<typeof accessSources>>) {
     return [
         { name: 'Brooklyn cap sheet', status: labels[netsCap] },
         ...(result.capFailure ? [{ name: 'Cap sheet refresh', status: labels[result.capFailure] }] : []),
+        ...(result.capDigest ? [{ name: 'Cap file · served copy', status: labels[result.capDigest] }] : []),
+        ...(result.netsSeason ? [{ name: 'Brooklyn · season ending ' + LAST_KNOWN_SEASON, status: labels[result.netsSeason] }] : []),
         ...(result.netsValue ? [{ name: 'Brooklyn cap value · subscriber inputs', status: labels[result.netsValue] }] : []),
         { name: 'Odds report', status: labels[odds] },
         { name: `NFL props · ${nflSample.game}`, status: labels[nflProps] },

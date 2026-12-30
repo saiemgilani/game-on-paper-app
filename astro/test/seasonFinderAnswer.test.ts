@@ -394,14 +394,14 @@ describe('POST /api/season-read', () => {
     test('a mismatched shard or unacknowledged version cannot authorize a paid read', async () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
-            for (const bad of [{ etag: '' }, { etag: '*' }, { etag: ' v ' }, { key: 'different' }]) {
-                const put = vi.fn(async (key: string) => ({ key, etag: 'v', ...bad }));
+            for (const bad of [{ etag: '' }, { etag: '*' }, { etag: ' v ' }, { key: 'different' }, { size: undefined }, { size: 1 }]) {
+                const put = vi.fn(async (key: string, body: string) => ({ key, etag: 'v', size: body.length, ...bad }));
                 h.env.PRO_BUCKET = { get: async () => null, put };
                 expect((await post(QUESTION)).status).toBe(503);
                 expect(put).toHaveBeenCalledTimes(1);
             }
             const id = 'ab'.repeat(32);
-            const stale = vi.fn(async (key: string) => ({ key, etag: 'v' }));
+            const stale = vi.fn(async (key: string, body: string) => ({ key, etag: 'v', size: body.length }));
             const prior = async (key: string) => ({ key, etag: 'v', json: async () => ({}) });
             expect(await reserveRead({ get: prior, put: stale } as unknown as R2Bucket, id, 660)).toBeNull();
             expect(stale).toHaveBeenCalledTimes(1);
@@ -588,12 +588,29 @@ describe('POST /api/season-read', () => {
         const now = new Date();
         const month = now.toISOString().slice(0, 7);
         const original = await PRO_BUCKET.put('quota/season-budget/current.json', JSON.stringify({ month, calls: 1, microUsd: 1000 }));
-        for (const receipt of [original, { key: 'another counter', etag: 'v' }]) {
-            const put = vi.fn(async () => receipt);
+        for (const receipt of [{ etag: original!.etag }, { key: 'another counter' }, { size: undefined }, { size: 1 }]) {
+            const put = vi.fn(async (key: string, body: string) => ({ key, etag: 'v', size: body.length, ...receipt }));
             const budget = await monthlyBudget({ ...PRO_BUCKET, put } as unknown as R2Bucket, now);
             expect(await budget.reserve(0.01, 50, Date.now() + 5000)).toBe(false);
             expect(put).toHaveBeenCalledTimes(1);
         }
+    });
+
+    test('an incomplete monthly acknowledgement keeps the debit and never starts a provider request', async () => {
+        h.counter = 'r2-v1';
+        h.said = [message(READ)];
+        const path = 'quota/season-budget/current.json';
+        const month = new Date().toISOString().slice(0, 7);
+        await PRO_BUCKET.put(path, JSON.stringify({ month, calls: 2, microUsd: 100 }));
+        const put = vi.fn(async (...args: Parameters<typeof PRO_BUCKET.put>) => {
+            const receipt = await PRO_BUCKET.put(...args);
+            return args[0] === path && receipt ? { ...receipt, size: receipt.size - 1 } : receipt;
+        });
+        h.env.PRO_BUCKET = { ...PRO_BUCKET, put };
+        expect((await post(QUESTION)).body).toEqual({ href: null, reason: 'ceiling' });
+        expect(h.sent).toHaveLength(0);
+        expect(put.mock.calls.filter(([key]) => key === path)).toHaveLength(1);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v).calls).toBe(3);
     });
 
     test('shared mode requires a seeded counter, keeps the estimate and never falls back to KV', async ({ onTestFinished }) => {

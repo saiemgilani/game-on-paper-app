@@ -491,6 +491,38 @@ describe('public/sw.js', () => {
         } finally { vi.useRealTimers(); }
     });
 
+    test('a verified icon can load before storage returns, but a challenge must wait for the copy', async () => {
+        const path = '/assets/img/web-app-manifest-192x192.png';
+        let resume!: () => void;
+        const pending = new Promise<void>(resolve => { resume = resolve; });
+        // The worker VM captures both timer functions at construction.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            const w = await worker();
+            const open = w.api.open;
+            w.api.open = async name => {
+                const cache = await open(name);
+                return { ...cache, match: async key => { await pending; return cache.match(key); } };
+            };
+            let response: Response | undefined;
+            w.respond(path)!.then(res => { response = res; });
+            // Finish network verification without advancing the storage deadline.
+            await w.settle();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(response).toBeDefined();
+            expect(Buffer.from(await response!.arrayBuffer())).toEqual(icon);
+            w.net.mockImplementationOnce(async () => new Response('challenge', { status: 403 }));
+            let fallback: Response | undefined;
+            const answer = w.respond(path)!.then(res => { fallback = res; });
+            await w.settle();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(fallback).toBeUndefined();
+            resume();
+            await answer;
+            expect(Buffer.from(await fallback!.arrayBuffer())).toEqual(icon);
+        } finally { resume(); vi.useRealTimers(); }
+    });
+
     test('a challenge during refresh cannot replace the installed icon', async () => {
         const w = await worker();
         const path = '/assets/img/web-app-manifest-192x192.png';

@@ -196,21 +196,23 @@ async function cacheFirst(req, event) {
     return res;
 }
 
-// A later challenge must not shadow the validated shell icon in STATIC_CACHE.
-async function refreshIcon(event) {
-    const kept = await fallbackRead(lookup(SHELL_CACHE, OFFLINE_ICON));
+// A challenge or failed transfer still has to wait for a usable copy.
+// A valid response can beat a slow storage read.
+async function firstUsableAsset(kept, fresh) {
+    const first = await Promise.race([kept, fresh.then(res => reusableAsset(res) ? res : kept, () => kept)]);
+    return reusableAsset(first) ? first : fresh;
+}
+
+// Only shellAsset can supply a new icon: an edge interstitial must
+// never replace the install-time digest-checked copy.
+function refreshIcon(event) {
+    const kept = fallbackRead(lookup(SHELL_CACHE, OFFLINE_ICON));
     const fresh = shellAsset(OFFLINE_ICON);
-    if (!kept) {
-        const res = await fresh;
+    event.waitUntil(fresh.then(res => {
         const copy = res.clone();
-        event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.put(OFFLINE_ICON, copy)).catch(() => undefined));
-        return res;
-    }
-    event.waitUntil(fresh.then(async res => {
-        const cache = await caches.open(SHELL_CACHE);
-        await cache.put(OFFLINE_ICON, res);
+        return caches.open(SHELL_CACHE).then(cache => cache.put(OFFLINE_ICON, copy));
     }).catch(() => undefined));
-    return kept;
+    return firstUsableAsset(kept, fresh);
 }
 
 async function refreshBehind(req, event) {
@@ -221,9 +223,7 @@ async function refreshBehind(req, event) {
     event.waitUntil(fresh.then(res => {
         if (reusableAsset(res)) return keep(STATIC_CACHE, req, res.clone(), MAX_STATIC);
     }).catch(() => undefined));
-    // An offline failure or challenge must still wait for a usable copy.
-    const first = await Promise.race([kept, fresh.then(res => reusableAsset(res) ? res : kept, () => kept)]);
-    return reusableAsset(first) ? first : fresh;
+    return firstUsableAsset(kept, fresh);
 }
 
 // 'web-push' (src/utils/webPush.ts): a final-score alert. The payload is { title, body, url, tag } from the cron; the tag

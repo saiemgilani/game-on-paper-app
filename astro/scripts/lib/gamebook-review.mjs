@@ -33,7 +33,12 @@ function reference(source, groupMirrors = false) {
             if (url.searchParams.get('print') === '1') url.searchParams.delete('print');
             url.protocol = 'https:';
             url.hostname = url.hostname.replace(/^www\./, '').replace(/\.$/, '');
-            url.pathname = url.pathname.replace(/\/+$/, '');
+            // Decode only unreserved characters. Encoded slashes and
+            // other delimiters can be part of a distinct article identifier.
+            url.pathname = url.pathname.replace(/%[\da-f]{2}/gi, escape => {
+                const char = String.fromCharCode(parseInt(escape.slice(1), 16));
+                return /[a-z\d._~-]/i.test(char) ? char : escape.toUpperCase();
+            }).replace(/\/+$/, '');
         }
         // Analytics tags and query order cannot turn one gamebook into two.
         for (const key of [...url.searchParams.keys()]) {

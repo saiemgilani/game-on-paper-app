@@ -188,6 +188,7 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     // same team, neither can safely inherit the combined total.
     const ids = new Map<string, Set<number>>();
     const appearances = new Set<string>();
+    const rolesWithoutId: { team: number; name: string; role: string }[] = [];
     for (const p of game.plays ?? []) {
         for (const [role, id, name] of [
             ['pass', p.passer_player_id, p.passer_player_name],
@@ -195,13 +196,22 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
             ['receiver', p.receiver_player_id, p.receiver_player_name],
         ] as const) {
             const n = num(id);
-            if (n == null || !Number.isSafeInteger(n) || n <= 0) continue;
+            if (n == null || !Number.isSafeInteger(n) || n <= 0) {
+                const team = num(p.pos_team);
+                if (name && team != null) rolesWithoutId.push({ team, name, role });
+                continue;
+            }
             appearances.add(`${num(p.pos_team)}|${n}|${role}`);
             if (!name) continue;
             const key = `${num(p.pos_team)}|${name}`;
             if (!ids.has(key)) ids.set(key, new Set());
             ids.get(key)!.add(n);
         }
+    }
+    // A play can name a carrier without an ID. Resolve after all roles
+    // are indexed, so a later passing play can prevent a false rushing zero.
+    for (const { team, name, role } of rolesWithoutId) {
+        for (const id of ids.get(team + '|' + name) ?? []) appearances.add(team + '|' + id + '|' + role);
     }
     const players = new Map<string, NflPropsPlayer & { team: number }>();
     const ambiguous = new Map<string, Set<NflPropStat>>();

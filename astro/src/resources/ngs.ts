@@ -4,6 +4,7 @@ import { retrieveRows } from './sdv';
 import type { TableCheck } from './sdv/response';
 import { PUBLICATION_RETRY_SECONDS } from './sdv/publication';
 import { nflRegularSeasonWeeks } from '../utils/league';
+import { isGsisId } from '../utils/players';
 import type { NgsBoard } from '../utils/ngs';
 
 const TTL = 60 * 60 * 6;
@@ -18,7 +19,7 @@ export const ngsTTL = ({ data }: { data: Record<string, unknown>[] }) =>
 // Week zero is the free regular-season aggregate. Enforce the requested
 // boundary before caching, even when the API accepts but ignores a filter.
 // Preseason shares week numbers with regular games and is dropped by ngsRows.
-export function ngsBoardCheck(season: number, week: number | null): TableCheck {
+export function ngsBoardCheck(board: NgsBoard, season: number, week: number | null): TableCheck {
     const type = week !== null && week > nflRegularSeasonWeeks(season) ? 'POST' : 'REG';
     return ({ data, count, next }) => {
         if (next !== null || count !== data.length || data.length >= BOARD_LIMIT) return false;
@@ -27,11 +28,14 @@ export function ngsBoardCheck(season: number, week: number | null): TableCheck {
             if (row.season !== season || row.week !== (week ?? 0)) return false;
             // The same player can appear in both PRE and REG for a week number.
             if (week !== null && type === 'REG' && row.season_type === 'PRE') continue;
-            if (row.season_type !== type || typeof row.player_gsis_id !== 'string' || !row.player_gsis_id.trim()) return false;
+            if (row.season_type !== type || typeof row.player_gsis_id !== 'string' || !isGsisId(row.player_gsis_id)) return false;
+            // A valid week can still be the wrong board. Missing metrics may
+            // be null, but a dropped column would silently change the ranks.
+            if (!board.columns.every(({ key }) => row[key] === null || Number.isFinite(row[key]))) return false;
             // ngsRows resolves both zero-padded and numeric IDs to the same team.
             const team = typeof row.team_id === 'string' && /^\d+$/.test(row.team_id) ? Number(row.team_id) : row.team_id;
             if (typeof team !== 'number' || !Number.isSafeInteger(team) || team <= 0) return false;
-            const key = row.player_gsis_id.trim() + ':' + team;
+            const key = row.player_gsis_id + ':' + team;
             if (seen.has(key)) return false;
             seen.add(key);
         }
@@ -45,7 +49,7 @@ export function retrieveNgsRows(board: NgsBoard, season: number, week: number | 
     const query: Record<string, string> = week === null
         ? { season: String(season), week: '0', season_type: 'REG', select, limit: String(BOARD_LIMIT) }
         : { season: String(season), week: String(week), select, limit: String(BOARD_LIMIT) };
-    return retrieveRows<Record<string, any>>('nfl', board.table, query, ngsTTL, true, ngsBoardCheck(season, week));
+    return retrieveRows<Record<string, any>>('nfl', board.table, query, ngsTTL, true, ngsBoardCheck(board, season, week));
 }
 
 /** Many players can share a week. A truncated or mixed-season index cannot establish which weeks are available. */

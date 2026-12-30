@@ -267,34 +267,36 @@ describe('readCapFile: the private release asset', () => {
         const healthy = file();
         const digest = 'sha256:' + createHash('sha256').update(JSON.stringify(healthy)).digest('hex');
         github(healthy, { digest });
-        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy });
+        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy, digestVerified: true });
+        expect(await readCapFile(101)).toEqual({ ok: true, file: healthy });
+        expect(await inspectCapFile(102)).toMatchObject({ digestVerified: true });
         const changed = { ...healthy, as_of_date: '2026-12-14' };
         github(changed, { digest });
-        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'asset-read' });
+        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'asset-read', digestVerified: true });
         expect(JSON.stringify(err.mock.calls)).not.toContain(digest);
         const { fetchMock } = github(changed, { digest: digest.slice(0, -1) });
-        expect(await inspectCapFile(100 + CAP_TTL_MS + 60_000)).toMatchObject({ stale: true, failure: 'asset-lookup' });
+        expect(await inspectCapFile(100 + CAP_TTL_MS + 60_000)).toMatchObject({ stale: true, failure: 'asset-lookup', digestVerified: true });
         expect(fetchMock).toHaveBeenCalledTimes(1);
         github(changed, { digest: null });
-        expect(await inspectCapFile(100 + CAP_TTL_MS + 120_000)).toEqual({ ok: true, file: changed });
+        expect(await inspectCapFile(100 + CAP_TTL_MS + 120_000)).toEqual({ ok: true, file: changed, digestVerified: false });
     });
     test('out-of-window years cannot replace a memo that includes a shorter team history', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const healthy = file();
         github(healthy);
-        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy });
+        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy, digestVerified: false });
         const malformed = file();
         malformed.teams[0].by_season![0].season = 2026;
         github(malformed);
-        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'invalid-file' });
+        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, digestVerified: false, stale: true, failure: 'invalid-file' });
     });
     test('an explicitly unverified report stays unverified when a malformed refresh is rejected', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const healthy = { ...file(), cap_rules_verified: false };
         github(healthy);
-        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy });
+        expect(await inspectCapFile(100)).toEqual({ ok: true, file: healthy, digestVerified: false });
         github({ ...healthy, cap_rules_verified: 'false' });
-        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, stale: true, failure: 'invalid-file' });
+        expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({ ok: true, file: healthy, digestVerified: false, stale: true, failure: 'invalid-file' });
     });
     test('only a published release and a complete upload can populate the cache', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -371,7 +373,7 @@ describe('readCapFile: the private release asset', () => {
             expect(await readCapFile(100)).toEqual({ ok: true, file: healthy });
             github({ ...healthy, ...patch });
             expect(await inspectCapFile(100 + CAP_TTL_MS)).toEqual({
-                ok: true, stale: true, file: healthy, failure: 'invalid-file',
+                ok: true, stale: true, file: healthy, digestVerified: false, failure: 'invalid-file',
             });
             resetCapMemo();
             expect(await inspectCapFile(100)).toEqual({ ok: false, reason: 'unavailable', failure: 'invalid-file' });

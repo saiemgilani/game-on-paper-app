@@ -75,14 +75,21 @@ import sys
 
 folder, kind, game, expected = sys.argv[1:]
 root = pathlib.Path(folder)
-raw = (root / "body").read_bytes()
+# Reject ambiguous evidence at every level, including the pool SHA
+# and terminal scores. json.loads otherwise takes the last occurrence.
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(pairs) != len(result):
+        raise ValueError("duplicate response field")
+    return result
+
+
+body = json.loads((root / "body").read_bytes(), object_pairs_hook=unique_fields)
 if kind == "busy":
     # Only app.py _busy establishes that processing never began. Do not
     # let a second status mask an error or accept a mixed result payload.
-    pairs = json.loads(raw, object_pairs_hook=tuple)
     refusal = {"status": "busy", "message": "Processor busy, retry shortly."}
-    sys.exit(0 if isinstance(pairs, tuple) and len(pairs) == len(refusal) and dict(pairs) == refusal else 1)
-body = json.loads(raw)
+    sys.exit(0 if body == refusal else 1)
 if kind == "final":
     header = body["header"]
     event = header["competitions"][0]

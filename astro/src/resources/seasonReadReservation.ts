@@ -1,4 +1,4 @@
-import { versionedObject } from '../utils/r2Quota';
+import { reservationWritten, versionedObject } from '../utils/r2Quota';
 
 // KV caches answers but separate Workers can see the same miss. Claim the
 // digest in private R2 first. The 256 shards contain only digests and expiry
@@ -55,9 +55,10 @@ export async function reserveRead(bucket: R2Bucket | undefined, id: string, seco
             }
             const onlyIf = current ? { etagMatches: current.etag } : { etagDoesNotMatch: '*' };
             try {
-                const written = await r2.put(path, JSON.stringify(entries), { onlyIf });
+                const body = JSON.stringify(entries);
+                const written = await r2.put(path, body, { onlyIf });
                 if (written !== null) {
-                    if (!versionedObject(written, path, current?.etag)) throw new Error('unverified reservation');
+                    if (!reservationWritten(written, path, body, current?.etag)) throw new Error('unverified reservation');
                     return expiry;
                 }
             } catch (error) {

@@ -188,6 +188,21 @@ describe('the NFL props view', () => {
         expect(cells.rush_yds).toMatchObject({ actual: null, result: null });
         expect(cells.pass_yds).toMatchObject({ actual: 322, result: 'under' });
     });
+    test('a carry named in the plays without its ID still blocks a false zero', () => {
+        const game = structuredClone(games.nfl);
+        const rush = game.advBoxScore.rush.find((r: any) => r.rusher_player_name === 'Baker Mayfield');
+        const carries = game.plays.filter((p: any) => p.rusher_player_name === rush.rusher_player_name);
+        expect(carries).toHaveLength(2);
+        for (const play of carries) play.rusher_player_id = null;
+        game.advBoxScore.rush = game.advBoxScore.rush.filter((r: unknown) => r !== rush);
+        for (const plays of [game.plays, [...game.plays].reverse()]) {
+            const box = nflPropsBox({ ...game, plays }, TB, CAR, true);
+            const qb = box.home.players.find(p => p.athlete_id === MAYFIELD)!;
+            expect(NFL_PROPS_OPTIONS.actual!(qb, 'rush_yds')).toBeNull();
+            expect(NFL_PROPS_OPTIONS.actual!(qb, 'pass_yds')).toBe(322);
+            expect(box.away.players.find(p => p.athlete_id === HUBBARD)?.stats.rush_yds).toBe(198);
+        }
+    });
     test('one-sided receiving coverage cannot establish a zero for the other team', () => {
         const game = structuredClone(games.nfl);
         game.advBoxScore.receiver = game.advBoxScore.receiver.filter((r: any) => Number(r.pos_team) === Number(TB));

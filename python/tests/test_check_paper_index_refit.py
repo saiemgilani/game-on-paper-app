@@ -170,6 +170,7 @@ def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
     plays = pl.read_parquet(CAPTURE)
     assert not refit.trainer_blockers(plays)
     assert not refit.trainer_blockers(plays.with_columns(pl.col("scrimmage_play", "havoc").cast(pl.Int8)))
+    assert not refit.trainer_blockers(plays.with_columns(pl.col("EPA_success").cast(pl.Int8)))
     for altered, reason in (
         (plays.drop("drive.id"), "Missing trainer columns"),
         (plays.with_columns(pl.lit(None).alias("drive.id")), "Missing scrimmage drive IDs"),
@@ -185,6 +186,9 @@ def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
         (plays.with_columns(pl.lit(None).alias("start.yardsToEndzone")), "Invalid scrimmage drive starting"),
         (plays.reverse(), "Out-of-order drive starts in games: [401769076]"),
         (plays.with_columns(pl.lit(None).cast(pl.Boolean).alias("EPA_success")), "Invalid scrimmage indicators"),
+        (plays.with_columns(pl.when(pl.col("id") == 40176907614).then(False)
+                            .otherwise(pl.col("EPA_success")).alias("EPA_success")),
+         "EPA_success disagrees with EPA (1 affected), first game/order (401769076, 2)"),
         (plays.with_columns(pl.col("pos_team_id").reverse()), "Trainer possession"),
         (plays.with_columns(pl.col("homeTeamId").alias("pos_team_id")), "Missing or unexpected scrimmage team"),
     ):

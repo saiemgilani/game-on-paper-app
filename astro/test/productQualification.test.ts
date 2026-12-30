@@ -495,6 +495,13 @@ describe('independent final inventory', () => {
         for (const rows of [[book, mirror], [mirror, book]]) {
             expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
         }
+        // Both recaps begin with /news/. URL-encoding the unreserved
+        // letter n in a copied link cannot establish a second article.
+        const encoded = { ...copy, confirmation: { ...copy.confirmation,
+            originalSource: confirmation.source.replace('/news/', '/%6Eews/') } };
+        for (const rows of [[book, encoded], [encoded, book]]) {
+            expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
+        }
         const confirmed = (extra: object) => index([{ ...book, confirmation: { ...confirmation, ...extra } }]);
         expect(() => confirmed({ gameDate: otherDay })).toThrow('Conflicting gamebook confirmation');
         expect(() => index([{ ...singleBook, gameDate: '2026-02-30' }])).toThrow('Invalid gamebook entry');

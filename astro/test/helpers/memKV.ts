@@ -60,7 +60,7 @@ function memR2() {
             if (c?.etagDoesNotMatch === '*' && cur) return null;
             const etag = `e${++n}`;
             m.set(k, { v, etag, uploaded: new Date() });
-            return { key: k, etag };
+            return { key: k, etag, size: new TextEncoder().encode(v).byteLength };
         },
         async list({ prefix = '', cursor }: { prefix?: string; cursor?: string } = {}) {
             const all = [...m].filter(([k]) => k.startsWith(prefix) && (cursor === undefined || k > cursor)).sort(([a], [b]) => (a < b ? -1 : 1));
