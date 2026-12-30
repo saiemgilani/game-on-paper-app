@@ -53,6 +53,22 @@ test('an empty or unreadable push still shows a notification, as browsers requir
     expect(w.shown.every((s) => !('tag' in s.options) && s.options.body === undefined)).toBe(true);
 });
 
+test.each(['cfb', 'nfl'] as const)('the %s final tag wins over a conflicting open game in its payload', async league => {
+    const alert = capturedFinal(league);
+    const other = capturedFinal(league === 'cfb' ? 'nfl' : 'cfb');
+    const correct = vi.fn(), wrong = vi.fn();
+    const unrelated = { url: ORIGIN + other.url, visibilityState: 'visible', focused: true, focus: wrong };
+    const notification = { close: vi.fn(), tag: alert.tag, data: { url: other.url } };
+    const w = worker([unrelated, { url: ORIGIN + alert.url, visibilityState: 'hidden', focus: correct }]);
+    await w.dispatch('notificationclick', { notification });
+    expect(correct).toHaveBeenCalledOnce();
+    expect(w.opened).toEqual([]);
+    const fallback = worker([unrelated]);
+    await fallback.dispatch('notificationclick', { notification });
+    expect(fallback.opened).toEqual([ORIGIN + alert.url]);
+    expect(wrong).not.toHaveBeenCalled();
+});
+
 test('a tap focuses a window already on the game, else opens it; never another site', async () => {
     const focus = vi.fn(async () => undefined);
     const close = vi.fn();

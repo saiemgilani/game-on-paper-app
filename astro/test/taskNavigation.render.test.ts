@@ -308,6 +308,20 @@ test.each(Object.keys(LEAGUES) as League[])('%s keeps its links, scores, league 
     }
 });
 
+test('Home and End skip phone tasks with no granted destinations', async () => {
+    const { doc, original, enhance } = await render('nfl');
+    for (const link of original) if (!/^\/nfl\/(?:teams$|year\/\d+\/players\/)/.test(link.pathname)) link.remove();
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const jumps = [...doc.querySelectorAll<HTMLButtonElement>('[data-jump]:not([hidden])')];
+    expect(jumps.map(button => button.dataset.jump)).toEqual(['Leaders', 'Teams', 'Players']);
+    jumps[1].focus();
+    for (const [key, destination] of [['Home', jumps[0]], ['End', jumps[2]]] as const) {
+        doc.activeElement!.dispatchEvent(new doc.defaultView!.KeyboardEvent('keydown', { key, bubbles: true }));
+        expect(doc.activeElement).toBe(destination);
+    }
+});
+
 test('the current scoreboard never links to a potentially absent My teams bar', async () => {
     for (const league of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const) {
         const { doc, enhance } = await render(league, {}, true, LEAGUES[league].sport === 'football' ? '/' : '/scoreboard');
