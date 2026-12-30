@@ -18,7 +18,12 @@ const PLAYER_LIMIT = 1500;
 
 export async function retrieveCapValue(season: number): Promise<CapValueReads> {
     const read = async <T>(source: Parameters<typeof retrieveRowsFrom>[0], table: string, s: number, select: string, check?: Parameters<typeof retrieveRowsFrom>[6]) => {
-        const rows = await retrieveRowsFrom<T>(source, table, { season: String(s), select, limit: String(PLAYER_LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS, check);
+        // The API may cap a page below the requested limit. A partial
+        // denominator inflates every estimate, and a partial ID lookup
+        // can silently select a stale mapping from the previous season.
+        const rows = await retrieveRowsFrom<T>(source, table, { season: String(s), select, limit: String(PLAYER_LIMIT) },
+            TTL, true, NBA_READ_TIMEOUT_MS, page => page.data.length < PLAYER_LIMIT && page.next == null
+                && (page.count === undefined || page.count === page.data.length) && (!check || check(page)));
         if (rows.length >= PLAYER_LIMIT) throw new Error(`nba ${table} ${s} filled its ${PLAYER_LIMIT}-row limit`);
         return rows;
     };

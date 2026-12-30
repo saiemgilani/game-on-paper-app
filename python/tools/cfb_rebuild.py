@@ -356,6 +356,27 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
             "release_rankings": rankings, "passed": True}
 
 
+def schedule_parity(plays: pl.DataFrame, raw: bytes, digest: str) -> Row:
+    """Check every last scoreboard against a separately captured ESPN final."""
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ContractError("schedule digest mismatch")
+    fields = ["game_id", "season", "home_id", "away_id", "home_score", "away_score"]
+    schedule = pl.read_parquet(raw, columns=[*fields, "status"])
+    if (not schedule.height or schedule["game_id"].is_duplicated().any()
+            or any(not schedule[key].dtype.is_integer() or schedule[key].null_count() for key in fields)
+            or schedule.filter(pl.col("season").ne_missing(2026) | pl.col("status").ne_missing("STATUS_FINAL")).height):
+        raise ContractError("expected unique completed 2026 schedule rows")
+    finals = schedule.select("game_id", *fields[2:])
+    last = (plays.sort("game_play_number").group_by("game_id").last()
+            .select("game_id", "homeTeamId", "awayTeamId", "homeScore", "awayScore"))
+    expected = {game: score for game, *score in finals.iter_rows()}
+    actual = {game: score for game, *score in last.iter_rows()}
+    for game in sorted(expected.keys() | actual.keys()):
+        if expected.get(game) != actual.get(game):
+            raise ContractError(f"game {game} schedule {expected.get(game)} differs from plays {actual.get(game)}")
+    return {"schedule_sha256": digest, "matched_finals": len(expected), "passed": True}
+
+
 def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFrame) -> Row:
     """Exercise both retention checks in memory without claiming a producer release."""
     projected = pl.concat([extended.filter(~pl.col("game_id").is_in(GAMES)), replay], how="vertical_relaxed")
@@ -373,7 +394,10 @@ def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFram
 
 
 def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str, str] | None = None,
-              verify_repair: tuple[str, str] | None = None, extended_season: Path | None = None) -> list[Row]:
+              verify_repair: tuple[str, str] | None = None, extended_season: Path | None = None,
+              repair_schedule: tuple[str, str] | None = None) -> list[Row]:
+    if repair_schedule and not verify_repair:
+        raise ContractError("--repair-schedule requires --verify-repair")
     if served and season_file is None:
         raise ContractError("--served requires --season-file")
     if verify_repair and season_file is None:
@@ -413,6 +437,9 @@ def candidate(path: Path, season_file: Path | None = None, *, served: tuple[str,
             for reference, sha in ((baseline, SEASON_SHA256), (expanded, EXTENDED_SHA256)):
                 if reference is not None:
                     reports.append({"baseline_sha256": sha, **_verify_repair(proposed, digest, reference, replay)})
+            if repair_schedule:
+                filename, pin = repair_schedule
+                reports.append(schedule_parity(pl.read_parquet(proposed, columns=COLUMNS), Path(filename).read_bytes(), pin))
     return reports
 
 
@@ -426,11 +453,15 @@ def main() -> int:
                         help="Also compare the pinned replay to today's read-only SDV rankings (requires --season-file)")
     parser.add_argument("--verify-repair", nargs=2, metavar=("REPAIRED_PARQUET", "SHA256"),
                         help="Check the full repaired season offline against the replay (requires --season-file)")
+    parser.add_argument("--repair-schedule", nargs=2, metavar=("ESPN_SCHEDULE_PARQUET", "SHA256"),
+                        help="Require all games, teams and final scores to match --verify-repair")
     args = parser.parse_args()
     try:
         pin = (args.served[0], args.served[1]) if args.served else None
         repair = (args.verify_repair[0], args.verify_repair[1]) if args.verify_repair else None
-        reports = candidate(args.directory, args.season_file, served=pin, verify_repair=repair, extended_season=args.extended_season)
+        schedule = (args.repair_schedule[0], args.repair_schedule[1]) if args.repair_schedule else None
+        reports = candidate(args.directory, args.season_file, served=pin, verify_repair=repair,
+                            extended_season=args.extended_season, repair_schedule=schedule)
     except ContractError as exc:
         parser.error(str(exc))
     except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as exc:

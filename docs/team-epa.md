@@ -241,7 +241,17 @@ cannot exceed its passing attempts. Compare the 20 receiver rows in
 `exhibition-2013-targets.parquet` against the captured box. Eight Rice
 targets and two Sanders targets have no named play. These are differences
 in counts. Leave all 16 unnamed throws unassigned until the gamebook
-resolves them.
+resolves them. Use `exhibition-2013-unnamed-attempts.parquet` to look up
+each play by ID, drive, passer and interception status. Rice has ten
+candidate plays and Sanders has six. Do not equate interceptions with
+untargeted throws.
+
+For the 2007 opener, the crosswalk also reconstructs both scores on all
+178 nflverse rows from `td_team`, `field_goal_result` and `extra_point_result`.
+The fixture adds these three columns from the same pinned play file.
+New Orleans scored on a fumble return at play 950 and Indianapolis on an
+interception return at 3925. Neither changes the team in possession at
+the snap or authorizes transferring model EPA to ESPN.
 
 The Paper Index trainer and preflight now use the same chronological
 split check, including a continuous training range as reported in the
@@ -250,7 +260,9 @@ fit metadata. The 2026 refit remains on hold.
 The Paper Index preflight reads the trainer's base and extended fields.
 A play inventory alone cannot distinguish a ranking projection from
 a fit input. Check scrimmage possession, both teams and complete binary
-feature indicators before requesting review of a final release.
+feature indicators before requesting review of a final release. Reject
+snaps marked as both passes and rushes. Some plays, including fumble
+recoveries, legitimately carry neither flag.
 
 Count each game's scrimmage plays by home and away team. Missing or
 unexpected team IDs identify a release problem. Review

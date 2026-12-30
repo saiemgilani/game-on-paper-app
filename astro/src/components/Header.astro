@@ -8,6 +8,7 @@ import { boardLabel } from "../utils/leaderboards";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import { championsLabel } from "../utils/champions";
+import { positionKeywords } from "./search/toolSearch";
 import TaskNavigation from "./TaskNavigation.astro";
 import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
@@ -98,9 +99,9 @@ const bball = football ? null : (() => {
                             {/* 'team-leaders' (ACC-2026-0450): listed only once the flag is public, so preview renders stay main's bytes */}
                             {isFeaturePublic("team-leaders", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/leaders/teams"), Astro.url.search)} id="nav-team-leaders">All-Time{pm("/leaders/teams")}</a></li>)}
                             <h6 class="dropdown-header">Player Level</h6>
-                            <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/passing`)}>Passing</a></li>
-                            <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/rushing`)}>Rushing</a></li>
-                            <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/receiving`)}>Receiving</a></li>
+                            <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/passing`)} data-keywords={taskNavigation ? positionKeywords["/players/passing"] : undefined}>Passing</a></li>
+                            <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/rushing`)} data-keywords={taskNavigation ? positionKeywords["/players/rushing"] : undefined}>Rushing</a></li>
+                            <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/receiving`)} data-keywords={taskNavigation ? positionKeywords["/players/receiving"] : undefined}>Receiving</a></li>
                             {/* the current season, as the entries above: the board's All-Time view is a Plus page (utils/plus.ts), one season is free */}
                             {specialTeams && (<li><a class="dropdown-item" href={carryAdminParams(lp(`/leaders/special-teams?season=${METRIC_YEAR}`), Astro.url.search)} id="nav-special-teams-leaders">Special Teams</a></li>)}
                             {/* behind the 'all-time-leaderboards' flag (on): an admin ?flags=all-time-leaderboards:off drops the entry, and middleware 404s the boards */}

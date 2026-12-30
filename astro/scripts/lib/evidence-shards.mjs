@@ -5,6 +5,15 @@ export const SHARDS = 4;
 export const BASE = 'https://gameonpaper.com';
 export const RUNS = 3;
 
+// Give the four workers a little longer than an hour to finish the tail.
+// Within the 75-minute job always reserve a final five-minute subprocess
+// and two minutes to close the browser and upload, even after a slow setup.
+export function shardDeadline(started, jobStart = started) {
+    const job = Number(jobStart);
+    if (!Number.isSafeInteger(job) || job <= 0 || job > started) throw new Error('Invalid shard start time');
+    return Math.min(started + 64 * 60_000, job + 68 * 60_000);
+}
+
 // Deduplicate fragments, preserve query strings. If one flag on a path
 // requires special handling, keep that whole path on the session runner.
 export function shardPlan(entries) {

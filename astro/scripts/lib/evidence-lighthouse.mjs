@@ -165,11 +165,36 @@ export function summarizeVitals(runs, local = false) {
     };
 }
 
+// Shards can only contribute a complete set. Once a trial is unavailable
+// after retries, leave the whole page to the serial runner. A slow or
+// shifting page is still a measurement, so always keep those trials.
+export async function runTrials(measure, {
+    count, retries, backoff, shard = false, deadline = Infinity, now = Date.now,
+    deployment = null, siteBlocked = false,
+}) {
+    const runs = [];
+    for (let i = 0; i < count; i++) {
+        let run;
+        for (let attempt = 0; ; attempt++) {
+            if (deployment?.conflicted) return runs;
+            if (shard && now() >= deadline) return [...runs, { error: 'shard deadline' }];
+            run = await measure(i);
+            if (siteBlocked && run.blocked) run = { error: run.error };
+            if (!run.blocked || attempt >= retries) break;
+            if (deployment?.conflicted || (shard && now() >= deadline)) break;
+            await backoff(attempt);
+        }
+        runs.push(run);
+        if (shard && (run.error || run.blocked || !measuredVitals(run))) break;
+    }
+    return runs;
+}
+
 // Always use one fresh browser per path, one at a time on a runner.
 // Session setup and entitlement decisions stay outside the measurement engine.
 export async function measurePaths(paths, {
     chromium, cookies, deployment, base: BASE, runs: RUNS, timing,
-    retries: RETRIES, backoff, deadline: DEADLINE, site403 = new Set(), local = false,
+    retries: RETRIES, backoff, deadline: DEADLINE, site403 = new Set(), local = false, shard = false,
 }) {
     if (!paths.length) return {};
     const cli = findLighthouse();
@@ -228,18 +253,10 @@ export async function measurePaths(paths, {
                 say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
                 continue;
             }
-            const runs = [];
-            for (let i = 0; i < RUNS; i++) {
-                let run;
-                for (let attempt = 0; ; attempt++) {
-                    if (deployment?.conflicted) return measured;
-                    run = await lighthouseRun(BASE, cli, `${BASE}/preview${path}`, port, join(tmp, `r${i}.json`));
-                    if (site403.has(path) && run.blocked) run = { error: run.error };
-                    if (!run.blocked || attempt >= RETRIES) break;
-                    await backoff(attempt);
-                }
-                runs.push(run);
-            }
+            const runs = await runTrials(
+                i => lighthouseRun(BASE, cli, `${BASE}/preview${path}`, port, join(tmp, `r${i}.json`)),
+                { count: RUNS, retries: RETRIES, backoff, shard, deadline: DEADLINE, deployment, siteBlocked: site403.has(path) },
+            );
             if (deployment?.conflicted) return measured;
             const ok = runs.filter((r) => !r.error);
             measured[path] = summarizeVitals(runs, local);

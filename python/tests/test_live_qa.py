@@ -268,6 +268,26 @@ def test_win_probability_moving_on_a_row_that_did_not_change(clean):
     assert "live.prefix_changed" not in rules(result)  # the row itself is unchanged
 
 
+def test_the_estimate_after_the_newest_play_may_move(clean):
+    """Until the next real play starts, wp_after is an estimate, whatever stoppage follows it."""
+    prev, curr = clean
+    timeout = {"id": "9999", "type": {"id": "21", "text": "Timeout"}, "text": "Timeout Georgia"}
+    newest = prev["plays"][-1]
+    newest["type"] = {"id": "24", "text": "Pass Reception"}
+    newest["wp_before"], newest["wp_after"] = 0.5, 0.42
+    prev["plays"].append(dict(timeout))
+    moved = {**newest, "wp_after": 0.89}
+    snap = {**newest, "id": "10000", "wp_before": 0.89, "wp_after": 0.9}
+    curr["plays"][-1:] = [moved, dict(timeout), snap]
+    assert "live.wp_continuity" not in rules(check(prev, curr))
+    # where the play STARTED is settled, and so is its end once the next play is there
+    curr["plays"][-3] = {**moved, "wp_before": 0.6}
+    assert counts(check(prev, curr))["live.wp_continuity"] == 1
+    later = {**curr, "plays": [*curr["plays"][:-3], {**moved, "wp_after": 0.7}, dict(timeout), snap]}
+    curr["plays"][-3] = moved
+    assert counts(check(curr, later))["live.wp_continuity"] == 1
+
+
 def test_timeouts_never_increase_within_a_half(clean):
     prev, curr = clean
     prev["plays"][-1]["start.homeTeamTimeouts"] = 1

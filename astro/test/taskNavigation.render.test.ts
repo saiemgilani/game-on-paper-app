@@ -143,6 +143,29 @@ test('phone shortcut keys stay among available tasks without activating them', a
     expect(doc.querySelector<HTMLButtonElement>('#task-title + button')!.hidden).toBe(true);
 });
 
+test('resizing the open directory keeps the same focused link visible below the sticky bar', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    const win = doc.defaultView!;
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const directory = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const link = directory.querySelector<HTMLAnchorElement>('[data-task="Players"] a')!;
+    const bar = directory.querySelector('#task-title')!.parentElement!;
+    let top = 850;
+    Object.defineProperty(directory, 'getBoundingClientRect', { value: () => ({ top: 0, bottom: 560 }) });
+    Object.defineProperty(bar, 'getBoundingClientRect', { value: () => ({ bottom: 50 }) });
+    Object.defineProperty(link, 'getBoundingClientRect', { value: () => ({ top, bottom: top + 44 }) });
+    link.focus();
+    win.dispatchEvent(new win.Event('resize'));
+    expect(doc.activeElement).toBe(link);
+    expect(directory.scrollTop).toBeGreaterThanOrEqual(334);
+    const scroll = directory.scrollTop;
+    top = 10;
+    win.dispatchEvent(new win.Event('resize'));
+    expect(directory.scrollTop).toBeLessThanOrEqual(scroll - 40);
+    expect(doc.activeElement).toBe(link);
+});
+
 test('resizing the closed directory recovers focus from a hidden strip button only', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();
@@ -360,6 +383,15 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     for (const [abbr, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving']]) {
         expect(toolSearch(doc, abbr).map(hit => hit.href)).toEqual([season + '/players/' + route]);
         expect(toolSearch(doc, league + ' ' + abbr)[0]?.href).toBe(season + '/players/' + route);
+    }
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const input = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
+    for (const [phrase, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving'], ['wide receiver', 'receiving']]) {
+        input.value = league + ' ' + phrase;
+        input.dispatchEvent(new doc.defaultView!.Event('input'));
+        const matches = [...doc.querySelectorAll('#task-sections a:not([hidden])')];
+        expect(matches.map(link => link.getAttribute('href'))).toEqual([season + '/players/' + route]);
+        expect(toolSearch(doc, input.value)[0]?.href).toBe(season + '/players/' + route);
     }
     expect(toolSearch(doc, 'qu')).toEqual([]);
     expect(toolSearch(doc, 'stats quarterb')[0]?.href).toBe(season + '/players/passing');

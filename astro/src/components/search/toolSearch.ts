@@ -1,3 +1,10 @@
+// Shared with the header's directory filter, which runs without the search bundle.
+export const positionKeywords = {
+    '/players/passing': 'quarterbacks quarterback qb stats passers',
+    '/players/rushing': 'running backs running back rb stats rushers',
+    '/players/receiving': 'wide receivers receiver wr stats targets',
+};
+
 // Use the league's rendered directory as the allow-list. Never construct a
 // destination from a query or duplicate feature and subscription predicates.
 const aliases: Record<string, string> = {
@@ -10,9 +17,7 @@ const aliases: Record<string, string> = {
     '/teams/offensive': 'offense stats offensive epa rushing epa passing epa',
     '/teams/defensive': 'defense stats defensive epa epa allowed',
     '/teams/differential': 'team stats net statistics',
-    '/players/passing': 'quarterbacks quarterback qb stats passers',
-    '/players/rushing': 'running backs running back rb stats rushers',
-    '/players/receiving': 'receivers receiver wr stats targets',
+    ...positionKeywords,
     '/players/compare': 'compare players head to head',
     '/game/matchup': 'matchup compare teams head to head',
     '/charts/builder': 'chart builder scatter plot graph',
