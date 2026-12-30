@@ -43,7 +43,7 @@ const render = async (league: 'nba' | 'mbb', query: string, locals: Record<strin
 };
 const card = (page: string, id: number) => page.split(`data-compare-card="${id}"`)[1]?.split('data-compare-card=')[0] ?? '';
 const cells = (c: string, section: string) => [...(c.split(`data-compare-category="${section}"`)[1] ?? '').split('</table>')[0]
-    .matchAll(/<tr[^>]*>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<td class="([^"]*)"[^>]*>([\s\S]*?)<\/td>/g)]
+    .matchAll(/<tr[^>]*>\s*<th scope="row"[^>]*>([\s\S]*?)<\/th>\s*<td class="([^"]*)"[^>]*>([\s\S]*?)<\/td>/g)]
     .map((m) => [m[1].replace(/<[^>]*>/g, '').trim(), m[2], m[3].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()]);
 
 describe('the URL', () => {
@@ -105,6 +105,10 @@ describe('the page', () => {
             expect(c).toMatch(/<span class="d-md-none">[A-Z]{2,4}<\/span>/);
         }
         expect(html).toContain('id="team-compare-add"');
+        expect(html).toContain('aria-label="Remove Boston Celtics from comparison"');
+        expect(html).toContain('aria-label="BOS, Boston Celtics, 2025-26"');
+        expect(html).toContain('Boston Celtics · 2025-26 · Ratings');
+        expect(html).not.toMatch(/<option[^>]*venue=/);
     });
     test('college: tempo and adjusted efficiency margin labels; without the strength flag no strength section', async () => {
         const html = await render('mbb', '?ids=150,153&season=2026');
@@ -116,6 +120,7 @@ describe('the page', () => {
     test('an id with no row that season keeps a "no line" card; four teams hide the add control', async () => {
         const html = await render('nba', '?ids=1610612751,1610612738,1610612752,1610612737&season=2026');
         expect(card(html, 1610612737)).toContain('No 2025-26 line for this team.');
+        expect(card(html, 1610612737)).toContain('aria-label="Remove Atlanta Hawks from comparison"');
         // the card still names the team (the Atlanta Hawks are a 2025-26 team with no row in the capture)
         expect(card(html, 1610612737)).toMatch(/data-compare-missing-name>[^<]*Hawks</);
         expect(html).not.toContain('id="team-compare-add"');
@@ -152,7 +157,10 @@ describe('ids from another league, and indexing', () => {
 test.each([['nba', '?ids=1610612751,1610612738&season=2026'], ['mbb', '?ids=150,153&season=2026']] as const)('%s: the cards come first, then the projection, then all meetings', async (league, query) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     // these two reads fail here, so each section is its "unavailable" line, in the place it always has
-    const page = await render(league, query, on({ 'bball-matchup-projection': true, 'bball-series-history': true }));
+    const page = await render(league, query + '&venue=neutral', on({ 'bball-matchup-projection': true, 'bball-series-history': true }));
+    const picker = page.split('id="team-compare-season"')[1].split('</select>')[0];
+    expect(picker).toContain('venue=neutral');
+    expect(picker.match(/venue=neutral/g)).toHaveLength(picker.match(/<option /g)!.length);
     const at = ['data-compare-card="', 'id="team-compare-provenance"', 'id="matchup-projection"', 'id="series-history"'].map((s) => page.indexOf(s));
     expect(at.every((i) => i > 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));

@@ -28,7 +28,8 @@ export async function retrieveCapValue(season: number): Promise<CapValueReads> {
         return rows;
     };
     const warOf = async (s: number) => {
-        const rows = await read<WarRow>(leagueSource('nba'), 'player_war', s, 'player_id,war', boardChecks.players);
+        const rows = await read<WarRow>(leagueSource('nba'), 'player_war', s, 'player_id,war',
+            page => boardChecks.players(page) && wholeSeason(page.data));
         if (!wholeSeason(rows)) throw new Error(`nba player_war ${s} has a player without WAR, or twice`);
         return rows;
     };

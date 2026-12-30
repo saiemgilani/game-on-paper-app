@@ -96,6 +96,9 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 const arrOrNone = (v: unknown): boolean => v === undefined || v === null || Array.isArray(v);
 const distinct = (xs: unknown[]): boolean => new Set(xs).size === xs.length;
 
+const amountOrNone = (v: unknown) => v == null || (typeof v === 'number' && Number.isFinite(v) && v >= 0);
+const countOrNone = (v: unknown) => v == null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0);
+
 /**
  * The shape the page reads, checked before the file is kept: a file that would throw in the render, or one with
  * duplicate teams, players or seasons (the page would show whichever came first), is unavailable instead.
@@ -126,11 +129,15 @@ export function isCapFile(v: unknown): v is CapFile {
     return teams.every((t) => {
         const rows: any[] = t.by_season ?? [], players: any[] = t.players ?? [], picks: any[] = t.picks ?? [];
         return validSeasons(rows)
+            && rows.every(r => amountOrNone(r.team_salary) && countOrNone(r.under_contract)
+                && (r.status == null || (typeof r.status === 'string' && Object.hasOwn(STATUS_LABEL, r.status))))
             && picks.every((k) => isObj(k) && arrOrNone(k.swap_with))
             && distinct(players.map((p) => p?.espn_athlete_id))
             && players.every((p) => isObj(p) && Number.isSafeInteger(p.espn_athlete_id) && p.espn_athlete_id > 0
                 && typeof p.name === 'string' && arrOrNone(p.salary_by_season)
-                && validSeasons(p.salary_by_season ?? []));
+                && validSeasons(p.salary_by_season ?? [])
+                && (p.salary_by_season ?? []).every((s: Record<string, unknown>) =>
+                    amountOrNone(s.amount) && (s.under_contract == null || typeof s.under_contract === 'boolean')));
     });
 }
 

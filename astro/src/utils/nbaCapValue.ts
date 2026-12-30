@@ -33,14 +33,21 @@ export interface CapValue {
     perWin: number; byAthlete: Map<number, PlayerValue>; /** one value per NBA player, even with multiple ESPN aliases; null with none */ total: PlayerValue | null;
 }
 
-const leagueWar = (rows: readonly WarRow[]): number => rows.reduce((sum, r) => sum + (numberOrNull(r.war) ?? 0), 0);
+type RawWarRow = { player_id?: unknown; war?: unknown };
+const leagueWar = (rows: readonly RawWarRow[]): number => rows.reduce((sum, r) => sum + (numberOrNull(r.war) ?? 0), 0);
+
+// IDs arrive as integers or decimal text. Number() alone would also
+// accept a hexadecimal literal or an exponent as another athlete's ID.
+function athleteId(raw: unknown) {
+    if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return null;
+    const id = Number(raw);
+    return id > 0 && Number.isSafeInteger(id) ? id : null;
+}
 
 /** A season the league's total can be taken from: every row with a WAR, no player twice. A gap or a repeat would move everyone's worth. */
-export const wholeSeason = (rows: readonly WarRow[]): boolean =>
-    rows.every(r => {
-        const id = numberOrNull(r.player_id);
-        return id !== null && Number.isSafeInteger(id) && id > 0 && numberOrNull(r.war) !== null;
-    }) && new Set(rows.map(r => Number(r.player_id))).size === rows.length;
+export const wholeSeason = (rows: readonly RawWarRow[]): boolean =>
+    rows.every(r => athleteId(r.player_id) !== null && numberOrNull(r.war) !== null)
+    && new Set(rows.map(r => Number(r.player_id))).size === rows.length && Number.isFinite(leagueWar(rows));
 
 /** Whether the season has too little WAR to go by yet, so the last one is read. */
 export const tooEarly = (rows: readonly WarRow[]): boolean => leagueWar(rows) < MIN_LEAGUE_WAR;
@@ -55,8 +62,10 @@ export const capValueAllowed = (sheet: CapSheet): boolean => Number.isInteger(sh
 function seasonIds(rows: CapIdPair[]) {
     const ids = new Map<number, number | null>();
     for (const r of rows) {
-        const espn = numberOrNull(r.espn_athlete_id), nba = numberOrNull(r.nba_player_id);
-        if (espn === null || nba === null) continue;
+        const espn = athleteId(r.espn_athlete_id), nba = athleteId(r.nba_player_id);
+        if (espn === null || r.nba_player_id === null) continue;
+        // A malformed positive link is not a missing row. It cannot
+        // authorize this year's valuation or revive an older link.
         ids.set(espn, ids.has(espn) && ids.get(espn) !== nba ? null : nba);
     }
     return ids;

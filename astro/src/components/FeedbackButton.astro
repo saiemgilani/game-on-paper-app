@@ -167,14 +167,19 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
     // the camera's EXIF (location included).
     async function downscale(file) {
       var bmp = await createImageBitmap(file);
-      var s = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-      var c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(bmp.width * s));
-      c.height = Math.max(1, Math.round(bmp.height * s));
-      var g = c.getContext('2d');
-      g.fillStyle = 'white'; // JPEG has no alpha: a transparent PNG would turn black
-      g.fillRect(0, 0, c.width, c.height);
-      g.drawImage(bmp, 0, 0, c.width, c.height);
+      var c;
+      try {
+        var s = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+        c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(bmp.width * s));
+        c.height = Math.max(1, Math.round(bmp.height * s));
+        var g = c.getContext('2d');
+        g.fillStyle = 'white'; // JPEG has no alpha: a transparent PNG would turn black
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(bmp, 0, 0, c.width, c.height);
+      } finally {
+        bmp.close();
+      }
       for (var q of [0.85, 0.7, 0.5]) {
         var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', q); });
         if (blob && blob.size <= MAX_BYTES) return new File([blob], 'screenshot.jpg', { type: 'image/jpeg' });
@@ -184,6 +189,7 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (sending || submit.disabled) return;
       error.textContent = '';
       if (!form.reportValidity()) return;
       // the draft as submitted, taken before the form locks
@@ -196,18 +202,21 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
           try { data.append('image', await downscale(file)); }
           catch (err) { throw new Error(err && err.message && err.message.indexOf('too large') >= 0 ? err.message : "That image couldn't be read. Try a screenshot or a JPEG."); }
         }
-        data.append('page', location.href);
+        data.append('page', team ? location.href : location.origin + location.pathname);
         data.append('viewport', window.innerWidth + 'x' + window.innerHeight);
         // an admin's ?admin_view= / ?flags= on this page apply to the endpoint's flag check too (utils/adminView.ts
         // adminParams; a legacy ?view=live|preview is sent as admin_view, a page tab's ?view= is not sent)
         var here = new URLSearchParams(location.search), carry = new URLSearchParams();
         var av = here.get('admin_view'); if (av !== 'live' && av !== 'preview') av = here.get('view');
-        if (av === 'live' || av === 'preview') carry.set('admin_view', av);
-        if (here.get('flags')) carry.set('flags', here.get('flags'));
+        if (team && (av === 'live' || av === 'preview')) carry.set('admin_view', av);
+        if (team && here.get('flags')) carry.set('flags', here.get('flags'));
         var qs = carry.toString();
-        var res = await fetch(endpoint + (qs ? '?' + qs : ''), { method: 'POST', body: data, credentials: 'same-origin' });
+        var res = await fetch(endpoint + (qs ? '?' + qs : ''), { method: 'POST', body: data, credentials: 'same-origin', referrerPolicy: 'no-referrer' });
         var out = await res.json().catch(function () { return {}; });
-        if (!res.ok || !out.ok) throw new Error(out.error || ('The report was not sent (' + res.status + ').'));
+        if (!res.ok || !out || out.ok !== true) {
+          var reason = out && typeof out.error === 'string' && out.error.trim();
+          throw new Error(reason || 'Could not confirm delivery. Your draft is still here.');
+        }
         document.dispatchEvent(new Event('gop:feedback-sent')); // counted by the script below
         if (team) { try { localStorage.setItem(FROM_KEY, form.elements.from.value); } catch (err) { /* storage blocked */ } }
         lock(false);
@@ -220,7 +229,9 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
         clearTimeout(timer);
         timer = setTimeout(function () { card.hidden = true; card.querySelector('.toast-body').textContent = ''; }, 4000);
       } catch (err) {
-        fail(err && err.message ? err.message : 'The report was not sent.');
+        lock(false);
+        fail(err && err.message ? err.message : 'Could not confirm delivery. Your draft is still here.');
+        submit.focus();
       } finally {
         // unlocked after a failure too, so the draft can be fixed and sent again
         lock(false);

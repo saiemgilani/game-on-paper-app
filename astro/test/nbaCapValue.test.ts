@@ -36,8 +36,18 @@ describe('the arithmetic', () => {
     });
     test('a malformed identifier cannot contribute to the league denominator', () => {
         expect(wholeSeason(WAR_2026)).toBe(true);
-        for (const player_id of [null, '', ' ', 0, -4, 2.5, 'retired', '9007199254740992']) {
+        for (const player_id of [null, '', ' ', 0, -4, 2.5, 'retired', '9007199254740992', '0x40', '1e3']) {
             expect(wholeSeason([{ ...WAR_2026[0], player_id }, ...WAR_2026.slice(1)])).toBe(false);
+        }
+    });
+    test('a broken association cannot inherit last year or displace a valid teammate', () => {
+        const priorIds = [{ espn_athlete_id: 9000001, nba_player_id: SGA }];
+        for (const nba_player_id of ['unreadable', '0x' + SGA.toString(16), SGA + 'e0']) {
+            const ids = [{ espn_athlete_id: 9000001, nba_player_id }, { espn_athlete_id: '9000002', nba_player_id: String(SGA) }];
+            const result = capValue(nets(), { war: [], priorWar: WAR_2026, priorIds, ids })!;
+            expect(result.byAthlete.has(9000001)).toBe(false);
+            expect(result.byAthlete.has(9000002)).toBe(true);
+            expect(result.total).toEqual(result.byAthlete.get(9000002));
         }
     });
     test('a full season of real WAR adds up to the constant, and the league is worth its payroll', () => {
@@ -138,6 +148,11 @@ describe('the reads', () => {
         for (const [, table, , , , , check] of reads.rows.mock.calls) {
             const data = table === 'player_war' ? WAR_2026 : fixture().ids;
             expect(check({ data, count: data.length, next: null })).toBe(true);
+            if (table === 'player_war') {
+                const duplicate = [...WAR_2026, WAR_2026[0]];
+                expect(check({ data: duplicate, count: duplicate.length, next: null })).toBe(false);
+                expect(check({ data: [{ ...WAR_2026[0], war: null }], count: 1, next: null })).toBe(false);
+            }
             expect(check({ data, count: data.length, next: 'more' })).toBe(false);
             expect(check({ data, count: data.length + 1, next: null })).toBe(false);
             expect(check({ data: Array(1500).fill(data[0]), count: 1500, next: null })).toBe(false);

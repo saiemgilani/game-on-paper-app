@@ -1,4 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 
 // The feedback button ('feedback-inbox') is admin-only: the Footer every page shell renders must
@@ -9,6 +10,7 @@ const HOOK = 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmn
 const secrets: Record<string, string | undefined> = { APP_VERSION: 'test', DISCORD_INBOX_WEBHOOK_URL: HOOK };
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 
+const PLUS = { tier: 'plus', expires: '2099-01-01T00:00:00Z', email: 'fan@example.com' };
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create(); });
 
@@ -65,7 +67,7 @@ describe('the feedback button in the footer', () => {
     });
 
     // ACC-2026-0182: a paying subscriber gets the button on a render made for their entitlement (always no-store)
-    const PLUS = { tier: 'plus', expires: '2099-01-01T00:00:00Z', email: 'fan@example.com' };
+
     test('a subscriber gets the button posting to /account/feedback, with no team picker and never their address', async () => {
         for (const locals of [{ plus: PLUS, preview: true }, { pro: { ...PLUS, tier: 'pro' }, preview: true }]) {
             const html = await footer(locals);
@@ -111,3 +113,49 @@ describe('the feedback button in the footer', () => {
     });
 });
 
+
+describe('feedback delivery', () => {
+    test.each([true, false])('protects the draft during submission (team %s)', async (team) => {
+        const html = await footer(team ? { adminAuthed: true, preview: true } : { plus: PLUS, preview: true });
+        const url = 'https://gameonpaper.com/game/401856682?t=private&admin_view=preview&flags=example#private';
+        const { window } = new JSDOM(html, { url, runScripts: 'outside-only' });
+        try {
+            const doc = window.document;
+            const sheet = doc.querySelector<HTMLDialogElement>('#feedback-sheet')!;
+            sheet.showModal = vi.fn();
+            sheet.open = true;
+            sheet.close = vi.fn();
+            const form = sheet.querySelector('form')!;
+            form.reportValidity = () => true;
+            const title = form.querySelector<HTMLInputElement>('[name=title]')!;
+            title.value = 'Game clock';
+            const send = vi.fn(async (_path: string, _options: RequestInit) => Response.json({ ok: 'false' }))
+                .mockResolvedValueOnce(Response.json(null));
+            Object.assign(window, { fetch: send });
+            window.eval([...doc.scripts].find(s => s.textContent?.includes('gop-feedback-from'))!.textContent!);
+            const post = () => form.dispatchEvent(new window.Event('submit', { cancelable: true }));
+            post();
+            post();
+            expect(send).toHaveBeenCalledTimes(1);
+            const [path, options] = send.mock.calls[0];
+            expect(path).toBe(team ? '/admin/api/feedback?admin_view=preview&flags=example' : '/account/feedback');
+            expect(options.referrerPolicy).toBe('no-referrer');
+            expect((options.body as FormData).get('page')).toBe(team ? url : url.split('?')[0]);
+            const idle = () => vi.waitFor(() => expect(form.getAttribute('aria-busy')).toBe('false'));
+            await idle();
+            expect(sheet.querySelector('[data-feedback-error]')?.textContent).toMatch(/confirm delivery/);
+            expect(doc.activeElement).toBe(sheet.querySelector('[data-feedback-submit]'));
+            post();
+            await idle();
+            expect(title.value).toBe('Game clock');
+            expect(sheet.close).not.toHaveBeenCalled();
+            send.mockResolvedValueOnce(Response.json({ ok: true }));
+            post();
+            await idle();
+            expect(sheet.close).toHaveBeenCalledOnce();
+            expect(title.value).toBe('');
+        } finally {
+            window.close();
+        }
+    });
+});
