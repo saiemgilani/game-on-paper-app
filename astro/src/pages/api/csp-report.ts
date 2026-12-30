@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { readCapped } from '../../utils/feedback';
+import { CSP_POLICY, EMBED_CSP_POLICY } from '../../utils/securityHeaders';
 
 export const prerender = false;
 
@@ -74,6 +75,17 @@ function record(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// A policy as its directives in any order, each with its sources in any order: browsers may write the policy back their own way.
+// report-uri is left out, since some give it as a full URL.
+const canonical = (policy: string) => policy.split(';').map((d) => d.trim().toLowerCase().split(/\s+/))
+    .filter(([name]) => name && name !== 'report-uri')
+    .map(([name, ...sources]) => `${name} ${sources.sort().join(' ')}`).sort().join(';');
+const SENT = new Set([CSP_POLICY, EMBED_CSP_POLICY].map(canonical));
+
+/** Whether the policy a report names is one this deploy sends: 'other' is a page kept from before a policy change, a page
+ * something rewrote, or a made-up report. Only this word is logged, never the policy: a browser without one says nothing. */
+const policyLabel = (policy: unknown) => (typeof policy !== 'string' || !policy.trim() ? undefined : SENT.has(canonical(policy)) ? 'current' : 'other');
+
 // Both browser formats use the same allowlist and redaction. Never include
 // samples, policy strings, user agents or arbitrary fields from the envelope.
 function logViolation(r: Record<string, unknown>) {
@@ -98,6 +110,8 @@ function logViolation(r: Record<string, unknown>) {
     // Lines, HTTP status and URI fields alone cannot identify a policy violation.
     if (!line['effective-directive'] && !line['violated-directive']) return false;
     if (r['document-uri'] !== undefined) line.page = strip(r['document-uri']);
+    const label = policyLabel(r['original-policy']);
+    if (label) line.policy = label;
     console.warn(`csp-report ${JSON.stringify(line)}`);
     return true;
 }
@@ -129,6 +143,7 @@ export const POST: APIRoute = async ({ request }) => {
                     'column-number': body.columnNumber,
                     'status-code': body.statusCode,
                     disposition: body.disposition,
+                    'original-policy': body.originalPolicy,
                 })) break;
             }
         }
