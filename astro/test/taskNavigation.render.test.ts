@@ -55,6 +55,30 @@ test('the script runs before the page below the Header is drawn', async () => {
     expect(doc.querySelector('#navOptions > ul')!.compareDocumentPosition(script) & 4).toBe(4);
 });
 
+test('the preview badge uses reserved phone navigation space and returns to its desktop position', async () => {
+    const { doc, enhance } = await render('nfl');
+    const win = doc.defaultView!;
+    const media = Object.assign(new win.EventTarget(), { matches: true });
+    Object.defineProperty(win, 'matchMedia', { value: () => media });
+    const footer = doc.createElement('footer');
+    footer.innerHTML = await container.renderToString(Footer, {
+        request: new Request('https://gameonpaper.com/nfl'),
+        locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'task-navigation': true } }),
+    });
+    doc.body.appendChild(footer);
+    const badge = footer.querySelector('#task-preview-badge')!;
+    enhance();
+    doc.dispatchEvent(new win.Event('DOMContentLoaded'));
+    expect(doc.querySelector('#task-strip')!.contains(badge)).toBe(true);
+    media.matches = false;
+    media.dispatchEvent(new win.Event('change'));
+    expect(footer.contains(badge)).toBe(true);
+    media.matches = true;
+    media.dispatchEvent(new win.Event('change'));
+    expect(doc.querySelector('#task-strip')!.contains(badge)).toBe(true);
+    expect(doc.querySelectorAll('#task-preview-badge')).toHaveLength(1);
+});
+
 test('cached markup without filter controls keeps every fallback link', async () => {
     const { doc, original, enhance } = await render('nfl');
     doc.querySelector('[data-directory-filter]')!.remove();

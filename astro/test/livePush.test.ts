@@ -376,6 +376,24 @@ describe('the page\'s script, with a broadcast delay', () => {
         expect(header()).toContain('B 7');
     });
 
+    test('parking a page during retry cancels that timer and retains the captured sequence on restore', () => {
+        const { doc, stop, header } = start(null);
+        const view = doc.defaultView!;
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        const first = Quiet.last;
+        first.onmessage({ data: JSON.stringify(line(POSTS[2])) });
+        first.onclose();
+        view.dispatchEvent(new view.Event('pagehide'));
+        vi.advanceTimersByTime(500_000);
+        expect(Quiet.last).toBe(first);
+        view.dispatchEvent(new view.Event('pageshow'));
+        const next = Quiet.last;
+        expect(next).not.toBe(first);
+        next.onmessage({ data: JSON.stringify(line(POSTS[0])) });
+        expect(header()).toContain('B 10');
+        stop();
+    });
+
     test('restoring from history rechecks connectivity if the network change was missed', () => {
         const { doc, stop, push, header } = start(15);
         const view = doc.defaultView!;

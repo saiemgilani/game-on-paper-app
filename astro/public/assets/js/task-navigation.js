@@ -273,4 +273,24 @@
     root.hidden = false;
     reserve();
     if (window.ResizeObserver) new ResizeObserver(reserve).observe(strip);
+
+    // Footer arrives after this blocking Header script. Use the existing
+    // preview marker as a flex item on phones, never an overlay on the page.
+    function placeBadge() {
+        const badge = document.querySelector('#task-preview-badge:not([data-admin-preview])');
+        if (!badge || !window.matchMedia) return;
+        const phone = window.matchMedia('(max-width: 767.98px)');
+        const anchor = document.createComment('preview badge');
+        badge.before(anchor);
+        const sync = () => {
+            badge.classList.toggle('my-1', phone.matches);
+            if (phone.matches) strip.append(badge);
+            else anchor.after(badge);
+            reserve();
+        };
+        phone.addEventListener('change', sync);
+        sync();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', placeBadge, { once: true });
+    else placeBadge();
 })();

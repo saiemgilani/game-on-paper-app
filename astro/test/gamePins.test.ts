@@ -223,3 +223,18 @@ test('a link to Pin games opens the picker once and the team filter never drops 
         window.history.replaceState(null, '', '/');
     }
 });
+
+test('a collapsed picker waits for the latest cross-tab selection before mounting controls', () => {
+    const details = document.querySelector('details')!;
+    details.open = false;
+    initGamePins(document, local);
+    for (const id of ['401858528', '401866418']) {
+        local().setItem(key, JSON.stringify([id]));
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+        expect(first()).toBeNull();
+        expect(links()[0].getAttribute('href')).toContain(id);
+    }
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    expect(Array.from(document.querySelectorAll('input'), box => box.checked)).toEqual([false, true]);
+});
