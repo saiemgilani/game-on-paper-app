@@ -22,6 +22,10 @@ test('a second credit or opponent cannot silently replace a played game', () => 
 });
 
 test('the timeline uses kickoff instants and rejects invalid calendar dates', () => {
+    for (const game_date of [20240907, { day: 7 }]) {
+        const corrupted: PlayerGameRow = JSON.parse(JSON.stringify({ ...first, game_date }));
+        expect(runningValue([corrupted, ...games.slice(1)])).toBeNull();
+    }
     const earlier = { ...first, game_date: '2024-09-07T20:00:00+05:00' };
     expect(runningValue([second, earlier])!.points[0].epa).toBe(first.epa);
     expect(runningValue([{ ...first, game_date: '2024-09-31' }, ...games.slice(1)])).toBeNull();

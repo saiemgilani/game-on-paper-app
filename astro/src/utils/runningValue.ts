@@ -16,7 +16,8 @@ export interface RunningPoint { x: number; y: number; opponent: string; opponent
 export interface RunningValue { points: RunningPoint[]; line: string; zero: number; ticks: { v: number; y: number }[]; best: RunningPoint; worst: RunningPoint; left: number; right: number; bottom: number }
 
 function kickoff(g: PlayerGameRow) {
-    const date = g.game_date ?? '';
+    const date = g.game_date;
+    if (typeof date !== 'string') return NaN;
     const day = date.slice(0, 10);
     const time = Date.parse(day);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(time) || !new Date(time).toISOString().startsWith(day)) return NaN;
