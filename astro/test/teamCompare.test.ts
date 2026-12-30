@@ -147,3 +147,14 @@ describe('ids from another league, and indexing', () => {
         expect((await prepWith('nba', '?ids=150')).headers.get('X-Robots-Tag')).toBe('noindex');
     });
 });
+
+test.each([['nba', '?ids=1610612751,1610612738&season=2026'], ['mbb', '?ids=150,153&season=2026']] as const)('%s: the cards come first, then the projection, then all meetings', async (league, query) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // these two reads fail here, so each section is its "unavailable" line, in the place it always has
+    const page = await render(league, query, on({ 'bball-matchup-projection': true, 'bball-series-history': true }));
+    const at = ['data-compare-card="', 'id="team-compare-provenance"', 'id="matchup-projection"', 'id="series-history"'].map((s) => page.indexOf(s));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(page.lastIndexOf('data-compare-card="')).toBeLessThan(at[1]);
+    vi.restoreAllMocks();
+});
