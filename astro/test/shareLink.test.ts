@@ -21,3 +21,12 @@ test('a denied share copies the selected variant or leaves the manual fallback a
     writeText.mockRejectedValue(new Error('denied'));
     expect(await shareLink(link, browser)).toBe('manual');
 });
+
+test('a late native rejection after dismissal cannot trigger clipboard access', async () => {
+    const controller = new AbortController();
+    const writeText = vi.fn();
+    const pending = shareLink(link, { share: async () => { throw new Error('denied'); }, clipboard: { writeText } }, controller.signal);
+    controller.abort();
+    expect(await pending).toBe('cancelled');
+    expect(writeText).not.toHaveBeenCalled();
+});

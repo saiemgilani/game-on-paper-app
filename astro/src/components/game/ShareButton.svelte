@@ -14,17 +14,18 @@
     let manual = $state('');
     let pending = $state(false);
     let root, trigger, field, timer;
-    let mounted = true;
+    let request;
 
     onDestroy(() => {
-        mounted = false;
+        request?.abort();
         clearTimeout(timer);
     });
 
-    function dismiss() {
+    function dismiss(restoreFocus = true) {
+        request?.abort();
         open = false;
         manual = '';
-        trigger?.focus();
+        if (restoreFocus) trigger?.focus();
     }
 
     async function share(href) {
@@ -34,9 +35,10 @@
         toast = '';
         pending = true;
         track('Share Card');
-        const result = await shareLink(href, navigator);
-        if (!mounted) return;
+        request = new AbortController();
+        const result = await shareLink(href, navigator, request.signal);
         pending = false;
+        if (request.signal.aborted) return;
         if (result === 'copied') {
             toast = 'Link copied';
             timer = setTimeout(() => (toast = ''), 3000);
@@ -52,8 +54,8 @@
 </script>
 
 <svelte:window
-    onclick={(e) => { if (!root.contains(e.target)) { open = false; manual = ''; } }}
-    onkeydown={(e) => { if (e.key === 'Escape' && (open || manual) && root.contains(e.target)) dismiss(); }}
+    onclick={(e) => { if (!root.contains(e.target)) dismiss(false); }}
+    onkeydown={(e) => { if (e.key === 'Escape' && (open || manual || pending) && root.contains(e.target)) dismiss(); }}
 />
 <div class="dropdown" bind:this={root}>
     <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" bind:this={trigger} aria-disabled={pending || undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => {
@@ -83,7 +85,7 @@
             <label class="form-label">Copy this link
                 <input class="form-control" bind:this={field} readonly value={manual} onclick={() => field.select()} />
             </label>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick={dismiss}>Close</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick={() => dismiss()}>Close</button>
         </div>
     {/if}
     {#if toast}
