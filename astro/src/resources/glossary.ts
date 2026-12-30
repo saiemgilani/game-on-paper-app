@@ -2,7 +2,7 @@
 import glossaryRaw from '../static/glossary.json' with { type: 'json' };
 import basketballRaw from '../static/glossary-basketball.json' with { type: 'json' };
 import { METRIC_YEAR } from '../utils/constants';
-import { FLAGS } from '../utils/features';
+import { BBALL_PLUS_FLAGS, FLAGS, isPlusLaunched } from '../utils/features';
 import { isPlusGatedPage, PLUS_MARK } from '../utils/plus';
 import type { League } from '../utils/league';
 import { SPORT_LEAGUES, leagueIsPublic, type GlossarySport } from '../utils/glossaryNav';
@@ -76,7 +76,9 @@ export function generateGlossaryItems(withFlagged = false): Glossary {
     let glossary: Glossary = new Map<string, GlossaryEntry[]>();
     try {
         console.info(`Loading glossary...`)
-        const shown = (r: GlossaryEntry) => (!r.flag || withFlagged || FLAGS[r.flag] === 'on') && (withFlagged || entryIsPublic(r));
+        // a Plus feature that is 'on' is still withheld from visitors until 'gop-plus' is (features.ts isPlusWithheld)
+        const open = (flag: string) => FLAGS[flag] === 'on' && (!BBALL_PLUS_FLAGS.has(flag) || isPlusLaunched(undefined));
+        const shown = (r: GlossaryEntry) => (!r.flag || withFlagged || open(r.flag)) && (withFlagged || entryIsPublic(r));
         ALPHABET.forEach(letter => {
             // a basketball term joins once one of its leagues' pages is public; until then the page is football's alone
             const basketball = ((basketballRaw as Record<string, GlossaryEntry[]>)[letter] ?? []).map(withSport('basketball')).filter(shown);

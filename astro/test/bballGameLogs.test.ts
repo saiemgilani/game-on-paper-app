@@ -304,6 +304,13 @@ const render = (C: any, props: Record<string, unknown>, league: string, path: st
     container.renderToString(C, { props, request: new Request(`https://gameonpaper.com${path}`), locals: { league } as App.Locals });
 
 describe('the logs', () => {
+    test("without Plus's parts: neither the POE nor the EPV+ column, everything else kept", async () => {
+        const reads = await retrievePlayerGameLog('nba', 2026, PID, { poe: false, epv: false });
+        expect([reads.poe.size, reads.epv.size, reads.degraded]).toEqual([0, 0, false]);
+        const html = await render(BbPlayerGameLog, { games: mpjGames(), reads }, 'nba', `/nba/players/${PID}`);
+        for (const h of ['TS%', 'USG%', 'ORtg', 'DRtg']) expect(html).toContain(h);
+        expect(html).not.toMatch(/POE|EPV/);
+    });
     test('player, NBA: every column, shaded cells, the consistency line; last 5 shows five games still shaded against the season', async () => {
         const reads = await retrievePlayerGameLog('nba', 2026, PID);
         const html = await render(BbPlayerGameLog, { games: mpjGames(), reads }, 'nba', `/nba/players/${PID}`);

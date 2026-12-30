@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaked, linkSamples, opened, soldEarly, visits } from '../scripts/lib/visitor-check.mjs';
+import { leaked, linkSamples, opened, soldColumns, soldEarly, unvisited, visits } from '../scripts/lib/visitor-check.mjs';
 
 describe('the visitor check of a promotion', () => {
     it('takes the flags the pull request turns on, not ones already on, turned off or new in preview', () => {
@@ -21,6 +21,21 @@ describe('the visitor check of a promotion', () => {
         expect(soldEarly('Impact (Plus) with GoP Plus and GoP Plus', { 'gop-plus': 'preview' })).toEqual(['(Plus)', 'GoP Plus']);
         expect(soldEarly('with GoP Plus', { 'gop-plus': 'on' })).toEqual([]);
         expect(soldEarly('Plus/minus: +7', { 'gop-plus': 'preview' })).toEqual([]);
+    });
+
+    it('names a Plus section that is on but not on sale, and Plus columns outside the pages built on them', () => {
+        const states = { 'bball-war': 'on', 'bball-impact': 'on', 'gop-plus': 'preview' };
+        const plus = ['bball-war', 'bball-impact'];
+        expect(leaked(['bball-war', 'bball-impact'], states, plus)).toEqual(['bball-war']);
+        expect(leaked(['bball-war'], { ...states, 'gop-plus': 'on' }, plus)).toEqual([]);
+        expect(soldColumns('/nba', ['Player', ' WAR ', 'PTS'], states)).toEqual(['WAR']);
+        expect(soldColumns('/nba/players/1?season=2026', ['POE', 'EPV+', 'BPM'], states)).toEqual(['POE', 'EPV+']);
+        for (const r of ['/mbb/pros?school=96', '/nba/players/stretches', '/nba/methods', '/glossary']) expect(soldColumns(r, ['WAR'], states), r).toEqual([]);
+        expect(soldColumns('/nba', ['WAR'], { ...states, 'gop-plus': 'on' })).toEqual([]);
+    });
+
+    it('names an opened flag it has no page for', () => {
+        expect(unvisited({ a: { routes: ['/x'] }, b: { routes: [] } }, ['a', 'b', 'c'])).toEqual(['b', 'c']);
     });
 
     it('follows one link of each shape and leaves other sites alone', () => {

@@ -18,8 +18,20 @@ export function visits(manifest, flags, add = []) {
     return pages;
 }
 
-/** Flags whose root is on the page though a visitor should not have them: anything not 'on'. */
-export const leaked = (roots, states) => [...new Set(roots)].filter((f) => f in states && states[f] !== 'on');
+/** Opened flags no visited page stands for: a promotion of a flag whose entry (or routes) is missing checks nothing. */
+export const unvisited = (manifest, flags) => flags.filter((f) => !manifest[f]?.routes?.length);
+
+// the Impact panel shows its free number, BPM, while the rest of it is Plus's
+const FREE_PART = new Set(['bball-impact']);
+/** Flags whose root is on the page though a visitor should not have them: not 'on', or Plus's while Plus is not on sale. */
+export const leaked = (roots, states, plus = []) => [...new Set(roots)].filter((f) => f in states
+    && (states[f] !== 'on' || (states['gop-plus'] !== 'on' && plus.includes(f) && !FREE_PART.has(f))));
+
+// column headers of the numbers Plus sells, and the free pages built on one of them (approved with their flags)
+const SOLD_COLUMNS = new Set(['WAR', 'RAPM', 'Adj. RAPM', 'SPM', 'BOBAN', 'POE', 'EPV', 'EPV+']);
+const SOLD_ALLOWED = /^\/(?:[a-z]+\/)?(?:methods|glossary|changelog|data-sources|pros|players\/stretches)(?:[/?#]|$)/;
+/** Plus's columns in a visitor's tables while Plus is not on sale. */
+export const soldColumns = (route, headers, states) => (states['gop-plus'] === 'on' || SOLD_ALLOWED.test(route) ? [] : [...new Set(headers.map((h) => h.trim()))].filter((h) => SOLD_COLUMNS.has(h)));
 
 /** Words about Plus or Pro in a visitor's page while they are not on sale. */
 export const soldEarly = (text, states) => (states['gop-plus'] === 'on' ? [] : [...new Set(text.match(/GoP Plus|\(Plus\)/g) ?? [])]);

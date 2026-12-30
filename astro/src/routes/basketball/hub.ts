@@ -118,7 +118,7 @@ export async function prepareBasketballHub(Astro: AstroGlobal, league: Basketbal
     const [rows, tonight, dashboards, trending] = await Promise.all([
         games.length ? retrieveGameLines(league, games) : new Map(),
         tonightOn ? prepareTonight(league, board) : undefined,
-        dashboardsOn ? prepareDashboards(league, board) : undefined,
+        dashboardsOn ? prepareDashboards(league, board, isFeatureEnabled('bball-war-boards', Astro.locals)) : undefined,
         trendingOn ? prepareTrending(league, board) : undefined,
     ]);
     if (trending && (!trending.results || !trending.games)) uncacheable(Astro);
@@ -128,15 +128,16 @@ export async function prepareBasketballHub(Astro: AstroGlobal, league: Basketbal
 
 /**
  * The WAR board is the site's current season (college: the last full one until the site's season turns); "follow a team" is
- * the board's season. A board with no games names no season, so it offers no team to follow.
+ * the board's season. A board with no games names no season, so it offers no team to follow. The WAR board is Plus's
+ * ('bball-war-boards'): a viewer without it keeps "follow a team" and no WAR is read.
  */
-async function prepareDashboards(league: BasketballLeague, board: BasketballScoreboardParams): Promise<HubDashboards> {
+async function prepareDashboards(league: BasketballLeague, board: BasketballScoreboardParams, warOn: boolean): Promise<HubDashboards> {
     const seasons = LEAGUES[league].seasons;
     const warSeason = seasons[seasons.length - 1];
     // ponytail: an off day (no games on the board) has no ESPN season, so no follow block; a date-to-season helper if that bites
     const season = board.games.find((g) => g.season?.year != null)?.season.year ?? null;
     const [war, sched, standings, strength] = await Promise.all([
-        retrieveWarLeaders(league, warSeason),
+        warOn ? retrieveWarLeaders(league, warSeason) : [],
         season === null ? [] : retrieveFollowSchedule(league, season),
         season === null || !PRO_LEAGUES.includes(league) ? [] : retrieveFollowStandings(league, season),
         season === null ? [] : retrieveFollowStrength(league, season),

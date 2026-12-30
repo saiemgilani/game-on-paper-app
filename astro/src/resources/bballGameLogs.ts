@@ -84,8 +84,8 @@ function playedGames(rows: Record<string, unknown>[], fromEspn: Map<string, stri
         .sort((a, b) => a.date.localeCompare(b.date) || a.game_id.localeCompare(b.game_id));
 }
 
-/** The player log's reads. Throws when the box read fails (no log without it); any other failed read leaves its columns blank. */
-export async function retrievePlayerGameLog(league: BasketballLeague, season: number, personId: number): Promise<PlayerLogReads> {
+/** The player log's reads; `parts` false leaves that column's read out. Throws when the box read fails (no log without it); any other failed read leaves its columns blank. */
+export async function retrievePlayerGameLog(league: BasketballLeague, season: number, personId: number, parts: { poe: boolean; epv: boolean } = { poe: true, epv: true }): Promise<PlayerLogReads> {
     const s = String(season), p = String(personId);
     const stats = leagueSource(league), games = BASKETBALL[league].gamesSource;
     const pro = PRO_LEAGUES.includes(league);
@@ -102,7 +102,7 @@ export async function retrievePlayerGameLog(league: BasketballLeague, season: nu
     const ratesR = athleteR.then((a) => (a ? read(games, 'game_player_rates', { athlete_id: a, select: 'game_id,ts_pct,usg_pct' }) : []));
     // the pros' game list is his ESPN box (the stats box has no date, opponent or result); college's is the box read itself
     const playedR: Promise<Record<string, unknown>[] | null> = pro ? athleteR.then((a) => (a ? read(games, 'player_box', { athlete_id: a, select: PLAYED_SELECT }) : null)) : boxR;
-    const poeR = read(stats, 'shot_quality_game', { person_id: p, level: 'player', select: 'game_id,poe' });
+    const poeR = parts.poe ? read(stats, 'shot_quality_game', { person_id: p, level: 'player', select: 'game_id,poe' }) : Promise.resolve([]);
     // college: his season's stats.ncaa.org id first (null: no matched pair, so no impact or EPV read), then his contests'
     // ESPN games. The crosswalk's espn_athlete_id is a bigint and ncaa_player_id text: both are compared as strings.
     const ncaaR: Promise<string | null> = pro ? Promise.resolve(p) : read(stats, 'ncaa_player_crosswalk', { espn_athlete_id: p, select: 'ncaa_player_id' })
@@ -110,7 +110,7 @@ export async function retrievePlayerGameLog(league: BasketballLeague, season: nu
     const contestsR = pro ? Promise.resolve(null) : ncaaR.then((id) => (id ? read(stats, 'ncaa_player_box', { player_id: id, select: 'contest_id,espn_game_id' }) : []));
     const byPlayer = (table: string, select: string) => ncaaR.then((id) => (id ? read(stats, table, { player_id: id, select }) : []));
     const impactR = byPlayer('game_player_impact', 'game_id,poss,plus_minus,off_rtg,def_rtg');
-    const epvR = byPlayer('epv_player_games', 'game_id,epv_own');
+    const epvR = parts.epv ? byPlayer('epv_player_games', 'game_id,epv_own') : Promise.resolve([]);
 
     const [box, espnGame, rates, poe, impact, epv, contests, playedRows] = await Promise.allSettled([boxR, espnGameR, ratesR, poeR, impactR, epvR, contestsR, playedR]);
     if (box.status === 'rejected') throw box.reason;

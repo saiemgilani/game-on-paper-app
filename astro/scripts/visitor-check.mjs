@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEVICES, launchOptions, loadChromium, newThemedContext, slugger } from './lib/browser.mjs';
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
-import { leaked, linkSamples, opened, soldEarly, visits } from './lib/visitor-check.mjs';
+import { leaked, linkSamples, opened, soldColumns, soldEarly, unvisited, visits } from './lib/visitor-check.mjs';
 
 const { values: opt } = parseArgs({ options: { 'base-astro': { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, add: { type: 'string', default: '' }, links: { type: 'string', default: '400' }, count: { type: 'boolean' } } });
 if (!opt['base-astro'] || (!opt.count && (!opt.base || !opt.out))) { console.error('needs --base-astro, --base and --out'); process.exit(2); }
@@ -22,6 +22,7 @@ const flags = opened(before.FLAGS, now.FLAGS);
 if (opt.count) { console.log(flags.length); process.exit(0); }
 if (!flags.length) { console.log('no flag is turned on: nothing to visit'); process.exit(0); }
 const pages = visits(before.FLAG_EVIDENCE, flags, opt.add.split(',').filter(Boolean));
+const missed = unvisited(before.FLAG_EVIDENCE, flags);
 mkdirSync(opt.out, { recursive: true });
 console.log(`${flags.length} flags turned on, ${pages.size} pages`);
 
@@ -43,12 +44,15 @@ async function visit(route, wanted, device) {
         if (res.status() !== 200) problems.push(`HTTP ${res.status()}`);
         const seen = await page.evaluate(() => ({
             roots: [...document.querySelectorAll('[data-flag]')].map((e) => e.dataset.flag),
+            heads: [...document.querySelectorAll('th')].map((e) => e.textContent ?? ''),
             text: document.body.innerText, over: document.documentElement.scrollWidth - innerWidth,
             links: [...document.querySelectorAll('a[href]')].map((a) => a.href), title: document.title,
         }));
         for (const { flag, selector } of wanted) if (!(await page.$(selector))) problems.push(`no ${flag} section (${selector})`);
-        const out = leaked(seen.roots, now.FLAGS);
-        if (out.length) problems.push(`still in preview, shown anyway: ${out.join(', ')}`);
+        const out = leaked(seen.roots, now.FLAGS, now.PLUS);
+        if (out.length) problems.push(`not open to visitors, shown anyway: ${out.join(', ')}`);
+        const sold = soldColumns(route, seen.heads, now.FLAGS);
+        if (sold.length) problems.push(`Plus columns: ${sold.join(', ')}`);
         for (const words of soldEarly(seen.text, now.FLAGS)) problems.push(`says "${words}"`);
         if (/\b(undefined|NaN)\b/.test(seen.text)) problems.push('prints undefined or NaN');
         if (device.name === 'mobile' && seen.over > 1) problems.push(`${seen.over}px wider than the phone`);
@@ -73,7 +77,8 @@ await browser.close();
 
 // one link of each shape, from every page visited; redirects count as answered
 const dead = [];
-const samples = linkSamples([...hrefs.keys()].filter((h) => !/^\/(admin|account)(\/|$)/.test(h))).slice(0, Number(opt.links));
+const shapes = linkSamples([...hrefs.keys()].filter((h) => !/^\/(admin|account)(\/|$)/.test(h)));
+const samples = shapes.slice(0, Number(opt.links));
 for (const href of samples) {
     const get = () => fetch(opt.base + href, { redirect: 'manual', signal: AbortSignal.timeout(90_000) }).then((r) => { r.body?.cancel(); return r.status; }, () => 0);
     let status = await get();
@@ -82,10 +87,11 @@ for (const href of samples) {
     await wait(300);
 }
 const bad = results.filter((r) => r.problems.length);
-writeFileSync(join(opt.out, 'result.json'), JSON.stringify({ flags, pages: pages.size, results, links: samples.length, dead }, null, 1));
-const md = [`## Visitor check: ${flags.length} flags turned on`, '', `${pages.size} pages on a phone and a desktop, as a visitor: ${results.length - bad.length} of ${results.length} loads clean. ${samples.length} links followed, ${dead.length} dead.`, '',
+writeFileSync(join(opt.out, 'result.json'), JSON.stringify({ flags, pages: pages.size, results, links: samples.length, linkShapes: shapes.length, missed, dead }, null, 1));
+const md = [`## Visitor check: ${flags.length} flags turned on`, '', `${pages.size} pages on a phone and a desktop, as a visitor: ${results.length - bad.length} of ${results.length} loads clean. ${samples.length} of ${shapes.length} link shapes followed, ${dead.length} dead.`, '',
+    ...(missed.length ? [`No page to visit for: ${missed.join(', ')}. Give each an evidence entry with a route before it opens.`, ''] : []),
     ...(bad.length ? ['| Page | Device | Problem |', '|---|---|---|', ...bad.map((r) => `| \`${r.route}\` | ${r.device} | ${r.problems.join('; ').replaceAll('|', '\\|')} |`), ''] : []),
     ...(dead.length ? ['| Dead link | Status | Found on |', '|---|---|---|', ...dead.map((d) => `| \`${d.href}\` | ${d.status || 'no answer'} | \`${d.from}\` |`), ''] : [])].join('\n');
 writeFileSync(join(opt.out, 'summary.md'), md);
 console.log(`\n${md}`);
-process.exit(bad.length || dead.length ? 1 : 0);
+process.exit(bad.length || dead.length || missed.length ? 1 : 0);

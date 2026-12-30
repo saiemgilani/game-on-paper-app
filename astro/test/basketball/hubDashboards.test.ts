@@ -82,7 +82,7 @@ afterAll(() => { vi.useRealTimers(); });
 const render = async (lg: BasketballLeague, locals: Partial<App.Locals> = { preview: true }) => {
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/${lg}/index.astro`);
     // every other basketball feature is off here: their reads and sections are their own tests'
-    const l = { ...locals, flagOverrides: { ...bballOnly('bball-hub', 'bball-hub-tonight', 'bball-hub-dashboards'), ...locals.flagOverrides } };
+    const l = { ...locals, flagOverrides: { ...bballOnly('bball-hub', 'bball-hub-tonight', 'bball-hub-dashboards', 'bball-war-boards'), ...locals.flagOverrides } };
     return container.renderToString(Page, { request: new Request(`https://gameonpaper.com/${lg}`), locals: l as App.Locals });
 };
 const board = (lg: BasketballLeague) => sb.mockResolvedValue({ day: DAYS[lg], events: events(lg), degraded: false });
@@ -224,6 +224,14 @@ describe('/<league> behind bball-hub-dashboards', () => {
         expect(html).not.toContain('id="hub-follow"');
         expect(html).not.toContain('id="hub-war"');
         expect(html).toContain('id="hub-index"');
+    });
+    test("without 'bball-war-boards' (Plus's): follow a team stays, no WAR table and no WAR read", async () => {
+        board('nba');
+        rows.mockImplementation(dataFrom('nba'));
+        const html = await render('nba', { preview: true, flagOverrides: { 'bball-war-boards': false } });
+        expect(html).toContain('id="hub-follow"');
+        expect(html).not.toMatch(/id="hub-war"|WAR leaders/);
+        expect(reads('player_war')).toEqual([]);
     });
     test('failed standings and strength reads: the follow block stands without the record, rank and rating', async () => {
         board('nba');

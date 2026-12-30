@@ -109,12 +109,21 @@ describe('the processor payload', () => {
 describe('the page', () => {
     let container: AstroContainer;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-    const render = (lg: BasketballLeague, g: NbaGame, flag = true) =>
-        container.renderToString(NbaGamePage, { props: { game: g }, request: new Request(`https://gameonpaper.com/${lg}/game/${g.id}`), locals: { league: lg, preview: true, flagOverrides: { ...bballOnly('bball-situational-box'), 'bball-situational-box': flag } } as unknown as App.Locals });
+    const render = (lg: BasketballLeague, g: NbaGame, flag = true, poe = true) =>
+        container.renderToString(NbaGamePage, { props: { game: g }, request: new Request(`https://gameonpaper.com/${lg}/game/${g.id}`), locals: { league: lg, preview: true, flagOverrides: { ...bballOnly('bball-situational-box', 'bball-poe'), 'bball-situational-box': flag, 'bball-poe': poe } } as unknown as App.Locals });
     const plain = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
     const row = (html: string, label: string) => html.match(new RegExp(`<tr[^>]*>\\s*<th[^>]*>${label}</th>[\\s\\S]*?</tr>`))![0];
     const hasRow = (html: string, label: string) => new RegExp(`<th[^>]*>${label}</th>`).test(html);
     const clean = (text: string) => { for (const bad of ['NaN', 'undefined', 'null', 'n/a']) expect(text).not.toContain(bad); };
+
+    test("without 'bball-poe' (Plus's): the counted columns alone, and no word of the expected points", async () => {
+        const g = game('nba');
+        const html = await render('nba', g, true, false);
+        const box = html.slice(html.indexOf('id="possession-factors"'));
+        for (const t of ['Situations', 'Shot zones', 'Ball and flow']) expect(box).toContain(`aria-label="${t}"`);
+        expect(row(html, 'Transition')).toContain(`>${g.away.splits!.transition_poss}<`);
+        expect(plain(box.slice(0, box.indexOf('</section>')))).not.toMatch(/POE|xPPP|[Ee]xpected|over expect/);
+    });
 
     test.each(LEAGUES)('%s: priced, the expected columns on all three tables, every number the producer\'s', async (lg) => {
         const g = game(lg), a = g.away.splits!, h = g.home.splits!, ea = g.away.expected!, eh = g.home.expected!;

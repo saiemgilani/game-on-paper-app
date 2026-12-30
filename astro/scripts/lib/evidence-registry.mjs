@@ -8,13 +8,14 @@ export async function evidenceRegistry(ASTRO) {
         root: ASTRO, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false },
         resolve: { alias: { 'cloudflare:workers': join(ASTRO, 'test/stubs/cloudflare-workers.ts') } },
     });
-    let FLAG_EVIDENCE, FLAGS, UNKNOWN, API, flagGroups;
+    let FLAG_EVIDENCE, FLAGS, UNKNOWN, API, flagGroups, PLUS;
     try {
         ({ FLAG_EVIDENCE, UNKNOWN } = await vite.ssrLoadModule('/src/utils/flagEvidence.ts'));
         ({ FLAGS, flagGroups } = await vite.ssrLoadModule('/src/features/flags/registry.ts'));
+        PLUS = [...(await vite.ssrLoadModule('/src/features/flags/resolve.ts')).BBALL_PLUS_FLAGS];
         API = new URL('.', (await vite.ssrLoadModule('/src/utils/league.ts')).LEAGUES.cfb.sdvApiBase).toString();
     } finally { await vite.close(); }
-    return { FLAG_EVIDENCE, FLAGS, UNKNOWN, API, flagGroups };
+    return { FLAG_EVIDENCE, FLAGS, UNKNOWN, API, flagGroups, PLUS };
 }
 
 export function manifestDigest(manifest) {

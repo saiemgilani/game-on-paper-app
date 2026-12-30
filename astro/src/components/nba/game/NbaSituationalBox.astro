@@ -10,6 +10,7 @@
 // when both sides are priced (the league's shot cells read, or the season built), else a note says so. A final with neither
 // row (a season the expected points are not built for) shows sdv-db's situational_team_games rows instead (review Q23):
 // transition, half-court and first / second chance possessions, points and ORtg, with a note for what is still missing.
+import { isFeatureEnabled } from '../../../utils/features';
 import type { EXPECTED_ZONES, NbaGame, NbaTeamExpected, NbaTeamSplits } from '../../../resources/nbaGame';
 import { dash } from '../../../nba/data/game';
 import { fmtDec, fmtPct } from '../../../nba/format';
@@ -25,8 +26,10 @@ const S = { away: game.away.splits, home: game.home.splits };
 const E = { away: game.away.expected, home: game.home.expected };
 const away = cleanAbbreviation(game.away.team), home = cleanAbbreviation(game.home.team);
 const splits = SIDES.every((x) => S[x]), expected = SIDES.every((x) => E[x]);
-// priced: both sides' expected points exist (null without the league's shot cells)
-const priced = expected && SIDES.every((x) => E[x]!.xfg_pts != null);
+// priced: both sides' expected points exist (null without the league's shot cells). They are points over expected, Plus's
+// number ('bball-poe'): a viewer without it gets the counted columns alone
+const poeOn = isFeatureEnabled('bball-poe', Astro.locals);
+const priced = poeOn && expected && SIDES.every((x) => E[x]!.xfg_pts != null);
 type K = keyof NbaTeamSplits;
 type X = keyof NbaTeamExpected;
 const pct = (n: number) => fmtPct(n, 1), int = (n: number) => String(Math.round(n)), dec1 = (n: number) => fmtDec(n, 1), dec2 = (n: number) => fmtDec(n, 2);
@@ -157,7 +160,7 @@ const sitFallback = !splits && !expected && R.away && R.home ? SITUATIONAL.map((
         The producer's per-game situational splits, counted from the play-by-play: possessions, points and points per 100 possessions
         (ORtg). Tinted and bold: the better offense. Second chance: the possession had an offensive rebound.
       </p>
-      <p class="small text-muted mt-2 mb-0">The shot zones, the turnover types and the expected points are not available for this game yet.</p>
+      <p class="small text-muted mt-2 mb-0">{poeOn ? 'The shot zones, the turnover types and the expected points' : 'The shot zones and the turnover types'} are not available for this game yet.</p>
     </div>
   </div>
   ) : (!splits && !expected) ? <p class="text-muted mb-0">The possession factors are counted from the play-by-play and are not available for this game yet.</p> : (
@@ -248,7 +251,7 @@ const sitFallback = !splits && !expected && R.away && R.home ? SITUATIONAL.map((
         long mid-range is any other two. Off a turnover: the possession started on a turnover. Paint touch: the possession had a
         shot at the rim or in the short mid-range. Expected TS% prices the field goals the same way and keeps the free throws made; expected DRtg is the opponent's expected
         points per 100 possessions.
-      </p>) : (
+      </p>) : poeOn && (
       <p class="small text-muted mt-2 mb-0">The expected points (points over expected, expected points per shot, expected TS% and DRtg) are not available for this game yet.</p>)}
     </div>
   </div>
