@@ -12,10 +12,14 @@ import { retrieveRowsFrom } from './sdv';
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
     const shares = new Map<string, CoordinatorRow[]>();
+    const teams = new Map<string, number>();
     const codes = new Map<string, string>();
     for (const row of rows) {
         const key = row.season + '/' + row.team_id;
         if (codes.has(key) && codes.get(key) !== row.team) return false;
+        const code = row.season + '/' + row.team.trim().toUpperCase();
+        if (teams.has(code) && teams.get(code) !== row.team_id) return false;
+        teams.set(code, row.team_id);
         codes.set(key, row.team);
         if (!sides.has(key)) sides.set(key, new Set());
         sides.get(key)!.add(row.side);

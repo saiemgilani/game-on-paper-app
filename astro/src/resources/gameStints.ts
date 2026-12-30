@@ -76,6 +76,9 @@ export async function retrieveEspnRosters(league: BasketballLeague, season: numb
     const roster = (teamId: number) => seasonRead(season)<Record<string, string | number | null>>(BASKETBALL[league].gamesSource, pro ? 'player_crosswalk' : 'ncaa_player_crosswalk',
         { espn_team_id: String(teamId), select: `${idCol},espn_athlete_id`, limit: ROSTER_LIMIT });
     const [home, away] = await Promise.all([roster(homeId), roster(awayId)]);
+    if ([home, away].some(rows => rows.length >= Number(ROSTER_LIMIT))) {
+        throw new Error('A capped roster cannot establish unique player links');
+    }
     // A crossed roster link can put another player's clock on a profile.
     // Require agreement in both directions, independent of feed order.
     const index = (rows: typeof home, opponent: typeof away) => {

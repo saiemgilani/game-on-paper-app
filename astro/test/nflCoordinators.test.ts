@@ -13,6 +13,16 @@ type Row = Record<string, any>;
 const raw = JSON.parse(readFileSync(new URL('./fixtures/nfl-coordinators.json', import.meta.url)).toString()) as { columns: string[]; rows: unknown[][] };
 const ROWS: Row[] = raw.rows.map((r) => Object.fromEntries(raw.columns.map((c, i) => [c, r[i]])));
 
+test('unit pairs sharing a team abbreviation under different IDs get a short retry', () => {
+    const first = ROWS[0];
+    const unit = ROWS.filter(r => r.team_id === first.team_id && r.season === first.season);
+    const conflict = unit.map(r => ({ ...r, team_id: Number(r.team_id) + 10000 }));
+    const ttl = (data: Row[]) => coordinatorTTL({ data: data as Parameters<typeof coordinatorTTL>[0]['data'] });
+    expect(ttl(unit)).toBe(86400);
+    expect(ttl([...unit, ...conflict])).toBe(60);
+    expect(ttl([...conflict, ...unit])).toBe(60);
+});
+
 const feed = { fail: false, rows: ROWS, calls: [] as { table: string; query: Row }[] };
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),

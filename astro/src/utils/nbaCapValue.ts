@@ -64,10 +64,10 @@ function seasonIds(rows: CapIdPair[]) {
 
 /** The column's numbers for one team; null when neither season has enough WAR or the sheet may not carry it. */
 export function capValue(sheet: CapSheet, reads: CapValueReads): CapValue | null {
-    if (!capValueAllowed(sheet)) return null;
+    if (!capValueAllowed(sheet) || !wholeSeason(reads.war)) return null;
     const early = tooEarly(reads.war);
     const rows = early ? reads.priorWar ?? [] : reads.war;
-    if (tooEarly(rows)) return null;
+    if ((early && !wholeSeason(rows)) || tooEarly(rows)) return null;
     const league = leagueWar(rows);
     const cap = numberOrNull(sheet.cap_lines!.salary_cap)!;
     const perWin = LEAGUE_PAYROLL_CAPS * cap / SEASON_WAR;

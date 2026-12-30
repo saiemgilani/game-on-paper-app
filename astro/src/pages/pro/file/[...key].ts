@@ -22,6 +22,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
     const head = request?.method === 'HEAD';
     try {
         file = isProKey(key) ? await proFile(key, head) : null;
+        if (head && request?.signal?.aborted) return new Response(null, { status: 499, headers });
         if (!file) return new Response('Not found', { status: 404, headers });
         // The client can disconnect during the bucket read. Do not spend
         // a download on an abandoned request or leave its stream open.

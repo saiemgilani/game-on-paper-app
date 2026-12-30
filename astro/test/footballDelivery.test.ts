@@ -113,6 +113,17 @@ describe('anonymous delivery evidence', () => {
         expect(receiptEvidence(batch, ordered, build).currentPair).toBe(true);
     });
 
+    it('an untrusted response clock on any visit prevents a current receipt and median', () => {
+        const batch = { consumerBuild: build, acknowledged: 1, recovered: 0, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
+        const visits = [1, 4, 7].map(age => ({ ...sample, ageSeconds: age, responseStartMs: batch.observedAtMs + age * 1000 }));
+        expect(receiptEvidence(batch, visits, build).currentPair).toBe(true);
+        for (const bad of visits) for (const responseStartMs of [undefined, 0, bad.responseStartMs + 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+            const rows = visits.map(row => row === bad ? { ...row, responseStartMs } : row);
+            expect(receiptEvidence(batch, rows, build).currentPair).toBe(false);
+            expect(mobileSummary(rows, build).complete).toBe(false);
+        }
+    });
+
     it('distinguishes the exact Age boundary from the next second on all three dated visits', () => {
         const batch = { consumerBuild: build, acknowledged: 1, recovered: 0, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
         const visits = [1, 4, 7].map(ageSeconds => ({ ...sample, ageSeconds, paintWindowMs: 1500,
