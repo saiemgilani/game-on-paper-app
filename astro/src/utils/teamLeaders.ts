@@ -43,8 +43,16 @@ export function seasonChartCompanions([x, ...rest]: string[]): string[] {
     // A margin already includes the two unit values. Prefer a second
     // margin for the same split before offering its components.
     if (x.includes('_margin')) {
-        const other = axes.findIndex(key => key.includes('_margin'));
-        if (other > 0) axes.unshift(...axes.splice(other, 1));
+        // A reader may hide the first choice. Keep the remaining margins
+        // ahead of either component without reordering the table itself.
+        axes.sort((a, b) => Number(b.includes('_margin')) - Number(a.includes('_margin')));
+    }
+    // On share boards prefer a comparable game pace over season totals
+    // when both efficiency measures are hidden. Explicit sorts still win.
+    if (/^(pass|rush)rate_(off|def)$/.test(x)) {
+        const pace = axes.findIndex(key => key.startsWith('playsgame_') && /_(pass|rush)$/.test(key));
+        const volume = axes.findIndex(key => key.startsWith('plays_'));
+        if (volume >= 0 && pace > volume) axes.splice(volume, 0, ...axes.splice(pace, 1));
     }
     // When teams play the same number of games, a total and its per-game
     // version scale together. Keep both available for an explicit sort.

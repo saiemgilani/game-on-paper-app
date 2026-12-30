@@ -369,13 +369,15 @@ function setupSeasonChart(root: HTMLElement, win: Window) {
     const headers = axes.map(key => byKey.get(key)).filter((h): h is HTMLElement => !!h);
     const update = () => {
         const visible = headers.filter(h => win.getComputedStyle(h).display !== 'none');
-        if (fallback) fallback.hidden = visible.length > 0;
+        if (fallback && fallback.hidden !== (visible.length > 0)) fallback.hidden = visible.length > 0;
         const chosen = visible.find(h => h.hasAttribute('aria-sort')) ?? visible[0] ?? headers[0];
         if (!chosen) return;
         const url = new URL(chart.href);
-        url.searchParams.set('y', chosen.dataset.order!);
-        chart.href = url.href;
-        label.textContent = chosen.dataset.label!;
+        if (url.searchParams.get('y') !== chosen.dataset.order) {
+            url.searchParams.set('y', chosen.dataset.order!);
+            chart.href = url.href;
+        }
+        if (label.textContent !== chosen.dataset.label) label.textContent = chosen.dataset.label!;
     };
     root.querySelector('#team-leaders')?.addEventListener('leader-sort', update);
     const columns = root.querySelector('[data-flag="hide-columns"]');

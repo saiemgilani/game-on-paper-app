@@ -69,9 +69,14 @@ describe('published production evidence', () => {
         const completed = Date.parse('2026-12-27T10:00:00Z');
         const failure = { ...card, automated_state: 'failing', statuses: { ...statuses, E1: 'fail' },
             generated_at: new Date(completed + 1000).toISOString() };
-        const audit = (patch: object) => publicationAudit({ ...index, flags: { [name]: { ...failure, ...patch } } },
+        const audit = (patch: object, published = failure.generated_at) => publicationAudit({
+            ...index, generated_at: published, flags: { [name]: { ...failure, ...patch } },
+        },
             build, expected, completed, completed + 2000);
         expect(audit({}).failures).toEqual({ measured: [name], unverified: [] });
+        for (const stamp of ['', new Date(completed).toISOString(), new Date(completed + 3000).toISOString()]) {
+            expect(audit({}, stamp).failures).toEqual({ measured: [], unverified: [name] });
+        }
         for (const change of [{ generated_at: undefined }, { generated_at: new Date(completed + 3000).toISOString() },
             { generated_at: new Date(completed - 1).toISOString() },
             { method: 'local-build' }, { manifestDigest: '' }, { servedVersions: {} }]) {
