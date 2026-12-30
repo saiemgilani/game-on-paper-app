@@ -97,6 +97,10 @@ def _credits(
     for index, play in enumerate(plays):
         if not play["pass_attempt"]:
             continue
+        play["previous_play_id"] = plays[index - 1]["id"] if index else None
+        following = plays[index + 1] if index + 1 < len(plays) else None
+        play["following_play_id"] = following["id"] if following else None
+        play["next_same_drive"] = bool(following and following["drive.id"] == play["drive.id"])
         play["original_yards"] = play["yds_receiving"]
         # The interception's direction was parsed into the passer name.
         if play["id"] == 3401260350049:
@@ -121,11 +125,13 @@ def unnamed_attempts(pbp: pl.DataFrame) -> pl.DataFrame:
             "game_id": GAME, "play_id": play["id"], "order": play["game_play_number"],
             "drive_id": play["drive.id"], "drive_team_id": play["pos_team_id"],
             "drive_team": play["drive.team.abbreviation"], "yards_to_goal": play["start.yardsToEndzone"],
-            "passer": passer, "interception": play["int"],
+            "passer": passer, "passer_attempt": number, "interception": play["int"],
+            "previous_play_id": play["previous_play_id"], "following_play_id": play["following_play_id"],
+            "next_same_drive": play["next_same_drive"],
             # An interception may also have an intended receiver.
             "needs_target_review": True,
         }
-        for passer, throws in attempts.items() for play in throws
+        for passer, throws in attempts.items() for number, play in enumerate(throws, 1)
         if play["receiver_player_name"] is None
     ]).sort("order")
 
@@ -231,6 +237,7 @@ def replay_details(
                     target_review.append({
                         "athlete_id": int(player["athlete"]["id"]), "name": name,
                         "box_team_id": box, "drive_team_id": drive, "named_throws": identified,
+                        "catches": len(rows), "named_incompletions": identified - len(rows),
                         "targets": targets, "targets_without_named_play": targets - identified,
                     })
                     available[drive] -= targets
@@ -263,4 +270,15 @@ def replay_details(
     review = pl.DataFrame(target_review)
     if read_digest(review.select("athlete_id", "targets").to_dicts()) != TARGETS:
         raise ContractError("exhibition targets differ from captured box")
+    # The drive team is authoritative here, not the reversed box heading.
+    # A target gap narrows the team-level review, never the individual throw.
+    unknown = Counter(p["pos_team_id"] for p in throws if p["receiver_player_name"] is None)
+    for team_id in available:
+        gaps = sum(r["targets_without_named_play"] for r in target_review if r["drive_team_id"] == team_id)
+        if unknown[team_id] != gaps + available[team_id]:
+            raise ContractError("unreconciled exhibition target coverage")
+    review = review.with_columns(
+        pl.col("drive_team_id").replace_strict(dict(unknown)).alias("team_unnamed_attempts"),
+        pl.col("drive_team_id").replace_strict(dict(available)).alias("team_attempts_without_box_target"),
+    )
     return pl.DataFrame(result).sort("athlete_id"), pl.DataFrame(spots), review

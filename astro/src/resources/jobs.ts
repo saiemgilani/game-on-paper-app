@@ -47,7 +47,7 @@ export const jobsOn = (kind: JobKind): boolean => (FLAGS[QUEUES[kind].flag] as s
 
 /** Hand a job to its queue. False: it was not taken, and the caller does the work itself. Never throws. */
 export async function enqueue<K extends JobKind>(kind: K, body: Jobs[K], delaySeconds = 0): Promise<boolean> {
-    if (!jobsOn(kind)) return false;
+    if (!jobsOn(kind) || !Number.isFinite(delaySeconds)) return false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
         await Promise.race([
@@ -69,9 +69,17 @@ export async function enqueue<K extends JobKind>(kind: K, body: Jobs[K], delaySe
 export async function askRepack(body: Jobs['repack'], forSeconds: number, delaySeconds = 0): Promise<boolean> {
     if (!jobsOn('repack')) return false;
     const key = `repack-asked:${body.league}:${body.id}`;
-    if (await env.ESPN_API_CACHE.get(key).catch(() => null)) return true;
+    // The marker is advisory. A missing binding, a synchronous failure, or
+    // a corrupted value must not suppress the only request for this game.
+    try {
+        if (await env.ESPN_API_CACHE?.get(key) === '1') return true;
+    } catch { /* try the queue without a marker */ }
     if (!(await enqueue('repack', body, delaySeconds))) return false;
-    await env.ESPN_API_CACHE.put(key, '1', { expirationTtl: Math.max(60, Math.ceil(forSeconds)) }).catch((e: unknown) => console.warn(`${key} not kept: ${e}`));
+    try {
+        if (Number.isFinite(forSeconds)) {
+            await env.ESPN_API_CACHE?.put(key, '1', { expirationTtl: Math.max(60, Math.ceil(forSeconds)) });
+        }
+    } catch { console.warn(key + ' not kept'); }
     return true;
 }
 
@@ -97,7 +105,9 @@ export async function runJobs(batch: MessageBatch, handlers: JobHandlers, report
     }
     const reports = new Set<string>();
     batch.messages.forEach((m, i) => {
-        const o = outcomes[i] ?? { error: 'no outcome' };
+        const result = outcomes[i];
+        const o = result && typeof result === 'object' && 'wait' in result && !Number.isFinite(result.wait)
+            ? { error: 'invalid retry delay' } : result ?? { error: 'no outcome' };
         if (o === 'done') return m.ack();
         // a wait spends a try too, and the last one ends in the dead-letter queue: say so
         if ('wait' in o && m.attempts > consumer.max_retries) reports.add(`${kind} job given up after ${m.attempts} tries, kept in ${DEAD_QUEUE}: ${o.why}`);
