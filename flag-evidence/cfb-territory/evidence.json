@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/territory": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "7226f586955f5cff2d30961bb02fae1f884a1e50-52772252859"
   ],
   "/territory?season=2025&week=0": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "7226f586955f5cff2d30961bb02fae1f884a1e50-52772252859"
   ],
   "/territory?season=2025": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "7226f586955f5cff2d30961bb02fae1f884a1e50-52772252859"
   ]
  },
  "flag": "cfb-territory",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T14:58:29.718Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "7226f586955f5cff2d30961bb02fae1f884a1e50",
  "method": "production-preview",
  "summary": "ACC-2026-0603: /territory, a map of who holds the country: each county starts with the nearest FBS stadium's team, and a win over another FBS team takes all the loser holds. A step a week since 2004, with that week's captures and a table of the holders.",
  "manifest": {
@@ -119,40 +119,40 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/territory?season=2025&week=0: CLS 0.012, LCP 4460 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/territory",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2297.2881500000003,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2436.23225,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/territory?season=2025&week=0",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 4459.57395,
-     "runs": 3,
-     "failed_runs": 2,
-     "failed_cls": 0,
-     "failed_lcp": 2,
-     "cls_observed": 0.009323874084521623,
-     "status": "fail"
-    },
-    {
-     "route": "/territory?season=2025",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2346.97005,
+     "lcp_ms": 2038.5296000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009954678299501704,
+     "status": "pass"
+    },
+    {
+     "route": "/territory?season=2025",
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2176.1968500000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.009646583654486878,
      "status": "pass"
     }
    ]
@@ -164,8 +164,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "7226f586955f5cff2d30961bb02fae1f884a1e50",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52772253119"
    }
   },
   "E6": {
@@ -177,7 +177,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T14:58:29.718Z"
   },
   "E5": {
    "status": "n/a",
@@ -258,6 +258,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "d6da847b2b8be91a8d5bc248cefffa3781525599de9d252f64fbf4e45e70dfa7"
+ "automated_state": "passing",
+ "verdict_digest": "93155e926619b9fc019be8bf1b8bdd1a090fdbe3f57bcc6b5d3ae44b196b72fe"
 }

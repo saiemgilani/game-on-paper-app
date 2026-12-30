@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T14:58:29.718Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "7226f586955f5cff2d30961bb02fae1f884a1e50",
  "previewFlags": [
   "team-epa-timeline",
   "scoreboard-pins",
@@ -3184,17 +3184,17 @@
   "cfb-territory": {
    "servedVersions": {
     "/territory": [
-     "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+     "7226f586955f5cff2d30961bb02fae1f884a1e50-52772252859"
     ],
     "/territory?season=2025&week=0": [
-     "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+     "7226f586955f5cff2d30961bb02fae1f884a1e50-52772252859"
     ],
     "/territory?season=2025": [
-     "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+     "7226f586955f5cff2d30961bb02fae1f884a1e50-52772252859"
     ]
    },
-   "generated_at": "2026-12-30T09:13:49.027Z",
-   "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+   "generated_at": "2026-12-30T14:58:29.718Z",
+   "commit": "7226f586955f5cff2d30961bb02fae1f884a1e50",
    "manifestDigest": "f21ce816fff677954201031dbee548665ee324e04f7081cad9f4966c4eb9128d",
    "method": "production-preview",
    "summary": "ACC-2026-0603: /territory, a map of who holds the country: each county starts with the nearest FBS stadium's team, and a win over another FBS team takes all the loser holds. A step a week since 2004, with that week's captures and a table of the holders.",
@@ -3203,17 +3203,17 @@
     "/territory?season=2025&week=0",
     "/territory?season=2025"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "fail",
+    "E3": "pass",
     "E4": "warn",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "d6da847b2b8be91a8d5bc248cefffa3781525599de9d252f64fbf4e45e70dfa7"
+   "verdict_digest": "93155e926619b9fc019be8bf1b8bdd1a090fdbe3f57bcc6b5d3ae44b196b72fe"
   },
   "cfb-realignment": {
    "servedVersions": {
