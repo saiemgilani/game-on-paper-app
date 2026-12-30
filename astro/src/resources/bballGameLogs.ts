@@ -62,11 +62,33 @@ const minutes = (v: unknown): number | null => {
 const by = <R extends Record<string, unknown>, V>(rows: R[], key: string, pick: (r: R) => V) => new Map(rows.map((r) => [String(r[key]), pick(r)]));
 const settled = <T>(r: PromiseSettledResult<T>, empty: T): T => (r.status === 'fulfilled' ? r.value : empty);
 
+// Both directions are used. Drop only disputed pairs, allowing identical repeats and unmapped games.
+function gamePairs(rows: Record<string, unknown>[], source: string): Map<string, string> {
+    const forward = new Map<string, string>();
+    const reverse = new Map<string, string>();
+    const disputed = new Set<string>();
+    for (const row of rows) {
+        if (!row[source] || !row.espn_game_id) continue;
+        const id = String(row[source]), espn = String(row.espn_game_id);
+        const prior = reverse.get(espn);
+        if (prior && prior !== id) {
+            disputed.add(prior);
+            disputed.add(id);
+        }
+        if (forward.has(id) && forward.get(id) !== espn) disputed.add(id);
+        reverse.set(espn, id);
+        forward.set(id, espn);
+    }
+    for (const id of disputed) forward.delete(id);
+    return forward;
+}
+
 /** One pro season's ESPN game id per stats game id (schedule_crosswalk): one cached read shared by every page of the season. */
 async function proGames(league: BasketballLeague, season: number): Promise<Map<string, string>> {
     const rows = await retrieveRowsFrom<Record<string, unknown>>(BASKETBALL[league].gamesSource, 'schedule_crosswalk',
         { season: String(season), select: `espn_game_id,${league}_game_id`, limit: SEASON_GAMES_LIMIT }, TTL, true);
-    return new Map(rows.filter((r) => r[`${league}_game_id`] && r.espn_game_id).map((r) => [String(r[`${league}_game_id`]), String(r.espn_game_id)]));
+    if (rows.length >= Number(SEASON_GAMES_LIMIT)) throw new Error('Game crosswalk may be truncated');
+    return gamePairs(rows, league + '_game_id');
 }
 
 /** The box columns the game list reads (both leagues' ESPN player_box). */
@@ -140,7 +162,7 @@ export async function retrievePlayerGameLog(league: BasketballLeague, season: nu
     for (const r of optional) if (r.status === 'rejected') console.error(`player ${personId} game log: a read failed: ${r.reason}`);
     // the impact and EPV rows' game id -> the page's: the stats id itself for the pros, the contest's ESPN game in college
     const contestRows = settled(contests, []) ?? [];
-    const toPage = pro ? null : new Map(contestRows.filter((r) => r.contest_id && r.espn_game_id).map((r) => [String(r.contest_id), String(r.espn_game_id)]));
+    const toPage = pro ? null : gamePairs(contestRows, 'contest_id');
     const rekey = <V>(rows: Record<string, unknown>[], pick: (r: Record<string, unknown>) => V) => new Map(rows.flatMap((r) => {
         const id = toPage ? toPage.get(String(r.game_id)) : String(r.game_id);
         return id ? [[id, pick(r)] as const] : [];
@@ -187,13 +209,23 @@ export async function retrieveTeamGameFlow(league: BasketballLeague, season: num
         retrieveRowsFrom<Record<string, unknown>>(leagueSource(league), 'game_flow', { season: String(season), team_id: String(pro ? teamId : espnId), select: 'game_id,opp_team_id,pts,opp_pts,lead_pct,lead_changes,largest_lead,max_run', limit: GAME_LIMIT }, TTL, true),
         pro ? proGames(league, season) : Promise.resolve(null),
     ]);
+    if (rows.length >= Number(GAME_LIMIT)) throw new Error('Team game flow may be truncated');
     const flow: FlowRead[] = rows.map((r) => ({ game_id: String(r.game_id), opp_team_id: num(r.opp_team_id), pts: num(r.pts), opp_pts: num(r.opp_pts), lead_pct: num(r.lead_pct), lead_changes: num(r.lead_changes), largest_lead: num(r.largest_lead), max_run: num(r.max_run) }));
     const pick = ({ lead_pct, lead_changes, largest_lead, max_run }: FlowRead): FlowRow => ({ lead_pct, lead_changes, largest_lead, max_run });
-    if (toEspn) return new Map(flow.flatMap((f) => (toEspn.has(f.game_id) ? [[toEspn.get(f.game_id)!, pick(f)] as const] : [])));
+    if (toEspn) {
+        const out = new Map<string, FlowRow>();
+        for (const g of games) {
+            const hits = flow.filter((f) => toEspn.get(f.game_id) === g.gameId);
+            if (hits.length === 1 && g.teamScore != null && g.oppScore != null
+                && hits[0].pts === g.teamScore && hits[0].opp_pts === g.oppScore) out.set(g.gameId, pick(hits[0]));
+        }
+        return out;
+    }
     // ponytail: college joins on (opponent, score) because the contest id has no ESPN crosswalk here; ambiguous matches are dropped
     const out = new Map<string, FlowRow>();
     for (const g of games) {
         if (g.teamScore === null || g.oppScore === null) continue;
+        if (games.some((other) => other !== g && other.oppId === g.oppId && other.teamScore === g.teamScore && other.oppScore === g.oppScore)) continue;
         const hits = flow.filter((f) => f.opp_team_id === g.oppId && f.pts === g.teamScore && f.opp_pts === g.oppScore);
         if (hits.length === 1) out.set(g.gameId, pick(hits[0]));
     }
