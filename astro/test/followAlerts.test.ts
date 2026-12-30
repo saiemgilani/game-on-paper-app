@@ -161,6 +161,26 @@ describe('the hourly look', () => {
         expect(await detectEvents(state, nba(), now)).toEqual({});
         expect(state.reports.nba).toBe('2026-12-25');
     });
+    test('conflicting injury statuses hold the comparison day until the report is corrected', async () => {
+        const [before, after] = days('nba');
+        const old = before.find(r => Number(r.athlete_id) === 3945274)!;
+        const changed = after.find(r => Number(r.athlete_id) === 3945274)!;
+        const conflict = { ...changed, status: old.status };
+        const ids = [{ espn_athlete_id: 3945274, nba_player_id: 1629029 }];
+        for (const latest of [[conflict, ...after], [...after, conflict]]) {
+            rows.read = async table => table === 'espn_injuries' ? [...before, ...latest] : ids;
+            const state = emptyState();
+            expect(await detectEvents(state, nba(), now)).toEqual({});
+            expect(state.reports.nba).toBeUndefined();
+            state.reports.nba = old.as_of_date;
+            expect(await detectEvents(state, nba(), now)).toEqual({});
+            expect(state.reports.nba).toBe(old.as_of_date);
+            rows.read = async table => table === 'espn_injuries' ? [...before, ...after, changed] : ids;
+            expect((await detectEvents(state, nba(), now))['nba:player:1629029:status']).toMatch(/^Now out/);
+            expect(state.reports.nba).toBe(changed.as_of_date);
+        }
+        expect(statusEvents('nba', [...before, { ...old, status: changed.status }], after, id => id)).toBeNull();
+    });
     test('disputed player crosswalks retain team notices without targeting the wrong player', async () => {
         const pair = { espn_athlete_id: 3945274, nba_player_id: 1629029 };
         const other = { ...pair, nba_player_id: 1629008 };

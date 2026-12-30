@@ -132,14 +132,26 @@ export interface InjuryRow { as_of_date: string; athlete_id: string | number; at
 /** ESPN keeps healthy NFL players on the list as "Active", the same as not being on it. */
 const listed = (r: InjuryRow | undefined) => (r?.status && !/^active$/i.test(r.status) ? r.status : null);
 
+/** A replayed row is harmless. Conflicting reports must wait for a corrected snapshot. */
+export function injurySnapshot(rows: InjuryRow[]): Map<string, InjuryRow> | null {
+    const players = new Map<string, InjuryRow>();
+    for (const row of rows) {
+        const id = String(row.athlete_id), prior = players.get(id);
+        if (prior && (listed(prior) !== listed(row) || String(prior.team_id) !== String(row.team_id)
+            || prior.detail_type !== row.detail_type || prior.athlete_display_name !== row.athlete_display_name)) return null;
+        players.set(id, row);
+    }
+    return players;
+}
+
 /**
  * The status changes between two daily snapshots of a league's injury report. A snapshot under half the size of the one
  * before is a bad pull, not a healthy league: null, and the next pass compares again. `playerId` maps ESPN's athlete id to
  * the player page's; a player without one still counts for their team.
  */
 export function statusEvents(league: AlertLeague, before: InjuryRow[], after: InjuryRow[], playerId: (espn: string) => string | null): AlertEvents | null {
-    const was = new Map(before.map((r) => [String(r.athlete_id), r])), now = new Map(after.map((r) => [String(r.athlete_id), r]));
-    if (now.size < was.size / 2) return null;
+    const was = injurySnapshot(before), now = injurySnapshot(after);
+    if (!was || !now || now.size < was.size / 2) return null;
     const out: AlertEvents = {};
     const teams = new Map<string, string[]>();
     for (const id of new Set([...was.keys(), ...now.keys()])) {

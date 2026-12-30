@@ -11,7 +11,7 @@ import { teamHrefFromEspn } from '../nba/links';
 import { easternDate, latestSnapshot, shiftDate } from '../utils/gameInfo';
 import {
     ALERT_LEAGUES, ALERT_STATE_KEY, ALERTS_PREFIX, alertsKey, eventKey, highEvent, highStats, MAX_REPORT_GAP_DAYS, parseAlerts, ratingEvents,
-    runFollowAlerts, seasonHighs, statusEvents, withoutDevice,
+    injurySnapshot, runFollowAlerts, seasonHighs, statusEvents, withoutDevice,
     type AlertDoc, type AlertEvents, type AlertLeague, type AlertRun, type AlertState, type Follow, type InjuryRow, type RankRow,
 } from '../utils/followAlerts';
 import { getMany, inChunks, listKeys } from '../utils/kvList';
@@ -60,7 +60,11 @@ async function statusPass(lg: AlertLeague, state: AlertState, today: string): Pr
     const latest = latestSnapshot(rows);
     if (!latest || latest > today || (seen && latest <= seen)) return {};
     const before = rows.filter((r) => r.as_of_date === seen);
-    if (!before.length) { state.reports[lg] = latest; return {}; }
+    const after = rows.filter((r) => r.as_of_date === latest);
+    if (!before.length) {
+        if (injurySnapshot(after)) state.reports[lg] = latest;
+        return {};
+    }
     // ESPN's athlete id to the player page's: the same id in the NFL, the league's own in the pros' basketball
     let page = (id: string): string | null => id;
     if (lg === 'nba' || lg === 'wnba') {
@@ -75,7 +79,7 @@ async function statusPass(lg: AlertLeague, state: AlertState, today: string): Pr
         }
         page = (id) => map.get(id) ?? null;
     }
-    const events = statusEvents(lg, before, rows.filter((r) => r.as_of_date === latest), page);
+    const events = statusEvents(lg, before, after, page);
     if (events === null) return {};
     state.reports[lg] = latest;
     return events;
