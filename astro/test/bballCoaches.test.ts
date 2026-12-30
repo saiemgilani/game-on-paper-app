@@ -190,7 +190,7 @@ describe('the template', () => {
     test("a season board: the producer's ranks and percentile shading, pace plain, the partial rows unranked, the notice", async () => {
         const html = await render({ league: 'nba', seasons: seasonsOf('nba'), season: 2025, board: 'ratings', sort: 'net_rtg', rows: fx.nba.seasons });
         expect(html).toContain('2024-25 NBA Head Coaches: Ratings');
-        expect(html).toMatch(/id="coach-coverage"[^>]*>[\s\S]*?about 23% of NBA regular-season games have no coach credited/);
+        expect(html).toMatch(/id="coach-coverage"[^>]*>Every regular-season game since 1996-97 counts for the head coach that day\. In the season being played/);
         // a muted one-line note like football's, not a warning box, and no list of the uncredited teams
         expect(html).toMatch(/<p class="[^"]*text-muted[^"]*" id="coach-coverage">[^<]*<\/p>/);
         expect(html).not.toContain('alert-warning');
@@ -245,7 +245,7 @@ describe('the template', () => {
     });
     test('a tied producer rank prints as a tie (the WNBA 2025 win% cohort)', async () => {
         const html = await render({ league: 'wnba', seasons: seasonsOf('wnba'), season: 2025, board: 'ratings', sort: 'win_pct', rows: fx.wnba.seasons });
-        expect(html).toContain('about 45% of WNBA regular-season games');
+        expect(html).toContain('except 14 in 2004 when two Los Angeles Sparks coaches shared the job.');
         expect(html).toMatch(/T-2/);
     });
     test('the careers board: teams and season spans, no team logos, careers wording', async () => {
@@ -253,7 +253,7 @@ describe('the template', () => {
         expect(html).toContain('NBA Head Coach Careers: Four Factors');
         expect(html).toContain('<abbr title="DET, IND, DAL">3 teams</abbr>');
         expect(html).toContain('2002–2026 (24)');
-        expect(html).toContain('careers count only the credited games');
+        expect(html).toContain('since 1996-97 counts for the head coach that day; earlier games are not in these careers.');
         expect(html).not.toMatch(/<img[^>]*team-logo-/);
     });
     test('no rows: the empty state, no table', async () => {

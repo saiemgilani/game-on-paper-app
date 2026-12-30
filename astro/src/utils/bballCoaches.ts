@@ -21,24 +21,27 @@ export function bballCoachFlag(league: BballCoachLeague): 'bball-coaches' | 'bba
 }
 
 /**
- * The first season the coach tables hold: the pros' measured on the Data API (2026-11-05: 1997 has no rows); college's is
+ * The first season the coach tables hold: the pros' is the site's first (the tables start at 1997); college's is
  * the start of the 2014-2026 range sdv-py's coach cards were validated on, which the NM-0408 backfill wrote.
  */
 export const BBALL_COACH_FIRST_SEASON: Record<BballCoachLeague, number> = { nba: 1998, wnba: 1998, mbb: 2014, wbb: 2014 };
 
 /**
- * The coverage notice. A team-season whose coach of record no single placement fits is left out, not guessed (sdv-py
- * #1109): against Basketball-Reference for 2016-2026, 77% of NBA and 55% of WNBA regular-season games are credited
- * (sdv-db #196). College seasons leave out a team-season whose card record falls short of the team's by more than a
- * game and a loss (mostly a coach change mid-season): 47 of 4,625 MBB and 47 of 4,595 WBB carded team-seasons,
- * 2014-2026 (sdv-db #412 backfill, 2026-12-12). The share is the producer's measurement, quoted, not computed here.
+ * The coverage notice. The pros credit every regular-season game to the coach a per-game list names (sdv-db's
+ * `team_game_head_coach`), except 14 games of 2004 that two Los Angeles Sparks coaches shared; the season being played is
+ * credited from the staff lists until that list reaches it, which can leave out a team that has just changed coach. College
+ * seasons leave out a team-season whose card record falls short of the team's by more than a game and a loss (mostly a
+ * coach change mid-season): 47 of 4,625 MBB and 47 of 4,595 WBB carded team-seasons, 2014-2026 (sdv-db #412 backfill,
+ * 2026-12-12). The share is the producer's measurement, quoted, not computed here.
  */
-export const BBALL_COACH_UNCREDITED: Record<BballCoachLeague, string> = {
-    nba: 'about 23%',
-    wnba: 'about 45%',
-    mbb: 'about 1%',
-    wbb: 'about 1%',
-};
+export function bballCoachCoverage(league: BballCoachLeague, careers: boolean): string {
+    if (COLLEGE_COACH_LEAGUES.includes(league)) {
+        return `A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: about 1% of ${league.toUpperCase()} team-seasons are left out${careers ? ', so careers count only the credited games' : ''}.`;
+    }
+    const shared = league === 'wnba' ? ', except 14 in 2004 when two Los Angeles Sparks coaches shared the job' : '';
+    const first = league === 'nba' ? '1996-97' : '1997';
+    return `Every regular-season game since ${first} counts for the head coach that day${shared}${careers ? '; earlier games are not in these careers' : ''}. In the season being played, a team that has just changed coach can be missing for a while.`;
+}
 
 /**
  * The seasons on the boards whose teams played fewer games than a normal year's (or different numbers of them), said under the
@@ -80,7 +83,7 @@ export function bballCoachSourcing(league: BballCoachLeague): { scope: string; s
         : {
             college: false,
             scope: "Regular season, each coach's own games: a coach who took over mid-season is credited only the games after taking over.",
-            source: `the ${league === 'nba' ? 'NBA' : 'WNBA'} staff lists and ESPN's coaching records`,
+            source: `the ${league === 'nba' ? 'NBA' : 'WNBA'} staff lists and the dates Wikipedia gives for coaching changes`,
             empty: "It is published once the season's games have been processed.",
         };
 }

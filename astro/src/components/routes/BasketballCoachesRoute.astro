@@ -13,7 +13,7 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
 import { coachBestDir, coachNextDir, coachOpenDir, formatCoachValue, formatSeasonSpan, numericValue, type CoachRow } from '../../utils/coaches';
-import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachFlag, bballCoachGames, bballCoachSort, bballCoachSourcing, bballShortSeason, splitBballCoachRows } from '../../utils/bballCoaches';
+import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachCoverage, bballCoachFlag, bballCoachGames, bballCoachSort, bballCoachSourcing, bballShortSeason, splitBballCoachRows } from '../../utils/bballCoaches';
 import { formatRank, generateColorRampValue, tiedRanks } from '../../utils/misc';
 import { LEAGUES, leaguePath, smallTeamLogo } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
@@ -84,11 +84,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                 <PhoneFold>
                     <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
                     <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it{dir && ', and again to reverse it'}.</p>
-                    {sourcing.college ? (
-                        <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons are left out{careers ? ', so careers count only the credited games' : ''}.</p>
-                    ) : (
-                        <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when its games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
-                    )}
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">{bballCoachCoverage(league, careers)}</p>
                 </PhoneFold>
             </div>
             <div class="ms-auto col-lg-5 col-xs-12">
