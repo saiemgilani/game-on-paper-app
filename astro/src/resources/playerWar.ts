@@ -72,17 +72,26 @@ export interface EpvPlayerSeasonRow {
     epv_own_pct: number | null;
 }
 
-const read = <T>(league: BasketballLeague, table: string, query: Record<string, string>) =>
-    retrieveRowsFrom<T>(leagueSource(league), table, query, TTL, true, NBA_READ_TIMEOUT_MS);
+const valueColumns = {
+    player_war: ['war', 'war_lo', 'war_hi', 'vorp', 'rating'],
+    epv_player_seasons: ['epv_own', 'own_actions', 'off_epv_on', 'def_epv_on', 'epv_on'],
+};
+
+// Both panels consume a single producer summary, even for a player traded midseason.
+function read<T>(league: BasketballLeague, table: keyof typeof valueColumns, season: number, personId: number) {
+    const query = { season: String(season), player_id: String(personId), limit: WAR_LIMIT };
+    return retrieveRowsFrom<T>(leagueSource(league), table, query, TTL, true, NBA_READ_TIMEOUT_MS,
+        seasonRow(season, 'player_id', personId, valueColumns[table]));
+}
 
 /** His `player_war` rows (one, or none before the season's build), every column: the pros' per-source spread rides along. */
 export function retrievePlayerWar(league: BasketballLeague, season: number, personId: number): Promise<PlayerWarRow[]> {
-    return read<PlayerWarRow>(league, 'player_war', { season: String(season), player_id: String(personId), limit: WAR_LIMIT });
+    return read<PlayerWarRow>(league, 'player_war', season, personId);
 }
 
 /** His `epv_player_seasons` row (one, or none before the season's build). Call only when hasEpv. */
 export function retrievePlayerEpv(league: BasketballLeague, season: number, personId: number): Promise<EpvPlayerSeasonRow[]> {
-    return read<EpvPlayerSeasonRow>(league, 'epv_player_seasons', { season: String(season), player_id: String(personId), limit: WAR_LIMIT });
+    return read<EpvPlayerSeasonRow>(league, 'epv_player_seasons', season, personId);
 }
 
 /**

@@ -313,10 +313,12 @@ async function matchingShot(s: EvidenceShot): Promise<boolean> {
     return parts[1] === stem + '_' + new DataView(digest).getUint32(0).toString(16).padStart(8, '0');
 }
 
+const REVIEW_PAGES = 4;
+
 // The verdict digest does not include E5. Validate the full set before
 // limiting the email to its first eight links, even on long cards.
 export async function reviewShots(card: unknown): Promise<EvidenceShot[] | null> {
-    const evidence = card as { method?: unknown; checks?: { E5?: { complete?: unknown } }; manifest?: { routes?: unknown } };
+    const evidence = card as { method?: unknown; checks?: { E5?: { complete?: unknown; shots?: unknown } }; manifest?: { routes?: unknown } };
     const routes = evidence?.manifest?.routes;
     if (evidence?.checks?.E5?.complete !== true || !Array.isArray(routes) || !routes.length) return null;
     // An empty query or fragment can give two manifest strings (and two
@@ -324,17 +326,28 @@ export async function reviewShots(card: unknown): Promise<EvidenceShot[] | null>
     const pages = new Set(routes.map(route => previewUrl('https://gameonpaper.com', route)));
     if (pages.has(null) || pages.size !== routes.length) return null;
     if (evidence.method !== 'local-build' && evidence.method !== 'production-preview') return null;
+    // The display helper skips malformed previews. An extra, contradictory
+    // entry must still invalidate the review, even beside a complete pair.
+    const images = evidence.checks.E5.shots;
+    if (!Array.isArray(images) || images.filter(image => image?.surface === 'preview').length !== routes.length * 2) return null;
     const local = evidence.method === 'local-build';
     const shots = await previewShots(card, routes.length * 2 + 1);
     if (shots.length !== routes.length * 2) return null;
     // Distinct routes can slug alike. Neither may borrow the other's file.
     if (new Set(shots.map(shot => shot.path)).size !== shots.length) return null;
-    const pairs = new Set<string>();
-    for (const shot of shots) {
-        if (shot.path.endsWith('-local.jpg') !== local) return null;
-        pairs.add(shot.device + ':' + shot.route);
+    // The card may list devices out of order. Keep the phone and desktop
+    // together for exactly the pages linked in the email.
+    const pairs = new Map(shots.map(shot => [shot.device + ':' + shot.route, shot]));
+    if (pairs.size !== shots.length || new Set(routes).size !== routes.length) return null;
+    const ordered: EvidenceShot[] = [];
+    for (const route of routes) {
+        for (const device of ['mobile', 'desktop']) {
+            const shot = pairs.get(device + ':' + route);
+            if (!shot || shot.path.endsWith('-local.jpg') !== local) return null;
+            ordered.push(shot);
+        }
     }
-    return pairs.size === shots.length ? shots.slice(0, 8) : null;
+    return ordered.slice(0, REVIEW_PAGES * 2);
 }
 
 /** the preview surface's phone and desktop shots from a card's E5, at most `max` */
@@ -370,7 +383,7 @@ export function composeReadyEmail(o: {
     flag: string; entry: EvidenceIndexEntry; shots: EvidenceShot[]; reviewer: Reviewer; owner: Reviewer | undefined; origin: string;
 }): { to: string; subject: string; text: string; replyTo?: string } {
     const { flag, entry, shots, reviewer, owner, origin } = o;
-    const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r)).filter((u): u is string => !!u).slice(0, 4);
+    const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r)).filter((u): u is string => !!u).slice(0, REVIEW_PAGES);
     const when = typeof entry.generated_at === 'string' ? entry.generated_at.slice(0, 16).replace('T', ' ') + ' UTC' : 'the latest run';
     const comment = `the comment above '${flag}' in ${flagStatePath(flag)}`;
     const summary = typeof entry.summary === 'string' && entry.summary.trim() ? briefSummary(entry.summary.trim()) : null;

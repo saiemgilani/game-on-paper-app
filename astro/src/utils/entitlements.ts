@@ -56,12 +56,12 @@ const t = (iso: unknown) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
 const live = (iso: unknown, now: number) => Number.isFinite(t(iso)) && t(iso) > now;
 const later = (a: string, b: string) => (t(a) >= t(b) ? a : b);
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
-const singleSpaces = (s: string) => s.trim().replace(/\s+/g, ' ');
+export const seatLabel = (s: string) => s.trim().replace(/\s+/g, ' ');
 // Stored labels predate the form's spacing rule. Apply the same limit
 // after normalization so padding cannot push significant text off the end.
-export const contractLabel = (s: string) => singleSpaces(s).slice(0, CONTRACT_MAX).trimEnd();
+export const contractLabel = (s: string) => seatLabel(s).slice(0, CONTRACT_MAX).trimEnd();
 /** One contract typed twice in different letter case or spacing is one contract. */
-export const seatKey = (s: string) => singleSpaces(s).toLowerCase();
+export const seatKey = (s: string) => seatLabel(s).toLowerCase();
 /** the contract a seat is under; nothing on a tier that isn't sold by the seat */
 export function seatContract(tier: ProTier, v: unknown): string | undefined {
     if (!SEAT_TIERS.includes(tier) || typeof v !== 'string') return undefined;

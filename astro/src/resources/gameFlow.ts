@@ -8,6 +8,7 @@
  * never shown as a game with no flow.
  */
 import { retrieveRowsFrom } from './sdv';
+import type { TableCheck } from './sdv/response';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveProGame } from './impactBox';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
@@ -19,7 +20,7 @@ const TTL = 6 * 60 * 60;
 export interface GameFlowRow {
     game_id: string;
     team_id: number;
-    opp_team_id: number;
+    opp_team_id: number | null;
     is_home: boolean;
     pts: number | null;
     opp_pts: number | null;
@@ -55,6 +56,25 @@ export interface GameFlowReads {
 /** No producer rows for the game (not mapped, or not built yet). */
 export const EMPTY_FLOW: GameFlowReads = { gameId: null, home: null, away: null };
 
+// Team IDs are the crosswalk's in the pros and ESPN's in college. A
+// non-D1 opponent may have no mapped row. Never fill it with the wrong side.
+function flowCheck(gameId: string, teams: { home: number; away: number }, college: boolean): TableCheck {
+    return ({ data, count, next }) => {
+        if (next != null || (count != null && count !== data.length) || data.length > 2) return false;
+        const sides = new Set<boolean>();
+        for (const row of data) {
+            const home = row.is_home;
+            if (row.game_id !== gameId || typeof home !== 'boolean' || sides.has(home)) return false;
+            sides.add(home);
+            const team = home ? teams.home : teams.away;
+            const opponent = home ? teams.away : teams.home;
+            if (team === opponent || row.team_id !== team) return false;
+            if (row.opp_team_id !== opponent && !(college && data.length === 1 && row.opp_team_id === null)) return false;
+        }
+        return true;
+    };
+}
+
 /**
  * One ESPN game's two rows, strict: the id mapping, then one read of at most two rows. `homeId` / `awayId` are the ESPN
  * team ids (college keys its rows by them; the pros by the crosswalk's stats ids).
@@ -64,7 +84,8 @@ export async function retrieveGameFlow(league: BasketballLeague, season: number,
     const src = leagueSource(league);
     let gameId: string;
     let teams: { home: number; away: number };
-    if (PRO_LEAGUES.includes(league)) {
+    const pro = PRO_LEAGUES.includes(league);
+    if (pro) {
         const x = await retrieveProGame(league, season, espnGameId);
         if (!x) return EMPTY_FLOW;
         ({ gameId, teams } = x);
@@ -74,7 +95,8 @@ export async function retrieveGameFlow(league: BasketballLeague, season: number,
         gameId = String(box.contest_id);
         teams = { home: homeId, away: awayId };
     }
-    const rows = await retrieveRowsFrom<GameFlowRow>(src, 'game_flow', { season: s, game_id: gameId, select: GAME_SELECT, limit: '2' }, TTL, true, NBA_READ_TIMEOUT_MS);
+    const rows = await retrieveRowsFrom<GameFlowRow>(src, 'game_flow', { season: s, game_id: gameId, select: GAME_SELECT, limit: '2' }, TTL, true, NBA_READ_TIMEOUT_MS,
+        flowCheck(gameId, teams, !pro));
     // a non-D1 opponent has no ESPN-keyed row: that side stays null
     const of = (id: number) => rows.find((r) => Number(r.team_id) === id) ?? null;
     return { gameId, home: of(teams.home), away: of(teams.away) };

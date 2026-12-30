@@ -168,6 +168,22 @@ describe('the all-time route', () => {
         expect('rows' in result && result.rows).toEqual(data);
     });
 
+    test('ignored sort, rank and sample filters cannot promote an unqualified player-season', async () => {
+        const { nfl_passing: data } = JSON.parse(readFileSync(new URL('./fixtures/all-time-passing.json', import.meta.url), 'utf8'));
+        const read = (metric: string, rows: unknown[]) => {
+            respond = () => Response.json({ data: rows });
+            return retrieveAllTimePlayerSeasons({ category: SummaryType.PASSING, metric, league: 'nfl' });
+        };
+        const [first, second] = data;
+        expect(await read('TEPA', [second, first])).toBeNull();
+        expect(await read('dropbacks', [{ ...first, TEPA_rank: null }])).toBeNull();
+        expect(await read('EPAplay', [{ ...first, EPAplay_rank: null }])).toBeNull();
+        expect(await read('EPAplay', [{ ...first, dropbacks: 149 }])).toBeNull();
+        const qualified = { ...first, dropbacks: 150, EPAplay_rank: 1.5 };
+        expect(await read('EPAplay', [qualified])).toEqual([qualified]);
+        expect(await read('dropbacks', [first])).toEqual([first]);
+    });
+
     test('a full top 100 can stop even when there are more qualifiers', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/neighbors-ranked-rows.json', import.meta.url), 'utf8')).cfb_passing_2024;
         const data = rows.toSorted((a: { TEPA: number }, b: { TEPA: number }) => b.TEPA - a.TEPA).slice(0, 100);

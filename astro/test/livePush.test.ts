@@ -262,6 +262,25 @@ describe('the connection', () => {
         stop.check();
         expect(Fake.made).toHaveLength(2);
     });
+    test('a connection stuck opening never sends a ping and yields to a single retry', () => {
+        const { got, stop } = start();
+        const [first] = Fake.made;
+        first.readyState = 0;
+        vi.advanceTimersByTime(45_000);
+        expect(first.closed).toBe(false);
+        expect(first.sent).toEqual([]);
+        vi.advanceTimersByTime(45_000);
+        expect(first.closed).toBe(true);
+        expect(first.onmessage).toBeNull();
+        expect(Fake.made).toHaveLength(1);
+        vi.advanceTimersByTime(3001);
+        expect(Fake.made).toHaveLength(2);
+        const snapshot = line(POSTS[0]);
+        Fake.made[1].onmessage!({ data: JSON.stringify(snapshot) });
+        expect(got).toEqual([snapshot]);
+        stop();
+    });
+
     test('goes on asking, less and less often, and a line starts the count again', () => {
         const { stop } = start();
         /** seconds from losing the connection to the next try */
@@ -285,6 +304,23 @@ describe('the connection', () => {
         }
         ws.onmessage!({ data: JSON.stringify(current) });
         expect(got).toEqual([current]);
+        stop();
+    });
+
+    test('a ping that throws on a broken network schedules only one replacement', () => {
+        const { got, stop } = start();
+        const [first] = Fake.made;
+        first.send = () => { throw new Error('network changed'); };
+        vi.advanceTimersByTime(45_000);
+        expect(first.closed).toBe(true);
+        expect(first.onclose).toBeNull();
+        stop.check();
+        expect(Fake.made).toHaveLength(1);
+        vi.advanceTimersByTime(3001);
+        expect(Fake.made).toHaveLength(2);
+        const latest = line(POSTS[2]);
+        Fake.made[1].onmessage!({ data: JSON.stringify(latest) });
+        expect(got).toEqual([latest]);
         stop();
     });
 
@@ -468,6 +504,29 @@ describe('the page\'s script, with a broadcast delay', () => {
         expect(next).not.toBe(first);
         expect(first.onmessage).toBeNull();
         visibility('visible');
+        expect(Quiet.last).toBe(next);
+        next.onmessage({ data: JSON.stringify(line(POSTS[0])) });
+        expect(header()).toContain('B 0');
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toContain('B 10');
+        stop();
+    });
+
+    test('a missed offline event still lets online replace a silent socket once without skipping the delay', () => {
+        const { doc, stop, header } = start(15);
+        const view = doc.defaultView!;
+        const online = () => view.dispatchEvent(new view.Event('online'));
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        const first = Quiet.last;
+        first.onmessage({ data: JSON.stringify(line(POSTS[2])) });
+        online();
+        expect(Quiet.last).toBe(first);
+        vi.setSystemTime(Date.now() + 90_000);
+        online();
+        const next = Quiet.last;
+        expect(next).not.toBe(first);
+        expect(first.onmessage).toBeNull();
+        online();
         expect(Quiet.last).toBe(next);
         next.onmessage({ data: JSON.stringify(line(POSTS[0])) });
         expect(header()).toContain('B 0');

@@ -97,9 +97,15 @@ export function seatCells(s: Seat): Cell[] {
         s.live ? day(s.expires) : [{ label: `ended ${day(s.expires)}`, cls: 'crit' }], s.addons ? s.addons.join(', ') || '—' : 'Unknown'];
 }
 /** What the seat record says above its table, with what it could not cover. */
-export const seatsNote = (d: Pick<CustomerListing, 'seats' | 'seatsUnread' | 'capped'>): string => [seatNote(d.seats),
-    d.seatsUnread ? `${d.seatsUnread} stored ${d.seatsUnread === 1 ? 'row' : 'rows'} could not be read, so a seat may be missing here.` : '',
-    d.capped ? 'The list is capped, so a seat past it is not shown.' : ''].filter(Boolean).join(' ');
+export function seatsNote(d: Pick<CustomerListing, 'seats' | 'seatsUnread' | 'capped'>): string {
+    const unknown = d.seats.filter(s => s.live && !s.addons).length;
+    return [
+        seatNote(d.seats),
+        unknown ? `Add-on details are unknown for ${unknown} active ${unknown === 1 ? 'seat' : 'seats'}.` : '',
+        d.seatsUnread ? `${d.seatsUnread} stored ${d.seatsUnread === 1 ? 'row' : 'rows'} could not be read, so a seat may be missing here.` : '',
+        d.capped ? 'The list is capped, so a seat past it is not shown.' : '',
+    ].filter(Boolean).join(' ');
+}
 
 const SIGNIN_HEAD = ['When (UTC)', 'Customer', 'Step', 'Method', 'Result', 'Network'];
 /** Failures that are the site's, not the visitor's. */

@@ -239,6 +239,9 @@
         if (rect.top < top) directory.scrollTop += rect.top - top;
         else if (rect.bottom > bottom) directory.scrollTop += rect.bottom - bottom;
     }
+    // Native focus scrolling cannot predict the height of a wrapped
+    // sticky heading when a reader tabs or arrows back through the list.
+    directory.addEventListener('focusin', revealFocusedLink);
     window.addEventListener('resize', () => {
         directory.removeAttribute('data-anchored');
         revealFocusedLink();

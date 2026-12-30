@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { monthlyBudget } from '../src/resources/seasonMonthlyBudget';
-import { reserveRead } from '../src/resources/seasonReadReservation';
+import { reserveRead, throttled } from '../src/resources/seasonReadReservation';
 import { PRO_BUCKET } from './helpers/memKV';
 import { ongoingSeason, saidStat, writeAnswer, type AnswerContext } from '../src/features/seasonFinder/answer';
 import { readFileSync } from 'node:fs';
@@ -414,6 +414,14 @@ describe('POST /api/season-read', () => {
         } finally { log.mockRestore(); }
     });
 
+    test('only a throttle response warrants a retry, even when timing data mentions 429', () => {
+        for (const reason of ['transport error after 429 ms', 'elapsed: 429 ms', 'attempt 429 failed'])
+            expect(throttled(new Error(reason))).toBe(false);
+        for (const reason of ['put: 429', 'HTTP 429', 'status 429', 'Too many requests', 'put: throttled (10058)'])
+            expect(throttled(new Error(reason))).toBe(true);
+        expect(throttled(Object.assign(new Error('HTTP 429'), { status: 503 }))).toBe(false);
+    });
+
     test('throttled claims and unbilled releases re-read after one second', async () => {
         vi.useFakeTimers();
         try {
@@ -595,6 +603,22 @@ describe('POST /api/season-read', () => {
         expect(await reserveRead(bucket, 'ab'.repeat(32), 660)).toBeNull();
         expect(put).not.toHaveBeenCalled();
         await expect(monthlyBudget(bucket, now)).rejects.toThrow('missing monthly budget');
+    });
+
+    test('a transport failure mentioning 429 cannot repeat a committed monthly debit', async () => {
+        const now = new Date();
+        const month = now.toISOString().slice(0, 7);
+        const path = 'quota/season-budget/current.json';
+        await PRO_BUCKET.put(path, JSON.stringify({ month, calls: 1, microUsd: 1000 }));
+        const failure = Object.assign(new Error('transport error after 429 ms'), { status: 500 });
+        const put = vi.fn(async (...args: Parameters<typeof PRO_BUCKET.put>) => {
+            await PRO_BUCKET.put(...args);
+            throw failure;
+        });
+        const budget = await monthlyBudget({ ...PRO_BUCKET, put } as unknown as R2Bucket, now);
+        await expect(budget.reserve(0.01, 50, Date.now() + 5000)).rejects.toBe(failure);
+        expect(put).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month, calls: 2, microUsd: 11_000 });
     });
 
     test('a mismatched monthly receipt cannot authorize a provider call or retry the debit', async () => {

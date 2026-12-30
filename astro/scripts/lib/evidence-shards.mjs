@@ -112,7 +112,7 @@ export function combineShards(plan, expected, parts, now) {
                 if (row.retry !== true || Object.keys(row).length !== 2) throw new Error('Invalid Lighthouse retry');
                 continue;
             }
-            if (row.runs !== RUNS || !measuredVitals(row) || !Number.isSafeInteger(row.ms) || row.ms < 0) {
+            if (row.error || row.blocked || row.runs !== RUNS || !measuredVitals(row) || !Number.isSafeInteger(row.ms) || row.ms < 0) {
                 throw new Error('Invalid Lighthouse sample');
             }
             measured.set(path, { cls: row.cls, lcp: row.lcp, runs: RUNS, ms: row.ms, ...failures(row) });
@@ -129,7 +129,24 @@ export function shardSummary(plan, expected, reports, now) {
     const planned = plan.flat().length;
     const grades = { pass: 0, warn: 0, fail: 0 };
     for (const { cls, lcp } of measured.values()) grades[gradeVitals(cls, lcp)]++;
-    return { planned, measured: measured.size, serialRetries: planned - measured.size, grades };
+    // Report aggregate workload only. A trailing gap is consistent with a
+    // deadline, but the matrix by itself cannot identify why a trial stopped.
+    const workers = reports.map(({ index, samples }) => {
+        let measured = 0, measuredMs = 0, maxMs = 0, trailingRetries = 0;
+        for (const row of samples) {
+            if (row.retry) {
+                trailingRetries++;
+                continue;
+            }
+            measured++;
+            measuredMs += row.ms;
+            maxMs = Math.max(maxMs, row.ms);
+            trailingRetries = 0;
+        }
+        const planned = samples.length;
+        return { index, planned, measured, measuredMs, maxMs, earlierRetries: planned - measured - trailingRetries, trailingRetries };
+    });
+    return { planned, measured: measured.size, serialRetries: planned - measured.size, grades, workers };
 }
 
 // Run the original serial check for every explicit retry and any route with
@@ -145,5 +162,8 @@ export async function coordinatePaths(paths, matrix, site403, serial, record) {
             record({ phase: 'lighthouse', route: path, ms, runs: value.runs });
         } else pending.push(path);
     }
-    return Object.assign(measured, await serial(pending));
+    const extra = await serial(pending);
+    const requested = new Set(pending);
+    if (Object.keys(extra).some(path => !requested.has(path))) throw new Error('Unexpected serial route');
+    return Object.assign(measured, extra);
 }

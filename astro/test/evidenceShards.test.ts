@@ -87,11 +87,37 @@ test('legacy combined counts still need a possible three-visit outcome', () => {
     expect(() => combineShards(plan, key, reports, 10)).toThrow('median contradicts');
 });
 
+test('the offline summary distinguishes an interrupted queue from its tail without revealing routes', () => {
+    const reports = parts();
+    const rows = [duke, carolina, duke + '?season=1', carolina + '?season=2'];
+    const paths = [rows, [], [], []];
+    const samples = rows.map((path, i) => i === 1 ? sample(path, captured[carolina], 12345) : { path, retry: true });
+    const summary = shardSummary(paths, key, reports.map((part, i) => ({ ...part, samples: i ? [] : samples })), 10);
+    expect(summary.workers[0]).toEqual({ index: 0, planned: 4, measured: 1, measuredMs: 12345, maxMs: 12345,
+        earlierRetries: 1, trailingRetries: 2 });
+    expect(JSON.stringify(summary)).not.toContain('season');
+});
+
+test('a contradictory measurement and an unsolicited serial result cannot override the matrix', async () => {
+    for (const field of [{ error: 'no report' }, { blocked: true }]) {
+        const reports = parts();
+        Object.assign(reports[0].samples[0], field);
+        expect(() => combineShards(plan, key, reports, 10)).toThrow('Invalid Lighthouse sample');
+    }
+    const matrix = combineShards(plan, key, parts(), 10);
+    await expect(coordinatePaths([duke], matrix, new Set(), async () => ({ [duke]: captured[carolina] }), vi.fn()))
+        .rejects.toThrow('Unexpected serial route');
+});
+
 test('offline report counts only measured routes and never summarizes a superseded run', () => {
     const reports = parts();
     reports[0].samples[0] = { path: duke, retry: true };
     expect(shardSummary(plan, key, reports, 10)).toEqual({
         planned: 2, measured: 1, serialRetries: 1, grades: { pass: 0, warn: 1, fail: 0 },
+        workers: reports.map(({ index, samples }) => ({
+            index, planned: samples.length, measured: index === 1 ? 1 : 0, measuredMs: index === 1 ? 32000 : 0,
+            maxMs: index === 1 ? 32000 : 0, earlierRetries: 0, trailingRetries: index === 0 ? 1 : 0,
+        })),
     });
     expect(() => shardSummary(plan, { ...key, retry: '2' }, reports, 10)).toThrow('identity mismatch');
     Object.assign(reports[0], { conflict: { path: duke, reason: 'unexpected-build' } });

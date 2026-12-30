@@ -166,6 +166,17 @@ describe('the list', () => {
         expect(await note()).toContain('Check active seats');
     });
 
+    test('organization cells agree with the contract summary on blank and padded labels', async () => {
+        for (const [name, team] of [['ann', ' \t '], ['bo', ' State   College ']]) {
+            await SESSION.put('pro:ent:' + name + '@x.org', JSON.stringify({
+                tier: 'program', expires: iso(3), team, contract: 'State 2027',
+            }));
+        }
+        const { body } = await list('?q=absent');
+        expect(seatsNote(body)).toContain('Missing organization on some active seats for State 2027 (1 of 2).');
+        expect(body.seats.map(s => seatCells(s)[2])).toEqual(['—', 'State College']);
+    });
+
     test('legacy rows group by the effective entitlement contract, including an ended seat', async () => {
         const contract = 'A'.repeat(CONTRACT_MAX);
         for (const [name, days] of [['ann', 3], ['bo', 3], ['cee', -2]] as const) {

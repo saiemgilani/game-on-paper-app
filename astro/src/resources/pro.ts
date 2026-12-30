@@ -763,12 +763,16 @@ export async function runProDigest(since: string, until: string, origin = 'https
                                    send: typeof sendEmail = sendEmail): Promise<number> {
     const board = await proObject<{ entrants?: BoardEntrant[] }>(`pro/${PRO_SEASON}/portal/board.json`);
     const rows = board?.entrants ?? [];
+    // A mutable listing may repeat a key across cursor pages. A failed
+    // send can be an acknowledgement loss, so guard attempts, not receipts.
+    const attempted = new Set<string>();
     let sent = 0;
     let cursor: string | undefined;
     do {
         const page: KVNamespaceListResult<unknown, string> = await kv().list({ prefix: 'pro:filters:', cursor });
         for (const { name } of page.keys) {
             const email = name.slice('pro:filters:'.length);
+            if (attempted.has(email)) continue;
             // Filters outlive the add-on. The scheduled job has no page
             // middleware, so recheck the board before reading any filters.
             const viewer = await readEntitlement(email);
@@ -776,7 +780,9 @@ export async function runProDigest(since: string, until: string, origin = 'https
             const f = await readFilters(email);
             if (!f || f === 'invalid') continue;
             const text = digestText(digestEntrants(rows, since, until, f), f, origin);
-            if (text && await send({ to: email, subject: 'Portal digest: new entrants on your board filters', text })) sent++;
+            if (!text) continue;
+            attempted.add(email);
+            if (await send({ to: email, subject: 'Portal digest: new entrants on your board filters', text })) sent++;
         }
         cursor = page.list_complete ? undefined : page.cursor;
     } while (cursor);

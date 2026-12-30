@@ -70,6 +70,18 @@ test.each(['denied', 'malformed', 'full'])('falls back to the page when storage 
     expect(links()).toHaveLength(0);
 });
 
+test('resuming with an unknown stored pin format preserves the slate and leaves that record intact', () => {
+    local().setItem(key, '["401866418"]');
+    initGamePins(document, local);
+    const unknown = '{"games":["401858528"]}';
+    local().setItem(key, unknown);
+    document.dispatchEvent(new Event('resume'));
+    first().click();
+    expect(local().getItem(key)).toBe(unknown);
+    expect(links()).toHaveLength(2);
+    expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
+});
+
 test('other tabs can add and remove pins without losing keyboard position', () => {
     const sync = (ids: string[]) => {
         local().setItem(key, JSON.stringify(ids));
@@ -115,9 +127,31 @@ test('a collapsed slate restores links without mounting checkboxes or duplicatin
     expect(first().checked).toBe(true);
 });
 
+test('a later lock rejection applies earlier edits locally even before their grant', async () => {
+    const queued = Promise.withResolvers<void>();
+    const locks = { request: vi.fn().mockReturnValueOnce(queued.promise).mockRejectedValueOnce(new Error('denied')) };
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    try {
+        initGamePins(document, local);
+        first().click();
+        document.querySelectorAll('input')[1].click();
+        await Promise.resolve();
+        expect(links()).toHaveLength(2);
+        expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
+        local().setItem(key, '["401677093"]');
+        const grant = locks.request.mock.calls[0].at(-1);
+        grant();
+        expect(local().getItem(key)).toBe('["401677093"]');
+        expect(links()).toHaveLength(2);
+    } finally {
+        queued.resolve();
+        Reflect.deleteProperty(navigator, 'locks');
+    }
+});
+
 test('reads the latest season inside the lock and follows changes from older tabs', async () => {
     const requests: string[] = [];
-    const locks = { request: async (name: string, write: () => void) => {
+    const locks = { request: async (name: string, _options: LockOptions, write: () => void) => {
         requests.push(name);
         await Promise.resolve();
         write();
@@ -151,7 +185,7 @@ test('reads the latest season inside the lock and follows changes from older tab
 test('a stalled lock keeps edits usable locally and a late grant cannot overwrite another tab', () => {
     vi.useFakeTimers();
     const waiting: (() => void)[] = [];
-    const locks = { request: (_: string, write: () => void) => new Promise<void>(resolve => {
+    const locks = { request: (_: string, _options: LockOptions, write: () => void) => new Promise<void>(resolve => {
         waiting.push(() => { write(); resolve(); });
     }) };
     Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
@@ -167,6 +201,33 @@ test('a stalled lock keeps edits usable locally and a late grant cannot overwrit
         for (const grant of waiting) grant();
         expect(first().checked).toBe(false);
         expect(local().getItem(key)).toBe('["401866418","401677093"]');
+    } finally {
+        Reflect.deleteProperty(navigator, 'locks');
+        vi.useRealTimers();
+    }
+});
+
+test('timing out the first pending pin releases all queued lock requests in click order', async () => {
+    vi.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    const locks = { request: (_: string, { signal }: LockOptions) => new Promise<void>((_, reject) => {
+        if (!signal) throw new Error('expected a cancellable lock request');
+        signals.push(signal);
+        signal.addEventListener('abort', () => reject(signal.reason));
+    }) };
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    try {
+        initGamePins(document, local);
+        first().click();
+        vi.advanceTimersByTime(1000);
+        first().click();
+        document.querySelectorAll('input')[1].click();
+        expect(signals.map(s => s.aborted)).toEqual([false, false, false]);
+        await vi.advanceTimersByTimeAsync(4000);
+        expect(signals.map(s => s.aborted)).toEqual([true, true, true]);
+        expect(Array.from(links(), link => link.getAttribute('href'))).toEqual(['/game/401866418']);
+        expect(local().getItem(key)).toBeNull();
+        expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
     } finally {
         Reflect.deleteProperty(navigator, 'locks');
         vi.useRealTimers();

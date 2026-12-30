@@ -131,6 +131,26 @@ test.each(['cfb', 'nfl'])('%s season metric choices keep the free view separate 
     }
 });
 
+test('the value comparison shows profile and WAR access on the same player-season in each league', () => {
+    expect(markdown(report)).toContain('| League | Player profile | Player WAR |');
+    for (const { scope, profile, war } of report.valueReview) {
+        expect(profile.path).toBe(war.path);
+        expect(profile.guests).toEqual({ public: ['cfb', 'nfl'].includes(scope) ? 'Open' : 'Off', preview: 'Open', launch: 'Open' });
+        expect(profile.plus).toBe('Open');
+        expect(war.guest).toBe(scope === 'nfl' ? 'Open' : 'Plus');
+        expect(report.rows.filter(row => row.path === war.path && row.kind !== 'panel')).toHaveLength(1);
+    }
+});
+
+test('wins and odds use the exact team-season in the owner preview, even after the season rolls over', () => {
+    for (const { scope, wins, history } of report.marketReview) {
+        const team = samples.find(s => s.basketballSection?.kind === 'outlook' && s.basketballSection.league === scope)!;
+        expect(wins.path).toBe(team.path);
+        expect(history.path).toBe(team.path);
+        expect(new URL(team.path, 'https://gameonpaper.com').searchParams.has('season')).toBe(true);
+    }
+});
+
 test('review compares the same rated basketball seasons, with college RAPM kept separate from BPM', () => {
     const rows = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/player-war.json.gz', import.meta.url))).toString());
     expect(report.valueReview).toHaveLength(6);
@@ -168,6 +188,25 @@ test('guest policy compares matching examples and separates missing coverage fro
     expect(props.map(e => e.scope).sort()).toEqual(['mbb', 'nba', 'nfl', 'wnba']);
     expect(props.every(e => e.launch === 'Restricted')).toBe(true);
     expect(markdown(report)).toContain('Guest policy differences');
+});
+
+test.each([
+    ['nba', '401909088'], ['wnba', '401856902'], ['mbb', '401823353'], ['wbb', '401812873'],
+])('%s requires a continuous play sequence even when the missing play scored no points', (league, id) => {
+    const file = new URL('./fixtures/game-flow-' + league + '-' + id + '.json.gz', import.meta.url);
+    const game = JSON.parse(gunzipSync(readFileSync(file)).toString());
+    const replay = () => replayGuestScoring(league, id, JSON.stringify(game));
+    const index = game.pbp.findIndex((p: { scoring_play: boolean }, i: number) => i > 0 && !p.scoring_play);
+    expect(index).toBeGreaterThan(0);
+    const [removed] = game.pbp.splice(index, 1);
+    expect(replay).toThrow('play order');
+    game.pbp.splice(index, 0, removed);
+    if (league === 'nba' || league === 'wnba') {
+        removed.id = game.pbp[0].id;
+        expect(replay).toThrow('duplicate play');
+    } else {
+        expect(replay).not.toThrow();
+    }
 });
 
 test('a final score cannot validate a miscredited score or an unmarked basket', () => {
