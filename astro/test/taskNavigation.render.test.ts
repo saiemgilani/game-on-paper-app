@@ -4,6 +4,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { beforeAll, expect, test } from 'vitest';
+import { renderLocals } from './helpers/renderLocals';
 import Footer from '../src/components/Footer.astro';
 import Header from '../src/components/Header.astro';
 import { toolSearch } from '../src/components/search/toolSearch';
@@ -18,7 +19,7 @@ beforeAll(async () => {
 async function render(league: League, flags: Record<string, boolean> = {}, preview = true, path = '/glossary') {
     const url = 'https://gameonpaper.com' + LEAGUES[league].urlPrefix + path;
     const html = await container.renderToString(Header, {
-        request: new Request(url), locals: { league, preview, flagOverrides: flags } as App.Locals,
+        request: new Request(url), locals: renderLocals({ league, preview, flagOverrides: flags }),
     });
     const { window } = new JSDOM(html, { url, runScripts: 'outside-only' });
     const doc = window.document;
@@ -36,7 +37,7 @@ test('the fixed preview badge clears the phone task strip only when navigation i
     for (const enabled of [true, false]) {
         const html = await container.renderToString(Footer, {
             request: new Request('https://gameonpaper.com/nfl'),
-            locals: { league: 'nfl', preview: true, flagOverrides: { 'task-navigation': enabled } } as App.Locals,
+            locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'task-navigation': enabled } }),
         });
         const badge = new JSDOM(html).window.document.querySelector('.badge')!;
         expect(badge.textContent).toBe('PREVIEW');
