@@ -506,6 +506,49 @@ def test_score_shipped_refuses_when_a_gate_fails(monkeypatch, tmp_path, capsys):
     assert "GATE FAILED: EPA-only not beaten at 2 se" in out
 
 
+def test_an_nfl_refit_that_clears_the_gates_still_writes_no_fixture(monkeypatch, tmp_path, capsys):
+    """The gates alone no longer adopt NFL weights (the five-part test, the trainer's docstring): on a
+    panel that passes every gate, main() stops at the hold. Without the hold it goes on to write."""
+    import tools.fit_paper_index as fpi
+
+    fpi.configure("nfl")
+    rng = np.random.default_rng(0)
+    n_train, n_hold = 2000, 1100
+    x = np.abs(rng.normal(0.0, 1.0, (n_train + n_hold, 1))) * rng.choice([-1.0, 1.0], (n_train + n_hold, 1))
+    feats = 0.6 * x + rng.normal(0.0, 0.6, (n_train + n_hold, len(fpi.FEATS)))
+    won = (rng.random(n_train + n_hold) < 1 / (1 + np.exp(-feats.sum(axis=1)))).astype(int)
+    games = pl.DataFrame(
+        {
+            "season": [fpi.TRAIN_SEASONS.start] * n_train + [fpi.HOLDOUT_SEASONS[0]] * n_hold,
+            "home_won": won,
+            "epa_margin": rng.normal(0.0, 1.0, n_train + n_hold),
+            **{f: feats[:, i] for i, f in enumerate(fpi.FEATS)},
+        }
+    )
+
+    class Passed(Exception):
+        pass
+
+    def past_the_gates(*_a, **_k):
+        raise Passed
+
+    count = {"games_in_pbp": 0, "after_join": 0, "after_filters": 0, "games": 0, "non_franchise_dropped": 0}
+    per_season = {s: dict(count) for s in (*fpi.TRAIN_SEASONS, *fpi.HOLDOUT_SEASONS)}
+    monkeypatch.setattr(fpi, "build_games", lambda neutral=None: (games, 3.9, per_season))
+    monkeypatch.setattr(fpi, "season_input", lambda season: {"source": "test"})
+    # the fit overwrites this module constant; put it back for the other tests
+    monkeypatch.setitem(paper_index.LEAGUE_PTS_PER_OPP, "nfl", paper_index.LEAGUE_PTS_PER_OPP["nfl"])
+    monkeypatch.setattr(fpi, "parity_check", past_the_gates)
+    monkeypatch.setattr(fpi, "FIXTURE_PATH", tmp_path / "paper_index_oracle_nfl.json")
+    assert fpi.main() == 1
+    failed = [line for line in capsys.readouterr().out.splitlines() if line.startswith("GATE FAILED")]
+    assert failed == [f"GATE FAILED: {fpi.ADOPTION_HOLD['nfl']}"]
+    assert not (tmp_path / "paper_index_oracle_nfl.json").exists()
+    monkeypatch.setattr(fpi, "ADOPTION_HOLD", {})
+    with pytest.raises(Passed):
+        fpi.main()
+
+
 @pytest.mark.parametrize(
     "league, types, kept",
     [("nfl", [1, 2, None], [2, 3]), ("cfb", ["regular", "postseason", None], [1, 2, 3])],
