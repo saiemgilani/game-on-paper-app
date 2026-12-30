@@ -217,6 +217,24 @@ test('phone shortcuts support keyboard return and widening the directory recover
     expect(input.value).toBe('NFL');
 });
 
+test('reverse navigation reveals the focused link under a wrapped phone heading', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    const win = doc.defaultView!;
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const directory = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const bar = directory.querySelector('#task-title')!.parentElement!;
+    const [first, next] = directory.querySelectorAll<HTMLAnchorElement>('[data-task="Players"] a');
+    next.focus();
+    directory.scrollTop = 500;
+    Object.defineProperty(directory, 'getBoundingClientRect', { value: () => ({ bottom: 666 }) });
+    Object.defineProperty(bar, 'getBoundingClientRect', { value: () => ({ bottom: 190 }) });
+    Object.defineProperty(first, 'getBoundingClientRect', { value: () => ({ top: 155, bottom: 199 }) });
+    next.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(doc.activeElement).toBe(first);
+    expect(directory.scrollTop).toBeLessThanOrEqual(465);
+});
+
 test('directory keyboard reset, no-match and first-match behavior', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();

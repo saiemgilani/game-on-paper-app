@@ -262,6 +262,25 @@ describe('the connection', () => {
         stop.check();
         expect(Fake.made).toHaveLength(2);
     });
+    test('a connection stuck opening never sends a ping and yields to a single retry', () => {
+        const { got, stop } = start();
+        const [first] = Fake.made;
+        first.readyState = 0;
+        vi.advanceTimersByTime(45_000);
+        expect(first.closed).toBe(false);
+        expect(first.sent).toEqual([]);
+        vi.advanceTimersByTime(45_000);
+        expect(first.closed).toBe(true);
+        expect(first.onmessage).toBeNull();
+        expect(Fake.made).toHaveLength(1);
+        vi.advanceTimersByTime(3001);
+        expect(Fake.made).toHaveLength(2);
+        const snapshot = line(POSTS[0]);
+        Fake.made[1].onmessage!({ data: JSON.stringify(snapshot) });
+        expect(got).toEqual([snapshot]);
+        stop();
+    });
+
     test('goes on asking, less and less often, and a line starts the count again', () => {
         const { stop } = start();
         /** seconds from losing the connection to the next try */

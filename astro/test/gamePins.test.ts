@@ -115,6 +115,28 @@ test('a collapsed slate restores links without mounting checkboxes or duplicatin
     expect(first().checked).toBe(true);
 });
 
+test('a later lock rejection applies earlier edits locally even before their grant', async () => {
+    const queued = Promise.withResolvers<void>();
+    const locks = { request: vi.fn().mockReturnValueOnce(queued.promise).mockRejectedValueOnce(new Error('denied')) };
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    try {
+        initGamePins(document, local);
+        first().click();
+        document.querySelectorAll('input')[1].click();
+        await Promise.resolve();
+        expect(links()).toHaveLength(2);
+        expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
+        local().setItem(key, '["401677093"]');
+        const grant = locks.request.mock.calls[0].at(-1);
+        grant();
+        expect(local().getItem(key)).toBe('["401677093"]');
+        expect(links()).toHaveLength(2);
+    } finally {
+        queued.resolve();
+        Reflect.deleteProperty(navigator, 'locks');
+    }
+});
+
 test('reads the latest season inside the lock and follows changes from older tabs', async () => {
     const requests: string[] = [];
     const locks = { request: async (name: string, write: () => void) => {
