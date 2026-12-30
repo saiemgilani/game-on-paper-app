@@ -29,15 +29,19 @@ let rows: NgsRow[] = [];
 let weeks: number[] = [];
 let failed = false;
 let missingIndex = false;
+let missingTeams = false;
 try {
-    // The index is navigation only. Keep the independently validated
-    // board visible when the availability read is down or truncated.
-    const [raw, teams, w] = await Promise.all([retrieveNgsRows(board, season, week), retrieveNgsTeams(),
-        retrieveNgsWeeks(board, season).catch(() => null)]);
-    rows = ngsRows(raw, teams, board, sort);
+    // Neither navigation lookup changes the validated player ranks.
+    const [raw, teams, w] = await Promise.all([
+        retrieveNgsRows(board, season, week),
+        retrieveNgsTeams().catch(() => null),
+        retrieveNgsWeeks(board, season).catch(() => null),
+    ]);
+    missingTeams = teams === null;
+    rows = ngsRows(raw, teams ?? new Map(), board, sort);
     weeks = w ?? [];
     missingIndex = w === null;
-    if (missingIndex) uncacheable(Astro);
+    if (missingIndex || missingTeams) uncacheable(Astro);
 } catch {
     console.error(`ERROR while loading NGS ${board.slug} ${season} week ${week}`);
     failed = true;
@@ -75,6 +79,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     {NGS_BOARDS.map((b, i) => <>{i > 0 && ' · '}{b.slug === board.slug ? <strong>{b.title}</strong> : <a href={`/nfl/year/${season}/ngs/${b.slug}${week === null ? '' : `?week=${week}`}`}>{b.title}</a>}</>)}
                 </p>
                 <p class="m-0 text-muted text-small"><strong>Seasons:</strong> {ngsSeasons().map((s, i) => <>{i > 0 && ' '}{s === season ? <strong>{s}</strong> : <a href={`/nfl/year/${s}/ngs/${board.slug}`}>{s}</a>}</>)}</p>
+                {missingTeams && <p class="m-0 text-muted text-small">Team links are unavailable.</p>}
                 {missingIndex && <p class="m-0 text-muted text-small">Weekly links are unavailable.{week !== null && <> <a href={href({ sort: sortParam })}>Season</a></>}</p>}
                 {weeks.length > 0 && (
                 <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: sortParam })}>Season</a>}{weeks.map((w) => { const t = w > nflRegularSeasonWeeks(season) ? ngsWeekLabel(w, season) : String(w); return <>{' '}{w === week ? <strong>{t}</strong> : <a href={href({ week: w, sort: sortParam })}>{t}</a>}</>; })}</p>

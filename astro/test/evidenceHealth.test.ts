@@ -35,6 +35,22 @@ describe('published evidence age', () => {
             expect(publicationHealth(index, build, time).status).toBe('awaiting full production evidence');
         }
     });
+    test('separates superseded deployments from retries without moving the full deadline', () => {
+        const full = publicationIndex({}, run, false);
+        const later = new Date(time + 1000).toISOString();
+        const partial = publicationIndex(full, { ...run, generated_at: later, flags: { nba: { ...card, generated_at: later } } }, true);
+        const expiresAt = new Date(time + maxAge).toISOString();
+        expect(publicationHealth(partial, build, time + 1000)).toMatchObject({ reason: null, expiresAt });
+        expect(publicationHealth(partial, commit + '-1', time + 1000)).toMatchObject({
+            reason: 'Full measurement covers a different deployment', expiresAt,
+        });
+        expect(publicationHealth(partial, build, time + 1000, time + 1)).toMatchObject({
+            reason: 'Full measurement predates this deployment attempt', expiresAt,
+        });
+        expect(publicationHealth(partial, build, time + maxAge + 1).reason).toBe('Full measurement expired');
+        expect(publicationHealth(full, build, time - 1).expiresAt).toBeNull();
+    });
+
     test('a full run matches only the measured deployment and ages out with E10', () => {
         expect(maxAge).toBe(CARD_MAX_AGE_MS);
         const full = publicationIndex({}, run, false);

@@ -85,6 +85,8 @@ describe('anonymous delivery evidence', () => {
     });
 
     it('does not count a late first screen as a stable observation', () => {
+        const backgrounded = { ...sample, backgrounded: true };
+        expect(mobileSummary([sample, sample, backgrounded], build).complete).toBe(false);
         const late = { ...sample, readinessTimeout: true };
         expect(deliveryState(late, build)).toBe('incomplete');
         expect(mobileSummary([sample, sample, late], build).complete).toBe(false);
@@ -99,6 +101,11 @@ describe('anonymous delivery evidence', () => {
             currentPair: false, timing: ['consistent', 'older-than-receipt', 'consistent'],
         });
         expect(check({ responseStartMs: batch.observedAtMs - 1 }).currentPair).toBe(false);
+        // A slow response can arrive after the purge even if requested before it.
+        expect(check({ responseStartMs: batch.observedAtMs + 50 })).toMatchObject({
+            currentPair: false, timing: ['consistent', 'before-receipt', 'consistent'],
+        });
+        expect(check({ responseStartMs: batch.observedAtMs + 100, ageSeconds: 0 }).currentPair).toBe(true);
         expect(check({ cache: 'MISS', ageSeconds: null }).currentPair).toBe(true);
         expect(ageSeconds(undefined)).toBeNull();
         expect(check({ ageSeconds: ageSeconds(undefined) }).currentPair).toBe(false);

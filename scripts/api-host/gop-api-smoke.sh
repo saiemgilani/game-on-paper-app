@@ -84,7 +84,12 @@ def unique_fields(pairs):
     return result
 
 
-body = json.loads((root / "body").read_bytes(), object_pairs_hook=unique_fields)
+def invalid_number(value):
+    # Python accepts NaN and infinities, but the Worker cannot parse them.
+    raise ValueError("invalid JSON number")
+
+
+body = json.loads((root / "body").read_bytes(), object_pairs_hook=unique_fields, parse_constant=invalid_number)
 if kind == "busy":
     # Only app.py _busy establishes that processing never began. Do not
     # let a second status mask an error or accept a mixed result payload.
@@ -92,7 +97,10 @@ if kind == "busy":
     sys.exit(0 if body == refusal else 1)
 if kind == "final":
     header = body["header"]
-    event = header["competitions"][0]
+    competitions = header["competitions"]
+    if not isinstance(competitions, list) or len(competitions) != 1:
+        sys.exit(1)
+    event = competitions[0]
     # A truncated or stale set of plays may still have the right game ID.
     # Bind the last processed score to the final by side, not array order.
     teams = event["competitors"]

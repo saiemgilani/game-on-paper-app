@@ -596,6 +596,12 @@ recovery "${final/401856682/401856683}" && fail "recovery: wrong game passed"
 recovery "${final/\"homeScore\":/\"homeScore\":45,\"homeScore\":}" && fail "recovery: duplicate scores passed"
 [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried an ambiguous final"
 ok "recovery: ambiguous SDK or score cannot verify a pool or repeat processing"
+for illegal in NaN Infinity -Infinity; do
+    recovery "${final/\"advBoxScore\":\{/\"advBoxScore\":\{\"epa\":$illegal,}" && fail "recovery: non-JSON metric passed"
+    [ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried an invalid response"
+done
+recovery "${final/\}\]\},\"gameId\"/\},\{\}\]\},\"gameId\"}" && fail "recovery: ambiguous competition passed"
+ok "recovery: require one final and JSON numbers"
 # Optional per-play game IDs are checked whenever present.
 with_ids=${final/\"id\":\"2\"/\"id\":\"2\",\"game_id\":401856682}
 recovery "$with_ids" || fail "recovery: repeated game ID rejected"
