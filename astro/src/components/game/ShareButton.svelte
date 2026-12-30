@@ -126,7 +126,7 @@
         min-width: min(10rem, calc(100vw - 2rem));
         max-width: calc(100vw - 2rem);
     }
-    .dropdown-item {
+    .dropdown-menu :global(.dropdown-item) {
         white-space: normal;
         min-height: 44px;
     }
