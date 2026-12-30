@@ -30,7 +30,7 @@ export async function retrieveCapValue(season: number): Promise<CapValueReads> {
     const idsOf = (s: number) => read<CapIdPair>(BASKETBALL.nba.gamesSource, 'player_crosswalk', s, 'espn_athlete_id,nba_player_id');
     const [war, ids] = await Promise.all([warOf(season), idsOf(season)]);
     if (!tooEarly(war)) return { war, ids, priorWar: null };
-    // a player on this roster may have no row yet in this season's ids; this season's come last, so they win
+    // a player on this roster may have no row yet in this season's ids; this season's links take precedence
     const [priorWar, priorIds] = await Promise.all([warOf(season - 1), idsOf(season - 1)]);
-    return { war, ids: [...priorIds, ...ids], priorWar };
+    return { war, ids, priorIds, priorWar };
 }

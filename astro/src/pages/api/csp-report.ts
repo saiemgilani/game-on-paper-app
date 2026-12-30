@@ -11,8 +11,8 @@ export const prerender = false;
 const MAX_BODY = 8 * 1024;
 const FIELDS = ['effective-directive', 'violated-directive', 'blocked-uri', 'source-file', 'line-number', 'column-number', 'status-code', 'disposition'];
 // browser extensions inject their own scripts on any page: their reports say nothing about the site
-// (some browsers name the scheme alone, without its colon)
-const EXTENSION = /^(?:(?:blob|filesystem):)?(?:chrome|moz|safari|safari-web|ms-browser)-extension(:|$)/i;
+// (some browsers name the scheme alone, others report an origin wrapped in blob: or filesystem: URLs)
+const EXTENSION = /^(?:(?:blob|filesystem):)*(?:chrome|moz|safari|safari-web|ms-browser)-extension(:|$)/i;
 
 // URL parsing removes surrounding C0 controls and spaces as well as
 // embedded ASCII tabs and line breaks. Check the same scheme we would log.

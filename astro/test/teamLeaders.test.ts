@@ -207,6 +207,16 @@ test('a per-game figure and its total are available for explicit chart sorts but
     }
 });
 
+test('a margin defaults to another margin while each component remains available for sorting', () => {
+    for (const split of ['', '_rush', '_pass']) {
+        for (const [base, other] of [['EPAplay', 'success'], ['success', 'EPAplay'], ['TEPA', 'EPAplay']]) {
+            const axes = seasonChartCompanions(teamLeaderColumns(base + '_margin' + split, false));
+            expect(axes[0]).toBe(other + '_margin' + split);
+            for (const side of ['off', 'def']) expect(axes).toContain(base + '_' + side + split);
+        }
+    }
+});
+
 test('both shared play-selection sorts can show the opposite share without charting it', () => {
     for (const side of ['off', 'def']) {
         const metric = 'passrate_' + side;
@@ -228,6 +238,8 @@ test('play selection pairs with efficiency and volume for that type of play', ()
             for (const advanced of [true, false]) {
                 const actual = teamLeaderColumns(rate, advanced);
                 expect(actual.slice(0, columns.length)).toEqual(columns);
+                expect(actual).toContain('playsgame' + split);
+                expect(seasonChartCompanions(actual)).toContain('playsgame' + split);
                 expect(seasonChartCompanions(actual)[0]).toBe(columns[1]);
                 expect(actual.slice(1).some(key => key.startsWith('passrate') || key.startsWith('rushrate'))).toBe(false);
             }
@@ -442,6 +454,35 @@ describe('render', () => {
         expect(open.hidden).toBe(true);
         expect(window.document.activeElement).toBe(save);
         expect(field.hidden).toBe(true);
+        window.close();
+    });
+
+    test('a stale tab cannot remove or replace a board updated before the storage event', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/nfl/leaders/teams';
+        window.localStorage.setItem(key, '?season=2024&lsort=plays_def');
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        for (const [action, season] of [['remove', '2023'], ['save', '2022']]) {
+            const value = '?season=' + season + '&lsort=plays_def';
+            window.localStorage.setItem(key, value);
+            root.querySelector<HTMLButtonElement>('[data-' + action + '-board]')!.click();
+            expect(window.localStorage.getItem(key)).toBe(value);
+            expect(open.textContent).toContain(season);
+            expect(root.querySelector('[data-copy-status]')!.textContent).toContain('another tab');
+        }
+        window.localStorage.removeItem(key);
+        const save = root.querySelector<HTMLButtonElement>('[data-save-board]')!;
+        save.click();
+        expect(window.localStorage.getItem(key)).toBeNull();
+        expect(open.hidden).toBe(true);
+        save.click();
+        expect(open.hidden).toBe(false);
+        expect(open.textContent).toContain('2025');
         window.close();
     });
 

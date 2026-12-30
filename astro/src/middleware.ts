@@ -13,6 +13,7 @@ import {
 import { customerKey, hasProPanels, isOpenProPath, isProMbbClassesPath, isProMbbPath, isProPath, isProWbbPath, proAllows } from './utils/pro';
 import { isProBudgetPath } from './utils/proBudget';
 import { staffOn } from './utils/proStaff';
+import { isProFitPath } from './utils/proFit';
 import { isProMatchPath } from './utils/proPortalMatch';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPageWithheld, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
@@ -343,6 +344,9 @@ const handleRequest = (async (context, next) => {
     previewRewrite = '/404';
   } else if (isProMatchPath(effectivePath) && !isFeatureEnabled('pro-portal-match', context.locals)) {
     // a team's view of the Portal Board: its own flag inside Pro
+    previewRewrite = '/404';
+  } else if (isProFitPath(effectivePath) && !isFeatureEnabled('pro-football-fit', context.locals)) {
+    // one football player's transfer fit report: its own flag inside Pro
     previewRewrite = '/404';
   } else if (isProBudgetPath(effectivePath) && !isFeatureEnabled('pro-budget', context.locals)) {
     // the roster budget: its own flag inside Pro

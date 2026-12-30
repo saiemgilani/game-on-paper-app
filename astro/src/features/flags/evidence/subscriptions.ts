@@ -90,6 +90,14 @@ export const subscriptions = {
         todo: 'before promotion: the portal source terms (ACC-2026-0273), the first publish of portal/match/ and a walkthrough with a '
             + 'Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing',
     },
+    'pro-football-fit': {
+        // paid numbers: never on an Evidence routes line, whose screenshots are public
+        leagues: ['cfb'], routes: ['/pro/fit'], reads: [],
+        sources: ['R2: pro/<season>/fit/{index,<ESPN id>}.json (gop-pro fit.py site)', 'KV: pro:ent'],
+        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1219],
+        todo: 'before promotion: the first upload of fit/ and a walkthrough with a Pro entitlement holding the Portal add-on; the '
+            + 'preview cookie alone is redirected to /pricing',
+    },
     'pro-mbb-portal-views': {
         // paid numbers: never on an Evidence routes line, whose screenshots are public
         leagues: ['site'], routes: ['/pro/mbb/classes', '/pro/mbb'], reads: [],

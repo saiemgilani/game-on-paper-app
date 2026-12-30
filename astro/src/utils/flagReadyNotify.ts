@@ -313,6 +313,26 @@ async function matchingShot(s: EvidenceShot): Promise<boolean> {
     return parts[1] === stem + '_' + new DataView(digest).getUint32(0).toString(16).padStart(8, '0');
 }
 
+// The verdict digest does not include E5. Validate the full set before
+// limiting the email to its first eight links, even on long cards.
+export async function reviewShots(card: unknown): Promise<EvidenceShot[] | null> {
+    const evidence = card as { method?: unknown; checks?: { E5?: { complete?: unknown } }; manifest?: { routes?: unknown } };
+    const routes = evidence?.manifest?.routes;
+    if (evidence?.checks?.E5?.complete !== true || !Array.isArray(routes) || !routes.length) return null;
+    if (evidence.method !== 'local-build' && evidence.method !== 'production-preview') return null;
+    const local = evidence.method === 'local-build';
+    const shots = await previewShots(card, routes.length * 2 + 1);
+    if (shots.length !== routes.length * 2) return null;
+    // Distinct routes can slug alike. Neither may borrow the other's file.
+    if (new Set(shots.map(shot => shot.path)).size !== shots.length) return null;
+    const pairs = new Set<string>();
+    for (const shot of shots) {
+        if (shot.path.endsWith('-local.jpg') !== local) return null;
+        pairs.add(shot.device + ':' + shot.route);
+    }
+    return pairs.size === shots.length ? shots.slice(0, 8) : null;
+}
+
 /** the preview surface's phone and desktop shots from a card's E5, at most `max` */
 export async function previewShots(card: unknown, max = 8): Promise<EvidenceShot[]> {
     const evidence = card as { checks?: { E5?: { shots?: unknown } }; manifest?: { routes?: unknown } } | null;

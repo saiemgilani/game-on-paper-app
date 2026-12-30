@@ -36,8 +36,10 @@ function validVolume(slug: NgsBoard['slug'], row: Record<string, unknown>): bool
 // boundary before caching, even when the API accepts but ignores a filter.
 // Preseason shares week numbers with regular games and is dropped by ngsRows.
 export function ngsBoardCheck(board: NgsBoard, season: number, week: number | null): TableCheck {
-    const type = week !== null && week > nflRegularSeasonWeeks(season) ? 'POST' : 'REG';
+    const regular = nflRegularSeasonWeeks(season);
+    const type = week !== null && week > regular ? 'POST' : 'REG';
     return ({ data, count, next }) => {
+        if (week !== null && (!Number.isInteger(week) || week < 1 || week > regular + 4)) return false;
         if (next !== null || count !== data.length || data.length >= BOARD_LIMIT) return false;
         const seen = new Set<string>();
         for (const row of data) {
@@ -52,7 +54,9 @@ export function ngsBoardCheck(board: NgsBoard, season: number, week: number | nu
             // ngsRows resolves both zero-padded and numeric IDs to the same team.
             const team = typeof row.team_id === 'string' && /^\d+$/.test(row.team_id) ? Number(row.team_id) : row.team_id;
             if (typeof team !== 'number' || !Number.isSafeInteger(team) || team <= 0) return false;
-            const key = row.player_gsis_id + ':' + team;
+            // A player can change teams in a season, not within a single
+            // regular week or postseason round. PRE rows were removed above.
+            const key = week === null ? row.player_gsis_id + ':' + team : row.player_gsis_id;
             if (seen.has(key)) return false;
             seen.add(key);
         }

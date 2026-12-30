@@ -15,7 +15,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
     backingOff, BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, downKey, FAILED_BACKOFF_MS, FAILED_KEPT_S, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
-    NO_REVIEWERS, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, readyIdempotencyKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
+    NO_REVIEWERS, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, reviewShots, previewUrl, readyFlags, readyIdempotencyKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
@@ -308,6 +308,18 @@ describe('what the email says', () => {
         const phone = { route: '/a/b', surface: 'preview', device: 'mobile', path: 'shots/a-b_a51458f8/preview-mobile.jpg' };
         const shots = [{ ...phone, route: '/a-b' }, phone];
         expect(await previewShots({ checks: { E5: { shots } } })).toEqual([phone]);
+    });
+    test('two routes cannot share one pair of filenames', async () => {
+        const routes = ['/a/b', '/a-b'];
+        const shots = routes.flatMap(route => ['mobile', 'desktop'].map(device =>
+            ({ route, surface: 'preview', device, path: 'shots/a-b/preview-' + device + '.jpg' })));
+        const card = { method: 'production-preview', manifest: { routes }, checks: { E5: { complete: true, shots } } };
+        expect(await reviewShots(card)).toBeNull();
+        for (const shot of shots) {
+            const suffix = shot.route === routes[0] ? '_a51458f8' : '_71b7c48b';
+            shot.path = shot.path.replace('a-b/', 'a-b' + suffix + '/');
+        }
+        expect(await reviewShots(card)).toEqual(shots);
     });
     test('a shot path that leaves shots/ is dropped', async () => {
         const card = { checks: { E5: { shots: [
@@ -927,6 +939,23 @@ describe('the hourly run', () => {
         expect((await run(routes)).sent).toBe(3);
     });
 
+    test('missing, repeated or wrong-build screenshots cannot claim or send a review', async () => {
+        const kv = fakeKv();
+        const box = mailbox();
+        const { shots } = CARD.checks.E5;
+        const run = (images: unknown[]) => runFlagReadyNotify(deps({
+            kv: asKv(kv), send: box.send, fetchFn: fakeFetch(indexOf({ 'slate-sorts': {} }), {
+                'slate-sorts': { ...CARD, checks: { ...CARD.checks, E5: { complete: true, shots: images } } },
+            }),
+        }));
+        for (const images of [shots.slice(1), [shots[1], ...shots.slice(1)],
+            [{ ...shots[0], path: shots[0].path.replace('-local.jpg', '.jpg') }, ...shots.slice(1)]]) {
+            expect((await run(images)).sent).toBe(0);
+        }
+        expect(box.tried).toEqual([]);
+        expect((await run(shots)).sent).toBe(3);
+    });
+
     test('production mail requires observations for the same deployment on every route', async () => {
         const kv = fakeKv();
         const box = mailbox();
@@ -935,12 +964,14 @@ describe('the hourly run', () => {
         const servedVersions = Object.fromEntries(routes.map(path => [path, [build]]));
         const shared = { method: 'production-preview', commit: CARD.commit, servedVersions };
         const index = indexOf({ 'slate-sorts': { ...shared, routes } });
-        const card = { ...CARD, ...shared, generated_at: SLATE.generated_at, verdict_digest: DIGEST };
+        const E5 = { ...CARD.checks.E5, shots: CARD.checks.E5.shots.map((s: { path: string }) =>
+            ({ ...s, path: s.path.replace('-local.jpg', '.jpg') })) };
+        const card = { ...CARD, ...shared, checks: { ...CARD.checks, E5 }, generated_at: SLATE.generated_at, verdict_digest: DIGEST };
         const run = (patch: object) => runFlagReadyNotify(deps({
             kv: asKv(kv), send: box.send, fetchFn: fakeFetch(index, { 'slate-sorts': { ...card, ...patch } }),
         }));
         for (const patch of [
-            { method: 'local-build' }, { commit: undefined }, { servedVersions: undefined },
+            { checks: CARD.checks }, { method: 'local-build' }, { commit: undefined }, { servedVersions: undefined },
             { manifest: { ...card.manifest, routes: routes.slice(1) } },
             { servedVersions: { ...servedVersions, [routes[0]]: [CARD.commit + '-2'] } },
         ]) expect((await run(patch)).sent).toBe(0);
