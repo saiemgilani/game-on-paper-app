@@ -30,13 +30,14 @@ const asReads = (c: any) => ({ rates: c.rates, strength: c.strength[0] ?? null, 
 const PID = 1629008, COLLEGE_PID = 5041935, NETS = 1610612751, NETS_ESPN = 17, DUKE = 150;
 
 // the Data API, answered from the captures by schema, table and key; anything else is an error (an unexpected read)
-const sdv = vi.hoisted(() => ({ calls: [] as string[], fail: new Set<string>(), empty: new Set<string>() }));
+const sdv = vi.hoisted(() => ({ calls: [] as string[], fail: new Set<string>(), empty: new Set<string>(), overrides: new Map<string, any[]>() }));
 vi.mock('../src/resources/sdv', async (orig) => {
     const real = await orig<typeof import('../src/resources/sdv')>();
     return { ...real, retrieveRowsFrom: async (src: { schema: string }, table: string, q: Record<string, string>, ...rest: unknown[]) => {
         const key = `${src.schema}.${table}`;
         sdv.calls.push(key);
         if (sdv.fail.has(key)) throw new Error(`503 ${key}`);
+        if (sdv.overrides.has(key)) return sdv.overrides.get(key);
         if (sdv.empty.has(key)) return [];
         const rows: Record<string, any> = {
             'nba_stats.player_box': (q.person_id === String(PID) && NBA_LOG.box) || (q.person_id === String(POWELL) && PLAYED.nba.box),
@@ -99,7 +100,7 @@ import { scheduleRows } from '../src/utils/teamSeason';
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { sdv.calls.length = 0; sdv.fail.clear(); sdv.empty.clear(); block.fn.mockReset(); block.fn.mockResolvedValue(asReads(NETS_BLOCK)); });
+beforeEach(() => { sdv.calls.length = 0; sdv.fail.clear(); sdv.empty.clear(); sdv.overrides.clear(); block.fn.mockReset(); block.fn.mockResolvedValue(asReads(NETS_BLOCK)); });
 
 const mpjGames = () => playerGamesFromRows(MPJ.games)!;
 const boozerGames = () => playerGamesFromRows(MBB_LOG.games)!;
@@ -118,6 +119,55 @@ describe('shading and spread', () => {
     test('the spread is the sample standard deviation, null under two values', () => {
         expect(spread([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(2.138, 3);
         expect(spread([5, null])).toBeNull();
+    });
+});
+
+describe('partial player logs', () => {
+    test('resolves clock and decimal minutes without inventing time or points', async () => {
+        const values = ['31:44', 34.2, '1:60', '-1:23', '4:10:00', -2, true, ' '];
+        const box = values.map((minutes, i) => ({ ...NBA_LOG.box[i], minutes, points: i ? ' ' : 0 }));
+        sdv.overrides.set('nba_stats.player_box', box);
+        const reads = await retrievePlayerGameLog('nba', 2026, PID);
+        expect([...reads.box.values()].map(row => row.min)).toEqual([31 + 44 / 60, 34.2, null, null, null, null, null, null]);
+        expect([...reads.box.values()].map(row => row.pts)).toEqual([0, null, null, null, null, null, null, null]);
+    });
+
+    test('ambiguous NBA athletes keep stats and skip ESPN rates and games', async () => {
+        sdv.overrides.set('nba.player_crosswalk', [...NBA_LOG.xwalk, ...PLAYED.nba.xwalk]);
+        const reads = await retrievePlayerGameLog('nba', 2026, PID);
+        expect(reads.degraded).toBe(true);
+        expect(reads.box.size).toBe(NBA_LOG.box.length);
+        expect(reads.played).toBeNull();
+        expect(sdv.calls).not.toContain('nba.game_player_rates');
+    });
+
+    test('ambiguous NCAA athletes keep ESPN boxes without cross-player impact', async () => {
+        sdv.overrides.set('mbb.ncaa_player_crosswalk', MBB_XW.xwalk);
+        const reads = await retrievePlayerGameLog('mbb', 2026, COLLEGE_PID);
+        expect(reads.degraded).toBe(true);
+        expect(reads.box.size).toBeGreaterThan(0);
+        expect(sdv.calls).not.toContain('mbb.game_player_impact');
+        expect(sdv.calls).not.toContain('mbb.epv_player_games');
+    });
+
+    test('a full page cannot masquerade as complete, optional columns fail independently', async () => {
+        sdv.overrides.set('nba_stats.shot_quality_game', Array(200).fill(NBA_LOG.poe[0]));
+        const reads = await retrievePlayerGameLog('nba', 2026, PID);
+        expect([reads.degraded, reads.poe.size, reads.box.size]).toEqual([true, 0, NBA_LOG.box.length]);
+        sdv.overrides.set('nba_stats.player_box', Array(200).fill(NBA_LOG.box[0]));
+        await expect(retrievePlayerGameLog('nba', 2026, PID)).rejects.toThrow('truncated');
+    });
+
+    test('college Plus columns issue only the requested reads', async () => {
+        for (const poe of [false, true]) for (const epv of [false, true]) {
+            sdv.calls.length = 0;
+            const reads = await retrievePlayerGameLog('mbb', 2026, COLLEGE_PID, { poe, epv });
+            expect(sdv.calls.includes('mbb.shot_quality_game')).toBe(poe);
+            expect(sdv.calls.includes('mbb.epv_player_games')).toBe(epv);
+            expect(reads.epv.size > 0).toBe(epv);
+            expect(reads.poe.size > 0).toBe(poe);
+            expect(reads.degraded).toBe(false);
+        }
     });
 });
 
