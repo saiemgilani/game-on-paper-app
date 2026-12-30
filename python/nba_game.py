@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import logging
 import math
 from typing import Any
@@ -46,6 +47,29 @@ def _story(frames: dict, completed: bool) -> dict | None:
         return None
 
 
+LIVE_STINT_COLUMNS = ["athlete_id", "period", "clock_in", "clock_out", "seconds", "pts", "opp_pts", "plus_minus", "on_floor"]
+
+
+def _live_stints(frames: dict, completed: bool, team_ids: dict[str, int]) -> dict[str, list[dict]] | None:
+    """A live college game's stints a side, from ESPN's substitutions (sdv-py {mbb,wbb}_live_stints).
+
+    None for a final (the Data API has its stints), for the NBA and WNBA, with an sdv-py from before the function, and
+    when it fails: like the story, it must never cost the page.
+    """
+    league = frames["league"]
+    if completed or league not in ("mbb", "wbb"):
+        return None
+    try:
+        stints = getattr(importlib.import_module(f"sportsdataverse.{league}"), f"{league}_live_stints", None)
+        if stints is None:
+            return None
+        rows = stints(frames["pbp"], frames["player_box"])
+        return {ha: _rows(rows.filter(pl.col("team_id") == tid), LIVE_STINT_COLUMNS) for ha, tid in team_ids.items()}
+    except Exception:  # noqa: BLE001 - fail-open, like every derived block of the payload
+        logging.getLogger("root").exception(f"live stints: {league} failed; the panel is left out")
+        return None
+
+
 def _side(final: dict, home_away: str) -> dict:
     comps = final["header"]["competitions"][0]["competitors"]
     return next(c for c in comps if c.get("homeAway") == home_away)
@@ -67,6 +91,11 @@ def build_payload(game_id: int, final: dict, frames: dict, regulation_periods: i
             pl.lit(None, dtype=pl.Float64).alias("ts_pct"), pl.lit(None, dtype=pl.Float64).alias("usg_pct")
         )
 
+    # who is on the floor and every stint so far: a live college game only, and no key otherwise, so every other payload is
+    # what it was. The page reads it under the 'bball-live-lineups' preview flag (astro/src/basketball/liveLineups.ts).
+    completed = bool(status.get("type", {}).get("completed", False))
+    stints = _live_stints(frames, completed, {"home": int(home["id"]), "away": int(away["id"])})
+
     def team(side: dict) -> dict[str, Any]:
         tid = int(side["id"])
         box = _rows(team_box.filter(pl.col("team_id") == tid))
@@ -86,7 +115,7 @@ def build_payload(game_id: int, final: dict, frames: dict, regulation_periods: i
         "teamInfo": {"home": home["team"], "away": away["team"]},
         "status": {
             "name": status.get("type", {}).get("name"),
-            "completed": bool(status.get("type", {}).get("completed", False)),
+            "completed": completed,
             "period": status.get("period"),
             "display_clock": status.get("displayClock"),
             "detail": status.get("type", {}).get("detail"),
@@ -109,7 +138,8 @@ def build_payload(game_id: int, final: dict, frames: dict, regulation_periods: i
         # players' split rows. Additive; the page reads the team rows only under 'bball-team-grid' (BB-G32).
         # sdv-py's game story (how the winner won it), finals only and fail-open; the page reads it only under
         # the 'game-story' preview flag (components/GameStory.astro).
-        "gameStory": _story(frames, bool(status.get("type", {}).get("completed", False))),
+        "gameStory": _story(frames, completed),
+        **({"liveStints": stints} if stints is not None else {}),
         "splits": {
             ha: {
                 "team": next(iter(_rows(frames["team_game_splits"].filter(pl.col("team_id") == int(side["id"])))), None),
