@@ -10,7 +10,8 @@ import { readDeadline } from '../utils/readDeadline';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
-import { statSearchQuery } from '../utils/statSearch';
+import type { TableCheck } from './sdv/response';
+import { STAT_SEARCH_LIMIT, statSearchQuery } from '../utils/statSearch';
 
 export interface BballSeasonRow {
     season: number
@@ -40,6 +41,35 @@ export const NAME_BUDGET_MS = 4000;
 /** The searched columns as read, before naming (the index signature above would make an `Omit` lose them). */
 type RawSeasonRow = Pick<BballSeasonRow, 'season' | 'athlete_id' | 'team_id' | 'games' | 'minutes' | 'pts' | 'reb' | 'ast'>;
 
+function validAthlete(id: unknown): boolean {
+    return (typeof id === 'string' || typeof id === 'number') && /^[1-9]\d{0,11}$/.test(String(id));
+}
+
+/** An ignored filter, wrong order or duplicated season would change which players make the capped list. */
+function searchCheck(filters: Record<string, number>): TableCheck {
+    const thresholds = Object.entries(filters);
+    return ({ data, next }) => {
+        if (!thresholds.length || data.length > STAT_SEARCH_LIMIT || (next != null && data.length < STAT_SEARCH_LIMIT)) return false;
+        const seen = new Set<string>();
+        let last = Infinity;
+        for (const row of data) {
+            if (!validAthlete(row.athlete_id) || !Number.isSafeInteger(row.season) || Number(row.season) < 1
+                || (row.team_id !== null && (!Number.isSafeInteger(row.team_id) || Number(row.team_id) < 1))) return false;
+            const key = String(row.athlete_id) + '/' + row.season;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            for (const [stat, minimum] of thresholds) {
+                const value = row[stat];
+                if (typeof value !== 'number' || !Number.isFinite(value) || value < minimum) return false;
+            }
+            const primary = Number(row[thresholds[0][0]]);
+            if (primary > last) return false;
+            last = primary;
+        }
+        return true;
+    };
+}
+
 class NameBudgetExpired extends Error {}
 
 /** `p`, or a rejection once `ms` pass: the budget covers the whole read (meta, KV, fetch), not just its fetch. */
@@ -58,14 +88,15 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
     const source = BASKETBALL[league].gamesSource;
     let rows: RawSeasonRow[];
     try {
-        rows = await retrieveRowsFrom(source, 'player_season_box_rates', { ...statSearchQuery(filters), select: SELECT }, TTL, true, NBA_READ_TIMEOUT_MS);
+        rows = await retrieveRowsFrom(source, 'player_season_box_rates', { ...statSearchQuery(filters), select: SELECT }, TTL, true, NBA_READ_TIMEOUT_MS, searchCheck(filters));
     } catch (err) {
         console.error(`ERROR while searching ${league} player_season_box_rates: ${err}`);
         return null;
     }
     // the teams in list order, so the top of the list is named first
     const teams = [...new Set(rows.map((r) => r.team_id).filter((t): t is number => t !== null))].slice(0, NAME_TEAM_CAP);
-    const names = new Map<string, string>();
+    const requested = new Set(rows.map((r) => String(r.athlete_id)));
+    const names = new Map<string, string | null>();
     let degraded = false;
     const deadline = Date.now() + budgetMs;
     let next = 0;
@@ -82,7 +113,18 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
                 const got = await within(retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
                     { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, Math.min(NBA_READ_TIMEOUT_MS, left)), left);
                 if (got.length >= Number(TEAM_LIMIT)) throw new Error(`team ${team} reached the ${TEAM_LIMIT}-row cap`);
-                for (const g of got) if (g.athlete_display_name) names.set(String(g.athlete_id), g.athlete_display_name);
+                for (const g of got) {
+                    if (!validAthlete(g.athlete_id)) continue;
+                    const id = String(g.athlete_id);
+                    if (!requested.has(id) || g.athlete_display_name == null) continue;
+                    const name = typeof g.athlete_display_name === 'string' ? g.athlete_display_name.trim() : '';
+                    if (!name) { degraded = true; continue; }
+                    // Different teams may finish in either order. Never let the last response choose a disputed name.
+                    if (names.has(id) && names.get(id) !== name) {
+                        degraded = true;
+                        names.set(id, null);
+                    } else names.set(id, name);
+                }
             } catch (err) {
                 if (err instanceof NameBudgetExpired) expired = true;
                 // a missing name is shown as the ESPN id; the search itself stands
