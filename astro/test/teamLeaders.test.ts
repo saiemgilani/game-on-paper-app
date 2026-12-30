@@ -1041,7 +1041,7 @@ describe('render', () => {
         };
         const blocked = vi.spyOn(window.history, 'replaceState').mockImplementation(() => { throw new window.DOMException('limit', 'SecurityError'); });
         const search = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
-        const group = root.querySelector<HTMLSelectElement>('[data-leader-conference]')!;
+        const group = selectElement(root, '[data-leader-conference]')!;
         search.value = 'Seattle';
         search.dispatchEvent(new window.Event('input'));
         group.selectedIndex = 1;
@@ -1061,7 +1061,7 @@ describe('render', () => {
         blocked.mockRestore();
         search.dispatchEvent(new window.Event('input'));
         expect(root.querySelector('[data-leader-unsynced]')).toBeNull();
-        const selectors = [...root.querySelectorAll<HTMLSelectElement>('select[data-leader-view]')];
+        const selectors = [...root.getElementsByTagName('select')].filter(s => s.hasAttribute('data-leader-view'));
         expect(selectors).toHaveLength(2);
         const initial = selectors.map(s => s.value);
         selectors.forEach(s => { s.selectedIndex = (s.selectedIndex + 1) % s.length; });
