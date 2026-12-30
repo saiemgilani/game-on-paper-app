@@ -204,6 +204,8 @@ export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cf
 export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = { '/rooms': 'cfb-position-rooms', '/movers': 'cfb-movers', '/transfers': 'cfb-transfer-players', '/yards': 'cfb-yards-projections', '/nfl/coordinators': 'nfl-coordinators' };
 /** The college team pages with a Deserved Wins section, by the last part of /team/<id>/<part>. */
 const CFB_TEAM_PLUS_FLAGS: Record<string, string> = { review: 'cfb-season-review', wins: 'cfb-win-path' };
+/** A position's players (/players/positions/<key>): the first rows are free, the rest and the page's filters are Plus. */
+const PLAYER_LIST_PAGE = /^\/players\/positions\/[a-z]+\/?$/;
 /** A football team's season page (/year/<y>/team/<id> and the NFL's), whose Similar Seasons past the first few are Plus. */
 const SEASON_TEAM_PAGE = /^(\/nfl)?\/year\/\d{4}\/team\/\d+\/?$/;
 
@@ -213,12 +215,13 @@ const SEASON_TEAM_PAGE = /^(\/nfl)?\/year\/\d{4}\/team\/\d+\/?$/;
  * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; the NFL's is not Plus). Once Plus launched, a reader
  * without Plus gets the section's header and the Plus card, a Plus reader its numbers (playerSectionLocked). The middleware
  * reads the entitlement here while a flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the
- * shared copy once one is 'on'. The college boards of CFB_BOARD_PLUS_FLAGS and team pages of CFB_TEAM_PLUS_FLAGS are read the same way, and
+ * shared copy once one is 'on'. The college boards of CFB_BOARD_PLUS_FLAGS, team pages of CFB_TEAM_PLUS_FLAGS and player lists are read the same way, and
  * so is a football team's season page (ACC-2026-0688).
  */
 export function isPlusPlayerPath(path: string, live: (flag: string) => boolean): boolean {
     const board = CFB_BOARD_PLUS_FLAGS[path.replace(/\/$/, '')];
     if (board) return live(board);
+    if (PLAYER_LIST_PAGE.test(path)) return live('cfb-player-lists');
     const team = CFB_TEAM_PLUS_FLAGS[/^\/team\/\d+\/([a-z]+)\/?$/.exec(path)?.[1] ?? ''];
     if (team) return live(team);
     if (SEASON_TEAM_PAGE.test(path)) return live('similar-team-seasons');
@@ -334,16 +337,21 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'build-your-own player tables': ['bball-player-table'],
     'projected box scores': ['bball-projected-box'],
     'tournament odds': ['bball-bracketology-odds'],
+    'career charts': ['bball-career-chart'],
+    'team win profiles': ['bball-win-profile'],
     'three-year playoff numbers': ['bball-playoff-scorers'],
     'draft picks’ college seasons': ['bball-draft-board'],
 };
 
 /** A part that renders only on one page, so the card names it only with that page live: the tournament odds are on the college
- *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the projected box scores on an NBA page, the draft picks' seasons on the college draft pages. */
+ *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the projected box scores on an NBA page, the draft picks' seasons on the college draft pages, the career
+ *  charts under the player comparison, the win profiles in the team page's season block. */
 const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
     'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
     'three-year playoff numbers': (enabled) => enabled('nba'),
     'projected box scores': (enabled) => enabled('nba'),
+    'career charts': (enabled) => enabled('bball-compare'),
+    'team win profiles': (enabled) => enabled('bball-team-season'),
     'draft picks’ college seasons': (enabled) => enabled('mbb') || enabled('wbb'),
 };
 
@@ -399,6 +407,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled(FORM_FLAG) ? ['the Form page'] : []),
         ...(enabled('cfb-running-value') ? ['running value by game on college football player pages'] : []),
         ...(enabled('cfb-player-scores') ? ['what each college football player score is made of'] : []),
+        ...(enabled('cfb-player-lists') ? ['the full lists of college football players by position'] : []),
         ...(enabled('cfb-position-rooms') ? ['the numbers and players behind each college football position room'] : []),
         ...(enabled('cfb-movers') ? ['the college football players changing most on Movers'] : []),
         ...(enabled('cfb-transfer-players') ? ["each college football team's transfers by name, with what they did before and after"] : []),

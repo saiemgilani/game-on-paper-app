@@ -2,11 +2,13 @@
 /**
  * Every FBS player at a position (/players/positions/<key>, 'cfb-player-lists'), built beside Roster Make-up: URL-valued selects, sort
  * links in the headers, a sticky name column. Positions with a score lead with it, and the row of the typical starter marks 50.
+ * Once Plus launched a reader without it gets the first few rows and the Plus card, with the position and season still theirs to pick.
  * utils/playerLists.ts lists; routes/playerTools.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import type { PlayerListProps } from '../../routes/playerTools';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
@@ -23,7 +25,7 @@ import { teamAbbr } from '../../utils/teams';
 import '../../styles/bootstrap-icons-subset.css';
 
 type Props = PlayerListProps;
-const { list, season, seasons, columns, view, hasClass, scores, teams, conferences, rows, matched, total, pages } = Astro.props;
+const { list, season, seasons, columns, view, hasClass, scores, teams, conferences, rows, matched, total, pages, locked } = Astro.props;
 const table = { DL: 'usage_tackles', LB: 'usage_tackles', DB: 'usage_tackles', K: 'usage_st_kickers', P: 'usage_st_punters', QB: 'passing' }[list.group] ?? 'usage_players';
 const stamp = rows?.length ? freshnessStamp(await sdvIngestStamp('cfb', table)) : null;
 const first = scores ? 'score' : list.first;
@@ -50,6 +52,7 @@ const line = scores && view.sort === 'score' && rows ? rows.findIndex((r, i) => 
     ? (rows[i - 1].score?.score ?? 50) < 50 && (r.score?.score ?? 0) >= 50
     : (rows[i - 1].score?.score ?? 0) >= 50 && (r.score?.score ?? 0) < 50)) : -1;
 const tackles = list.group === 'DL' || list.group === 'LB' || list.group === 'DB';
+const nouns = `${list.noun}s`.replace(/mans$/, 'men');
 const title = `${season} College Football ${list.title}`;
 const description = `Every FBS ${list.noun} of ${season} with his numbers, by school, conference${hasClass ? ' and class' : ''}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Players', url: '/players', active: false }, { title: list.title, url: `/players/positions/${list.key}`, active: true }];
@@ -76,17 +79,17 @@ const select = 'form-select form-select-md w-auto mw-100';
                     <select id="list-season" class={select} aria-label="Season" onchange={SELECT_NAV}>
                         {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
                     </select>
-                    {conferences.length > 0 && <select id="list-conference" class={select} aria-label="Conference" onchange={SELECT_NAV}>
+                    {(locked || conferences.length > 0) && <select id="list-conference" class={select} disabled={locked} aria-label="Conference" onchange={SELECT_NAV}>
                         <option value={href({ conference: null })}>All Conferences</option>
                         {conferences.map((c) => <option value={href({ conference: c, team: null })} selected={c === view.conference}>{c}</option>)}
                     </select>}
-                    {teams.length > 0 && <select id="list-team" class={select} aria-label="Team" onchange={SELECT_NAV}>
+                    {(locked || teams.length > 0) && <select id="list-team" class={select} disabled={locked} aria-label="Team" onchange={SELECT_NAV}>
                         <option value={href({ team: null })}>All Teams</option>
                         {teams.map((t) => <option value={href({ team: t.id, conference: null })} selected={t.id === view.team}>{cleanTextForTeam(t.name, t.id)}</option>)}
                     </select>}
-                    {hasClass && <select id="list-class" class={select} aria-label="Class" onchange={SELECT_NAV}>
+                    {hasClass && <select id="list-class" class={select} disabled={locked} aria-label="Class" onchange={SELECT_NAV}>
                         <option value={href({ year: null })}>All Classes</option>
-                        {Object.entries(CLASSES).map(([k, label]) => <option value={href({ year: k as ListView['year'] })} selected={k === view.year}>{label}</option>)}
+                        {!locked && Object.entries(CLASSES).map(([k, label]) => <option value={href({ year: k as ListView['year'] })} selected={k === view.year}>{label}</option>)}
                     </select>}
                 </div>
             </div>
@@ -104,7 +107,7 @@ const select = 'form-select form-select-md w-auto mw-100';
                                 <Fragment>
                                 {i === (scores ? 1 : 0) && <Fragment>{hasClass && <th class="text-center">Class</th>}<th class="text-center"><abbr title="Games with a play">G</abbr></th></Fragment>}
                                 <th class="text-center text-nowrap" aria-sort={c.key === view.sort ? (view.ascending ? 'ascending' : 'descending') : undefined}>
-                                    <a class="text-reset text-decoration-none" href={keep(href({ sort: c.key, ascending: c.key === view.sort && !view.ascending }))}>{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</a>
+                                    {locked ? (c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label) : <a class="text-reset text-decoration-none" href={keep(href({ sort: c.key, ascending: c.key === view.sort && !view.ascending }))}>{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</a>}
                                     <i class={`bi bi-arrow-${view.ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== view.sort}></i>
                                 </th>
                                 </Fragment>
@@ -127,11 +130,11 @@ const select = 'form-select form-select-md w-auto mw-100';
                         </tbody>
                     </table>
                 </div>
-                <nav class="d-flex justify-content-between align-items-center mb-3" aria-label="Pages of players">
+                {locked ? (matched > rows.length && <div class="mb-3"><PlusTeaser inPanel id="player-list-plus" rest={`all ${groupCount(matched, true)} ${nouns}, sorted and filtered your way,`} /></div>) : <nav class="d-flex justify-content-between align-items-center mb-3" aria-label="Pages of players">
                     <span>{view.page > 1 && <a id="list-previous" href={keep(href({ page: view.page - 1 }))}>Previous</a>}</span>
                     <span class="text-muted text-small">{(view.page - 1) * PAGE_SIZE + 1} to {(view.page - 1) * PAGE_SIZE + rows.length} of {groupCount(matched, true)}</span>
                     <span>{view.page < pages && <a id="list-next" href={keep(href({ page: view.page + 1 }))}>Next</a>}</span>
-                </nav>
+                </nav>}
             </Fragment>
         )}
     </div>

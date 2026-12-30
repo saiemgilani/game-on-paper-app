@@ -170,5 +170,8 @@ describe('the drawing', () => {
         // LeBron is compared already, so four of the five can be added
         expect(list.match(/>Add<\/a>/g)).toHaveLength(4);
         expect(await container.renderToString(CareerChart, { props: { ...props, data: null } as any })).toContain('temporarily unavailable');
+        const locked = await container.renderToString(CareerChart, { props: { ...props, data: 'locked' } as any });
+        expect(locked).toContain('id="career-chart-plus"');
+        expect(locked).not.toMatch(/temporarily unavailable|<select|<polyline/);
     });
 });

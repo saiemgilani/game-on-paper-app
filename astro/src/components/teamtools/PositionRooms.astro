@@ -45,7 +45,8 @@ const ranked = teams?.some((t) => ROOMS.some((r) => t.rooms[r.key])) ? ROOMS.fil
 const count = Object.fromEntries(ROOMS.map((r) => [r.key, teams?.filter((t) => t.rooms[r.key]).length ?? 0]));
 const input = (i: RoomInput, v: number | null) => (v === null ? '—' : i.format === 'percent' ? formatPercent(v * 100) : i.format === 'count' ? groupCount(v, true) : formatNumber(v, 2));
 const names = new Map((teams ?? []).map((t) => [t.teamId, t.name]));
-const lists = isFeatureEnabled('cfb-player-lists', Astro.locals);
+// the list's team filter is Plus, so a reader without it gets no link to one team's players
+const lists = !locked && isFeatureEnabled('cfb-player-lists', Astro.locals);
 const title = view === 'starters' ? `${season} Starters Above the Line` : room ? `${season} ${room.title} by Team` : `${season} Position Rooms`;
 const description = view === 'starters' ? `How many of each FBS team's ${season} starters produced more than the typical power conference starter.`
     : room ? `Every FBS team's ${room.title.toLowerCase()} in ${season}, ranked by what they produced.`
