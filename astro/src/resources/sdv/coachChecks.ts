@@ -9,6 +9,7 @@ const named = (v: unknown) => typeof v === 'string' && v.trim() !== '';
 // partial-season coaches are legitimate. An empty season stays unpublished.
 export function coachBoardCheck(season: number | null, limit: number, select: string): TableCheck {
     const fields = select.split(',');
+    const metrics = fields.filter(key => key.endsWith('_rank')).map(key => key.slice(0, -5));
     return ({ data, count, next }) => {
         if (next !== null || count !== data.length || data.length >= limit) return false;
         const seen = new Set<string>();
@@ -16,6 +17,15 @@ export function coachBoardCheck(season: number | null, limit: number, select: st
         for (const r of data) {
             if (!fields.every(key => Object.hasOwn(r, key)) || !positive(r.coach_id) || !named(r.coach)
                 || !countOf(r.games) || !countOf(r.wins) || !countOf(r.losses) || r.wins + r.losses !== r.games) return false;
+            // A partial coach can have a value but no published rank. Ties can
+            // have fractional ranks. Missing or mismatched shading is ambiguous.
+            for (const metric of metrics) {
+                const value = r[metric], rank = r[metric + '_rank'], pct = r[metric + '_pct'];
+                if (value !== null && !Number.isFinite(value)) return false;
+                if (rank === null && pct === null) continue;
+                if (value === null || typeof rank !== 'number' || !Number.isFinite(rank) || rank < 1
+                    || typeof pct !== 'number' || !Number.isFinite(pct) || pct < 0 || pct > 100) return false;
+            }
             // College seasons can have a valid win/loss record without
             // play-by-play. A career may also skip years between stops.
             if (r.pbp_games !== null && (!countOf(r.pbp_games) || r.pbp_games > r.games)) return false;
