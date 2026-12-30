@@ -44,7 +44,7 @@ test('page drift cannot hide a second copy of the same deployment', () => {
 test('the first skipped deploy job cannot conceal a second attempt', () => {
     const web = jobs(runs[0])[0];
     const failed = { ...runs[0], conclusion: 'failure' };
-    expect(() => resolveDeployments([failed, runs[1]], run => run.id === failed.id
+    expect(() => resolveDeployments([failed, runs[1]], (run: typeof failed) => run.id === failed.id
         ? [{ ...web, conclusion: 'skipped' }, web] : jobs(run))).toThrow(/deploy-web/);
 });
 
