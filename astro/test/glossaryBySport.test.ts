@@ -244,10 +244,40 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
         expect(d.documentElement.dataset.gsport).toBeUndefined();
     });
 
+    test('basketball chip keeps history state and can filter while writes are throttled', async () => {
+        const { dom, d, visible } = await browse(await page(ALL_BB));
+        const w = dom.window;
+        w.history.replaceState({ scroll: 42 }, '');
+        d.querySelector<HTMLButtonElement>('[data-glossary-sport="basketball"]')!.click();
+        expect(w.history.state).toEqual({ scroll: 42 });
+        w.history.replaceState = () => { throw new w.DOMException('blocked', 'SecurityError'); };
+        d.querySelector<HTMLButtonElement>('[data-glossary-sport=""]')!.click();
+        expect(visible()).toHaveLength(d.querySelectorAll('.glossary-entry').length);
+        w.close();
+    });
+
+    test('returning to a hidden definition reveals the exact target without clearing an unrelated filter', async () => {
+        const { dom, d } = await browse(await page(ALL_BB), '#sport=basketball');
+        const input = d.getElementById('glossary-search') as HTMLInputElement;
+        input.value = 'no such term';
+        input.dispatchEvent(new dom.window.Event('input'));
+        const target = d.getElementById('expected-points-added-epa')!;
+        expect(target.hidden).toBe(true);
+        target.scrollIntoView = vi.fn();
+        dom.window.location.hash = '#expected-points-added-epa';
+        dom.window.dispatchEvent(new dom.window.HashChangeEvent('hashchange'));
+        expect(target.hidden).toBe(false);
+        expect(input.value).toBe('');
+        expect(target.scrollIntoView).toHaveBeenCalledTimes(1);
+        dom.window.close();
+    });
+
     test('search matches a name or a definition, not the sport badge, and says when nothing does', async () => {
         const { dom, d, visible } = await browse(await page(ALL_BB));
         const input = d.getElementById('glossary-search') as HTMLInputElement;
         const type = (v: string) => { input.value = v; input.dispatchEvent(new dom.window.Event('input')); };
+        type('HAVOC   RATE');
+        expect(visible()).toHaveLength(1);
         type('HAVOC RATE');
         expect(visible()).toHaveLength(1);
         expect(d.getElementById('glossary-count')!.textContent).toMatch(/^1 of \d+ terms$/);

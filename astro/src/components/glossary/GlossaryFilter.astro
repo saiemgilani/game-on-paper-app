@@ -68,10 +68,11 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
         const options = [...document.querySelectorAll('option[data-glossary-letter]')];
         const count = document.getElementById('glossary-count');
         const none = document.getElementById('glossary-none');
+        const normalize = (value) => value.trim().toLowerCase().replace(/\s+/g, ' ');
         const text = new Map(entries.map((e) => {
             const c = e.cloneNode(true);
             c.querySelectorAll('.glossary-sport-badge').forEach((b) => b.remove());
-            return [e, (c.textContent || '').toLowerCase()];
+            return [e, normalize(c.textContent || '')];
         }));
         const has = (el, s) => (el.dataset.sports || '').split(' ').includes(s);
         const fromHash = () => {
@@ -82,7 +83,7 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
         const apply = () => {
             if (sport) root.dataset.gsport = sport;
             else delete root.dataset.gsport;
-            const q = input.value.trim().toLowerCase();
+            const q = normalize(input.value);
             const live = new Set();
             let shown = 0;
             for (const e of entries) {
@@ -107,23 +108,36 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
         for (const c of chips) {
             c.addEventListener('click', () => {
                 sport = c.dataset.glossarySport || '';
-                history.replaceState(null, '', sport ? '#sport=' + sport : location.pathname + location.search);
                 apply();
+                try {
+                    history.replaceState(history.state, '', sport ? '#sport=' + sport : location.pathname + location.search);
+                } catch (error) {
+                    if (error.name !== 'SecurityError') throw error;
+                }
             });
         }
         input.addEventListener('input', apply);
-        document.addEventListener('click', (ev) => {
-            const a = ev.target instanceof Element ? ev.target.closest('a[href^="#"]') : null;
-            const target = a && document.getElementById(a.getAttribute('href').slice(1));
-            if (!target || !input.value || !target.closest('[hidden]')) return;
-            input.value = '';
+        const reveal = (hash) => {
+            const target = document.getElementById(hash.slice(1));
+            const item = target?.closest('.glossary-entry, .glossary-section');
+            if (!item?.closest('[hidden]')) return;
+            if (sport && !has(item, sport)) sport = '';
+            if (input.value && !text.get(item)?.includes(normalize(input.value))) input.value = '';
             apply();
+            return target;
+        };
+        document.addEventListener('click', (ev) => {
+            if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || ev.button) return;
+            const a = ev.target instanceof Element ? ev.target.closest('a[href^="#"]') : null;
+            if (a) reveal(a.hash);
         });
         window.addEventListener('hashchange', () => {
             const h = fromHash();
-            if (h === null) return;
-            sport = h;
-            apply();
+            if (h === null) reveal(location.hash)?.scrollIntoView?.();
+            else {
+                sport = h;
+                apply();
+            }
         });
         apply();
     };
