@@ -28,7 +28,7 @@
     var signature = '';
 
     function read(raw) {
-        return Array.isArray(raw) ? raw.filter(function (k) { return typeof k === 'string' && /^[\w-]+$/.test(k); }) : [];
+        return Array.isArray(raw) ? raw.filter(k => typeof k === 'string' && /^[\w-]+$/.test(k)) : [];
     }
     // the lasting choice (localStorage) or this visit's (sessionStorage); null when there is none
     function recall(where) {
@@ -91,7 +91,7 @@
     // The header as a grid: for each column its heading cell, the group heading above it, and every header cell over it.
     function grid(t) {
         var rows = Array.from(t.tHead ? t.tHead.rows : []);
-        var at = rows.map(function () { return []; });
+        var at = rows.map(() => []);
         rows.forEach(function (tr, r) {
             var c = 0;
             Array.from(tr.cells).forEach(function (th, child) {
@@ -110,9 +110,9 @@
     // (d-md-none, beside the name) is the same item as the original.
     function columns(at) {
         var last = at[at.length - 1] || [];
-        var labels = last.map(function (cell) { return labelOf(cell.th); });
+        var labels = last.map(cell => labelOf(cell.th));
         var ranked = /(^|\s)(rk|#)$/i.test(labels[0] || '');
-        var name = root.dataset.name ? Number(root.dataset.name) - 1 : ranked ? labels.findIndex(function (l, i) { return i > 0 && l !== 'Season'; }) : 0;
+        var name = root.dataset.name ? Number(root.dataset.name) - 1 : ranked ? labels.findIndex((l, i) => i > 0 && l !== 'Season') : 0;
         var found = [];
         var byKey = new Map();
         last.forEach(function (cell, i) {
@@ -157,7 +157,7 @@
             if (left === 0) rules.push(scope + ' > thead > tr:nth-child(' + cell.row + ') > :nth-child(' + cell.child + ')');
             else if (cell.th.colSpan !== left) cell.th.colSpan = left;
         });
-        if (!style && rules.length) style = doc.head.appendChild(doc.createElement('style'));
+        if (!style && rules.length) style = append(doc.head, 'style');
         if (style) style.textContent = rules.length ? rules.join(',\n') + ' { display: none !important; }' : '';
         // a divider row spans the whole table: one that kept its width would leave an empty strip
         if (gone.size || spanned) {
@@ -173,13 +173,17 @@
     }
 
     var expanded = false;
+    var selectable = '.form-check:not(.d-none) input:not(:disabled)';
+    function append(parent, tag) {
+        return parent.appendChild(doc.createElement(tag));
+    }
     function draw() {
         var focused = doc.activeElement;
         var key = menu.contains(focused) && focused.dataset.key;
-        var usable = items.filter(function (it) { return !it.kept; });
+        var usable = items.filter(it => !it.kept);
         root.classList.toggle('d-none', usable.length < 2);
         root.classList.remove('invisible');
-        var now = JSON.stringify(items.map(function (it) { return [it.key, it.label, it.group, it.kept]; }));
+        var now = JSON.stringify(items.map(it => [it.key, it.label, it.group, it.kept]));
         if (now !== signature) {
             signature = now;
             menu.textContent = '';
@@ -188,28 +192,28 @@
             items.forEach(function (it, n) {
                 if (it.group !== group) {
                     // a column outside any group, after one: a line, so it doesn't read as part of the group above
-                    if (!it.group && section) menu.appendChild(doc.createElement('hr')).className = 'dropdown-divider';
+                    if (!it.group && section) append(menu, 'hr').className = 'dropdown-divider';
                     group = it.group;
-                    section = menu.appendChild(doc.createElement('div'));
+                    section = append(menu, 'div');
                     if (group) {
                         // two groups can name their columns alike (offense and defense), so a screen reader hears the group
                         section.setAttribute('role', 'group');
                         section.setAttribute('aria-labelledby', 'hide-columns-group-' + n);
-                        var head = section.appendChild(doc.createElement('div'));
+                        var head = append(section, 'div');
                         head.id = 'hide-columns-group-' + n;
                         head.className = 'small text-muted mt-2';
                         head.textContent = group;
                     }
                 }
-                var row = section.appendChild(doc.createElement('div'));
+                var row = append(section, 'div');
                 row.className = 'form-check';
-                var box = row.appendChild(doc.createElement('input'));
+                var box = append(row, 'input');
                 box.type = 'checkbox';
                 box.className = 'form-check-input';
                 box.id = 'hide-columns-' + n;
                 box.disabled = it.kept;
                 box.dataset.key = it.key;
-                var label = row.appendChild(doc.createElement('label'));
+                var label = append(row, 'label');
                 label.className = 'form-check-label text-nowrap';
                 label.htmlFor = box.id;
                 label.textContent = it.label + (it.kept ? ' (sorted)' : '');
@@ -226,10 +230,10 @@
         // a hidden column this board lacks counts too: Show all is the only way to let go of it
         showAll.disabled = hidden.size === 0;
         // only what this width offers counts: a phone can't untick a column it doesn't list
-        hideAll.disabled = menu.querySelector('.form-check:not(.d-none) input:not(:disabled):checked') === null;
+        hideAll.disabled = menu.querySelector(selectable + ':checked') === null;
         if (key) {
-            var next = Array.from(menu.querySelectorAll('.form-check:not(.d-none) input:not(:disabled)'))
-                .find(function (box) { return box.dataset.key === key; });
+            var next = Array.from(menu.querySelectorAll(selectable))
+                .find(box => box.dataset.key === key);
             if (next !== focused) (next || button).focus();
         } else if ((focused === hideAll && hideAll.disabled) || (focused === showAll && showAll.disabled)) {
             button.focus();
@@ -240,8 +244,8 @@
     // on the board the link's next reader picks
     function link() {
         var url = new win.URL(win.location.href);
-        var here = items.map(function (it) { return it.key; });
-        var keys = here.filter(function (k) { return hidden.has(k); }).concat(Array.from(hidden).filter(function (k) { return !here.includes(k); }));
+        var here = items.map(it => it.key);
+        var keys = here.filter(k => hidden.has(k)).concat(Array.from(hidden).filter(k => !here.includes(k)));
         if (keys.length || explicitClear) url.searchParams.set(PARAM, keys.join('.'));
         else url.searchParams.delete(PARAM);
         if (url.href === win.location.href && handled() === kept) return;
@@ -257,7 +261,7 @@
     }
     // the reader changed something: what is hidden now is the browser's own choice, with any it kept that this board lacks
     function save() {
-        var here = new Set(items.map(function (it) { return it.key; }));
+        var here = new Set(items.map(it => it.key));
         (recall('localStorage') || []).forEach(function (k) { if (!here.has(k)) hidden.add(k); });
         store();
     }
@@ -284,7 +288,7 @@
         (hideAll.disabled ? button : hideAll).focus();
     });
     hideAll.addEventListener('click', function () {
-        menu.querySelectorAll('.form-check:not(.d-none) input:not(:disabled)').forEach(function (box) { hidden.add(box.dataset.key); });
+        menu.querySelectorAll(selectable).forEach(function (box) { hidden.add(box.dataset.key); });
         save();
         showAll.focus();
     });
@@ -294,7 +298,7 @@
         if (style) style.disabled = true;
         try {
             items.forEach(function (it, n) {
-                var shown = it.ths.some(function (th) { return win.getComputedStyle(th).display !== 'none'; });
+                var shown = it.ths.some(th => win.getComputedStyle(th).display !== 'none');
                 rows[n].classList.toggle('d-none', !shown);
             });
         } finally {
