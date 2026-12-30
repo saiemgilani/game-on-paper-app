@@ -335,6 +335,11 @@ node scripts/check-evidence-shards.mjs ./reports 7d6218cb972c1bc92d05de64e2c1faa
 Use the evidence attempt number in the artifact pattern. A successful read
 checks the identities, route order and measurements. Review the reported
 grades and serial retries against the final published cards before promotion.
+Each worker reports completed measurement time and the longest completed route
+in milliseconds. These exclude unfinished trials and setup. Trailing retries
+show how many routes remained after the last usable result. Check the logs
+for a deadline before attributing the gap to a timeout. Earlier retries
+identify gaps followed by successful measurements.
 
 ## Interpreting qualification
 
