@@ -9,6 +9,7 @@ import {
 } from '../utils/plus';
 import { isNbaTeamCapPath } from '../utils/nbaCap';
 import { METRIC_YEAR } from '../utils/constants';
+import { NBA_PLAYER_2026 } from '../features/flags/evidence/shared';
 import { isNcaaDashboards } from '../basketball/dashboards';
 import { BASKETBALL_LEAGUES, type BasketballLeague } from '../utils/league';
 
@@ -33,20 +34,19 @@ const policy = (name: string, path: string, ...flags: string[]): Sample => ({ na
 // The NFL report probe checks the same captured game as the matrix.
 export const nflSample = { season: 2026, game: '401873094', away: 29, home: 27 } as const;
 
-// Current and past captures used by the player and team evidence checks.
-const basketballExamples = {
-    nba: { player: 1629029, team: 1610612738, season: 2027 },
-    wnba: { player: 1628932, team: 1611661328, season: 2026 },
-    mbb: { player: 5041935, team: 150, season: 2026 },
-    wbb: { player: 5239592, team: 41, season: 2026 },
+// Match the rated player seasons in player-war.json.gz used by the plan catalog.
+export const basketballPlayers = {
+    nba: NBA_PLAYER_2026, wnba: '/wnba/players/1628932?season=2025',
+    mbb: '/mbb/players/4848625?season=2026', wbb: '/wbb/players/5239100?season=2026',
 };
+export const outlookTeams = { nba: '1610612738', wnba: '1611661328', mbb: '150', wbb: '41' };
 
 function sectionPages(league: BasketballLeague): Sample[] {
-    const { player, team, season } = basketballExamples[league];
+    const season = league === 'nba' ? 2027 : 2026;
     return [
-        { ...page('Player WAR', '/' + league + '/players/' + player + '?season=' + season, league),
+        { ...page('Player profile · WAR', basketballPlayers[league], league),
             basketballSection: { league, kind: 'value' } },
-        { ...page('Projected wins and simulated odds', '/' + league + '/team/' + team + '?season=' + season, league),
+        { ...page('Projected wins and simulated odds', '/' + league + '/team/' + outlookTeams[league] + '?season=' + season, league),
             basketballSection: { league, kind: 'outlook' } },
     ];
 }

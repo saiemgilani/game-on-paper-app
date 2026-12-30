@@ -194,13 +194,13 @@ test('conference previews follow the college league and conference gates for eve
 });
 
 test.each([
-    ['nba', '1629029', '1610612738', 2027, false],
-    ['wnba', '1628932', '1611661328', 2026, false],
-    ['mbb', '5041935', '150', 2026, true],
-    ['wbb', '5239592', '41', 2026, true],
-] as const)('%s keeps the page open when a basketball section requires Plus', (league, player, team, season, college) => {
+    ['nba', '1629008', '1610612738', 2026, 2027, false],
+    ['wnba', '1628932', '1611661328', 2025, 2026, false],
+    ['mbb', '4848625', '150', 2026, 2026, true],
+    ['wbb', '5239100', '41', 2026, 2026, true],
+] as const)('%s keeps the page open when a basketball section requires Plus', (league, player, team, season, teamSeason, college) => {
     const value = sample('/' + league + '/players/' + player + '?season=' + season);
-    const wins = sample('/' + league + '/team/' + team + '?season=' + season);
+    const wins = sample('/' + league + '/team/' + team + '?season=' + teamSeason);
     for (const route of [value, wins]) {
         expect(inspect(route, { ...guest, surface: 'public' }).access).toBe('Off');
         expect(inspect(route, guest).reason).toContain('included');
@@ -237,7 +237,7 @@ test('admin-access is owner only even with the flag on', async () => {
     expect(label('/players/5164313?season=2025')).toContain('Plus · College WAR included when populated');
     expect(label('/nfl/year/' + METRIC_YEAR + '/form')).toContain('Guest · Default view only, up to ' + PLUS_TEASER_ROWS + ' rows');
     expect(label('/mbb/team/150?season=2026')).toContain('Guest · Projected wins included, simulated odds require Plus');
-    expect(label('/nba/players/1629029?season=2027')).toContain('Guest · Player WAR requires Plus');
+    expect(label('/nba/players/1629008?season=2026')).toContain('Guest · Player WAR requires Plus');
     const report = doc.querySelector('[data-route$="/pro/file/pro/mbb/2027/rosters/97.pdf"]');
     expect(report?.querySelector('[data-access]')?.textContent).toContain('Pro or Program required');
     expect(report?.querySelector('a')).toBeNull();
