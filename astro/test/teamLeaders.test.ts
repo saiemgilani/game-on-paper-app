@@ -225,6 +225,30 @@ test('a margin defaults to another margin while each component remains available
     }
 });
 
+test('margin fallbacks stay on the same split and provide both play counts', () => {
+    for (const split of ['', '_rush', '_pass']) {
+        for (const base of ['EPAplay', 'success', 'TEPA', 'yardsplay']) {
+            const columns = teamLeaderColumns(base + '_margin' + split, false);
+            expect(columns).toContain('plays_off' + split);
+            expect(columns).toContain('plays_def' + split);
+            if (base === 'EPAplay' || base === 'success') {
+                expect(seasonChartCompanions(columns)[1]).toBe('yardsplay_margin' + split);
+            }
+        }
+    }
+});
+
+test('production and possession comparisons offer matched game pace on either side', () => {
+    for (const suffix of ['_off', '_def', '_off_pass', '_def_rush']) {
+        for (const base of ['EPAgame', 'drivesgame']) {
+            const axes = seasonChartCompanions(teamLeaderColumns(base + suffix, false));
+            expect(axes).toContain('playsgame' + suffix);
+            expect(axes.indexOf('playsgame' + suffix)).toBeLessThan(axes.indexOf('plays' + suffix));
+        }
+        expect(seasonChartCompanions(teamLeaderColumns('EPAdrive' + suffix, false))).toContain('drivesgame' + suffix);
+    }
+});
+
 test('both shared play-selection sorts can show the opposite share without charting it', () => {
     for (const side of ['off', 'def']) {
         const metric = 'passrate_' + side;

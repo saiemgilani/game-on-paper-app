@@ -55,9 +55,11 @@ export function seasonChartCompanions([x, ...rest]: string[]): string[] {
         if (volume >= 0 && pace > volume) axes.splice(volume, 0, ...axes.splice(pace, 1));
     }
     // Compare per-game production with same-split pace before cumulative play volume.
-    if (x.startsWith('yardsgame_')) {
-        const pace = axes.indexOf(x.replace('yardsgame_', 'playsgame_'));
-        const volume = axes.indexOf(x.replace('yardsgame_', 'plays_'));
+    const perGame = /^(?:yardsgame|EPAgame|drivesgame)_(off|def)(?:_(?:pass|rush))?$/;
+    if (perGame.test(x)) {
+        const suffix = x.slice(x.indexOf('_'));
+        const pace = axes.indexOf('playsgame' + suffix);
+        const volume = axes.indexOf('plays' + suffix);
         if (volume >= 0 && pace > volume) axes.splice(volume, 0, ...axes.splice(pace, 1));
     }
     // When teams play the same number of games, a total and its per-game
@@ -112,6 +114,10 @@ export function teamLeaderColumns(metric: string, advanced: boolean, localSort: 
         const root = base === 'turnover' ? 'turnovers' : base;
         others = [root + '_off' + split, root + '_def' + split, 'EPAplay_margin' + split,
             'success_margin' + split, 'net_adj_epa', 'plays_off' + split, 'plays_def' + split];
+        // Rate boards otherwise have only one other margin. Offer a same-split
+        // fallback when that one is hidden, and always keep both play counts.
+        if (base === 'EPAplay' || base === 'success') others.push('yardsplay_margin' + split);
+        limit++;
     } else {
         let keys = 'EPAplay success explosive yardsplay plays early_down_EPA nonExplosiveEpaPerPlay';
         if (metric === 'EPAplay_off') keys = 'success havoc plays early_down_EPA nonExplosiveEpaPerPlay available_yards_pct';
@@ -127,6 +133,12 @@ export function teamLeaderColumns(metric: string, advanced: boolean, localSort: 
         else if (/^(yards|yardsgame)$/.test(base)) keys = 'yards yardsgame yardsplay plays playsgame EPAplay success';
         else if (/rate|game|^plays$/.test(base)) keys = 'plays playsgame passrate EPAplay yardsplay success yards';
         others = group(keys);
+        if (base === 'EPAdrive') {
+            // A per-drive value can be compared with possessions per game
+            // without giving longer schedules more weight.
+            others.push(...group('drivesgame'));
+            limit++;
+        }
         if (others.filter(k => metrics.has(k)).length < 4) others.push(...group('EPAplay success yardsplay explosive plays'), 'net_adj_epa');
         // Pair raw and adjusted EPA on both unit boards. Keep every existing subscriber comparison.
         if (metric === 'EPAplay_def' || metric === 'EPAplay_off') others.unshift('adj_' + side + '_epa');
