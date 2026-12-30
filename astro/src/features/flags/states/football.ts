@@ -874,7 +874,8 @@ export const football = {
     // its forecast tests; the owner chose to show it labeled as evening out schedules (2026-12-26). Free. Off: no panel and no read.
     'cfb-player-schedule-adjustment': 'preview',
     // Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters,
-    // defenders and specialists included (utils/playerLists.ts). Off: a 404.
+    // defenders and specialists included (utils/playerLists.ts). Once Plus launched a reader without it gets the first five rows and
+    // the Plus card, with no filter or sort. Off: a 404.
     'cfb-player-lists': 'preview',
     // Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters
     // above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.

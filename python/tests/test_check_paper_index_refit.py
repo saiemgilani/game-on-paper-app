@@ -177,6 +177,7 @@ def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
                                      .otherwise(pl.col("EPA_explosive")).alias("EPA_explosive"))
         assert any("EPA_explosive disagrees" in issue for issue in refit.trainer_blockers(altered))
     for altered, reason in (
+        (plays.with_columns((pl.col("rush") | pl.col("pass")).alias("rush")), "Ambiguous pass and rush"),
         (plays.drop("drive.id"), "Missing trainer columns"),
         (plays.with_columns(pl.lit(None).alias("drive.id")), "Missing scrimmage drive IDs"),
         (plays.with_columns(pl.lit(" ").alias("drive.id")), "Missing scrimmage drive IDs"),

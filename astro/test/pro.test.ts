@@ -391,6 +391,24 @@ describe('licensed downloads', () => {
             get.mockRestore();
         }
     });
+    test('a disconnect while opening the file closes it before claiming quota', async ({ onTestFinished }) => {
+        const { GET } = await import('../src/pages/pro/file/[...key]');
+        const bytes = readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url));
+        const controller = new AbortController();
+        const request = new Request('https://gameonpaper.com/pro/file/' + key, { signal: controller.signal });
+        const cancel = vi.fn();
+        const get = vi.spyOn(PRO_BUCKET, 'get');
+        onTestFinished(() => get.mockRestore());
+        get.mockImplementationOnce(async () => {
+            controller.abort();
+            return { key, size: bytes.length, body: new ReadableStream({ cancel }) } as any;
+        });
+        const pro = { email: 'coach@example.edu', ...live };
+        const response = await (GET as any)({ params: { key }, request, locals: { pro } });
+        expect(response.status).toBe(499);
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(PRO_BUCKET.m.size).toBe(0);
+    });
     test('a partial report cannot consume quota or be presented as a full download', async ({ onTestFinished }) => {
         const bytes = readFileSync(new URL('./fixtures/pro/2026/portal/board.csv', import.meta.url));
         const get = vi.spyOn(PRO_BUCKET, 'get');

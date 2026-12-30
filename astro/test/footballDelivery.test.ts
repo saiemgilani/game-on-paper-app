@@ -98,6 +98,21 @@ describe('anonymous delivery evidence', () => {
         expect(deliveryState({ ...sample, paintWindowMs: null }, build)).toBe('incomplete');
     });
 
+    it('keeps repeated or overlapping navigations out of both the median and the purge receipt', () => {
+        const batch = { consumerBuild: build, acknowledged: 1, recovered: 0, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
+        const visit = (start: number) => ({ ...sample, responseStartMs: batch.observedAtMs + start + sample.ttfb,
+            ageSeconds: 0, paintWindowMs: 1500, cls: 0 });
+        const first = visit(0), last = visit(7000);
+        for (const mid of [first, visit(500), visit(2699), last, sample]) {
+            const rows = [first, mid, last];
+            expect(mobileSummary(rows, build).complete).toBe(false);
+            expect(receiptEvidence(batch, rows, build).currentPair).toBe(false);
+        }
+        const ordered = [first, visit(2700), last];
+        expect(mobileSummary(ordered, build).complete).toBe(true);
+        expect(receiptEvidence(batch, ordered, build).currentPair).toBe(true);
+    });
+
     it('checks the age of hits against a dated receipt even when all footers match', () => {
         const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
         const row = { ...sample, responseStartMs: batch.observedAtMs + 2300, ageSeconds: ageSeconds('2') };

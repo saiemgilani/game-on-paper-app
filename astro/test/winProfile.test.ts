@@ -117,13 +117,17 @@ describe('the templates', () => {
     let c: AstroContainer;
     beforeAll(async () => { c = await AstroContainer.create(); });
     const render = (C: any, props: object) => c.renderToString(C, { props: { season: 2026, ...props }, locals: { league: 'nba' } as any });
-    test('the win profile and its two states', async () => {
+    test('the win profile and its three states', async () => {
         const html = await render(TeamWinProfile, { data: winProfile(SCHED, OPP), teamName: 'Brooklyn Nets' });
         expect(html).toMatch(/≥ \d+\.\d%/);
         expect(html).toMatch(/≤ \d+\.\d%/);
         expect(withoutRoot(html)).not.toMatch(/NaN|undefined/);
         expect(await render(TeamWinProfile, { data: 'none', teamName: 'Brooklyn Nets' })).toContain('need 5 wins and 5 losses');
         expect(await render(TeamWinProfile, { data: null, teamName: 'Brooklyn Nets' })).toContain('temporarily unavailable');
+        const locked = await render(TeamWinProfile, { data: 'locked', teamName: 'Brooklyn Nets' });
+        expect(locked).toContain('id="win-profile-plus"');
+        expect(locked).toContain('See their target in five key stats and their record when they meet each, with Game on Paper Plus.');
+        expect(locked).not.toContain('<table');
     });
     test('the parts and their two states', async () => {
         const html = await render(ImpactFactors, { parts: impactParts(ROWS[0]), name: 'Him' });

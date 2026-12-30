@@ -12,7 +12,7 @@ import { listColumns, listEntries, listRows, listView, PAGE_SIZE, playerList, ty
 import { moverWeeks, openingWeek, playerMoves, PLAYER_WINDOWS, teamMoves, type PlayerMoves, type TeamMove } from '../utils/movers';
 import { positionScores, SCORE_FIRST_SEASON, SCORE_POSITIONS, targetsUsable, teamLines, type PositionScores, type ScorePosition, type TeamLine } from '../utils/playerScores';
 import { positionRooms, roomSpec, sortRooms, type RoomKey, type RoomSpec, type RoomTeam } from '../utils/positionRooms';
-import { playerSectionLocked } from '../utils/plus';
+import { playerSectionLocked, PLUS_TEASER_ROWS } from '../utils/plus';
 import { setCache, uncacheable } from './basketball/cache';
 
 /** The season tables' hold (routes/form.ts): they move once a night. */
@@ -37,6 +37,8 @@ export interface PlayerListProps {
     rows: ListEntry[] | null;
     /** players the view keeps, and every one listed */
     matched: number; total: number; pages: number;
+    /** once Plus launched, a reader without it: the first PLUS_TEASER_ROWS rows in the list's own order, and no filter, sort or second page */
+    locked: boolean;
 }
 
 async function sourcesOf(l: PlayerList, season: number): Promise<{ sources: ListSource[]; teams: Parameters<typeof listEntries>[2]; scores: PositionScores | null } | null> {
@@ -64,10 +66,10 @@ async function sourcesOf(l: PlayerList, season: number): Promise<{ sources: List
 /** Null for a position with no list: the page is the site's 404. */
 export async function preparePlayerList(Astro: AstroGlobal): Promise<PlayerListProps | null> {
     Astro.locals.league = 'cfb';
-    const l = playerList(Astro.params.position), q = Astro.url.searchParams;
+    const l = playerList(Astro.params.position), locked = playerSectionLocked(Astro.locals);
     if (!l) return null;
-    const season = seasonOf(q), columns = listColumns(l, season), hasClass = season >= ROSTER_DETAIL_FIRST_SEASON;
-    const base = { list: l, season, seasons: SEASONS, columns, hasClass };
+    const season = seasonOf(Astro.url.searchParams), q = locked ? new URLSearchParams() : Astro.url.searchParams, columns = listColumns(l, season), hasClass = season >= ROSTER_DETAIL_FIRST_SEASON;
+    const base = { list: l, season, seasons: SEASONS, columns, hasClass, locked };
     const none = { scores: null, teams: [], conferences: [], matched: 0, total: 0, pages: 1, view: listView(q, columns, false, l.first, [], hasClass) };
     try {
         const [found, classes] = await Promise.all([sourcesOf(l, season), hasClass ? retrieveClasses(season, l.positions) : null]);
@@ -79,9 +81,9 @@ export async function preparePlayerList(Astro: AstroGlobal): Promise<PlayerListP
         const { players: _players, ...scores } = found.scores ?? { players: [] };
         return {
             ...base, view: { ...view, page }, scores: found.scores && scores as Omit<PositionScores, 'players'>, matched: kept.length, total: entries.length, pages,
-            rows: kept.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-            teams: [...new Map(entries.map((e) => [e.teamId, e.team]))].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
-            conferences: [...new Set(entries.flatMap((e) => (e.conference ? [e.conference] : [])))].sort(),
+            rows: locked ? kept.slice(0, PLUS_TEASER_ROWS) : kept.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+            teams: locked ? [] : [...new Map(entries.map((e) => [e.teamId, e.team]))].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+            conferences: locked ? [] : [...new Set(entries.flatMap((e) => (e.conference ? [e.conference] : [])))].sort(),
         };
     } catch (e) {
         return { ...base, ...none, rows: failed(Astro, `the ${season} ${l.noun} tables`, e) };

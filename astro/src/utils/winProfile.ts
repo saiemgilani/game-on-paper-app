@@ -41,6 +41,12 @@ export const TARGETS = 5;
 const mean = (v: readonly number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 const variance = (v: readonly number[], m: number) => v.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, v.length - 1);
 
+/** Whether the team's own games already hold MIN_EACH wins and losses, so there is a profile to sell before the opponents' are read. */
+export function enoughForProfile(schedule: readonly ScheduleRow[]): boolean {
+    const played = schedule.filter((g) => g.rates && g.teamScore !== null && g.oppScore !== null);
+    return played.filter((g) => g.teamScore! > g.oppScore!).length >= MIN_EACH && played.filter((g) => g.teamScore! < g.oppScore!).length >= MIN_EACH;
+}
+
 /** Null until it has MIN_EACH wins and as many losses: an average of two games is no profile. */
 export function winProfile(schedule: readonly ScheduleRow[], opponents: readonly OpponentRate[]): WinProfile | null {
     const oppOf = new Map(opponents.map((r) => [`${r.game_id}:${r.team_id}`, r]));

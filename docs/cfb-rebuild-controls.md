@@ -425,5 +425,14 @@ to two decimals, but only one has the target's exact value.
   Review `additional_scoreboards` against the schedule. These are last
   available scores. In the fourth quarter or later, a home WP of zero
   or one must agree with the team ahead on that snap. Confirm completion
-  separately before treating a score as final.
+  separately before treating a score as final. To require an exact match
+  to a completed ESPN schedule cut, append
+  `--repair-schedule cfb_schedule_2026.parquet SHA256` to `--verify-repair`.
+  This checks the season, game set, both team IDs and both final scores.
+  The December 27 [schedule](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_cfb_schedules)
+  (asset 951406468, SHA-256
+  `c34b042ca7aed1d76129703ca78576cf02623a39f82cbf86ea782a3080c952ca`)
+  matches all 948 projected scoreboards, including the 11 new games.
+  A later cut needs a matching schedule and its own digest. Agreement
+  with a schedule cannot establish full play coverage or publication.
   Correct the producing data before comparing the ranks again.

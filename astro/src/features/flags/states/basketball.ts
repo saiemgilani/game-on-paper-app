@@ -167,7 +167,8 @@ export const basketball = {
     'bball-conferences': 'preview',
     // What decides a team's games (ACC-2026-0516) on the team page, inside 'bball-team-season': the five four-factor numbers
     // (its own and its opponents') that differ most between its wins and losses, a target for each and its record by targets
-    // met, from game_team_rates. Off: no read and the page is today's, byte for byte.
+    // met, from game_team_rates. Plus-only once 'gop-plus' launches (BBALL_PLUS_FLAGS): a reader without it gets the Plus card.
+    // Off: no read and the page is today's, byte for byte.
     'bball-win-profile': 'preview',
     // Resume (ACC-2026-0507) inside each college league's flag: a section on /<mbb|wbb>/team/[id] with the team's latest team
     // sheet, the bracketology page's columns (Est. NET, RPI, SOS, WAB, record by quadrant), from sdv-db's team_resume. Off: no
@@ -330,7 +331,8 @@ export const basketball = {
     // (player_stats_advanced and the stat's own table, by player; college's player_season_box_rates, player_value and
     // shot_season_players). The pros also line up by career game or by date: a rolling average of player_game_logs, or Current impact
     // (current_impact), over the games each one missed (team_game_logs, the WNBA's shot_quality_game), and ?near= lists the careers closest
-    // to one player's, by BPM and minutes (player_impact, player_stats_advanced). Off: no read and the page is byte for byte what it was.
+    // to one player's, by BPM and minutes (player_impact, player_stats_advanced). Plus-only once
+    // 'gop-plus' launches (BBALL_PLUS_FLAGS): a reader without it gets the Plus card. Off: no read and the page is byte for byte what it was.
     'bball-career-chart': 'preview',
     // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
     // and the odds (`season_sims`), and for the pros the latest day's chance of every win total and finishing place. College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
@@ -511,6 +513,10 @@ export const basketball = {
     // +/- with its clock, score and possessions on hover (sdv-db's game_stints, BB-D32); `?shift_on=<ESPN ids>` highlights a
     // unit and its shared minutes (BB-G37's link). Off: no read and the game page is today's.
     'bball-shift-chart': 'preview',
+    // Live college lineups (ACC-2026-0293), on a live men's or women's college game's page: who is on the floor now with each player's stint
+    // and margin (in the Latest strip, so it needs 'bball-latest-strip'), and the shift chart so far, both worked out from the substitutions in
+    // ESPN's play-by-play. A finished game's chart is 'bball-shift-chart'. Off: the page is today's, byte for byte.
+    'bball-live-lineups': 'preview',
     // BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the
     // last five plays newest first with their WP change, beside a half court drawing the last few located shots with
     // the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to

@@ -266,11 +266,11 @@ test('drive volume and available yardage retain the paired denominator by side a
 describe('render', () => {
     let container: AstroContainer;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-    async function render(lg: 'cfb' | 'nfl', props: Record<string, unknown>, locals: Record<string, unknown> = {}) {
+    async function render(lg: 'cfb' | 'nfl', props: Record<string, unknown>, locals: Record<string, unknown> = {}, search = '') {
         const { default: Page } = await import('../src/components/leaderboards/TeamLeadersPage.astro');
         return container.renderToString(Page, {
             props: { metric: 'net_adj_epa', view: { kind: 'all-time' }, stamp: null, ...props },
-            request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/leaders/teams`), locals: { league: lg, preview: true, ...locals } as App.Locals,
+            request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/leaders/teams` + search), locals: { league: lg, preview: true, ...locals } as App.Locals,
         });
     }
     const body = (html: string) => html.match(/<table[^>]*id="team-leaders"[\s\S]*?<\/table>/)?.[0].split(/<tbody[^>]*>/)[1].split('<tr').slice(1) ?? [];
@@ -325,6 +325,18 @@ describe('render', () => {
         window.close();
     }, 60_000);
 
+    test('a saved passing board restores the requested rushing sort without a direction', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const url = new URL('https://gameonpaper.com/nfl/leaders/teams?season=2025&sort=passrate_def&lsort=rushrate_def');
+        const props = parseTeamLeaders(url.searchParams, 'nfl');
+        const html = await render('nfl', { ...props, rows }, {}, url.search);
+        const { window } = new JSDOM(html, { url: url.href });
+        setupLeaderTable(window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        expect(window.document.querySelector('th[aria-sort]')?.getAttribute('data-order')).toBe('rushrate_def');
+        expect(new URL(window.location.href).searchParams.get('lsort')).toBe('rushrate_def');
+        window.close();
+    }, 60_000);
+
     test('only preview offers the season link, translating a hidden rate to its defensive column', async () => {
         const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
@@ -342,6 +354,10 @@ describe('render', () => {
         expect(target.searchParams.get('conference')).toBe('NFC West');
         expect(target.hash).toBe('');
         expect(target.searchParams.get('hide')).toMatch(/def/);
+        window.history.replaceState(null, '', '#leaders?lsort=plays_def');
+        link.dispatchEvent(new window.Event('focus'));
+        expect(new URL(link.href).searchParams.get('lsort')).toBe('plays_def');
+        expect(new URL(link.href).searchParams.has('ldir')).toBe(false);
         window.history.replaceState(null, '', '?sort=EPAplay_def&conference=nfc-west#leaders?q=San+Fran&lsort=plays_def&ldir=asc&hide='
             + target.searchParams.get('hide') + '.def-plays&flags=bad&sort=wrong');
         link.focus();

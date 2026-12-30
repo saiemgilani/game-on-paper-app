@@ -1,0 +1,28 @@
+---
+// ACC-2026-0293, behind 'bball-live-lineups' and a live college game only (basketball/liveLineups.ts): each side's players on
+// the floor with the length and team margin of the stint they are in. In the Latest strip, so it refreshes with it.
+import type { NbaGame } from '../../../resources/nbaGame';
+import type { LiveLineups } from '../../../basketball/liveLineups';
+import { mmss, pmClass, signed } from '../../../basketball/shiftChart';
+import { cleanAbbreviation, cleanField, cleanLocation } from '../../../utils/misc';
+
+interface Props { game: NbaGame; floor: LiveLineups['floor'] }
+const { game, floor } = Astro.props;
+---
+<div class="col-12 mt-3" data-flag="bball-live-lineups" id="on-floor">
+  <h3 class="h6">On the floor</h3>
+  <div class="row">
+    {(['away', 'home'] as const).map((key) => (
+      <div class="col-12 col-md-6">
+        {floor[key].length === 0 ? (<p class="text-muted small">ESPN's substitutions for {cleanLocation(game[key].team)} don't add up to five right now.</p>) : (
+        <table class="table table-sm" aria-label={`${cleanField(game[key].team, 'displayName')} on the floor`}>
+          <thead><tr><th scope="col" class="text-left"><span class="d-md-none">{cleanAbbreviation(game[key].team)}</span><span class="d-none d-md-inline">{cleanLocation(game[key].team)}</span></th><th scope="col" class="text-center">Stint</th><th scope="col" class="text-center">+/-</th></tr></thead>
+          <tbody>{floor[key].map((p) => (
+            <tr data-player={p.id}><td class="text-left text-nowrap">{p.name}</td><td class="numeral text-center">{mmss(p.seconds)}</td><td class:list={['numeral text-center', p.plusMinus !== 0 && pmClass(p.plusMinus)]}>{signed(p.plusMinus)}</td></tr>
+          ))}</tbody>
+        </table>)}
+        {floor[key].length > 0 && floor[key].length < 5 && (<p class="text-muted small">ESPN gives no name for the other {5 - floor[key].length === 1 ? 'player' : `${5 - floor[key].length} players`}.</p>)}
+      </div>
+    ))}
+  </div>
+</div>

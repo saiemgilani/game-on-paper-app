@@ -41,7 +41,10 @@ const REFRESHED = /^\/assets\/(img|fonts)\//;
 // A successful status alone can be an edge interstitial. Check both responses
 // before changing the shell that the previous worker can still be using.
 async function shellAsset(path) {
-    const res = await fetch(path, { redirect: 'error' });
+    return checkedShellAsset(path, await fetch(path, { redirect: 'error' }));
+}
+
+async function checkedShellAsset(path, res) {
     const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
     if (res.status !== 200 || res.headers.has('cf-mitigated') ||
         type !== (path === OFFLINE_URL ? 'text/html' : 'image/png')) {
@@ -206,7 +209,11 @@ async function firstUsableAsset(kept, fresh) {
 // Only shellAsset can supply a new icon: an edge interstitial must
 // never replace the install-time digest-checked copy.
 function refreshIcon(event) {
-    const kept = fallbackRead(lookup(SHELL_CACHE, OFFLINE_ICON));
+    // The origin shares Cache Storage. Verify bytes from a restored or
+    // damaged shell before letting that response win on reconnect.
+    const kept = fallbackRead(lookup(SHELL_CACHE, OFFLINE_ICON)
+        .then(res => res && checkedShellAsset(OFFLINE_ICON, res))
+        .catch(() => undefined));
     const fresh = shellAsset(OFFLINE_ICON);
     event.waitUntil(fresh.then(res => {
         const copy = res.clone();

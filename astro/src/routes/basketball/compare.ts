@@ -62,8 +62,8 @@ export interface BasketballCompareParams {
     team: number | null;
     /** how many players the page compares: one more with the career chart */
     max: number;
-    /** only with 'bball-career-chart' on and a player to draw; null when a read failed */
-    career?: CareerData | null;
+    /** only with 'bball-career-chart' on and a player to draw; null when a read failed, 'locked' (and nothing read) for a reader without Plus once it launched */
+    career?: CareerData | 'locked' | null;
 }
 
 /** ACC-2026-0518: the career chart's stat, how the careers line up, and a line a player. */
@@ -163,7 +163,7 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
         .sort((a, b) => a.player_name.localeCompare(b.player_name));
 
     const drawn = entries.flatMap((e) => ('missing' in e ? [] : [e.id]));
-    let career: CareerData | null | undefined;
+    let career: BasketballCompareParams['career'] | undefined;
     if (drawn.length && withCareer) {
         const params = Astro.url.searchParams, pro = league === 'nba' || league === 'wnba' ? league : null;
         const align = parseAlign(params.get('by'), !pro), raw = params.get('career');
@@ -187,7 +187,7 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
             career = null;
             degraded = true;
         }
-    }
+    } else if (drawn.length && isFlagLive('bball-career-chart', Astro.locals)) career = 'locked';
 
     if (degraded) uncacheable(Astro);
     else setCache(Astro, playerCache(league));
