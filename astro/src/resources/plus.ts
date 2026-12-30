@@ -41,16 +41,16 @@ export async function readSavedTeams(email: string): Promise<SavedTeams> {
  * callers echo what was stored, never what was sent. One device saving its college list never writes the NFL key,
  * so a stale read of it can't put an old NFL list back.
  */
-export async function writeSavedTeams(email: string, patch: unknown): Promise<SavedState> {
+export async function writeSavedTeams(email: string, patch: unknown, leagues?: ReadonlySet<string>): Promise<SavedState> {
     const src = patch && typeof patch === 'object' ? patch as Record<string, unknown> : {};
     const cleaned = parseSavedTeams(src);
     const written = new Set<SavedTeamLeague>();
     for (const lg of SAVED_TEAM_LEAGUES) {
-        if (!Object.hasOwn(src, lg)) continue;
+        if (!Object.hasOwn(src, lg) || (leagues && !leagues.has(lg))) continue;
         await kv().put(teamsKey(email, lg), JSON.stringify(cleaned[lg]));
         written.add(lg);
     }
-    const state = await readSavedState(email);
+    const state = await readSavedState(email, leagues);
     // a key just written may not read back at once elsewhere: what this call wrote is what it reports for those leagues
     for (const lg of written) state.teams[lg] = cleaned[lg];
     state.set = SAVED_TEAM_LEAGUES.filter((l) => written.has(l) || state.set.includes(l));
@@ -62,13 +62,20 @@ const starsRow = (email: string, league: StarLeague) => `plus:players:${email}:$
 /** A viewer's starred players in one league; `saved` is false when none was ever kept (an empty saved list is a cleared one). */
 export async function readSavedStars(email: string, league: StarLeague): Promise<{ ids: string[]; saved: boolean }> {
     const raw = email ? await kv().get(starsRow(email, league), 'json') : null;
+    // A damaged list is not an intentional clear. Do not overwrite it on
+    // the next read-modify-write or report an empty list to other devices.
+    if (raw !== null && (!Array.isArray(raw) || raw.some(id =>
+        (typeof id !== 'string' && typeof id !== 'number') || !/^\d{1,12}$/.test(String(id))))) {
+        throw new Error('Invalid saved players');
+    }
     return { ids: cleanStars(raw), saved: raw !== null };
 }
 
 /** Adds and drops starred players in one league's list; answers what was stored, never what was sent.
  * ponytail: read-modify-write, so two devices starring in the same second can lose one star (KV has no compare-and-swap). */
-export async function changeSavedStars(email: string, league: StarLeague, change: StarChange): Promise<{ ids: string[]; saved: boolean }> {
+export async function changeSavedStars(email: string, league: StarLeague, change: StarChange, signal?: AbortSignal): Promise<{ ids: string[]; saved: boolean }> {
     const clean = changeStars((await readSavedStars(email, league)).ids, change);
+    signal?.throwIfAborted();
     await kv().put(starsRow(email, league), JSON.stringify(clean));
     return { ids: clean, saved: true };
 }
