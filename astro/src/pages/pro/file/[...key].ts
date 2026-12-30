@@ -15,6 +15,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
     // the tier too (a .pff.pdf report is program/agency only), not just a signed-in viewer
     if (!locals.pro || !proAllows(locals.pro, `/pro/file/${key}`)) return new Response('Forbidden', { status: 403, headers });
     if (isProMbbPath(`/pro/file/${key}`) && !isFeatureEnabled('pro-mbb', locals)) return new Response('Not found', { status: 404, headers });
+    if (request?.signal?.aborted) return new Response(null, { status: 499, headers });
     let file: Awaited<ReturnType<typeof proFile>> = null;
     // Astro uses GET for HEAD and discards the body afterwards. A metadata
     // probe must pass the same gates without consuming a download.

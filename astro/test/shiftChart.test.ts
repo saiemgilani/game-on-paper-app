@@ -76,6 +76,18 @@ const NONE: ShiftReads = { stints: [], minutes: {} };
 
 describe('the stints reads', () => {
     beforeEach(() => { api.calls = []; rowsFn.fn = null; });
+    test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s ignores padding on an opposing roster link', async league => {
+        const c = CAPTURES[league];
+        const expected = await stintRows(league);
+        const player = expected.stints.find(s => s.side === 'home')!.espn;
+        const link = c.roster.home.find(r => String(r.espn_athlete_id) === player);
+        const column = league === 'nba' || league === 'wnba' ? league + '_player_id' : 'ncaa_player_id';
+        const conflict = { [column]: ' ' + link[column], espn_athlete_id: player + ' ' };
+        api.cap = { ...c, roster: { home: c.roster.home, away: [...c.roster.away, conflict] } };
+        const held = await retrieveShiftReads(league, c.season, c.espnGameId, c.homeId, c.awayId);
+        expect(held.stints).toEqual(expected.stints.filter(s => s.espn !== player));
+        expect(held.minutes[player]).toBeUndefined();
+    });
     test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s holds only the player with two possible sides', async league => {
         const c = CAPTURES[league];
         const expected = await stintRows(league);
