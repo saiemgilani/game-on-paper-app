@@ -340,10 +340,14 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 if (value !== null) url.searchParams.set(field, value);
             }
             url.hash = 'leader-controls';
-            open.href = url.href;
             // A board always has an ordering column. Treat an empty
             // value like a missing key without rewriting storage on load.
             const saved = Boolean(params.get('lsort')?.trim());
+            if (saved) open.href = url.href;
+            else {
+                open.removeAttribute('href');
+                if (name) name.textContent = '';
+            }
             if (name && saved) {
                 const season = params.get('season') ?? '';
                 const view = /^\d{4}$/.test(season) ? season : params.get('view') === 'programs'
@@ -354,7 +358,13 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 const group = groups && season === (base.searchParams.get('season') ?? '')
                     ? Array.from(groups).find(option => option.value === params.get('conference')) : undefined;
                 const query = params.get('q')?.trim().slice(0, 80);
-                name.textContent = ' (' + [view, metric, group?.textContent, query && '“' + query + '”'].filter(Boolean).join(' / ') + ')';
+                // Describe a local order only when its column is available here.
+                const column = Array.from(root.querySelectorAll<HTMLElement>('th[data-order]'))
+                    .find(h => h.dataset.order === params.get('lsort'))?.dataset.label;
+                const dir = params.get('ldir');
+                const order = column && (dir === 'asc' || dir === 'desc')
+                    ? column + (dir === 'asc' ? ', ascending' : ', descending') : '';
+                name.textContent = ' (' + [view, metric, group?.textContent, query && '“' + query + '”', order].filter(Boolean).join(' / ') + ')';
             }
             const active = root.ownerDocument.activeElement;
             if (!saved && (active === open || active === remove)) save.focus();
@@ -368,12 +378,13 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
                 : 'Saved board changed in another tab. Review it before trying again.';
         };
-        const update = (action?: 'save' | 'remove') => {
+        const update = (action?: 'save' | 'remove' | 'open') => {
             try {
                 // A resumed tab can accept a click before a queued storage
                 // event. Refresh the displayed board before replacing it.
                 const hadBoard = !open.hidden;
                 if (action && showSaved() && (hadBoard || !open.hidden)) return reportConflict();
+                if (action === 'open') return !open.hidden;
                 const intended = action === 'save' ? boardUrl().search : null;
                 if (intended !== null) win.localStorage.setItem(key, intended);
                 else if (action === 'remove') win.localStorage.removeItem(key);
@@ -393,6 +404,13 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
                 if (fallback.hidden) status.textContent = 'Device storage unavailable. Copy the board link instead.';
             }
         };
+        const checkOpen = (event: MouseEvent) => {
+            if (event.type === 'auxclick' && event.button !== 1) return;
+            if (!update('open')) event.preventDefault();
+        };
+        open.addEventListener('click', checkOpen);
+        open.addEventListener('auxclick', checkOpen);
+        win.addEventListener('focus', () => update());
         reveal(save);
         update();
         save.addEventListener('click', () => update('save'));
