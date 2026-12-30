@@ -20,6 +20,8 @@ const lines = [
     '- Measurement time (oldest card for legacy indexes) — ' + report.timestamp,
 ];
 if (report.status !== 'matches latest deploy') {
+    lines.push('- Reason — ' + report.reason);
+    if (report.expiresAt) lines.push('- Full measurement age limit — ' + report.expiresAt);
     lines.push('', action);
     console.log('::' + (report.stale ? 'error' : 'warning') + '::Published index is ' + report.status + '. ' + action);
 }

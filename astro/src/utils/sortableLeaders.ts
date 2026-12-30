@@ -265,8 +265,12 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         // Read titles from the current menu before the metric search narrows it.
         const labels = new Map(Array.from(root.querySelectorAll<HTMLOptionElement>('option[data-metric]'),
             option => [option.dataset.metric, option.textContent]));
+        let previous: string | null | undefined;
         const showSaved = () => {
-            const params = new URLSearchParams(win.localStorage.getItem(key) ?? '');
+            const stored = win.localStorage.getItem(key);
+            if (stored === previous) return false;
+            previous = stored;
+            const params = new URLSearchParams(stored ?? '');
             const url = new URL(base.pathname, win.location.origin);
             for (const field of ['season', 'view', 'from', 'sort', 'q', 'conference', 'lsort', 'ldir', 'hide']) {
                 const value = params.get(field);
@@ -291,19 +295,22 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             if (!saved && (active === open || active === remove)) save.focus();
             open.hidden = remove.hidden = !saved;
             save.textContent = saved ? 'Replace saved board' : 'Save on this device';
+            return true;
         };
         const update = (action?: 'save' | 'remove') => {
             try {
                 if (action === 'save') win.localStorage.setItem(key, boardUrl().search);
                 if (action === 'remove') win.localStorage.removeItem(key);
-                showSaved();
+                const changed = showSaved();
                 if (action) status.textContent = action === 'save' ? 'Board saved on this device' : 'Saved board removed';
                 // A change in another tab supersedes our save confirmation.
                 // Don't dismiss a selected copy link while the user still needs it.
-                else if (fallback.hidden) status.textContent = '';
+                else if (changed && fallback.hidden) status.textContent = '';
                 if (action === 'remove') save.focus();
             } catch {
-                status.textContent = 'Device storage unavailable. Copy the board link instead.';
+                // A successful read must clear this error even when the saved URL is unchanged.
+                previous = undefined;
+                if (fallback.hidden) status.textContent = 'Device storage unavailable. Copy the board link instead.';
             }
         };
         reveal(save);
@@ -311,6 +318,10 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         save.addEventListener('click', () => update('save'));
         remove.addEventListener('click', () => update('remove'));
         win.addEventListener('storage', event => { if (event.key === null || event.key === key) update(); });
+        // A suspended phone tab can miss changes without a history navigation.
+        root.ownerDocument.addEventListener('visibilitychange', () => {
+            if (root.ownerDocument.visibilityState === 'visible') update();
+        });
         // Back may restore a document that missed a replacement or removal in another view.
         win.addEventListener('pageshow', event => { if (event.persisted) { reset(); update(); } });
     }
@@ -341,9 +352,10 @@ function setupSeasonChart(root: HTMLElement, win: Window) {
     const label = chart?.querySelector('[data-chart-axis]');
     if (!chart || !label) return;
     const fallback = chart.querySelector<HTMLElement>('[data-chart-default]');
-    const axes = new Set<string>(JSON.parse(chart.dataset.axes!));
-    const headers = Array.from(root.querySelectorAll<HTMLElement>('th[data-order]'))
-        .filter(h => axes.has(h.dataset.order!));
+    // Keep the server's comparison preference even when it differs from column order.
+    const axes: string[] = JSON.parse(chart.dataset.axes!);
+    const byKey = new Map(Array.from(root.querySelectorAll<HTMLElement>('th[data-order]'), h => [h.dataset.order!, h]));
+    const headers = axes.map(key => byKey.get(key)).filter((h): h is HTMLElement => !!h);
     const update = () => {
         const visible = headers.filter(h => win.getComputedStyle(h).display !== 'none');
         if (fallback) fallback.hidden = visible.length > 0;

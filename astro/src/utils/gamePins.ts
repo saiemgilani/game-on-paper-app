@@ -23,6 +23,11 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         return ids;
     };
     let ids = load();
+    function refreshIds() {
+        if (memoryOnly) return;
+        const fresh = load();
+        if (!memoryOnly) ids = fresh;
+    }
     const choices = new Map<string, { checkbox?: HTMLInputElement; banner: HTMLAnchorElement; label: string; href: string }>();
     for (const a of doc.querySelectorAll<HTMLAnchorElement>('.game-compact-list a.game-banner')) {
         const href = a.getAttribute('href') ?? '';
@@ -151,10 +156,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     function save(id?: string, checked = false) {
         const update = () => {
             if (!pending.delete(update)) return;
-            if (!memoryOnly) {
-                const fresh = load();
-                if (!memoryOnly) ids = fresh;
-            }
+            refreshIds();
             if (!id) choices.forEach((_, game) => ids.delete(game));
             else if (checked) ids.add(id);
             else ids.delete(id);
@@ -165,24 +167,27 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             if (!pending.size) render();
         };
         pending.add(update);
-        // A browser without Web Locks can still use this page's pins.
-        if (memoryOnly) return update();
+        // A later request can fail while an earlier one is still queued.
+        // Apply every pending edit locally in click order. Late grants find
+        // no pending callback and cannot repeat or persist these edits.
+        const fallback = () => {
+            if (!pending.has(update)) return;
+            refreshIds();
+            memoryOnly = true;
+            for (const write of pending) write();
+        };
+        if (memoryOnly) return fallback();
         try {
             const locks = doc.defaultView?.navigator.locks;
-            if (!locks) return update();
-            void locks.request(key, update).catch(() => {
-                memoryOnly = true;
-                update();
-            });
+            if (!locks) return pending.size === 1 ? update() : fallback();
+            void locks.request(key, update).catch(fallback);
         } catch {
-            memoryOnly = true;
-            update();
+            fallback();
         }
     }
     function sync() {
         if (memoryOnly || pending.size) return;
-        const fresh = load();
-        if (!memoryOnly) ids = fresh;
+        refreshIds();
         render();
     }
     doc.defaultView?.addEventListener('storage', event => {
@@ -193,6 +198,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         if (event.persisted) sync();
     });
     // Switching apps can suspend a tab without a history transition.
+    doc.addEventListener('resume', sync);
     doc.addEventListener('visibilitychange', () => {
         if (doc.visibilityState === 'visible') sync();
     });

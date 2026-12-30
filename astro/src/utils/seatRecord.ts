@@ -36,17 +36,19 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
 /** The record in a sentence: how many seats each contract has now. No limit is implied or checked. */
 export function seatNote(seats: Seat[]): string {
     if (!seats.length) return '';
-    const byContract = new Map<string, { name: string; n: number; tiers: Set<string>; teams: Set<string>; addons: Set<string>; dates: Set<string> }>();
+    const byContract = new Map<string, { name: string; n: number; missingTeam: number; tiers: Set<string>; teams: Set<string>; addons: Set<string>; dates: Set<string> }>();
     for (const s of seats) {
         const key = seatKey(s.contract);
-        const c = byContract.get(key) ?? { name: s.contract.trim(), n: 0, tiers: new Set<string>(), teams: new Set<string>(), addons: new Set<string>(), dates: new Set<string>() };
+        const c = byContract.get(key) ?? { name: s.contract.trim(), n: 0, missingTeam: 0, tiers: new Set<string>(), teams: new Set<string>(), addons: new Set<string>(), dates: new Set<string>() };
         if (s.live) {
-            // An expired row can sort before the active organization.
-            if (c.n === 0) c.name = s.contract.trim();
+            // Expired and unnamed seats can sort before the active organization.
+            const team = seatKey(s.team);
+            if (c.n === 0 || (team && !c.teams.size)) c.name = s.contract.trim();
             c.n++;
             c.tiers.add(s.tier);
             if (s.addons) c.addons.add(s.addons.join(','));
-            c.teams.add(seatKey(s.team));
+            if (team) c.teams.add(team);
+            else c.missingTeam++;
             // Compare the same UTC dates the owner sees in the table.
             if (s.expires && Number.isFinite(Date.parse(s.expires))) c.dates.add(new Date(s.expires).toISOString().slice(0, 10));
         }
@@ -57,7 +59,8 @@ export function seatNote(seats: Seat[]): string {
     // Flag scope differences for the owner. A shared name alone cannot
     // tell us whether these are distinct agreements or legitimate exceptions.
     const review = [...byContract.values()].filter(c => c.tiers.size > 1 || c.teams.size > 1);
-    const unnamed = [...byContract.values()].filter(c => c.teams.size === 1 && c.teams.has(''));
+    const unnamed = [...byContract.values()].filter(c => c.n && !c.teams.size);
+    const partial = [...byContract.values()].filter(c => c.missingTeam && c.teams.size);
     const differing = [...byContract.values()].filter(c => c.addons.size > 1);
     const expiring = [...byContract.values()].filter(c => c.dates.size > 1);
     const live = seats.filter((s) => s.live).length, ended = seats.length - live;
@@ -66,6 +69,7 @@ export function seatNote(seats: Seat[]): string {
         byContract.size ? `By contract: ${[...byContract.values()].map((c) => `${c.name} (${c.n})`).join(', ')}.` : '',
         review.length ? 'Check active seats with different tiers or organizations under the same contract (' + review.map(c => c.name).join(', ') + ').' : '',
         unnamed.length ? 'No organization is recorded for any active seat on ' + unnamed.map(c => c.name).join(', ') + '.' : '',
+        partial.length ? 'Missing organization on some active seats for ' + partial.map(c => c.name + ' (' + c.missingTeam + ' of ' + c.n + ')').join(', ') + '.' : '',
         differing.length ? 'Check active seats with different add-ons under the same contract (' + differing.map(c => c.name).join(', ') + ').' : '',
         expiring.length ? 'Check active seats with different end dates under the same contract (' + expiring.map(c => c.name).join(', ') + ').' : '',
         none?.n ? `${none.n} ${none.n === 1 ? 'has' : 'have'} no contract recorded: save the seat again under Overview with one, and with its team and add-ons.` : '',

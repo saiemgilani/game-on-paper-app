@@ -35,6 +35,12 @@ async function read(path) {
             return allowResource(req, origin + path) ? route.continue() : route.abort();
         });
         await page.addInitScript(() => {
+            // LCP stops updating in the background. Returning to the tab
+            // before the final snapshot cannot recover that missing interval.
+            window.backgrounded = document.hidden;
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) window.backgrounded = true;
+            });
             // Never record text, selectors, URLs or arbitrary class names.
             const area = node => {
                 const el = node?.nodeType === 1 ? node : node?.parentElement;
@@ -81,6 +87,7 @@ async function read(path) {
         phase = 'measurement';
         const { shifts, ...timing } = await page.evaluate(() => ({
             shifts: window.shifts,
+            backgrounded: window.backgrounded,
             canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
             version: (() => {
                 const versions = [...document.querySelectorAll('.container-fluid.border-top .text-muted > p')]

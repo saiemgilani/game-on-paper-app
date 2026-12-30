@@ -383,7 +383,7 @@ export function parseBoardFilters(q: URLSearchParams | Record<string, unknown> |
     const pos = String(get('pos') ?? '').trim().toUpperCase();
     if (/^[A-Z]{1,4}$/.test(pos)) out.pos = pos;
     const metric = String(get('metric') ?? '');
-    if (metric in PRO_METRIC_LABELS) out.metric = metric;
+    if (Object.hasOwn(PRO_METRIC_LABELS, metric)) out.metric = metric;
     const min = Number(get('min'));
     if (out.metric && get('min') !== '' && get('min') != null && Number.isFinite(min) && min >= 0 && min <= 100) out.min = min;
     return out;

@@ -472,6 +472,29 @@ describe('the portal board', () => {
         expect(await SESSION.get(filters)).toBeNull();
     });
 
+    test('an ambiguous or stale opt-in cannot silently widen a saved digest', async ({ onTestFinished }) => {
+        memEnv.PRO_DIGEST_ENABLED = '1';
+        onTestFinished(() => { delete memEnv.PRO_DIGEST_ENABLED; });
+        const { POST } = await import('../src/pages/pro/board');
+        const pro = { email: 'coach@example.edu', ...live };
+        const filters = 'pro:filters:' + pro.email;
+        await SESSION.put(filters, JSON.stringify({ pos: 'WR' }));
+        const post = (body: string) => (POST as any)({
+            request: new Request('https://gameonpaper.com/pro/board', { method: 'POST', body: new URLSearchParams(body) }), locals: { pro },
+        }) as Promise<Response>;
+        for (const query of ['pos=WR&pos=QB', 'pos=1', 'position=QB', 'metric=retired', 'metric=constructor', 'min=35',
+            'metric=rec_EPAplay&min=101', 'metric=rec_EPAplay&min=50&min=0', 'metric=rec_EPAplay&min=+']) {
+            const response = await post('action=filters&' + query);
+            expect(response.status, query).toBe(400);
+            expect(response.headers.get('Cache-Control')).toBe('no-store');
+            expect(await SESSION.get(filters, 'json')).toEqual({ pos: 'WR' });
+        }
+        expect((await post('action=clear-filters&metric=retired')).status).toBe(303);
+        expect(await SESSION.get(filters)).toBeNull();
+        expect((await post('action=filters')).status).toBe(303);
+        expect(await SESSION.get(filters, 'json')).toEqual({});
+    });
+
     test('Save and the digest filters land in KV and come back to the board view', async ({ onTestFinished }) => {
         memEnv.PRO_DIGEST_ENABLED = '1';
         onTestFinished(() => { delete memEnv.PRO_DIGEST_ENABLED; });

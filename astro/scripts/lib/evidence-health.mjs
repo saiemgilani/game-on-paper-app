@@ -63,16 +63,24 @@ export function publicationHealth(index, latest, now = Date.now(), completed = 0
     const stale = !Number.isFinite(age) || age < 0 || age > maxAge;
     // A partial write can replace a good card without moving the full marker.
     // Reject older, undated and future cards, including a prior attempt of this build.
-    const observed = stamp?.build === latest && then >= completed
-        && updated >= then && updated <= now && completeProduction(index, latest)
-        && Object.values(index.flags).every(card => {
-            const measuredAt = evidenceTime(card.generated_at);
-            return measuredAt >= then && measuredAt <= updated;
-        });
-    const status = stale ? 'stale' : observed ? 'matches latest deploy' : 'awaiting full production evidence';
-    const timestamp = Number.isFinite(then) ? new Date(then).toISOString() : 'unknown';
     const build = buildId.test(stamp?.build ?? '') ? stamp.build : 'unverified';
-    return { status, stale, timestamp, build };
+    let reason = null;
+    if (!Number.isFinite(age) || age < 0) reason = 'Invalid full measurement time';
+    else if (age > maxAge) reason = 'Full measurement expired';
+    else if (build === 'unverified') reason = 'No verified full production build';
+    else if (build !== latest) reason = 'Full measurement covers a different deployment';
+    else if (!(then >= completed)) reason = 'Full measurement predates this deployment attempt';
+    else if (!(updated >= then && updated <= now)) reason = 'Index time outside the measurement window';
+    else if (!completeProduction(index, latest)) reason = 'Incomplete or mixed production cards';
+    else if (!Object.values(index.flags).every(card => {
+        const measuredAt = evidenceTime(card.generated_at);
+        return measuredAt >= then && measuredAt <= updated;
+    })) reason = 'Card time outside the measurement window';
+    const status = stale ? 'stale' : reason ? 'awaiting full production evidence' : 'matches latest deploy';
+    const timestamp = Number.isFinite(then) ? new Date(then).toISOString() : 'unknown';
+    // Never extend this deadline from a partial refresh or a superseded run.
+    const expiresAt = Number.isFinite(age) && age >= 0 ? new Date(then + maxAge).toISOString() : null;
+    return { status, stale, timestamp, build, reason, expiresAt };
 }
 
 // A successful process can retain an older index. A partial write can also

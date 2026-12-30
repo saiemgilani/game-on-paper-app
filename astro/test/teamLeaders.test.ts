@@ -175,6 +175,50 @@ test.each(['cfb-summaries-2024', 'nfl-summaries-2025'])('%s split counts pair wi
     }
 });
 
+test.each(['cfb-summaries-2024', 'nfl-summaries-2025'])('%s per-game split volume reflects the same play selection', file => {
+    const rows: TeamLeaderRow[] = JSON.parse(readFileSync(new URL('./fixtures/' + file + '.json', import.meta.url), 'utf8')).team_summaries;
+    expect(rows).toHaveLength(4);
+    for (const side of ['off', 'def']) {
+        for (const phase of ['pass', 'rush']) {
+            const metric = 'playsgame_' + side + '_' + phase;
+            const share = phase + 'rate_' + side;
+            for (const row of rows) expect(row[share]).toBeCloseTo(Number(row[metric]) / Number(row['playsgame_' + side]), 10);
+            for (const advanced of [true, false]) {
+                const columns = teamLeaderColumns(metric, advanced);
+                expect(columns.slice(0, 2)).toEqual([metric, share]);
+                expect(seasonChartCompanions(columns)[0]).toBe(share);
+            }
+        }
+    }
+});
+
+test('a per-game figure and its total are available for explicit chart sorts but never the default pair', () => {
+    for (const side of ['off', 'def']) {
+        for (const split of ['', '_rush', '_pass']) {
+            for (const [count, rate] of [['plays', 'playsgame'], ['drives', 'drivesgame'], ['yards', 'yardsgame'], ['TEPA', 'EPAgame']]) {
+                const keys = [count, rate].map(base => base + '_' + side + split);
+                for (const key of keys) {
+                    const axes = seasonChartCompanions(teamLeaderColumns(key, false));
+                    expect(axes).toContain(keys.find(k => k !== key));
+                    expect(keys).not.toContain(axes[0]);
+                }
+            }
+        }
+    }
+});
+
+test('both shared play-selection sorts can show the opposite share without charting it', () => {
+    for (const side of ['off', 'def']) {
+        const metric = 'passrate_' + side;
+        const local = 'rushrate_' + side;
+        const columns = teamLeaderColumns(metric, false, local);
+        expect(columns).toEqual([...teamLeaderColumns(metric, false), local]);
+        expect(seasonChartCompanions(columns)).not.toContain(local);
+        const query = teamLeadersQuery('nfl', metric, { kind: 'season', season: 2025 }, false, local);
+        expect(query.get('select')!.split(',')).toContain(local);
+    }
+});
+
 test('play selection pairs with efficiency and volume for that type of play', () => {
     for (const side of ['off', 'def']) {
         for (const phase of ['pass', 'rush']) {
@@ -300,6 +344,22 @@ describe('render', () => {
         window.close();
     }, 60_000);
 
+    test('season charts prefer efficiency over a rescaled total but still honor a manual sort', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const metric = 'yards_off';
+        const url = 'https://gameonpaper.com/nfl/leaders/teams?season=2025&sort=' + metric;
+        const { window } = new JSDOM(await render('nfl', { rows, metric, view: { kind: 'season', season: 2025 } }), { url });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const y = () => new URL(root.querySelector<HTMLAnchorElement>('[data-chart-board]')!.href).searchParams.get('y');
+        expect(y()).toBe('yardsplay_off');
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        expect(y()).toBe('yardsplay_off');
+        root.querySelector<HTMLButtonElement>('th[data-order="yardsgame_off"] button')!.click();
+        expect(y()).toBe('yardsgame_off');
+        window.close();
+    });
+
     test('season shortcuts reset local sort and a shared view copies no admin state', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const url = 'https://gameonpaper.com/nfl/leaders/teams?season=2025&conference=NFC+West&hide=&lsort=plays_def&ldir=asc&admin_view=preview&flags=gop-plus:on';
@@ -367,12 +427,56 @@ describe('render', () => {
         expect(open.textContent).toContain('2023');
         expect(root.querySelector('[data-copy-status]')!.textContent).toBe('');
         expect(open.textContent).not.toContain('NFC West');
+        // A suspended tab can miss a storage event without entering the back/forward cache.
+        prior.searchParams.set('season', '2024');
+        window.localStorage.setItem('gop:team-leaders:/nfl/leaders/teams', prior.search);
+        Object.defineProperty(window.document, 'visibilityState', { configurable: true, value: 'hidden' });
+        window.document.dispatchEvent(new window.Event('visibilitychange'));
+        expect(open.textContent).toContain('2023');
+        Object.defineProperty(window.document, 'visibilityState', { configurable: true, value: 'visible' });
+        window.document.dispatchEvent(new window.Event('visibilitychange'));
+        expect(open.textContent).toContain('2024');
+        expect(window.document.activeElement).toBe(open);
         window.localStorage.clear();
         window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
         expect(open.hidden).toBe(true);
         expect(window.document.activeElement).toBe(save);
         expect(field.hidden).toBe(true);
         window.close();
+    });
+
+    test('returning to a saved board retries storage even if its contents are unchanged', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025', pretendToBeVisual: true });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const wake = () => window.document.dispatchEvent(new window.Event('visibilitychange'));
+        const status = root.querySelector('[data-copy-status]')!;
+        const read = vi.spyOn(window.Storage.prototype, 'getItem');
+        const fail = () => { throw new Error('storage disabled'); };
+        try {
+            root.querySelector<HTMLButtonElement>('[data-save-board]')!.click();
+            wake();
+            expect(status.textContent).toBe('Board saved on this device');
+            read.mockImplementationOnce(fail);
+            wake();
+            expect(status.textContent).toContain('Device storage unavailable');
+            wake();
+            expect(status.textContent).toBe('');
+            root.querySelector<HTMLButtonElement>('[data-copy-board]')!.click();
+            read.mockImplementationOnce(fail);
+            wake();
+            wake();
+            expect(status.textContent).toBe('Copy the selected link');
+            const field = root.querySelector<HTMLInputElement>('[data-board-link]')!;
+            expect(field.hidden).toBe(false);
+            expect(field.selectionEnd).toBe(field.value.length);
+        } finally {
+            read.mockRestore();
+            window.close();
+        }
     });
 
     test('the controls a script shows keep their place from the start, so the table never moves under them', async () => {

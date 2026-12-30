@@ -5,11 +5,23 @@ import { gunzipSync } from 'node:zlib';
 export function guestScoring(scope: string, id: string) {
     const football = scope === 'cfb' || scope === 'nfl';
     const name = football ? 'game-' + id + (scope === 'nfl' ? '-nfl' : '') : 'game-flow-' + scope + '-' + id;
-    const capture = JSON.parse(gunzipSync(readFileSync(new URL('../../test/fixtures/' + name + '.json.gz', import.meta.url))).toString());
+    const raw = gunzipSync(readFileSync(new URL('../../test/fixtures/' + name + '.json.gz', import.meta.url)));
+    return replayGuestScoring(scope, id, raw.toString());
+}
+
+export function replayGuestScoring(scope: string, id: string, raw: string) {
+    const football = scope === 'cfb' || scope === 'nfl';
+    const capture = JSON.parse(raw);
     const check = (ok: boolean, label: string) => {
-        if (!ok) throw new Error(name + ' scoring mismatch at ' + label);
+        if (!ok) throw new Error(scope + ' game ' + id + ' scoring mismatch at ' + label);
     };
     check(String(football ? capture.gameId : capture.espnGameId) === id, 'game ID');
+    // These play feeds use ESPN team IDs, even where the flow summary uses league IDs.
+    const sideId = (side: 'home' | 'away') => football
+        ? capture.header.competitions[0].competitors.find((team: { homeAway: string }) => team.homeAway === side)?.id
+        : capture.schedule[0][side + '_id'];
+    const homeId = sideId('home'), awayId = sideId('away');
+    check(homeId != null && awayId != null && homeId !== awayId, 'scoring sides');
     let home = 0, away = 0, leader = 0, changes = 0, scores = 0;
     let homeLead = 0, awayLead = 0, ties = 0, period = 0, sequence = 0;
     const periods: { home: number; away: number }[] = [];
@@ -23,8 +35,15 @@ export function guestScoring(scope: string, id: string) {
         }
         const h = football ? play.homeScore : play.home_score;
         const a = football ? play.awayScore : play.away_score;
-        if (!football && h === home && a === away) continue;
+        if (!football) {
+            const delta = h - home + a - away;
+            check(play.scoring_play === (delta > 0), 'scoring marker at play ' + sequence);
+            // College misses also carry the attempted shot value.
+            if (h === home && a === away) continue;
+            check(play.score_value === delta, 'scoring value at play ' + sequence);
+        }
         check(Number.isInteger(h) && Number.isInteger(a) && ((h > home && a === away) || (a > away && h === home)), 'score ' + (scores + 1));
+        check((football ? play.team?.id : play.team_id) === (h > home ? homeId : awayId), 'scoring team at score ' + (scores + 1));
         const next = Math.sign(h - a);
         if (!next) ties++;
         if (next && leader && next !== leader) changes++;

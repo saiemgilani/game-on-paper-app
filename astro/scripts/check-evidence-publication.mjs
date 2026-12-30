@@ -43,7 +43,10 @@ console.log('Distinct affected documents', routes.distinctAffectedRoutes, 'share
 if (live && !report) live.verify();
 const checkedAt = Date.now();
 const health = publicationHealth(index, build, checkedAt, completed);
-if (health.status !== 'matches latest deploy') issues.push(health.status);
+if (health.status !== 'matches latest deploy') {
+    issues.push(health.status);
+    console.log(health.reason, '· last full build', health.build, '· age limit', health.expiresAt ?? 'unknown');
+}
 if (live) {
     const revision = typeof index.commit === 'string' && /^[a-f0-9]{40}$/.test(index.commit) ? index.commit : 'unknown';
     console.log(`Published index at ${revision} with ${Object.keys(index.flags ?? {}).length} cards`);

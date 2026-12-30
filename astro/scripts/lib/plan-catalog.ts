@@ -142,13 +142,19 @@ function forecastsAndMarkets(): Feature[] {
     for (const scope of BASKETBALL_LEAGUES) {
         const path = '/' + scope + '/game/' + games[scope];
         const college = isNcaaDashboards(scope);
+        const teamPath = '/' + scope + '/team/' + teams[scope];
         features.push({
             scope, path: '/' + scope + '/game/' + priorGames[scope],
             name: 'Pregame win probability', flags: [scope, 'bball-pregame-projection'],
             panel: locals => isFeatureEnabled('bball-pregame-projection', locals),
             note: 'Captured model prior. Available before tip when rated. No sportsbook line required.',
         }, {
-            scope, path: '/' + scope + '/team/' + teams[scope],
+            scope, path: teamPath,
+            name: 'Projected wins history', flags: [scope, 'bball-odds-history'],
+            panel: locals => isFeatureEnabled('bball-odds-history', locals),
+            note: 'The season outlook shows projected wins even when tournament odds are gated.',
+        }, {
+            scope, path: teamPath,
             name: 'Simulated odds history', flags: [scope, 'bball-odds-history', ...(college ? ['bball-bracketology-odds'] : [])],
             panel: locals => !college || isFeatureEnabled('bball-bracketology-odds', locals),
             note: 'Requires simulation history. Separate from market prices.',
@@ -352,6 +358,7 @@ export function planCatalog() {
     const nflProps = launchExample('nfl', 'Player props');
     const marketReview = BASKETBALL_LEAGUES.map(scope => ({
         scope, forecast: launchExample(scope, 'Pregame win probability')!,
+        wins: launchExample(scope, 'Projected wins history')!,
         history: launchExample(scope, 'Simulated odds history')!,
         lines: launchExample(scope, 'Lines and markets')!,
         props: launchExample(scope, 'Player props'),
@@ -412,7 +419,7 @@ export function planCatalog() {
     // Missing examples are not evidence that a league is open or restricted.
     const policies = [
         ['Player WAR'], ['Form', 'Recent form'], ['Pregame win probability'],
-        ['Simulated odds history'], ['Lines and markets'], ['Player props'],
+        ['Projected wins history'], ['Simulated odds history'], ['Lines and markets'], ['Player props'],
     ];
     const guestParity = [
         ...['Scores', 'Game', 'Compare teams'].map((name, i) => ({
@@ -481,8 +488,8 @@ export function markdown({ playerBoards, rows, copy, review, descriptions, headl
             r.impact ? r.impact.name + ' ' + example(r.impact) : 'No example', example(r.form), r.action].join(' | ') + ' |'), '',
         '## Basketball forecasts and markets at modeled launch', '',
         'A model forecast does not require market quotes. Check simulation history separately. Confirm source rights and game coverage before offering lines, props or reports.', '',
-        '| League | Pregame model | Simulation history | Market lines | Player props |', '|---|---|---|---|---|',
-        ...marketReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.forecast), example(r.history), example(r.lines),
+        '| League | Pregame model | Projected wins history | Simulated odds history | Market lines | Player props |', '|---|---|---|---|---|---|',
+        ...marketReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.forecast), example(r.wins), example(r.history), example(r.lines),
             r.props ? example(r.props) : PROPS_LEAGUES.includes(r.scope) ? 'Verify coverage' : 'Unavailable'].join(' | ') + ' |'), '',
         'NFL player props · ' + example(nflProps), '',
         '## Headline access for review', '',

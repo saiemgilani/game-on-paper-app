@@ -49,7 +49,10 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
     if (parts.some(word => /^(cfb|nfl|nba|wnba|mbb|wbb)$/.test(word) && word !== league)) return [];
     const termsOnly = parts.filter(word => word !== league);
     const query = termsOnly.join(' ');
-    if (query.length < 3) return [];
+    // The site search accepts two letters. Keep this exception to exact
+    // position abbreviations, never arbitrary two-letter prefixes.
+    const position = /^(qb|rb|wr)$/.test(query);
+    if (query.length < 3 && !position) return [];
     const tokens = [...new Set(termsOnly)];
     const last = termsOnly.at(-1);
 
@@ -72,7 +75,8 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
         const extra = aliases[link.hash || key] ?? '';
         // People also type “EPA rushing” or “stats quarterbacks”. Allow
         // reordered whole words, but keep exact phrases ahead of them.
-        const direct = [words, extra].some(text => (' ' + text).includes(' ' + query));
+        const direct = position ? extra.split(' ').includes(query)
+            : [words, extra].some(text => (' ' + text).includes(' ' + query));
         if (!direct) {
             if (tokens.length < 2) continue;
             const terms = (words + ' ' + extra).split(' ');

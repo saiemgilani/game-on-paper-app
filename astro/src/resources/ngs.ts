@@ -69,9 +69,27 @@ export async function retrieveNgsWeeks(board: NgsBoard, season: number): Promise
     return [...new Set(rows.filter(eligible).map((r) => r.week))].sort((a, b) => a - b);
 }
 
+const TEAM_LIMIT = 100;
+// An ambiguous lookup would silently attach the last team's link to a player.
+// Leave teams without an NFLverse mapping out of this secondary index.
+export const ngsTeamsCheck: TableCheck = ({ data, count, next }) => {
+    if (next !== null || count !== data.length || data.length >= TEAM_LIMIT) return false;
+    const espn = new Set<number>(), nflverse = new Set<number>();
+    for (const row of data) {
+        if (row.nflverse_team_id === null) continue;
+        const { team_id: team, nflverse_team_id: id, abbreviation } = row;
+        if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0 || nflverse.has(id)
+            || typeof team !== 'number' || !Number.isSafeInteger(team) || team <= 0 || espn.has(team)
+            || typeof abbreviation !== 'string' || !abbreviation.trim()) return false;
+        espn.add(team);
+        nflverse.add(id);
+    }
+    return espn.size > 0;
+};
+
 /** nfl.team_info by its nflverse_team_id (NGS's team_id, zero-padded): the abbreviation and the ESPN id the team pages use. */
 export async function retrieveNgsTeams(): Promise<Map<number, { abbr: string; espnId: string }>> {
     const rows = await retrieveRows<{ team_id: number; abbreviation: string; nflverse_team_id: number | null }>('nfl', 'team_info',
-        { select: 'team_id,abbreviation,nflverse_team_id', limit: '100' }, 60 * 60 * 24 * 7, true);
+        { select: 'team_id,abbreviation,nflverse_team_id', limit: String(TEAM_LIMIT) }, 60 * 60 * 24 * 7, true, ngsTeamsCheck);
     return new Map(rows.filter((t) => t.nflverse_team_id != null).map((t) => [Number(t.nflverse_team_id), { abbr: t.abbreviation, espnId: String(t.team_id) }]));
 }

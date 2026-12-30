@@ -151,14 +151,16 @@ describe('the list', () => {
         await seat('bo', 'program', 'State', 30);
         expect(await note()).toContain('different end dates under the same contract (State 2027)');
         await seat('bo', 'program', '');
-        expect(await note()).toContain('different tiers or organizations');
+        expect(await note()).toContain('Missing organization on some active seats for State 2027 (1 of 2).');
+        expect(await note()).not.toContain('different tiers or organizations');
         expect(await note()).not.toContain('different end dates');
         await seat('ann', 'program', '   ');
         expect(await note()).toContain('No organization is recorded for any active seat on State 2027.');
         await seat('ann', 'program', 'State');
         expect(await note()).not.toContain('No organization is recorded');
         await seat('bo', 'program', 'Other');
-        expect(await note()).toContain('Check active seats');
+        expect(await note()).toContain('different tiers or organizations');
+        expect(await note()).not.toContain('Missing organization');
         await seat('bo', 'agency', 'State');
         expect(await note()).toContain('Check active seats');
     });

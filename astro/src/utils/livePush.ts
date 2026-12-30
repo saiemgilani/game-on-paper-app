@@ -191,7 +191,7 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
     // Phone network switches and history restores can leave an old socket
     // half-open. Keep sequence and broadcast delay across the new connection.
     const view = doc.defaultView;
-    let offline = view?.navigator.onLine === false, hidden = false;
+    let offline = view?.navigator.onLine === false, hidden = false, frozen = false;
     let disconnect = offline ? undefined : listen(url, receive, Socket);
     const update = (event: Event) => {
         if (event.type === 'offline' || event.type === 'online') offline = event.type === 'offline';
@@ -199,15 +199,20 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
             // A tab can be suspended without a history transition. Recheck
             // on foreground, but only pageshow can undo pagehide.
             if (event.type === 'visibilitychange' && doc.visibilityState !== 'visible') return;
-            if (event.type !== 'visibilitychange') hidden = event.type === 'pagehide';
-            if (!hidden) offline = view?.navigator.onLine === false;
+            if (event.type === 'pagehide' || event.type === 'pageshow') hidden = event.type === 'pagehide';
+            // The browser can freeze a tab without changing network status.
+            // A resume from the back/forward cache still waits for pageshow.
+            if (event.type === 'freeze') frozen = true;
+            if (event.type === 'resume' || event.type === 'pageshow') frozen = false;
+            if (!hidden && !frozen) offline = view?.navigator.onLine === false;
         }
-        if (offline || hidden) {
+        if (offline || hidden || frozen) {
             disconnect?.();
             disconnect = undefined;
         } else disconnect ??= listen(url, receive, Socket);
     };
-    doc.addEventListener('visibilitychange', update);
+    const lifecycle = ['visibilitychange', 'freeze', 'resume'];
+    for (const event of lifecycle) doc.addEventListener(event, update);
     const events = ['offline', 'online', 'pagehide', 'pageshow'];
     for (const event of events) view?.addEventListener(event, update);
     return () => {
@@ -216,7 +221,7 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
         held.cancel();
         header.stop();
         picker?.removeEventListener('change', reschedule);
-        doc.removeEventListener('visibilitychange', update);
+        for (const event of lifecycle) doc.removeEventListener(event, update);
         for (const event of events) view?.removeEventListener(event, update);
     };
 }

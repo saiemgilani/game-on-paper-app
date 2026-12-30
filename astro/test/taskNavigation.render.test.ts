@@ -99,6 +99,51 @@ test.each(['[data-task="Players"]', '#task-strip', '#task-strip [data-open="Dire
     expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
 });
 
+test('phone shortcut keys stay among available tasks without activating them', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const jumps = [...doc.querySelectorAll<HTMLButtonElement>('[data-jump]')];
+    jumps[1].hidden = true;
+    jumps[0].focus();
+    const key = (key: string, ctrlKey = false) => doc.activeElement!.dispatchEvent(
+        new doc.defaultView!.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ctrlKey }));
+    expect(key('ArrowRight', true)).toBe(true);
+    expect(key('ArrowRight')).toBe(false);
+    expect(doc.activeElement).toBe(jumps[2]);
+    key('ArrowLeft');
+    expect(doc.activeElement).toBe(jumps[0]);
+    key('End');
+    expect(doc.activeElement).toBe(jumps.at(-1));
+    key('Home');
+    expect(doc.activeElement).toBe(jumps[0]);
+    expect(doc.querySelector<HTMLButtonElement>('#task-title + button')!.hidden).toBe(true);
+});
+
+test('resizing the closed directory recovers focus from a hidden strip button only', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    const win = doc.defaultView!;
+    const strip = doc.querySelector('#task-strip')!;
+    const players = strip.querySelector<HTMLButtonElement>('[data-open="Players"]')!;
+    const more = strip.querySelector<HTMLButtonElement>('[data-open="Directory"]')!;
+    const resize = () => win.dispatchEvent(new win.Event('resize'));
+    let visible = true;
+    Object.defineProperty(players, 'getClientRects', { value: () => visible ? [{}] : [] });
+    players.focus();
+    resize();
+    expect(doc.activeElement).toBe(players);
+    visible = false;
+    players.blur();
+    resize();
+    expect(doc.activeElement).toBe(more);
+    players.focus();
+    const scores = strip.querySelector('a')!;
+    scores.focus();
+    resize();
+    expect(doc.activeElement).toBe(scores);
+});
+
 test('phone shortcuts support keyboard return and widening the directory recovers focus', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();
@@ -289,6 +334,11 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     ]) {
         expect(toolSearch(doc, phrase + ' ' + league)[0]?.href).toBe(season + '/players/' + route);
     }
+    for (const [abbr, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving']]) {
+        expect(toolSearch(doc, abbr).map(hit => hit.href)).toEqual([season + '/players/' + route]);
+        expect(toolSearch(doc, league + ' ' + abbr)[0]?.href).toBe(season + '/players/' + route);
+    }
+    expect(toolSearch(doc, 'qu')).toEqual([]);
     expect(toolSearch(doc, 'stats quarterb')[0]?.href).toBe(season + '/players/passing');
     expect(toolSearch(doc, league + ' EPA rush')[0]?.href).toBe(season + '/teams/offensive');
     expect(toolSearch(doc, 'stats quarterb ' + league)[0]?.href).toBe(season + '/players/passing');
@@ -309,6 +359,7 @@ test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s basketball search respects
     expect(toolSearch(doc, league + ' lineup finder')[0]?.href).toBe('/' + league + '/lineups/find');
     expect(toolSearch(doc, 'build lineup').length).toBe(league === 'nba' ? 1 : 0);
     expect(toolSearch(doc, '4th downs')).toEqual([]);
+    for (const abbr of ['QB', 'RB', 'WR']) expect(toolSearch(doc, abbr)).toEqual([]);
 });
 
 test('disabled boards cannot be surfaced by an alias or cross-league link', async () => {

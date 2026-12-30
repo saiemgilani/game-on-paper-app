@@ -1,3 +1,4 @@
+import { replayGuestScoring } from '../scripts/lib/guest-scoring';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -153,17 +154,37 @@ test('review compares the same rated basketball seasons, with college RAPM kept 
 
 test('guest policy compares matching examples and separates missing coverage from gated access', () => {
     const parity = report.guestParity;
-    expect(parity.map(r => r.examples.length)).toEqual([6, 6, 6, 6, 6, 4, 4, 4, 4]);
+    expect(parity.map(r => r.examples.length)).toEqual([6, 6, 6, 6, 6, 4, 4, 4, 4, 4]);
     expect(parity.filter(r => r.differences.includes('launch')).map(r => r.name)).toEqual([
         'Player WAR', 'Form', 'Simulated odds history',
     ]);
     expect(parity.filter(r => r.changes.length).map(r => r.changes)).toEqual([
         ['cfb', 'nba', 'wnba', 'mbb', 'wbb'], ['mbb', 'wbb'],
     ]);
+    const wins = parity.find(r => r.name === 'Projected wins history')!.examples;
+    expect(wins.map(e => e.scope)).toEqual(BASKETBALL_LEAGUES);
+    expect(wins.every(e => e.launch === 'Open')).toBe(true);
     const props = parity.find(r => r.name === 'Player props')!.examples;
     expect(props.map(e => e.scope).sort()).toEqual(['mbb', 'nba', 'nfl', 'wnba']);
     expect(props.every(e => e.launch === 'Restricted')).toBe(true);
     expect(markdown(report)).toContain('Guest policy differences');
+});
+
+test('a final score cannot validate a miscredited score or an unmarked basket', () => {
+    const read = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/' + name + '.json.gz', import.meta.url))).toString());
+    const game = read('game-401729745');
+    game.scoringPlays[0].team.id = game.scoringPlays[1].team.id;
+    expect(() => replayGuestScoring('cfb', '401729745', JSON.stringify(game))).toThrow('scoring team');
+    const hoops = read('game-flow-mbb-401823353');
+    const made = hoops.pbp.find((r: { scoring_play: boolean }) => r.scoring_play);
+    const replay = () => replayGuestScoring('mbb', '401823353', JSON.stringify(hoops));
+    const original = { ...made };
+    made.scoring_play = false;
+    expect(replay).toThrow('scoring marker');
+    Object.assign(made, original, { score_value: 0 });
+    expect(replay).toThrow('scoring value');
+    Object.assign(made, original, { team_id: null });
+    expect(replay).toThrow('scoring team');
 });
 
 test('largest leads match both sides of six captured finals, including a team that never led', () => {
@@ -179,7 +200,9 @@ test('all four model examples match captured rated priors, independently of mark
     expect(report.nflProps).toMatchObject({ guest: 'Restricted', plus: 'Restricted' });
     expect(markdown(report)).toContain('NFL player props');
     expect(report.marketReview).toHaveLength(4);
-    for (const { scope, forecast, props, lines } of report.marketReview) {
+    for (const { scope, forecast, wins, history, props, lines } of report.marketReview) {
+        expect(wins).toMatchObject({ path: history.path, full: 'Free', guest: 'Open', plus: 'Open' });
+        expect(history.guest).toBe(['mbb', 'wbb'].includes(scope) ? 'Plus' : 'Open');
         const key = Object.keys(rated_priors).find(k => k.startsWith(scope + '.') && k.endsWith('.' + forecast.path.split('/').at(-1)))!;
         const row = rated_priors[key][0];
         const value = scope === 'nba' || scope === 'wnba' ? row.wp_prior_home_prob : row.rated_home_prob;

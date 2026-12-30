@@ -117,7 +117,7 @@ export function deliveryState(sample, expected) {
     if (typeof expected !== "string" || !/^[a-f0-9]{40}-\d+$/.test(expected) || sample?.status !== 200 || sample.canonical !== true ||
         typeof sample.version !== "string" || !/^[a-f0-9]{40}-\d+$/.test(sample.version)) return 'unverified';
     if (sample.version !== expected) return 'different-build';
-    if (sample.readinessTimeout || sample.visualReady !== true || !Number.isFinite(sample.lcp) || sample.lcp <= 0 || !Number.isFinite(sample.ttfb)
+    if (sample.backgrounded || sample.readinessTimeout || sample.visualReady !== true || !Number.isFinite(sample.lcp) || sample.lcp <= 0 || !Number.isFinite(sample.ttfb)
         || sample.ttfb < 0 || sample.ttfb > sample.lcp || !Number.isFinite(sample.overflow) || sample.overflow < 0) return 'incomplete';
     return sample.overflow > 0 ? 'overflow' : 'matched';
 }
@@ -146,7 +146,10 @@ function receiptTiming(batch, row) {
     if (!Number.isSafeInteger(observed) || observed <= 0 ||
         !Number.isSafeInteger(row?.responseStartMs) || row.responseStartMs <= 0) return 'unverified';
     const elapsed = row.responseStartMs - observed;
-    if (elapsed < 0) return 'before-receipt';
+    // responseStart includes the request wait. A slow in-flight request
+    // can finish after a purge while still returning the earlier page.
+    if (!Number.isFinite(row.ttfb) || row.ttfb < 0) return 'unverified';
+    if (elapsed < row.ttfb) return 'before-receipt';
     if (row.ageSeconds == null && cacheState(row.cache) !== 'HIT') return 'no-age';
     if (!Number.isSafeInteger(row.ageSeconds) || row.ageSeconds < 0) return 'unverified';
     return row.ageSeconds > Math.ceil(elapsed / 1000) ? 'older-than-receipt' : 'consistent';
