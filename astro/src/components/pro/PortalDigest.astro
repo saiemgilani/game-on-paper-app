@@ -1,0 +1,23 @@
+---
+import { describeFilters, type BoardFilters } from '../../utils/pro';
+
+interface Props {
+    here: string;
+    savedFilters: BoardFilters | 'invalid' | null;
+    // With no board or outside a delivery window only Stop is available.
+    filters?: BoardFilters;
+}
+const { here, savedFilters, filters } = Astro.props;
+const f = filters ?? {};
+---
+{(filters || savedFilters) && <form method="post" action="/pro/board" class="d-flex flex-wrap align-items-center gap-2 mt-2" id="pro-digest-filters">
+    <input type="hidden" name="back" value={here} />
+    {f.pos && <input type="hidden" name="pos" value={f.pos} />}
+    {f.metric && <input type="hidden" name="metric" value={f.metric} />}
+    {f.min !== undefined && <input type="hidden" name="min" value={String(f.min)} />}
+    <span class="text-muted text-small">
+        Morning email: {savedFilters === 'invalid' ? 'paused because your saved filters are no longer valid' : savedFilters ? describeFilters(savedFilters) : 'off'}
+    </span>
+    {filters && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="filters">Email me new entrants matching these filters</button>}
+    {savedFilters && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="clear-filters">Stop emails</button>}
+</form>}

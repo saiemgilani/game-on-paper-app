@@ -53,6 +53,22 @@ test('an empty or unreadable push still shows a notification, as browsers requir
     expect(w.shown.every((s) => !('tag' in s.options) && s.options.body === undefined)).toBe(true);
 });
 
+test.each(['cfb', 'nfl'] as const)('the %s final tag wins over a conflicting open game in its payload', async league => {
+    const alert = capturedFinal(league);
+    const other = capturedFinal(league === 'cfb' ? 'nfl' : 'cfb');
+    const correct = vi.fn(), wrong = vi.fn();
+    const unrelated = { url: ORIGIN + other.url, visibilityState: 'visible', focused: true, focus: wrong };
+    const notification = { close: vi.fn(), tag: alert.tag, data: { url: other.url } };
+    const w = worker([unrelated, { url: ORIGIN + alert.url, visibilityState: 'hidden', focus: correct }]);
+    await w.dispatch('notificationclick', { notification });
+    expect(correct).toHaveBeenCalledOnce();
+    expect(w.opened).toEqual([]);
+    const fallback = worker([unrelated]);
+    await fallback.dispatch('notificationclick', { notification });
+    expect(fallback.opened).toEqual([ORIGIN + alert.url]);
+    expect(wrong).not.toHaveBeenCalled();
+});
+
 test('a tap focuses a window already on the game, else opens it; never another site', async () => {
     const focus = vi.fn(async () => undefined);
     const close = vi.fn();
@@ -118,6 +134,21 @@ test('a visible game section wins over a hidden duplicate, but never across quer
     expect(w.opened).toEqual([]);
 });
 
+test.each(['cfb', 'nfl'] as const)('a %s final breaks a visibility and focus tie with the exact page', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const exact = vi.fn(), other = vi.fn();
+    const w = worker([
+        { url: url + '#scoring', visibilityState: 'visible', focused: false, focus: other },
+        { url: url + '/', visibilityState: 'visible', focused: false, focus: other },
+        { url, visibilityState: 'visible', focused: false, focus: exact },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag } });
+    expect(exact).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test('a final reuses the focused game with one trailing slash and keeps its section', async () => {
     const url = ORIGIN + '/nfl/game/401873094';
     const focused = vi.fn(), other = vi.fn();
@@ -131,6 +162,22 @@ test('a final reuses the focused game with one trailing slash and keeps its sect
     expect(focused).toHaveBeenCalledOnce();
     expect(other).not.toHaveBeenCalled();
     expect(w.opened).toEqual([]);
+});
+
+test.each(['cfb', 'nfl'] as const)('a %s final opens its game once after every matching tab closes', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const closed = vi.fn().mockRejectedValue(new Error('closed'));
+    const unrelated = vi.fn();
+    const w = worker([
+        { url, visibilityState: 'visible', focus: closed },
+        { url: url + '/#scoring', visibilityState: 'hidden', focus: closed },
+        { url: url + '?view=box', visibilityState: 'visible', focused: true, focus: unrelated },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag, data: { url: '/' } } });
+    expect(closed).toHaveBeenCalledTimes(2);
+    expect(unrelated).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([url]);
 });
 
 test('a closed tab falls back to a new window and follow links stay on public pages', async () => {
@@ -151,6 +198,20 @@ function capturedFinal(league: 'cfb' | 'nfl') {
     return outcome.alert;
 }
 
+test.each(['cfb', 'nfl'] as const)('a %s final ignores stale focus on a hidden exact page', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const hidden = vi.fn(), section = vi.fn();
+    const w = worker([
+        { url, visibilityState: 'hidden', focused: true, focus: hidden },
+        { url: url + '/#scoring', visibilityState: 'visible', focused: false, focus: section },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag } });
+    expect(section).toHaveBeenCalledOnce();
+    expect(hidden).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test.each(['cfb', 'nfl'] as const)('a %s final keeps the focused game section in split screen', async league => {
     const alert = capturedFinal(league);
     const exact = vi.fn(), focused = vi.fn();
@@ -163,6 +224,25 @@ test.each(['cfb', 'nfl'] as const)('a %s final keeps the focused game section in
     expect(focused).toHaveBeenCalledOnce();
     expect(exact).not.toHaveBeenCalled();
     expect(visible.opened).toEqual([]);
+});
+
+test.each(['cfb', 'nfl'] as const)('a %s final tries another visible section if its focused tab closes', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const gone = vi.fn().mockRejectedValue(new Error('closed'));
+    const section = vi.fn(), unrelated = vi.fn();
+    const w = worker([
+        { url, visibilityState: 'hidden', focus: unrelated },
+        { url, visibilityState: 'visible', focused: true, frameType: 'nested', focus: unrelated },
+        { url: url + '?view=box', visibilityState: 'visible', focused: true, focus: unrelated },
+        { url: url + '/#scoring', visibilityState: 'visible', focus: section },
+        { url, visibilityState: 'visible', focused: true, focus: gone },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag } });
+    expect(gone).toHaveBeenCalledBefore(section);
+    expect(section).toHaveBeenCalledOnce();
+    expect(unrelated).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
 });
 
 test.each(['cfb', 'nfl'] as const)('the %s final tag recovers its exact game even if tab discovery fails', async league => {

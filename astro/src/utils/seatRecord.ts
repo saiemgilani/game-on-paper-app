@@ -2,7 +2,7 @@
 // limit). A seat is one address's entitlement row on a seat tier; its `contract` is typed on the admin's Pro entitlements
 // form. So there is nothing to keep in step: a seat that is removed, moved to another address or deleted with its account
 // leaves the record with its row. Read by the admin Customers tab, the owner's.
-import { entitlementParts, isProTier, PRO_ADDONS, seatContract, seatKey, SEAT_TIERS, type ProAddon } from './entitlements';
+import { entitlementParts, isProTier, PRO_ADDONS, seatContract, seatKey, seatLabel, SEAT_TIERS, type ProAddon } from './entitlements';
 
 export interface Seat {
     email: string;
@@ -28,7 +28,7 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
         if (!isProTier(r.tier) || !SEAT_TIERS.includes(r.tier)) return [];
         const pro = entitlementParts(r, now).pro;
         const addons = PRO_ADDONS.filter(addon => pro?.addons?.includes(addon));
-        return [{ email, addons, tier: r.tier, team: text(r.team), contract: seatContract(r.tier, r.contract) ?? '', expires: text(r.expires) || null, live: pro !== null }];
+        return [{ email, addons, tier: r.tier, team: seatLabel(text(r.team)), contract: seatContract(r.tier, r.contract) ?? '', expires: text(r.expires) || null, live: pro !== null }];
     }).sort((a, b) => Number(!a.contract) - Number(!b.contract) || seatKey(a.contract).localeCompare(seatKey(b.contract))
         || seatKey(a.team).localeCompare(seatKey(b.team)) || a.email.localeCompare(b.email));
 }
@@ -63,9 +63,15 @@ export function seatNote(seats: Seat[]): string {
     const partial = [...byContract.values()].filter(c => c.missingTeam && c.teams.size);
     const differing = [...byContract.values()].filter(c => c.addons.size > 1);
     const expiring = [...byContract.values()].filter(c => c.dates.size > 1);
-    const live = seats.filter((s) => s.live).length, ended = seats.length - live;
+    const live = seats.filter(s => s.live).length;
+    const unknown = seats.filter(s => !s.live && (!s.expires || !Number.isFinite(Date.parse(s.expires)))).length;
+    const ended = seats.length - live - unknown;
     return [
-        `${live} ${live === 1 ? 'seat' : 'seats'} held now${ended ? `, ${ended} ended` : ''}.`,
+        [
+            `${live} ${live === 1 ? 'seat' : 'seats'} held now`,
+            ended ? `${ended} ended` : '',
+            unknown ? `${unknown} with unknown end ${unknown === 1 ? 'date' : 'dates'}` : '',
+        ].filter(Boolean).join(', ') + '.',
         byContract.size ? `By contract: ${[...byContract.values()].map((c) => `${c.name} (${c.n})`).join(', ')}.` : '',
         review.length ? 'Check active seats with different tiers or organizations under the same contract (' + review.map(c => c.name).join(', ') + ').' : '',
         unnamed.length ? 'No organization is recorded for any active seat on ' + unnamed.map(c => c.name).join(', ') + '.' : '',

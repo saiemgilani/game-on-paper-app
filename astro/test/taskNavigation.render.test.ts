@@ -44,6 +44,7 @@ test('the fixed preview badge clears the phone task strip only when navigation i
         expect(badge.id).toBe(enabled ? 'task-preview-badge' : '');
     }
     expect(css).toMatch(/#task-preview-badge[^{}]*\{[^}]*translate:[^}]*var\(--task-space\)/);
+    expect(css).toMatch(/#task-preview-badge:not\(\[data-admin-preview\]\)\s*\{[^}]*pointer-events:\s*none/);
 });
 
 test('the script runs before the page below the Header is drawn', async () => {
@@ -166,6 +167,27 @@ test('resizing the open directory keeps the same focused link visible below the 
     expect(doc.activeElement).toBe(link);
 });
 
+test('closing after narrowing returns focus to More when the desktop opener disappeared', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    const win = doc.defaultView!;
+    const opener = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Players"]')!;
+    const more = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!;
+    const dialog = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    let wide = true;
+    Object.defineProperty(opener, 'getClientRects', { value: () => wide ? [{}] : [] });
+    opener.focus();
+    opener.click();
+    wide = false;
+    win.dispatchEvent(new win.Event('resize'));
+    expect(dialog.open).toBe(true);
+    dialog.open = false;
+    dialog.dispatchEvent(new win.Event('close'));
+    expect(doc.activeElement).toBe(more);
+    expect(more.getAttribute('aria-controls')).toBe(dialog.id);
+    expect(more.getAttribute('aria-haspopup')).toBe('dialog');
+});
+
 test('resizing the closed directory recovers focus from a hidden strip button only', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();
@@ -215,6 +237,24 @@ test('phone shortcuts support keyboard return and widening the directory recover
     win.dispatchEvent(new win.Event('resize'));
     expect(doc.activeElement).toBe(input);
     expect(input.value).toBe('NFL');
+});
+
+test('reverse navigation reveals the focused link under a wrapped phone heading', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    const win = doc.defaultView!;
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const directory = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const bar = directory.querySelector('#task-title')!.parentElement!;
+    const [first, next] = directory.querySelectorAll<HTMLAnchorElement>('[data-task="Players"] a');
+    next.focus();
+    directory.scrollTop = 500;
+    Object.defineProperty(directory, 'getBoundingClientRect', { value: () => ({ bottom: 666 }) });
+    Object.defineProperty(bar, 'getBoundingClientRect', { value: () => ({ bottom: 190 }) });
+    Object.defineProperty(first, 'getBoundingClientRect', { value: () => ({ top: 155, bottom: 199 }) });
+    next.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(doc.activeElement).toBe(first);
+    expect(directory.scrollTop).toBeLessThanOrEqual(465);
 });
 
 test('directory keyboard reset, no-match and first-match behavior', async () => {
@@ -272,6 +312,26 @@ test('directory keyboard reset, no-match and first-match behavior', async () => 
     expect(doc.activeElement).toBe(matches[0]);
 });
 
+test('a delayed close event cannot steal focus from a reopened directory', async () => {
+    const { doc, enhance } = await render('cfb');
+    enhance();
+    const win = doc.defaultView!;
+    const dialog = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const more = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!;
+    const leaders = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Leaders"]')!;
+    Object.defineProperty(leaders, 'getClientRects', { value: () => [{}] });
+    more.click();
+    dialog.open = false;
+    leaders.click();
+    const link = dialog.querySelector<HTMLAnchorElement>('[data-task="Leaders"] a')!;
+    link.focus();
+    dialog.dispatchEvent(new win.Event('close'));
+    expect(doc.activeElement).toBe(link);
+    dialog.open = false;
+    dialog.dispatchEvent(new win.Event('close'));
+    expect(doc.activeElement).toBe(leaders);
+});
+
 test('public, disabled and unsupported clients keep the existing Header', async () => {
     expect((await render('cfb', {}, false)).doc.querySelector('#task-navigation')).toBeNull();
     expect((await render('nba', { 'task-navigation': false })).doc.querySelector('#task-navigation')).toBeNull();
@@ -305,6 +365,20 @@ test.each(Object.keys(LEAGUES) as League[])('%s keeps its links, scores, league 
     for (const link of original) expect(directory.contains(link), link.href).toBe(true);
     if (sport === 'football') {
         expect(directory.querySelector('[data-task="Leaders"] a')?.getAttribute('href')).toBe(urlPrefix + '/leaders/teams?season=' + METRIC_YEAR);
+    }
+});
+
+test('Home and End skip phone tasks with no granted destinations', async () => {
+    const { doc, original, enhance } = await render('nfl');
+    for (const link of original) if (!/^\/nfl\/(?:teams$|year\/\d+\/players\/)/.test(link.pathname)) link.remove();
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const jumps = [...doc.querySelectorAll<HTMLButtonElement>('[data-jump]:not([hidden])')];
+    expect(jumps.map(button => button.dataset.jump)).toEqual(['Leaders', 'Teams', 'Players']);
+    jumps[1].focus();
+    for (const [key, destination] of [['Home', jumps[0]], ['End', jumps[2]]] as const) {
+        doc.activeElement!.dispatchEvent(new doc.defaultView!.KeyboardEvent('keydown', { key, bubbles: true }));
+        expect(doc.activeElement).toBe(destination);
     }
 });
 

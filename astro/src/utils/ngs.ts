@@ -140,7 +140,7 @@ export function ngsRows(rows: Record<string, any>[], teams: Map<number, { abbr: 
         .filter((r) => r.season_type !== 'PRE' && typeof r.player_gsis_id === 'string')
         .map((r) => ({
             gsis: r.player_gsis_id,
-            name: String(r.player_display_name ?? r.player_gsis_id),
+            name: (typeof r.player_display_name === 'string' && r.player_display_name.trim()) || r.player_gsis_id,
             position: String(r.player_position ?? r.position ?? ''),
             team: teams.get(Number(r.team_id)),
             values: Object.fromEntries(board.columns.map((c) => [c.key, num(r[c.key])])),

@@ -34,9 +34,9 @@ const saved = myTeams || pins || account;
         </button>
     </div>
     <dialog id="task-directory" class="border rounded-3 shadow bg-body text-body p-0" aria-labelledby="task-title">
-        <div class="d-flex align-items-center justify-content-between bg-body border-bottom px-3 position-sticky top-0">
+        <div class="d-flex align-items-center justify-content-between bg-body border-bottom px-1 px-sm-3 position-sticky top-0">
             <h2 id="task-title" class="fs-5 mb-0"></h2>
-            <form method="dialog"><button class="btn btn-link" autofocus>Close</button></form>
+            <form method="dialog" class="mb-0"><button class="btn btn-link" autofocus>Close</button></form>
         </div>
         <div data-directory-filter hidden class="px-3 mt-2">
             <label class="w-100">Filter {cfg.shortName} destinations

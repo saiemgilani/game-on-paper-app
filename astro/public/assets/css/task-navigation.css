@@ -27,7 +27,7 @@
 #task-directory a[hidden] { display: none; }
 #task-directory a:focus-visible, #task-strip > :focus-visible { outline: 2px solid currentColor; }
 #task-directory [data-task="Archive"] { grid-column: 1 / -1; order: 1; }
-#task-directory [data-task="Archive"] a:not([hidden]) { display: inline-flex; min-width: 7rem; }
+#task-directory [data-task="Archive"] a:not([hidden]) { display: inline-flex; min-width: min(7rem, 100%); }
 html:has(#task-directory[open]) { overflow: hidden; }
 .task-ready #navOptions { display: flex !important; flex-wrap: wrap; align-items: center; }
 .task-ready #navOptions > form { order: -1; }
@@ -55,11 +55,18 @@ html:has(#task-directory[open]) { overflow: hidden; }
         border-left: env(safe-area-inset-left, 0px) solid transparent;
         border-right: env(safe-area-inset-right, 0px) solid transparent;
     }
+    /* Large text can push Tasks and Close beyond the right edge.
+       Keep room for both controls when the heading takes its own line. */
+    #task-directory { max-width: 94vw; }
+    #task-directory > .position-sticky { flex-wrap: wrap; }
+    #task-directory :is(h2, h3, button) { overflow-wrap: anywhere; }
     #task-strip .task-wide { display: none; }
     #task-strip .task-phone { display: inline-flex; }
     #task-strip > * { font-size: .875rem; }
     body:has(.task-ready) { border-bottom: var(--task-space) solid transparent; }
     html:has(.task-ready) { scroll-padding-bottom: var(--task-space); }
+    /* The fixed label can cross a link or a table row as the reader scrolls. */
+    #task-preview-badge:not([data-admin-preview]) { pointer-events: none; }
     body:has(.task-ready) :is(#back-to-top, #feedback-open, #feedback-toast, #task-preview-badge) { translate: 0 calc(-1 * var(--task-space)); }
 }
 @media (prefers-color-scheme: dark) {

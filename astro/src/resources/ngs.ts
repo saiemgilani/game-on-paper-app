@@ -19,12 +19,18 @@ export const ngsTTL = ({ data }: { data: Record<string, unknown>[] }) =>
 const countOrNull = (n: unknown): n is number | null =>
     n === null || (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0);
 
+// Rushing over expectation is a fraction on the wire. The other shares
+// below already use percentage points. Air-yard shares can be negative.
+const shareOrNull = (n: unknown, max = 100): n is number | null => n === null || (typeof n === 'number' && n >= 0 && n <= max);
+
 function validVolume(slug: NgsBoard['slug'], row: Record<string, unknown>): boolean {
-    if (slug === 'passing') return countOrNull(row.attempts);
-    if (slug === 'rushing') return countOrNull(row.rush_attempts);
+    if (slug === 'passing') return countOrNull(row.attempts)
+        && shareOrNull(row.expected_completion_percentage) && shareOrNull(row.aggressiveness);
+    if (slug === 'rushing') return countOrNull(row.rush_attempts)
+        && shareOrNull(row.rush_pct_over_expected, 1) && shareOrNull(row.percent_attempts_gte_eight_defenders);
     const { targets, receptions, catch_percentage: pct } = row;
     if (!countOrNull(targets) || !countOrNull(receptions)) return false;
-    if (pct !== null && (typeof pct !== 'number' || pct < 0 || pct > 100)) return false;
+    if (!shareOrNull(pct)) return false;
     if (targets === null || receptions === null) return true;
     if (receptions > targets) return false;
     // Allow rounding to the board's one decimal place, but never accept

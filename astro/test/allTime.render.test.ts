@@ -247,3 +247,26 @@ describe('the decisions on #361', () => {
         expect(html).toContain('value="catchpct"');
     }, 60_000);
 });
+
+test('the guest boundary keeps the full-board tie without revealing the sixth receiver', async () => {
+    // Sort the six top TEPA qualifiers in this capture by targets. Diggs
+    // and Williams each have 102. This is a ranking control, not a full NFL year.
+    const capture = JSON.parse(readFileSync(new URL('./fixtures/nfl-player-consistency-2025.json', import.meta.url)).toString());
+    const rows = capture.receiving.slice(0, 6).sort((a: { targets: number }, b: { targets: number }) => b.targets - a.targets);
+    const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+    const board = (plusTeaser: boolean) => container.renderToString(Page, {
+        props: { category: 'receiving', metric: 'targets', rows, stamp: null },
+        request: new Request('https://gameonpaper.com/nfl/all-time/players/receiving?sort=targets'),
+        locals: { league: 'nfl', preview: true, plusTeaser } as App.Locals,
+    });
+    const preview = await board(true);
+    const full = bodyRows(await board(false)), guest = bodyRows(preview);
+    expect(full).toHaveLength(6);
+    expect(guest).toHaveLength(5);
+    expect(full[5]).toContain('J.Williams');
+    expect(full[5]).toContain('>T-5</td>');
+    expect(guest[4]).toContain('S.Diggs');
+    expect(guest[4]).toContain('>T-5</td>');
+    expect(preview).not.toContain('J.Williams');
+    expect(preview).not.toContain('00-0037240');
+});

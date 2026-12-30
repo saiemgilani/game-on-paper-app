@@ -663,11 +663,22 @@ export type PortalBoard = {
     check?: { unit: string; n: number; rmse: number; rmse_same: number; cover80: number; variant: string }[]
 };
 
+// Both board pages iterate these collections. Treat malformed collections
+// as an unavailable cycle instead of failing during rendering or delivery.
+function isPortalBoard(raw: unknown): raw is PortalBoard {
+    const board = raw as Partial<PortalBoard> | null;
+    const rows = (value: unknown) => Array.isArray(value) && value.every(row =>
+        row !== null && typeof row === 'object' && !Array.isArray(row));
+    return typeof board?.rendered === 'string' && rows(board.entrants)
+        && (board.scarcity == null || rows(board.scarcity))
+        && (board.check == null || rows(board.check));
+}
+
 /** The newest portal board: this cycle's once its window opens, else the last cycle's
  * (a cycle is keyed by its fall season: 2025-26 is pro/2025/portal). */
 export async function latestBoard(season = PRO_SEASON): Promise<{ season: number; board: PortalBoard } | null> {
     for (const s of [season, season - 1]) {
-        const board = await proObject<PortalBoard>(`pro/${s}/portal/board.json`);
+        const board = await shapedFile(`pro/${s}/portal/board.json`, isPortalBoard);
         if (board) return { season: s, board };
     }
     return null;
@@ -761,14 +772,20 @@ export async function proFile(key: string, head = false): Promise<{ body: BodyIn
  */
 export async function runProDigest(since: string, until: string, origin = 'https://gameonpaper.com',
                                    send: typeof sendEmail = sendEmail): Promise<number> {
-    const board = await proObject<{ entrants?: BoardEntrant[] }>(`pro/${PRO_SEASON}/portal/board.json`);
+    // Delivery must never fall back to entrants from the previous cycle.
+    const board = await shapedFile(`pro/${PRO_SEASON}/portal/board.json`, isPortalBoard);
+    if (!board) return 0;
     const rows = board?.entrants ?? [];
+    // A mutable listing may repeat a key across cursor pages. A failed
+    // send can be an acknowledgement loss, so guard attempts, not receipts.
+    const attempted = new Set<string>();
     let sent = 0;
     let cursor: string | undefined;
     do {
         const page: KVNamespaceListResult<unknown, string> = await kv().list({ prefix: 'pro:filters:', cursor });
         for (const { name } of page.keys) {
             const email = name.slice('pro:filters:'.length);
+            if (attempted.has(email)) continue;
             // Filters outlive the add-on. The scheduled job has no page
             // middleware, so recheck the board before reading any filters.
             const viewer = await readEntitlement(email);
@@ -776,7 +793,9 @@ export async function runProDigest(since: string, until: string, origin = 'https
             const f = await readFilters(email);
             if (!f || f === 'invalid') continue;
             const text = digestText(digestEntrants(rows, since, until, f), f, origin);
-            if (text && await send({ to: email, subject: 'Portal digest: new entrants on your board filters', text })) sent++;
+            if (!text) continue;
+            attempted.add(email);
+            if (await send({ to: email, subject: 'Portal digest: new entrants on your board filters', text })) sent++;
         }
         cursor = page.list_complete ? undefined : page.cursor;
     } while (cursor);

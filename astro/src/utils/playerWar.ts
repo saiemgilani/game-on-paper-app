@@ -29,7 +29,9 @@ export function warPanel(rows: readonly PlayerWarRow[]): WarPanel | null {
     const sources = SOURCES
         .map(([label, s]) => ({ label, war: numberOrNull(row[`war_${s}`]) }))
         .filter((s) => s.war != null);
-    const war = { ...cell('war'), lo: numberOrNull(row.war_lo), hi: numberOrNull(row.war_hi) };
+    const lo = numberOrNull(row.war_lo), hi = numberOrNull(row.war_hi);
+    const interval = lo != null && hi != null && lo <= hi ? { lo, hi } : { lo: null, hi: null };
+    const war = { ...cell('war'), ...interval };
     const vorp = cell('vorp');
     return {
         war, vorp, sources,

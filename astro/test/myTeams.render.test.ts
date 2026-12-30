@@ -40,7 +40,7 @@ test.each(['cfb', 'nfl'] as const)('%s foreground sync preserves queued pin edit
     const key = 'gop:pins:' + league + ':2026';
     const queue: (() => void)[] = [];
     Object.defineProperty(window.navigator, 'locks', { value: {
-        request: (name: string, write: () => void) => new Promise<void>(resolve => {
+        request: (name: string, _options: LockOptions, write: () => void) => new Promise<void>(resolve => {
             expect(name).toBe(key);
             queue.push(() => { write(); resolve(); });
         }),
@@ -77,7 +77,7 @@ test.each(['cfb', 'nfl'] as const)('%s lock loss on resume preserves the order o
     const key = 'gop:pins:' + league + ':2026';
     let first: (() => void) | undefined;
     Object.defineProperty(window.navigator, 'locks', { value: {
-        request: (_: string, write: () => void) => {
+        request: (_: string, _options: LockOptions, write: () => void) => {
             if (first) return Promise.reject(new Error('lock unavailable'));
             return new Promise<void>(resolve => { first = () => { write(); resolve(); }; });
         },

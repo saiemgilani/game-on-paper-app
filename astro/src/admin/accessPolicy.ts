@@ -39,14 +39,18 @@ export const basketballPlayers = {
     nba: NBA_PLAYER_2026, wnba: '/wnba/players/1628932?season=2025',
     mbb: '/mbb/players/4848625?season=2026', wbb: '/wbb/players/5239100?season=2026',
 };
-export const outlookTeams = { nba: '1610612738', wnba: '1611661328', mbb: '150', wbb: '41' };
+const outlookTeams = { nba: '1610612738', wnba: '1611661328', mbb: '150', wbb: '41' };
+
+export function outlookPath(league: BasketballLeague): string {
+    const season = league === 'nba' ? 2027 : 2026;
+    return '/' + league + '/team/' + outlookTeams[league] + '?season=' + season;
+}
 
 function sectionPages(league: BasketballLeague): Sample[] {
-    const season = league === 'nba' ? 2027 : 2026;
     return [
         { ...page('Player profile · WAR', basketballPlayers[league], league),
             basketballSection: { league, kind: 'value' } },
-        { ...page('Projected wins and simulated odds', '/' + league + '/team/' + outlookTeams[league] + '?season=' + season, league),
+        { ...page('Projected wins and simulated odds', outlookPath(league), league),
             basketballSection: { league, kind: 'outlook' } },
     ];
 }

@@ -175,6 +175,7 @@ describe('POST /api/csp-report', () => {
             const item = { type: 'csp-violation', url: event['document-uri'], body };
             await post(JSON.stringify([null, { ...item, type: 'other' }, { ...item, body: {} },
                 { ...item, body: { ...body, sourceFile: 'chrome-extension://private' } },
+                { ...item, body: { ...body, blockedURL: 'blob: \u001ffilesystem: moz-extension://private', lineNumber: 9 } },
                 { ...item, body: { ...body, sourceFile: 'blob:filesystem:chrome-extension://private', lineNumber: 10 } },
                 { ...item, body: { ...body, sourceFile: '\u001f  moz-extension://private', lineNumber: 20 } },
                 { ...item, url: 'moz-extension://private', body: { ...body, documentURL: event['document-uri'], lineNumber: 7 } },

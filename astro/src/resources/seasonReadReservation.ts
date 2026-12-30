@@ -12,8 +12,12 @@ type Claims = Record<string, number>;
 // Never forward the text, object key, or request digest to logs.
 export function throttled(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false;
-    return ('status' in error && error.status === 429) || ('code' in error && error.code === 429) ||
-        (error instanceof Error && /\(10058\)\s*$|\b429\b|too many requests|rate.?limit/i.test(error.message));
+    // A transport failure may describe elapsed time or a prior request.
+    // Do not turn an ambiguous write into a second debit based on that text.
+    if ('status' in error && error.status != null) return error.status === 429 || error.status === '429';
+    if ('code' in error && error.code === 429) return true;
+    return error instanceof Error && (/\(10058\)\s*$|too many requests|rate.?limit/i.test(error.message)
+        || /(?:^|:\s*)429\s*$|\b(?:http|status)\s+429\b/i.test(error.message));
 }
 
 function valid(row: unknown, shard: string): row is Claims {
@@ -31,6 +35,8 @@ export async function reserveRead(bucket: R2Bucket | undefined, id: string, seco
         return null;
     }
     if (!/^[0-9a-f]{64}$/.test(id)) return null;
+    // A claim that expires immediately or corrupts the shard is no guard.
+    if (!Number.isSafeInteger(seconds) || seconds < 1 || !Number.isSafeInteger(Date.now() + seconds * 1000)) return null;
     const shard = id.slice(0, 2);
     const path = 'quota/season-read/' + shard + '.json';
     const r2 = bucket;
@@ -45,6 +51,7 @@ export async function reserveRead(bucket: R2Bucket | undefined, id: string, seco
             const now = Date.now();
             for (const [key, end] of Object.entries(entries)) if (end <= now) delete entries[key];
             const expiry = now + seconds * 1000;
+            if (!Number.isSafeInteger(expiry)) return null;
             if (release !== undefined) {
                 // A delayed release must not remove a successor's claim.
                 if (entries[id] !== release) return null;

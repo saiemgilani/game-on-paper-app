@@ -67,6 +67,9 @@ export function publicationAudit(index, build, expected, completed = 0, now = Da
     // A failure can be valid evidence. Keep it separate from the problems
     // that prevent matching the cards to the serving deployment.
     const failures = { measured: [], unverified: [] };
+    // Partial publications can retain older cards. A newer card than the
+    // index itself cannot belong to the advertised publication.
+    const published = evidenceTime(index.generated_at);
     const commit = build.split('-')[0];
     const problems = [];
     if (index.commit !== commit || index.method !== 'production-preview') problems.push('index');
@@ -88,7 +91,7 @@ export function publicationAudit(index, build, expected, completed = 0, now = Da
         if (!servesBuild(card, build)) invalid.push('servedBuild');
         if (card.automated_state === 'failing') {
             const time = evidenceTime(card.generated_at);
-            const measured = !invalid.length && completed > 0 && time >= completed && time <= now;
+            const measured = !invalid.length && completed > 0 && time >= completed && time <= published && published <= now;
             failures[measured ? 'measured' : 'unverified'].push(name);
         }
         for (const reason of invalid) groups[reason].push(name);

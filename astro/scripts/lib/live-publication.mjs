@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { evidenceTime } from './evidence-verdict.mjs';
 
 const repo = 'repos/saiemgilani/game-on-paper-app';
 const readTimeout = 120_000;
@@ -41,24 +42,27 @@ const blob = () => api('/contents/flag-evidence/index.json?ref=pr-previews', '--
 // run's updated_at as an upper bound on job completion, never as its rank.
 export function resolveDeployments(runs, jobsFor, count = 1) {
     const ranked = [];
-    const seen = new Set();
+    // Drift between page requests can repeat a queued or older run. Check
+    // the whole listing before filtering or stopping at a completion bound.
+    if (new Set(runs.map(run => run.id)).size !== runs.length) {
+        throw new Error('Deployment history changed while paging. Retry.');
+    }
     if (runs.some(run => run.status !== 'completed' && run.run_attempt > 1)) {
         throw new Error('A deployment rerun is pending. Retry after the attempt finishes.');
     }
     const finished = runs.filter(run => run.status === 'completed');
     for (const run of finished) {
         if (!Number.isSafeInteger(run.id) || !Number.isSafeInteger(run.run_attempt) ||
-            !/^[a-f0-9]{40}$/.test(run.head_sha) || !Number.isFinite(Date.parse(run.updated_at))) {
+            !/^[a-f0-9]{40}$/.test(run.head_sha) || !Number.isFinite(evidenceTime(run.updated_at))) {
             throw new Error('Invalid deployment history');
         }
     }
     finished.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
     for (const run of finished) {
         if (ranked.length >= count && Date.parse(run.updated_at) < ranked[count - 1].completed) break;
-        if (seen.has(run.id)) throw new Error('Deployment history changed while paging. Retry.');
-        seen.add(run.id);
         const jobs = jobsFor(run);
         const web = jobs.filter(job => job.name === 'deploy-web');
+        if (web.length > 1) throw new Error('Ambiguous deploy-web attempts for ' + run.id);
         // A cancelled queue entry or failed API job may never have touched the Worker.
         if (!web.length || web[0].conclusion === 'skipped') {
             // The preceding attempt of this run may still be serving.
@@ -66,15 +70,15 @@ export function resolveDeployments(runs, jobsFor, count = 1) {
             throw new Error('Missing successful deploy-web for ' + run.id);
         }
         const [job] = web;
-        const completed = Date.parse(job.completed_at);
-        if (web.length !== 1 || job.run_id !== run.id || job.run_attempt !== run.run_attempt ||
+        const completed = evidenceTime(job.completed_at);
+        if (job.run_id !== run.id || job.run_attempt !== run.run_attempt ||
             job.head_sha !== run.head_sha || !Number.isFinite(completed) || completed > Date.parse(run.updated_at)) {
             throw new Error('Unverified deploy-web attempt for ' + run.id);
         }
         const smokeSkipped = jobs.some(j =>
-            (j.name === 'smoke-api' && j.conclusion === 'skipped') ||
+            (j.name === 'smoke-api' && j.conclusion !== 'success') ||
             j.steps?.some(step =>
-                (['Smoke check the site', 'Smoke check the API'].includes(step.name) && step.conclusion === 'skipped') ||
+                (['Smoke check the site', 'Smoke check the API'].includes(step.name) && step.conclusion !== 'success') ||
                 (['Incomplete Web smoke coverage', 'Incomplete API smoke coverage'].includes(step.name) && step.conclusion !== 'skipped')));
         ranked.push({
             build: run.head_sha + '-' + run.id, attempt: run.run_attempt, completed,
@@ -96,9 +100,13 @@ export function deployments(count = 1, read = githubRead) {
     const lines = query('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
         '.workflow_runs[] | select(.head_branch=="main") | {status,conclusion,updated_at,id,head_sha,run_attempt} | @json');
     const runs = lines.split('\n').filter(Boolean).map(line => JSON.parse(line));
-    return resolveDeployments(runs, run => JSON.parse(
-        query('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100')
-    ).jobs, count);
+    return resolveDeployments(runs, run => {
+        const page = JSON.parse(query('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100'));
+        if (!Array.isArray(page.jobs) || page.total_count !== page.jobs.length) {
+            throw new Error('Incomplete jobs for deployment ' + run.id);
+        }
+        return page.jobs;
+    }, count);
 }
 
 export function latestDeployment() {

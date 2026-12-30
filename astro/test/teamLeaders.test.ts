@@ -212,6 +212,7 @@ test('a margin defaults to another margin while each component remains available
         for (const [base, other] of [['EPAplay', 'success'], ['success', 'EPAplay'], ['TEPA', 'EPAplay']]) {
             const axes = seasonChartCompanions(teamLeaderColumns(base + '_margin' + split, false));
             expect(axes[0]).toBe(other + '_margin' + split);
+            if (base === 'TEPA') expect(axes[1]).toBe('success_margin' + split);
             for (const side of ['off', 'def']) expect(axes).toContain(base + '_' + side + split);
         }
     }
@@ -239,7 +240,9 @@ test('play selection pairs with efficiency and volume for that type of play', ()
                 const actual = teamLeaderColumns(rate, advanced);
                 expect(actual.slice(0, columns.length)).toEqual(columns);
                 expect(actual).toContain('playsgame' + split);
-                expect(seasonChartCompanions(actual)).toContain('playsgame' + split);
+                const choices = seasonChartCompanions(actual);
+                expect(choices).toContain('playsgame' + split);
+                expect(choices.indexOf('playsgame' + split)).toBeLessThan(choices.indexOf('plays' + split));
                 expect(seasonChartCompanions(actual)[0]).toBe(columns[1]);
                 expect(actual.slice(1).some(key => key.startsWith('passrate') || key.startsWith('rushrate'))).toBe(false);
             }
@@ -385,6 +388,13 @@ describe('render', () => {
         expect(y()).toBe('yardsplay_off');
         root.querySelector<HTMLButtonElement>('th[data-order="yardsgame_off"] button')!.click();
         expect(y()).toBe('yardsgame_off');
+        // A restored page already has the requested axis. Keep its text node
+        // and relative URL intact instead of rewriting the same chart.
+        const mutations = new window.MutationObserver(() => {});
+        mutations.observe(root.querySelector('[data-chart-board]')!, { subtree: true, childList: true, attributes: true });
+        window.dispatchEvent(new window.Event('pageshow'));
+        expect(mutations.takeRecords()).toHaveLength(0);
+        mutations.disconnect();
         window.close();
     });
 
@@ -502,6 +512,33 @@ describe('render', () => {
         window.close();
     });
 
+    test.each(['save', 'remove'])('does not confirm a %s superseded before reading the board back', async action => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/nfl/leaders/teams';
+        window.localStorage.setItem(key, '?season=2024&lsort=plays_def');
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const read = window.localStorage.getItem.bind(window.localStorage);
+        const readBack = vi.spyOn(window.Storage.prototype, 'getItem');
+        const replacement = '?season=2023&lsort=plays_def';
+        try {
+            readBack.mockImplementationOnce(read).mockImplementationOnce(k => {
+                window.localStorage.setItem(key, replacement);
+                return read(k);
+            });
+            root.querySelector<HTMLButtonElement>('[data-' + action + '-board]')!.click();
+            expect(read(key)).toBe(replacement);
+            expect(root.querySelector('[data-open-board]')!.textContent).toContain('2023');
+            expect(root.querySelector('[data-copy-status]')!.textContent).toContain('another tab');
+        } finally {
+            readBack.mockRestore();
+            window.close();
+        }
+    });
+
     test('returning to a saved board retries storage even if its contents are unchanged', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
@@ -559,6 +596,37 @@ describe('render', () => {
         window.close();
     });
 
+    test('a replacement over quota keeps the old board and still allows copying the new view', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/leaders/teams' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/leaders/teams';
+        const original = '?season=2023&lsort=plays_def';
+        window.localStorage.setItem(key, original);
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        const previous = open.href;
+        const write = vi.spyOn(window.Storage.prototype, 'setItem').mockImplementationOnce(() => {
+            throw new window.DOMException('full', 'QuotaExceededError');
+        });
+        try {
+            root.querySelector<HTMLButtonElement>('[data-save-board]')!.click();
+            expect(root.querySelector('[data-copy-status]')!.textContent).toContain('Device storage unavailable');
+            expect(window.localStorage.getItem(key)).toBe(original);
+            expect(open.href).toBe(previous);
+            expect(open.textContent).toContain('2023');
+            root.querySelector<HTMLButtonElement>('[data-copy-board]')!.click();
+            const field = root.querySelector<HTMLInputElement>('[data-board-link]')!;
+            expect(field.hidden).toBe(false);
+            expect(field.selectionEnd).toBe(field.value.length);
+            expect(new URL(field.value).searchParams.has('season')).toBe(false);
+        } finally {
+            write.mockRestore();
+            window.close();
+        }
+    });
+
     test('hiding every chart comparison labels the default until a companion returns', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
@@ -609,6 +677,23 @@ describe('render', () => {
         await Promise.resolve();
         expect(status.textContent).toBe('Board link copied');
         expect(field.hidden).toBe(true);
+        // A clipboard permission prompt can outlive a competing save in
+        // another tab. Preserve the newer conflict guidance either way.
+        const key = 'gop:team-leaders:/leaders/teams';
+        for (const season of ['2023', '2024']) {
+            const pending = Promise.withResolvers<void>();
+            writeText.mockReturnValueOnce(pending.promise);
+            button.click();
+            const other = '?season=' + season + '&lsort=plays_def';
+            window.localStorage.setItem(key, other);
+            root.querySelector<HTMLButtonElement>('[data-save-board]')!.click();
+            if (season === '2023') pending.resolve();
+            else pending.reject(new Error('Permission denied'));
+            await Promise.resolve();
+            expect(window.localStorage.getItem(key)).toBe(other);
+            expect(status.textContent).toContain('another tab');
+            expect(field.hidden).toBe(true);
+        }
         window.close();
     });
 
@@ -617,6 +702,27 @@ describe('render', () => {
             .toBe('/leaders/teams?season=2025&conference=p4');
         expect(seasonBoardLink('cfb', 2025, 'drive-efficiency', 'fei_net', {})).toBeNull();
         expect(seasonBoardLink('cfb', 2025, 'offensive', 'constructor', {})).toBeNull();
+    });
+
+    test('a blank stored sort cannot advertise a saved view or erase the stored record on load', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/leaders/teams' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/leaders/teams';
+        const invalid = '?season=2024&lsort=%20';
+        window.localStorage.setItem(key, invalid);
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        const remove = root.querySelector<HTMLButtonElement>('[data-remove-board]')!;
+        const save = root.querySelector<HTMLButtonElement>('[data-save-board]')!;
+        expect(open.hidden && remove.hidden).toBe(true);
+        expect(save.textContent).toBe('Save on this device');
+        expect(window.localStorage.getItem(key)).toBe(invalid);
+        save.click();
+        expect(open.hidden || remove.hidden).toBe(false);
+        expect(new URL(open.href).searchParams.get('lsort')?.trim()).toBeTruthy();
+        window.close();
     });
 
     test('the canonical URL keeps the view, a total says what it favors, and a stat with no better side shows no season rank', async () => {

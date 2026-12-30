@@ -304,6 +304,17 @@ describe('what the email says', () => {
         ] } } };
         expect(await previewShots(card, 1)).toEqual([phone]);
     });
+    test('a shuffled review keeps both devices for the first four listed pages', async () => {
+        const routes = [...CARD.manifest.routes, ...NBA_CARD.manifest.routes];
+        const images = [...CARD.checks.E5.shots, ...NBA_CARD.checks.E5.shots];
+        const card = { method: CARD.method, manifest: { routes }, checks: { E5: { complete: true, shots: images.toReversed() } } };
+        const expected = [...await previewShots(CARD), ...await previewShots(NBA_CARD)];
+        expect(routes).toHaveLength(5);
+        expect(await reviewShots(card)).toEqual(expected.slice(0, 8));
+        // The fifth pair still has to pass before the first four can be sent.
+        card.checks.E5.shots = images.filter(s => s.path !== expected[9].path);
+        expect(await reviewShots(card)).toBeNull();
+    });
     test('a collision suffix must match the actual route', async () => {
         const phone = { route: '/a/b', surface: 'preview', device: 'mobile', path: 'shots/a-b_a51458f8/preview-mobile.jpg' };
         const shots = [{ ...phone, route: '/a-b' }, phone];

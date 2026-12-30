@@ -165,16 +165,16 @@ describe('the reads', () => {
         const actual = await vi.importActual<typeof import('../src/resources/playerWar')>('../src/resources/playerWar');
         sdv.from.mockResolvedValue(PW.nba);
         expect(await actual.retrievePlayerWar('nba', 2026, PID)).toEqual(PW.nba);
-        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('nba'), 'player_war', { season: '2026', player_id: String(PID), limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('nba'), 'player_war', { season: '2026', player_id: String(PID), limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS, expect.any(Function));
         expect(leagueSource('nba').schema).toBe('nba_stats');
         await actual.retrievePlayerWar('mbb', 2026, 4848625);
-        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('mbb'), 'player_war', { season: '2026', player_id: '4848625', limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('mbb'), 'player_war', { season: '2026', player_id: '4848625', limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS, expect.any(Function));
         await actual.retrievePlayerEpv('nba', 2026, PID);
-        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('nba'), 'epv_player_seasons', { season: '2026', player_id: String(PID), limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('nba'), 'epv_player_seasons', { season: '2026', player_id: String(PID), limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS, expect.any(Function));
         await actual.retrievePlayerEpv('wbb', 2026, 9341835);
-        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('wbb'), 'epv_player_seasons', { season: '2026', player_id: '9341835', limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('wbb'), 'epv_player_seasons', { season: '2026', player_id: '9341835', limit: '5' }, 21600, true, NBA_READ_TIMEOUT_MS, expect.any(Function));
         // the producer's season row, not his game rows: one read, never summed
-        expect(sdv.from).not.toHaveBeenCalledWith(expect.anything(), 'epv_player_games', expect.anything(), expect.anything(), expect.anything(), expect.anything());
+        expect(sdv.from.mock.calls.map(call => call[1])).not.toContain('epv_player_games');
         expect(EPV_FIRST_SEASON).toBe(2022);
         expect((['nba', 'wnba', 'mbb', 'wbb'] as const).map((l) => [hasEpv(l, EPV_FIRST_SEASON), hasEpv(l, EPV_FIRST_SEASON - 1)])).toEqual(Array(4).fill([true, false]));
     });

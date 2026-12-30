@@ -93,13 +93,22 @@ export function customerCells(r: CustomerRow): Cell[] {
 export const SEAT_HEAD = ['Held by', 'Contract', 'School or agency', 'Tier', 'Access to', 'Active add-ons'];
 /** One seat: who holds it, under which contract. */
 export function seatCells(s: Seat): Cell[] {
+    const access: Cell = s.live ? day(s.expires) : date(s.expires)
+        ? [{ label: `ended ${day(s.expires)}`, cls: 'crit' }]
+        : [{ label: 'inactive, end date unknown', cls: 'warn' }];
     return [s.email, s.contract || [{ label: 'none recorded', cls: 'warn' }], s.team || '—', s.tier,
-        s.live ? day(s.expires) : [{ label: `ended ${day(s.expires)}`, cls: 'crit' }], s.addons ? s.addons.join(', ') || '—' : 'Unknown'];
+        access, s.addons ? s.addons.join(', ') || '—' : 'Unknown'];
 }
 /** What the seat record says above its table, with what it could not cover. */
-export const seatsNote = (d: Pick<CustomerListing, 'seats' | 'seatsUnread' | 'capped'>): string => [seatNote(d.seats),
-    d.seatsUnread ? `${d.seatsUnread} stored ${d.seatsUnread === 1 ? 'row' : 'rows'} could not be read, so a seat may be missing here.` : '',
-    d.capped ? 'The list is capped, so a seat past it is not shown.' : ''].filter(Boolean).join(' ');
+export function seatsNote(d: Pick<CustomerListing, 'seats' | 'seatsUnread' | 'capped'>): string {
+    const unknown = d.seats.filter(s => s.live && !s.addons).length;
+    return [
+        seatNote(d.seats),
+        unknown ? `Add-on details are unknown for ${unknown} active ${unknown === 1 ? 'seat' : 'seats'}.` : '',
+        d.seatsUnread ? `${d.seatsUnread} stored ${d.seatsUnread === 1 ? 'row' : 'rows'} could not be read, so a seat may be missing here.` : '',
+        d.capped ? 'The list is capped, so a seat past it is not shown.' : '',
+    ].filter(Boolean).join(' ');
+}
 
 const SIGNIN_HEAD = ['When (UTC)', 'Customer', 'Step', 'Method', 'Result', 'Network'];
 /** Failures that are the site's, not the visitor's. */

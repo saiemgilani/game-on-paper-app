@@ -29,6 +29,10 @@ export const leaderStatus = (shown: number, of: number, label: string | undefine
 /** Shows a control the page sent hidden, whether or not HoldSpace.astro kept its place. */
 const reveal = (el: Element | null) => { el?.removeAttribute('hidden'); el?.classList.remove('invisible'); };
 
+// Keep the reader's text unchanged in the field and URL. Only the
+// comparison key folds initials, apostrophes and typographic separators.
+const searchKey = (text: string) => text.toLowerCase().replace(/[.’']/g, '').replace(/[-–—]/g, ' ');
+
 /**
  * Reorder only rows already on the page. A board with `data-rerank` holds every row of its cohort, so its Rk cells
  * follow the sorted column; any other board keeps the API's focal ranks.
@@ -51,7 +55,7 @@ export function setupLeaderTable(root: HTMLElement) {
     const rankedBy = 'rerank' in root.dataset && rankColumn >= 0 ? root.querySelector('[data-ranked-by]') : null;
     const names = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
     const entries = rows.map(row => ({
-        row, name: Array.from(row.querySelectorAll('[data-player], [data-team]'), c => c.textContent.trim()).join(' ').toLowerCase(),
+        row, name: searchKey(Array.from(row.querySelectorAll('[data-player], [data-team]'), c => c.textContent.trim()).join(' ')),
     }));
     const params = new URLSearchParams(win.location.search);
     search.value = (params.get('q') ?? '').slice(0, search.maxLength);
@@ -74,14 +78,23 @@ export function setupLeaderTable(root: HTMLElement) {
             if (value) url.searchParams.set(key, value);
             else url.searchParams.delete(key);
         }
-        win.history.replaceState(win.history.state, '', url);
+        try {
+            win.history.replaceState(win.history.state, '', url);
+        } catch (error) {
+            // Mobile browsers can throttle history during rapid typing.
+            // Keep the rendered state usable and try again on the next edit.
+            if (!(error instanceof win.DOMException && error.name === 'SecurityError')) throw error;
+            status.textContent += ' · Address bar could not be updated.';
+        }
     };
 
     const filter = () => {
-        const term = search.value.trim().toLowerCase();
+        const term = search.value.trim();
+        const words = searchKey(term).split(/\s+/).filter(Boolean);
         let count = 0;
         for (const { row, name } of entries) {
-            row.hidden = !name.includes(term) || (!!conference?.value && row.dataset.conference !== conference.value && row.dataset.group !== conference.value);
+            const matches = !term || (words.length > 0 && words.every(word => name.includes(word)));
+            row.hidden = !matches || (!!conference?.value && row.dataset.conference !== conference.value && row.dataset.group !== conference.value);
             if (!row.hidden) count++;
         }
         if (clear) clear.hidden = !term && !conference?.value;
@@ -305,7 +318,9 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             }
             url.hash = 'leader-controls';
             open.href = url.href;
-            const saved = url.searchParams.has('lsort');
+            // A board always has an ordering column. Treat an empty
+            // value like a missing key without rewriting storage on load.
+            const saved = Boolean(params.get('lsort')?.trim());
             if (name && saved) {
                 const season = params.get('season') ?? '';
                 const view = /^\d{4}$/.test(season) ? season : params.get('view') === 'programs'
@@ -325,20 +340,24 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             return true;
         };
         let storageFailed = false;
+        const reportConflict = () => {
+            storageFailed = false;
+            status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
+                : 'Saved board changed in another tab. Review it before trying again.';
+        };
         const update = (action?: 'save' | 'remove') => {
             try {
                 // A resumed tab can accept a click before a queued storage
                 // event. Refresh the displayed board before replacing it.
                 const hadBoard = !open.hidden;
-                if (action && showSaved() && (hadBoard || !open.hidden)) {
-                    storageFailed = false;
-                    status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
-                        : 'Saved board changed in another tab. Review it before trying again.';
-                    return;
-                }
-                if (action === 'save') win.localStorage.setItem(key, boardUrl().search);
-                if (action === 'remove') win.localStorage.removeItem(key);
+                if (action && showSaved() && (hadBoard || !open.hidden)) return reportConflict();
+                const intended = action === 'save' ? boardUrl().search : null;
+                if (intended !== null) win.localStorage.setItem(key, intended);
+                else if (action === 'remove') win.localStorage.removeItem(key);
                 const changed = showSaved();
+                // Another tab may already have superseded this write. Only
+                // confirm the action if the board we just displayed agrees.
+                if (action && previous !== intended) return reportConflict();
                 if (action) status.textContent = action === 'save' ? 'Board saved on this device' : 'Saved board removed';
                 // A change in another tab supersedes our save confirmation.
                 // Don't dismiss a selected copy link while the user still needs it.
@@ -396,13 +415,15 @@ function setupSeasonChart(root: HTMLElement, win: Window) {
     const headers = axes.map(key => byKey.get(key)).filter((h): h is HTMLElement => !!h);
     const update = () => {
         const visible = headers.filter(h => win.getComputedStyle(h).display !== 'none');
-        if (fallback) fallback.hidden = visible.length > 0;
+        if (fallback && fallback.hidden !== (visible.length > 0)) fallback.hidden = visible.length > 0;
         const chosen = visible.find(h => h.hasAttribute('aria-sort')) ?? visible[0] ?? headers[0];
         if (!chosen) return;
         const url = new URL(chart.href);
-        url.searchParams.set('y', chosen.dataset.order!);
-        chart.href = url.href;
-        label.textContent = chosen.dataset.label!;
+        if (url.searchParams.get('y') !== chosen.dataset.order) {
+            url.searchParams.set('y', chosen.dataset.order!);
+            chart.href = url.href;
+        }
+        if (label.textContent !== chosen.dataset.label) label.textContent = chosen.dataset.label!;
     };
     root.querySelector('#team-leaders')?.addEventListener('leader-sort', update);
     const columns = root.querySelector('[data-flag="hide-columns"]');

@@ -4,7 +4,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { expect } from 'vitest';
 
 /** the page after it loaded, with what this browser remembered before */
-export async function openPicker(page: string, { url = 'https://gameonpaper.com/', stored = {} as Record<string, unknown>, session = {} as Record<string, unknown>, state = null as unknown, blocked = false } = {}) {
+export async function openPicker(page: string, { url = 'https://gameonpaper.com/', stored = {} as Record<string, unknown>, session = {} as Record<string, unknown>, state = null as unknown, blocked = false, readOnlyStorage = false } = {}) {
     // the islands' own scripts would import their built modules, which a test has none of
     const html = page.replace(/<script(?![^>]*>\(function \(doc, root\))[^>]*>[\s\S]*?<\/script>/g, '');
     const dom = new JSDOM(`<!DOCTYPE html><html><head></head><body>${html}</body></html>`, {
@@ -12,6 +12,11 @@ export async function openPicker(page: string, { url = 'https://gameonpaper.com/
         beforeParse: (w) => {
             for (const [k, v] of Object.entries(stored)) w.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
             for (const [k, v] of Object.entries(session)) w.sessionStorage.setItem(k, JSON.stringify(v));
+            if (readOnlyStorage) {
+                const deny = () => { throw new w.DOMException('blocked', 'SecurityError'); };
+                w.Storage.prototype.setItem = deny;
+                w.Storage.prototype.removeItem = deny;
+            }
             if (blocked) for (const where of ['localStorage', 'sessionStorage']) Object.defineProperty(w, where, { get: () => { throw new Error(`${where} is blocked`); } });
             if (state) w.history.replaceState(state, '');
         },
