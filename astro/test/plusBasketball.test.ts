@@ -162,10 +162,75 @@ describe('retrieveBasketballGameAsPage: the game the page renders', () => {
 
 describe('the export route, basketball', () => {
     const on = (...flags: string[]) => Object.fromEntries(['gop-plus', ...flags].map((f) => [f, true]));
-    const call = async (league: string, file: string, flagOverrides: Record<string, boolean>, plus: unknown = { email: 'fan@example.com', ...plusRow() }) => {
+    const call = async (league: string, file: string, flagOverrides: Record<string, boolean>, plus: unknown = { email: 'fan@example.com', ...plusRow() }, request?: Request) => {
         const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
-        return (GET as any)({ params: { league, id: GAME_ID, file }, locals: { plus, flagOverrides } }) as Promise<Response>;
+        return (GET as any)({ params: { league, id: GAME_ID, file }, locals: { plus, flagOverrides }, request }) as Promise<Response>;
     };
+
+    const exportGame = (signal: AbortSignal, method = 'GET', file = 'plays.csv') =>
+        call('nba', file, on('nba', BBALL_EXPORT_FLAG), undefined, new Request('https://example.test/', { method, signal }));
+    const usage = () => JSON.parse([...PRO_BUCKET.m.values()][0].v).n;
+
+    test('HEAD offers the attachment metadata without a read or quota debit', async () => {
+        const res = await exportGame(new AbortController().signal, 'HEAD');
+        expect(res.headers.get('Content-Disposition')).toContain('gop-nba-401766458-plays.csv');
+        expect(res.body).toBeNull();
+        expect(src.calls).toEqual([]);
+        expect(PRO_BUCKET.m.size).toBe(0);
+    });
+
+    test('an abandoned request never opens a game or takes a slot', async () => {
+        const res = await exportGame(AbortSignal.abort());
+        expect(res.status).toBe(499);
+        expect(res.body).toBeNull();
+        expect(src.calls).toEqual([]);
+        expect(PRO_BUCKET.m.size).toBe(0);
+    });
+
+    test('a disconnect during a successful claim restores the slot before processing', async ({ onTestFinished }) => {
+        const controller = new AbortController();
+        const plus = await import('../src/resources/plus');
+        const claim = plus.claimExport;
+        const spy = vi.spyOn(plus, 'claimExport').mockImplementationOnce(async (...args) => {
+            const result = await claim(...args);
+            controller.abort();
+            return result;
+        });
+        onTestFinished(() => { spy.mockRestore(); });
+        expect((await exportGame(controller.signal)).status).toBe(499);
+        expect(src.calls).toEqual([]);
+        expect(usage()).toBe(0);
+    });
+
+    test('a disconnect during processing returns the slot without sending a file', async ({ onTestFinished }) => {
+        const controller = new AbortController();
+        const spy = vi.spyOn(await import('../src/routes/basketball/game'), 'retrieveBasketballGameAsPage').mockImplementationOnce(async () => {
+            controller.abort();
+            return fromDataApi(API_ROWS, 'nba');
+        });
+        onTestFinished(() => { spy.mockRestore(); });
+        const result = await exportGame(controller.signal);
+        expect(result.status).toBe(499);
+        expect(result.body).toBeNull();
+        expect(usage()).toBe(0);
+    });
+
+    test('wrong-game rows cannot be relabelled as the requested game, or consume an export', async ({ onTestFinished }) => {
+        const result = { ...fromDataApi(API_ROWS, 'nba'), id: '401766459' };
+        const spy = vi.spyOn(await import('../src/routes/basketball/game'), 'retrieveBasketballGameAsPage').mockResolvedValueOnce(result);
+        onTestFinished(() => { spy.mockRestore(); });
+        expect((await exportGame(new AbortController().signal)).status).toBe(503);
+        expect(usage()).toBe(0);
+    });
+
+    test('plays without box rows do not spend a slot on a header-only box', async ({ onTestFinished }) => {
+        const result = fromDataApi(API_ROWS, 'nba');
+        for (const side of [result.home, result.away]) Object.assign(side, { box: null, rates: null, players: [] });
+        const spy = vi.spyOn(await import('../src/routes/basketball/game'), 'retrieveBasketballGameAsPage').mockResolvedValueOnce(result);
+        onTestFinished(() => { spy.mockRestore(); });
+        expect((await exportGame(new AbortController().signal, 'GET', 'box.csv')).status).toBe(404);
+        expect(usage()).toBe(0);
+    });
 
     test('a 404 unless the league and bball-csv-export are both on for the viewer; nothing is read or counted', async () => {
         for (const flags of [on(), on('nba'), on(BBALL_EXPORT_FLAG), on('wnba', BBALL_EXPORT_FLAG)]) {
