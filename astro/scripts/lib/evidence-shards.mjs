@@ -97,7 +97,12 @@ export function combineShards(plan, expected, parts, now) {
         for (const [i, path] of paths.entries()) {
             const row = part.samples[i];
             if (row?.path !== path) throw new Error('Unexpected Lighthouse route in shard ' + index);
-            if (row.retry === true) continue;
+            // The producer emits exactly { path, retry: true } for an
+            // unmeasured route. Never replace a contradictory result by rerunning it.
+            if (Object.hasOwn(row, 'retry')) {
+                if (row.retry !== true || Object.keys(row).length !== 2) throw new Error('Invalid Lighthouse retry');
+                continue;
+            }
             if (row.runs !== RUNS || !measuredVitals(row) || !Number.isSafeInteger(row.ms) || row.ms < 0) {
                 throw new Error('Invalid Lighthouse sample');
             }

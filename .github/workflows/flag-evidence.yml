@@ -403,12 +403,19 @@ jobs:
           echo "Evidence checkout $(git rev-parse HEAD). Run $GITHUB_RUN_ID." >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$src/superseded.json" ]; then
             if [ "$(jq -r .reason "$src/superseded.json")" = unexpected-build ]; then
-              echo 'result=superseded during measurement' >> "$GITHUB_OUTPUT"
+              # Distinguish a job that never started its browser from one
+              # interrupted during a page read. Only emit known result strings.
+              case "$(jq -r .phase "$src/superseded.json")" in
+                queue) result='superseded at queue check' ;;
+                lighthouse) result='superseded during Lighthouse' ;;
+                *) result='superseded during measurement' ;;
+              esac
+              echo "result=$result" >> "$GITHUB_OUTPUT"
               jq -r '"Superseded during " + (.phase // "measurement") + ". Builds " + ((.versions // []) | join(" → "))' "$src/superseded.json" >> "$GITHUB_STEP_SUMMARY"
             else
               echo 'result=unverified production response' >> "$GITHUB_OUTPUT"
             fi
-            echo "::warning::Production changed or was unverified during measurement. Prior evidence retained."
+            echo "::warning::Production changed or could not be verified. Prior evidence retained."
             echo 'Superseded or unverified. Inspect superseded.json in the artifact. No cards published.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

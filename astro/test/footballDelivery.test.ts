@@ -92,10 +92,21 @@ describe('anonymous delivery evidence', () => {
         expect(mobileSummary([sample, sample, late], build).complete).toBe(false);
     });
 
+    it('requires a complete observation after the last paint', () => {
+        expect(deliveryState({ ...sample, paintWindowMs: 1499 }, build)).toBe('incomplete');
+        expect(deliveryState({ ...sample, paintWindowMs: 1500 }, build)).toBe('matched');
+        expect(deliveryState({ ...sample, paintWindowMs: null }, build)).toBe('incomplete');
+    });
+
     it('checks the age of hits against a dated receipt even when all footers match', () => {
         const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
         const row = { ...sample, responseStartMs: batch.observedAtMs + 2300, ageSeconds: ageSeconds('2') };
-        const check = (patch: object) => receiptEvidence(batch, [row, { ...row, ...patch }, row], build);
+        const first = { ...row, responseStartMs: batch.observedAtMs + 100, ageSeconds: 0 };
+        const last = { ...row, responseStartMs: row.responseStartMs + 2000 };
+        const check = (patch: object) => receiptEvidence(batch, [first, { ...row, ...patch }, last], build);
+        expect(receiptEvidence(batch, [row, row, row], build).currentPair).toBe(false);
+        expect(receiptEvidence(batch, [first, last, row], build).currentPair).toBe(false);
+        expect(check({ responseStartMs: first.responseStartMs + 50, ageSeconds: 0 }).currentPair).toBe(false);
         expect(check({})).toMatchObject({ currentPair: true, timing: ['consistent', 'consistent', 'consistent'] });
         expect(check({ ageSeconds: 4 })).toMatchObject({
             currentPair: false, timing: ['consistent', 'older-than-receipt', 'consistent'],
@@ -105,7 +116,7 @@ describe('anonymous delivery evidence', () => {
         expect(check({ responseStartMs: batch.observedAtMs + 50 })).toMatchObject({
             currentPair: false, timing: ['consistent', 'before-receipt', 'consistent'],
         });
-        expect(check({ responseStartMs: batch.observedAtMs + 100, ageSeconds: 0 }).currentPair).toBe(true);
+        expect(receiptEvidence(batch, [first, row, last], build).currentPair).toBe(true);
         expect(check({ cache: 'MISS', ageSeconds: null }).currentPair).toBe(true);
         expect(ageSeconds(undefined)).toBeNull();
         expect(check({ ageSeconds: ageSeconds(undefined) }).currentPair).toBe(false);

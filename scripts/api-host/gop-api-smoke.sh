@@ -89,6 +89,20 @@ def invalid_number(value):
     raise ValueError("invalid JSON number")
 
 
+def distinct_plays(plays):
+    # ESPN sends decimal IDs, sometimes as strings. Never convert a
+    # large play ID through floating point or treat two spellings as plays.
+    seen = set()
+    for play in plays:
+        if not isinstance(play, dict) or str(play.get("game_id", game)) != game:
+            return False
+        key = str(play.get("id")).lstrip("0")
+        if not re.fullmatch(r"[0-9]+", key) or key in seen:
+            return False
+        seen.add(key)
+    return True
+
+
 body = json.loads((root / "body").read_bytes(), object_pairs_hook=unique_fields, parse_constant=invalid_number)
 if kind == "busy":
     # Only app.py _busy establishes that processing never began. Do not
@@ -112,10 +126,7 @@ if kind == "final":
           and event["status"]["type"]["completed"] is True
           and event["status"]["type"].get("state", "post") == "post"
           and isinstance(body["plays"], list) and body["plays"]
-          # The SDK keeps ESPN plays intact. Only some feeds repeat the
-          # game identifier on the play. Reject any explicit mismatch.
-          and all(isinstance(play, dict) and play and str(play.get("game_id", game)) == game
-                  for play in body["plays"])
+          and distinct_plays(body["plays"])
           and len(teams) == 2 and set(scores) == {"home", "away"}
           and all(re.fullmatch(r"[0-9]+", score)
                   and str(body["plays"][-1].get(side + "Score")) == score

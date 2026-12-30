@@ -45,17 +45,30 @@ function validWeekRanges(rows: readonly CoordinatorRow[]): boolean {
             && rows.every(row => row.weeks === 'shared' && row.share === 0.5);
     }
     const credited = new Set<number>();
+    const spans: number[] = [];
     for (const row of rows) {
         const range = typeof row.weeks === 'string' && /^([1-9]\d?)(?:-([1-9]\d?))?$/.exec(row.weeks);
         if (!range) return false;
         const start = Number(range[1]), end = Number(range[2] ?? range[1]);
         if (end < start || end > nflRegularSeasonWeeks(row.season)) return false;
+        spans.push(end - start + 1);
         for (let week = start; week <= end; week++) {
             if (credited.has(week)) return false;
             credited.add(week);
         }
     }
-    return true;
+    // Shares are fractions of games played. Without a bye calendar we
+    // can still require a common denominator that fits every assignment.
+    // Modern schedules allow a bye and, conservatively, a cancelled game.
+    // A tiny denominator cannot explain a split covering most of a season.
+    const minimum = rows[0]?.season >= 2021 ? Math.max(rows.length, credited.size - 2) : rows.length;
+    for (let games = minimum; games <= credited.size; games++) {
+        if (rows.every((row, i) => {
+            const played = Math.round(row.share! * games);
+            return played > 0 && played <= spans[i] && Math.abs(row.share! - played / games) < 1e-9;
+        })) return true;
+    }
+    return false;
 }
 
 export function completeUnitCredit(unit: string, rows: readonly CoordinatorRow[]): boolean {

@@ -193,11 +193,23 @@ def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFr
     ]:
         raise ContractError("unexpected opener kickoff sequence")
     mapped = game.slice(2, 28)
-    td = mapped.filter(pl.col("play_id") == 3525)
-    if mapped["play_id"].to_list() != ids or td.select(
-        "touchdown", "qtr", "posteam", "total_home_score"
-    ).row(0) != (1, 1, "IND", 6):
+    if mapped["play_id"].to_list() != ids:
         raise ContractError("opener play order disagrees")
+    # Require the corrected touchdown to remain the first score and retain
+    # the conversion and ensuing kickoff, even if all IDs and the final match.
+    scoring_sequence = mapped.tail(4).select(
+        "play_id", "qtr", "posteam", "play_type", "touchdown", "total_home_score", "total_away_score"
+    )
+    earlier_score = mapped.head(25).filter(
+        pl.any_horizontal(pl.col(field).ne_missing(0) for field in ("total_home_score", "total_away_score", "touchdown"))
+    )
+    if earlier_score.height or scoring_sequence.rows() != [
+        (616, 1, "IND", "run", 0, 0, 0),
+        (3525, 1, "IND", "pass", 1, 6, 0),
+        (658, 1, "IND", "extra_point", 0, 7, 0),
+        (674, 1, "NO", "kickoff", 0, 7, 0),
+    ]:
+        raise ContractError("opener scoring sequence disagrees")
     keys = mapped.select("play_id").with_columns(source["id"].alias("espn_id"))
     return game.join(
         keys, on="play_id", how="left", validate="1:1", maintain_order="left"
@@ -365,14 +377,15 @@ def main() -> None:
     exhibition = None
     if args.exhibition:
         source, summary = args.exhibition
-        exhibition = nfl_exhibition.replay_with_spots(
+        exhibition = nfl_exhibition.replay_details(
             pl.read_parquet(source, columns=nfl_exhibition.FIELDS),
             json.loads(summary.read_bytes()),
             passing,
         )
     args.directory.mkdir()
     if exhibition is not None:
-        passers, spots = exhibition
+        passers, spots, targets = exhibition
+        targets.write_parquet(args.directory / "exhibition-2013-targets.parquet")
         spots.write_parquet(args.directory / "exhibition-2013-spots.parquet")
         passers.write_parquet(
             args.directory / "exhibition-2013-drive-comparison.parquet"

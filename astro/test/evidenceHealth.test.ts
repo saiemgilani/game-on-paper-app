@@ -140,7 +140,7 @@ test('publication distinguishes the write from the health of the published index
     expect(publicationOutcome('published partial refresh (production-preview)', 'success', current)).toBe('partial');
     expect(publicationOutcome('published local build', 'success', current)).toBe('local');
     expect(publicationOutcome('no changes', 'success', current)).toBe('unchanged');
-    for (const result of ['superseded during measurement', 'superseded before publication', 'unverified production response']) {
+    for (const result of ['superseded at queue check', 'superseded during Lighthouse', 'superseded during measurement', 'superseded before publication', 'unverified production response']) {
         expect(publicationOutcome(result, 'success', current)).toBe('retained');
         expect(publicationOutcome(result, 'success', { ...current, stale: true })).toBe('stale');
     }

@@ -81,7 +81,10 @@ Two release fixtures in `python/tests/fixtures` project `tools.cfb_shootouts.COL
 from [espn_cfb_pbp](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_cfb_pbp).
 Use game 401769076 from the 2025 asset dated 2026-12-14 for `cfb_2025_championship`
 and 401858308 from the 2026 asset dated 2026-12-23 for `cfb_2026_stanford`.
-Keep the latter as a failing control. It reports 28–43 against a 28–44 schedule final.
+The championship fixture includes the trainer columns and the producer’s pass
+and rush flags. Check explosive EPA at 2.4 or higher on passes and 1.8 or
+higher on rushes before accepting a refit.
+Keep Stanford as a failing control. It reports 28–43 against a 28–44 schedule final.
 The corrected `cfb_2026_stanford_replay.parquet` checks 181 plays. Stanford keeps
 its 23rd point at play 401858308407 and reaches 30 at 401858308448. Checking the
 final alone misses a temporary score drop. See the [replay inputs](cfb-rebuild-controls.md#reproduce-the-regression-fixture)
@@ -176,6 +179,8 @@ crosswalk with 150 unpaired rows and no EPA. Reprocessing needs the model
 owner to reconcile the source and credit rules before filling either box.
 The 28 ESPN plays start with pass 0057 and run through kickoff 0674.
 They match consecutive nflverse rows immediately after plays 1 and 35.
+Check the first score in order. Indianapolis ran at 0–0, passed for a
+touchdown and kicked the extra point. New Orleans received at 7–0.
 
 Add --opener-model model_pbp/model_pbp_2007.parquet from the same cut
 to compare the 172 model rows by play, quarter, score and priced team.
@@ -232,8 +237,11 @@ The 2013 exhibition feed names receivers on 44 of Rice's 54 throws
 and 28 of Sanders's 34. The box lists 52 and 30 targets respectively.
 Count both full names on completions and abbreviated names on missed
 throws. Each receiver needs at least that many targets and the team
-cannot exceed its passing attempts. Leave the 16 unnamed throws
-unassigned until the gamebook resolves them.
+cannot exceed its passing attempts. Compare the 20 receiver rows in
+`exhibition-2013-targets.parquet` against the captured box. Eight Rice
+targets and two Sanders targets have no named play. These are differences
+in counts. Leave all 16 unnamed throws unassigned until the gamebook
+resolves them.
 
 The Paper Index trainer and preflight now use the same chronological
 split check, including a continuous training range as reported in the

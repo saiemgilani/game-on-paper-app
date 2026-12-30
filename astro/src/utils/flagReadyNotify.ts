@@ -11,6 +11,7 @@
 // a name keeps them across a move from the secret to the tab; a removed name is not reused for another person, who
 // would inherit them.
 
+import { slug } from '../../scripts/lib/evidence-shot.mjs';
 import { currentVoteTime, voteLifetime } from '../../scripts/lib/evidence-verdict.mjs';
 import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
 import { flagStatePath } from '../features/flags/registry';
@@ -297,14 +298,35 @@ const needsPro = (entry: EvidenceIndexEntry) => Array.isArray(entry.requires) &&
 
 export interface EvidenceShot { route: string; surface: string; device: string; path: string }
 
+// A run can append a short hash when two routes share a file stem.
+// Never label an unrelated or public screenshot as a preview of this page.
+async function matchingShot(s: EvidenceShot): Promise<boolean> {
+    if (s.surface !== 'preview' || (s.device !== 'mobile' && s.device !== 'desktop')) return false;
+    const parts = /^shots\/([\w-]+)\/preview-(mobile|desktop)(-local)?\.jpg$/.exec(s.path);
+    if (!parts || parts[2] !== s.device) return false;
+    if (!s.route.startsWith('/') || s.route.startsWith('//')) return false;
+    const stem = slug(s.route);
+    if (parts[1] === stem) return true;
+    if (!parts[1].startsWith(stem + '_') || parts[1].length !== stem.length + 9) return false;
+    // Match the filename convention in browser.mjs for ambiguous stems.
+    const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s.route));
+    return parts[1] === stem + '_' + new DataView(digest).getUint32(0).toString(16).padStart(8, '0');
+}
+
 /** the preview surface's phone and desktop shots from a card's E5, at most `max` */
-export function previewShots(card: unknown, max = 8): EvidenceShot[] {
-    const shots = (card as { checks?: { E5?: { shots?: unknown } } } | null)?.checks?.E5?.shots;
+export async function previewShots(card: unknown, max = 8): Promise<EvidenceShot[]> {
+    const evidence = card as { checks?: { E5?: { shots?: unknown } }; manifest?: { routes?: unknown } } | null;
+    const shots = evidence?.checks?.E5?.shots;
+    const routes = evidence?.manifest?.routes;
     if (!Array.isArray(shots)) return [];
-    return shots
-        .filter((s): s is EvidenceShot => !!s && typeof s.path === 'string' && typeof s.route === 'string'
-            && s.surface === 'preview' && /^shots\/[\w./-]+$/.test(s.path) && !s.path.includes('..'))
-        .slice(0, max);
+    const result: EvidenceShot[] = [];
+    for (const shot of shots) {
+        if (result.length >= max) break;
+        if (typeof shot?.path !== 'string' || typeof shot.route !== 'string') continue;
+        if (routes !== undefined && !(Array.isArray(routes) && routes.includes(shot.route))) continue;
+        if (await matchingShot(shot)) result.push(shot);
+    }
+    return result;
 }
 
 // until the Flags tab takes votes, a reviewer's verdict goes to the owner by reply; with no owner address listed (or to

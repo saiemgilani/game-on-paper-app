@@ -33,7 +33,8 @@ const teamView = isFeatureEnabled('cfb-portal-team', Astro.locals);
 // available without treating unavailable counts as zero.
 const teamOptions = teamView ? totals?.teams ?? portalTeams(season).map(t => ({ id: t.team_id, name: t.name })) : [];
 const requestedTeam = Astro.url.searchParams.get('team');
-const selectedTeam = team?.id ?? (totals === null ? teamOptions.find(t => String(t.id) === requestedTeam)?.id : undefined);
+const outageTeam = totals === null ? teamOptions.find(t => String(t.id) === requestedTeam) : undefined;
+const selectedTeam = team?.id ?? outageTeam?.id;
 const running = portalRunning(season, today);
 const stamp = totals ? freshnessStamp(await sdvIngestStamp('cfb', 'portal_entries')) : null;
 
@@ -42,7 +43,10 @@ const href = (patch: { season?: number; team?: number | null; position?: string 
     // Filter and sort changes on the fallback should keep checking for new entries.
     const q = new URLSearchParams();
     if (!fallback || patch.season !== undefined) q.set('season', String(v.season));
-    if (v.team !== null) q.set('team', String(v.team));
+    // A team that joined FBS later is absent from earlier seasons' pickers.
+    if (v.team !== null && (v.season === season || portalTeams(v.season).some(t => t.team_id === v.team))) {
+        q.set('team', String(v.team));
+    }
     if (v.position) q.set('pos', v.position);
     if (v.sort !== 'losses' || v.ascending) q.set('sort', v.sort);
     if (v.ascending) q.set('dir', 'asc');
@@ -119,7 +123,9 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                 </div>
             </div>
         </div>
-        {totals === null && <p class="text-muted" id="portal-unavailable">The portal totals are temporarily unavailable. Please try again shortly.</p>}
+        {totals === null && <p class="text-muted" id="portal-unavailable">The portal totals are temporarily unavailable. Please try again shortly.
+            {outageTeam && <> <a href={teamHref(outageTeam.id)}>View {cleanTextForTeam(outageTeam.name, outageTeam.id)}</a></>}
+        </p>}
         {totals && totals.total.losses + totals.total.gains === 0 && <p class="text-muted" id="portal-empty">No {noun}players{running ? ' yet' : ''} for {season}.{totals.withdrawn > 0 && ` ${count(totals.withdrawn)} withdrew.`}</p>}
         {totals && totals.total.losses + totals.total.gains > 0 && (
             <p id="portal-summary">
@@ -132,7 +138,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
         {/* The selected team's all-position totals survive an empty position filter. */}
         {team && (
         <p id="portal-team-summary" data-flag="cfb-portal-team">
-            <strong>{cleanTextForTeam(team.name, team.id)}</strong> {running ? 'has ' : ''}lost {team.totals.total.losses === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.losses)}</strong>}
+            <strong><a href={teamHref(team.id)}>{cleanTextForTeam(team.name, team.id)}</a></strong> {running ? 'has ' : ''}lost {team.totals.total.losses === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.losses)}</strong>}
             {' '}and added {team.totals.total.gains === 0 ? 'no one' : <strong class="numeral">{players(team.totals.total.gains)}</strong>}{position ? ', all positions counted' : ''}.
             {team.totals.total.open > 0 && ` ${count(team.totals.total.open)} of the losses ${team.totals.total.open === 1 ? 'has' : 'have'} no new team yet.`}
             {team.totals.withdrawn > 0 && ` Another ${count(team.totals.withdrawn)} withdrew and stayed.`}

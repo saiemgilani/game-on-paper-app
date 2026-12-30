@@ -25,6 +25,9 @@ from tools.fit_paper_index import BASE_COLUMNS, EXT_COLUMNS, MIN_PLAYS_PER_TEAM,
 from tools.football_extremes import validate
 
 
+TRAINER_COLUMNS = set(BASE_COLUMNS) | set(EXT_COLUMNS) | {"pass", "rush"}
+
+
 def schedule(season: int) -> list[dict]:
     return rows(f"schedule?season={season}&select=season,game_id,notes,completed,start_date,"
                 "season_type_id,status,home_id,away_id,home_points,away_points,fbs_participant")
@@ -119,7 +122,7 @@ def _drive_blockers(scrimmage: pl.DataFrame) -> list[str]:
 
 def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = None) -> list[str]:
     """Check the actual fit inputs, even when a ranking projection looks complete."""
-    missing = sorted((set(BASE_COLUMNS) | set(EXT_COLUMNS)) - set(plays.columns))
+    missing = sorted(TRAINER_COLUMNS - set(plays.columns))
     if missing:
         return [f"Missing trainer columns: {missing}"]
     if not _binary_flag(plays["scrimmage_play"]):
@@ -147,17 +150,25 @@ def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = Non
         blockers.append("Trainer possession differs from the starting offense")
     # The trainer computes means on these indicators. Nulls silently
     # change the denominator even with a matching play inventory.
-    flags = ["EPA_success", "EPA_explosive", "havoc", "is_pos_team_turnover"]
+    flags = ["pass", "rush", "EPA_success", "EPA_explosive", "havoc", "is_pos_team_turnover"]
     bad_flags = [field for field in flags if not _binary_flag(scrimmage[field])]
     if bad_flags:
         blockers.append(f"Invalid scrimmage indicators: {bad_flags}")
-    # A stale binary success flag changes both the success rate and
-    # which EPA values enter the trainer's explosiveness mean.
-    if "EPA_success" not in bad_flags and scrimmage["EPA"].dtype.is_numeric():
-        stale = scrimmage.filter(pl.col("EPA_success").cast(pl.Boolean) != (pl.col("EPA") > 0))
-        if stale.height:
-            first = stale.sort("game_id", "game_play_number").select("game_id", "game_play_number").row(0)
-            blockers.append(f"EPA_success disagrees with EPA ({stale.height} affected), first game/order {first}")
+    # Recompute the producer's EPA flags independently of their binary encoding.
+    if scrimmage["EPA"].dtype.is_numeric():
+        expected = {"EPA_success": pl.col("EPA") > 0}
+        if not {"pass", "rush"}.intersection(bad_flags):
+            expected["EPA_explosive"] = (
+                (pl.col("pass").cast(pl.Boolean) & (pl.col("EPA") >= 2.4))
+                | (pl.col("rush").cast(pl.Boolean) & (pl.col("EPA") >= 1.8))
+            )
+        for field, rule in expected.items():
+            if field in bad_flags:
+                continue
+            stale = scrimmage.filter(pl.col(field).cast(pl.Boolean) != rule)
+            if stale.height:
+                first = stale.sort("game_id", "game_play_number").select("game_id", "game_play_number").row(0)
+                blockers.append(f"{field} disagrees with EPA ({stale.height} affected), first game/order {first}")
     blockers.extend(_drive_blockers(scrimmage))
     # The CFB trainer sums these snaps after filling null points with 0.
     # Negative values occur in both real cuts and must remain signed.
@@ -225,7 +236,7 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
                 blockers.append("Local Parquet does not match the release size and SHA-256")
             else:
                 available = pl.read_parquet_schema(data)
-                fields = sorted(((set(BASE_COLUMNS) | set(EXT_COLUMNS)) & set(available)) - set(COLUMNS))
+                fields = sorted((TRAINER_COLUMNS & set(available)) - set(COLUMNS))
                 plays = pl.read_parquet(io.BytesIO(data), columns=[*COLUMNS, *fields])
                 excluded: list[dict] = []
                 issues = trainer_blockers(plays, exclusions=excluded)

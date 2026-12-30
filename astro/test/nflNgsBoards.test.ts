@@ -73,6 +73,9 @@ describe('the NGS boards (pure)', () => {
             expect(check(page(fx[board.slug], 0))).toBe(true);
             const other = NGS_BOARDS.find(b => b.slug !== board.slug)!;
             expect(check(page(fx[other.slug], 0))).toBe(false);
+            const volume = { passing: 'attempts', rushing: 'rush_attempts', receiving: 'targets' }[board.slug];
+            const sample = fx[board.slug][0];
+            for (const count of [-1, 1.25]) expect(check(page([{ ...sample, [volume]: count }], 0))).toBe(false);
         }
         const receiving = ngsBoard('receiving')!;
         const free = ngsBoardCheck(receiving, 2025, null);
@@ -90,6 +93,14 @@ describe('the NGS boards (pure)', () => {
         expect(week(page([short], 3))).toBe(false);
         expect(week(page([{ ...short, avg_separation: String(avg_separation) }], 3))).toBe(false);
         expect(week(page([{ ...short, avg_separation: null }], 3))).toBe(true);
+        for (const patch of [{ receptions: reg.targets + 1 }, { receptions: -1 }, { catch_percentage: 101 },
+            { catch_percentage: reg.catch_percentage / 100 }]) {
+            expect(week(page([{ ...reg, ...patch }], 3))).toBe(false);
+        }
+        for (const pct of [18.7, 18.75, 18.8]) {
+            expect(week(page([{ ...reg, targets: 16, receptions: 3, catch_percentage: pct }], 3))).toBe(true);
+        }
+        expect(week(page([{ ...reg, catch_percentage: null }], 3))).toBe(true);
         const padded = fx.receiving_week3.find((r: { season_type: string; team_id: string }) =>
             r.season_type === 'REG' && r.team_id.startsWith('0'));
         const numeric = { ...padded, team_id: Number(padded.team_id) };

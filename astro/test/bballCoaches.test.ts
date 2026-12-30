@@ -155,6 +155,18 @@ describe('the template', () => {
         expect(page).toContain('href="/preview/nba/team/1610612760?season=2025&amp;admin_view=preview"');
         expect(page).toMatch(/href="\/preview\/nba\/coaches\?season=2025&amp;sort=[^"]+&amp;admin_view=preview"/);
         expect(page).toContain('rel="canonical" href="https://gameonpaper.com/nba/coaches?season=2025"');
+        expect(page).toContain('href="/preview/nba/coaches?admin_view=preview">Head Coaches</a>');
+        expect(page).toContain('href="/preview/nba?admin_view=preview">NBA</a>');
+        const linkedTeams = [...page.matchAll(/href="\/preview\/nba\/team\/(\d+)\?season=2025&amp;admin_view=preview"/g)]
+            .map(match => Number(match[1]));
+        expect(linkedTeams.sort()).toEqual(fx.nba.seasons.map(row => Number(row.team_id)).sort());
+        expect(page).toContain('"item":"https://gameonpaper.com/nba/coaches"');
+    });
+
+    test('the career breadcrumb keeps the chosen board and sort on a season page', async () => {
+        const page = await render({ league: 'nba', seasons: seasonsOf('nba'), season: 2025,
+            board: 'ratings', sort: 'off_rtg', rows: fx.nba.seasons });
+        expect(page).toContain('href="/nba/coaches?sort=off_rtg">Head Coaches</a>');
     });
 
     test("a season board: the producer's ranks and percentile shading, pace plain, the partial rows unranked, the notice", async () => {

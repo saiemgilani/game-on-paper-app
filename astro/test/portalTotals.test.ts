@@ -338,6 +338,17 @@ describe('one team', () => {
         expect((await render('/portal?season=2026&team=149', new Error('down'), { preview: true })).html).not.toContain('team=149');
         expect((await render(`/portal?season=2026&team=${GEORGIA}`, new Error('down'))).html).not.toContain('id="portal-team"');
     });
+    test('a season switch retains only a team indexed for that portal season', async () => {
+        // Delaware joined FBS in 2025. In 2027 the latest 2026 membership list still applies.
+        for (const entries of [ROWS, new Error('down')]) {
+            const { html } = await render('/preview/portal?season=2026&team=48&pos=QB&admin_view=preview', entries, { preview: true });
+            expect(html).toContain('value="?season=2024&amp;pos=QB"');
+            expect(html).not.toContain('?season=2024&amp;team=48');
+            expect(html).toContain('value="?season=2025&amp;team=48&amp;pos=QB"');
+            expect(html).toContain('value="?season=2027&amp;team=48&amp;pos=QB"');
+            expect(html).toContain('href="/preview/year/2026/team/48?admin_view=preview"');
+        }
+    });
     test('a team it does not know shows every team, and with the flag off the page has no picker and ignores ?team=', async () => {
         expect((await render('/portal?season=2026&team=149', ROWS, { preview: true })).props.team).toBeNull();
         const off = await render(`/portal?season=2026&team=${GEORGIA}`, ROWS), plain = await render('/portal?season=2026', ROWS);

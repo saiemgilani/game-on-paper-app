@@ -16,6 +16,22 @@ const eligible = (row: Record<string, unknown>) => row.season_type === 'REG' || 
 export const ngsTTL = ({ data }: { data: Record<string, unknown>[] }) =>
     data.some(eligible) ? TTL : PUBLICATION_RETRY_SECONDS;
 
+const countOrNull = (n: unknown): n is number | null =>
+    n === null || (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0);
+
+function validVolume(slug: NgsBoard['slug'], row: Record<string, unknown>): boolean {
+    if (slug === 'passing') return countOrNull(row.attempts);
+    if (slug === 'rushing') return countOrNull(row.rush_attempts);
+    const { targets, receptions, catch_percentage: pct } = row;
+    if (!countOrNull(targets) || !countOrNull(receptions)) return false;
+    if (pct !== null && (typeof pct !== 'number' || pct < 0 || pct > 100)) return false;
+    if (targets === null || receptions === null) return true;
+    if (receptions > targets) return false;
+    // Allow rounding to the board's one decimal place, but never accept
+    // a fraction as a percentage when the counts contradict it.
+    return pct === null || (targets === 0 ? pct === 0 : Math.abs(pct * 10 - 1000 * receptions / targets) <= 0.5);
+}
+
 // Week zero is the free regular-season aggregate. Enforce the requested
 // boundary before caching, even when the API accepts but ignores a filter.
 // Preseason shares week numbers with regular games and is dropped by ngsRows.
@@ -32,6 +48,7 @@ export function ngsBoardCheck(board: NgsBoard, season: number, week: number | nu
             // A valid week can still be the wrong board. Missing metrics may
             // be null, but a dropped column would silently change the ranks.
             if (!board.columns.every(({ key }) => row[key] === null || Number.isFinite(row[key]))) return false;
+            if (!validVolume(board.slug, row)) return false;
             // ngsRows resolves both zero-padded and numeric IDs to the same team.
             const team = typeof row.team_id === 'string' && /^\d+$/.test(row.team_id) ? Number(row.team_id) : row.team_id;
             if (typeof team !== 'number' || !Number.isSafeInteger(team) || team <= 0) return false;

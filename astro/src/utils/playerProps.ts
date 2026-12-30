@@ -180,7 +180,7 @@ export interface NflPropsPlayer extends PropsBoxPlayer { athlete_id: number; sta
  * The NFL game page's box score as a props box (ACC-2026-0367): the page's passing, rushing and receiving rows (the
  * play-by-play box, keyed by the plays' names) with each name's ESPN athlete id from the plays that carry it, split by
  * the row's team. A box row whose name no play gives an id for is left out (its lines show with no count). A stat the
- * player has no row for counts 0 only when their team has coverage and no play names them in that role. Counts are
+ * player has no row for counts 0 only with team coverage, no unassigned production and no play in that role. Counts are
  * this page's, which can differ by a yard from the official stat line the books settle on.
  */
 export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, homeId: string | number, awayId: string | number, completed: boolean): PropsBox<NflPropsPlayer> {
@@ -216,10 +216,19 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     const players = new Map<string, NflPropsPlayer & { team: number }>();
     const ambiguous = new Map<string, Set<NflPropStat>>();
     const reported = new Set<string>();
+    const unassigned = new Set<string>();
     const add = (team: number | null, name: string | undefined, counts: Partial<Record<NflPropStat, number | null | undefined>>) => {
-        if (team == null || !name) return;
-        const candidates = ids.get(`${team}|${name}`);
-        if (!candidates) return;
+        if (team == null || name === 'TEAM') return;
+        const candidates = name && ids.get(team + '|' + name);
+        if (!name || !candidates) {
+            // An unlinked alias could belong to a player listed under a
+            // different role. Keep attributed counts, but don't infer a
+            // zero from a teammate when some production is unassigned.
+            for (const [stat, value] of Object.entries(counts)) {
+                if (value !== 0) unassigned.add(team + '|' + stat);
+            }
+            return;
+        }
         if (candidates.size > 1) {
             for (const id of candidates) {
                 const key = `${team}|${id}`;
@@ -270,6 +279,7 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
             if (stats[stat] != null) coverage.add(`${team}|${stat}`);
         }
     }
+    for (const key of unassigned) coverage.delete(key);
     for (const [key, player] of players) {
         for (const { stat } of NFL_PROP_STATS) {
             if (player.stats[stat] !== undefined) continue;

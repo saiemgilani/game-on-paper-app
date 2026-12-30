@@ -139,7 +139,14 @@ describe('a season', () => {
             expect(ttl(feed.rows)).toBe(60);
             expect(ttl([...feed.rows].reverse())).toBe(60);
         }
+        // Swapping the two shares preserves both the week ranges and the
+        // total. Six of seven games cannot fit into weeks 14 and 15.
+        const early = ROWS.find(r => r.season === 2026 && r.team === 'LAC' && r.weeks === '1-13')!;
+        const swapped = ROWS.map(r => r === late ? { ...r, share: early.share } : r === early ? { ...r, share: late.share } : r);
+        expect(ttl(swapped)).toBe(60);
+        expect(ttl([...swapped].reverse())).toBe(60);
         const sameUnit = (r: Row) => r.season === late.season && r.team === late.team && r.side === late.side;
+        expect(ttl(ROWS.map(r => sameUnit(r) ? { ...r, share: 0.5 } : r))).toBe(60);
         const undated = ROWS.map(r => sameUnit(r) ? { ...r, weeks: 'shared' } : r);
         expect(ttl(undated)).toBe(60);
         const halves = undated.map(r => sameUnit(r) ? { ...r, share: 0.5 } : r);

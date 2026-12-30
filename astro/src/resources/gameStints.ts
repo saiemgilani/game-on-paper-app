@@ -75,8 +75,23 @@ export async function retrieveEspnRosters(league: BasketballLeague, season: numb
     const roster = (teamId: number) => seasonRead(season)<Record<string, string | number | null>>(BASKETBALL[league].gamesSource, pro ? 'player_crosswalk' : 'ncaa_player_crosswalk',
         { espn_team_id: String(teamId), select: `${idCol},espn_athlete_id`, limit: ROSTER_LIMIT });
     const [home, away] = await Promise.all([roster(homeId), roster(awayId)]);
-    const index = (rows: typeof home) => new Map(rows.filter(r => r[idCol] != null && r.espn_athlete_id != null)
-        .map(r => [String(r[idCol]), String(r.espn_athlete_id)] as const));
+    // A crossed roster link can put another player's clock on a profile.
+    // Require agreement in both directions, independent of feed order.
+    const index = (rows: typeof home) => {
+        const byPlayer = new Map<string, string | null>();
+        const byAthlete = new Map<string, string | null>();
+        for (const row of rows) {
+            if (row[idCol] == null || row.espn_athlete_id == null) continue;
+            const player = String(row[idCol]), athlete = String(row.espn_athlete_id);
+            byPlayer.set(player, byPlayer.has(player) && byPlayer.get(player) !== athlete ? null : athlete);
+            byAthlete.set(athlete, byAthlete.has(athlete) && byAthlete.get(athlete) !== player ? null : player);
+        }
+        const links = new Map<string, string>();
+        for (const [player, athlete] of byPlayer) {
+            if (athlete !== null && byAthlete.get(athlete) === player) links.set(player, athlete);
+        }
+        return links;
+    };
     return { home: index(home), away: index(away) };
 }
 

@@ -111,12 +111,16 @@ export function firstScreenReady(diagnose = false) {
     return diagnose ? { visualReady, fontsLoading, failedFonts, pendingImages, brokenImages, missingStyles } : visualReady;
 }
 
+export const PAINT_WINDOW_MS = 1500;
+
 // A queue acknowledgement cannot tell us which document the next reader gets.
 // Require the complete deployment identifier, including the Actions run suffix.
 export function deliveryState(sample, expected) {
     if (typeof expected !== "string" || !/^[a-f0-9]{40}-\d+$/.test(expected) || sample?.status !== 200 || sample.canonical !== true ||
         typeof sample.version !== "string" || !/^[a-f0-9]{40}-\d+$/.test(sample.version)) return 'unverified';
     if (sample.version !== expected) return 'different-build';
+    if (sample.paintWindowMs !== undefined &&
+        (!Number.isFinite(sample.paintWindowMs) || sample.paintWindowMs < PAINT_WINDOW_MS)) return 'incomplete';
     if (sample.backgrounded || sample.readinessTimeout || sample.visualReady !== true || !Number.isFinite(sample.lcp) || sample.lcp <= 0 || !Number.isFinite(sample.ttfb)
         || sample.ttfb < 0 || sample.ttfb > sample.lcp || !Number.isFinite(sample.overflow) || sample.overflow < 0) return 'incomplete';
     return sample.overflow > 0 ? 'overflow' : 'matched';
@@ -165,11 +169,18 @@ export function receiptEvidence(batch, samples, expected) {
     // distinct from a current acknowledgement with three usable page reads.
     const staleVisits = staleVisitsOf(samples);
     const timing = samples.map(row => receiptTiming(batch, row));
-    const currentPair = consumer.state === 'acknowledged' && visits.length === 3
+    // The probe issues requests in series. Three copies of one reading
+    // cannot demonstrate three visits. Older receipts lack this clock.
+    const ordered = batch.observedAtMs === undefined || samples.every((row, i) => {
+        if (i === 0) return true;
+        const previous = samples[i - 1]?.responseStartMs;
+        return row?.responseStartMs > previous && row.responseStartMs - row.ttfb >= previous;
+    });
+    const currentPair = ordered && consumer.state === 'acknowledged' && visits.length === 3
         && visits.every(state => state === 'matched') && !staleVisits.length
         && timing.every(value => ['undated', 'consistent', 'no-age'].includes(value))
         && samples.every(row => cacheState(row.cache) !== 'UNKNOWN');
-    return { consumer, pageVsConsumer: compareVisits(visits), visits, currentPair, staleVisits, timing };
+    return { consumer, pageVsConsumer: compareVisits(visits), visits, currentPair, staleVisits, timing, ordered };
 }
 
 export function mobileSummary(samples, expected) {

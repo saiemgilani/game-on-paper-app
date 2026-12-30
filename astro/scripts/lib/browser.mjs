@@ -5,6 +5,9 @@ import { delimiter, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { slug } from './evidence-shot.mjs';
+
+export { slug };
 
 export async function loadChromium() {
   try { return (await import('playwright-core')).chromium; } catch {}
@@ -32,16 +35,6 @@ export const DEVICES = [
   { name: 'mobile', width: 390, height: 844 },
 ];
 export const SCHEMES = ['light', 'dark'];
-
-// A route's file-name stem (screenshots, clips, saved HTML, reports). A query string
-// (`/players/1?season=2025`) is kept, after a `_`, so it never collides with the bare
-// path; a query-free route keeps the stem it always had, so older evidence links hold.
-export const slug = (r) => {
-  const q = r.indexOf('?');
-  const path = q < 0 ? r : r.slice(0, q);
-  const stem = path === '/' ? 'home' : path.replace(/^\/+|\/+$/g, '').replace(/[^\w-]+/g, '-');
-  return q < 0 ? stem : `${stem}_${r.slice(q + 1).replace(/[^\w-]+/g, '_')}`;
-};
 
 // The stem for each route of a run. Distinct routes can slug alike (`/a-b` and `/a/b`,
 // `/a?x=1` and `/a?x_1`); those get a short hash of the route appended, so neither

@@ -30,7 +30,7 @@ export interface PlayerValue { /** dollars at this season's rate */ worth: numbe
 export interface CapValue {
     /** the season the wins are from: this one, or the last while this one is young */
     season: number; seasonLabel: string; /** this season, not finished: the wins are a full-season pace */ onPace: boolean;
-    perWin: number; byAthlete: Map<number, PlayerValue>; /** the roster's players with a value, summed; null with none */ total: PlayerValue | null;
+    perWin: number; byAthlete: Map<number, PlayerValue>; /** one value per NBA player, even with multiple ESPN aliases; null with none */ total: PlayerValue | null;
 }
 
 const leagueWar = (rows: readonly WarRow[]): number => rows.reduce((sum, r) => sum + (numberOrNull(r.war) ?? 0), 0);
@@ -65,13 +65,19 @@ export function capValue(sheet: CapSheet, reads: CapValueReads): CapValue | null
         return espn === null || nba === null ? [] : [[espn, nba] as const];
     }));
     const byAthlete = new Map<number, PlayerValue>();
+    // The two seasons' ESPN aliases can refer to one NBA player. Keep both lookups, sum his WAR only once.
+    const byPlayer = new Map<number, PlayerValue>();
     for (const p of sheet.team.players ?? []) {
-        const war = warOf.get(statsId.get(p.espn_athlete_id) ?? NaN);
+        const nba = statsId.get(p.espn_athlete_id);
+        if (nba === undefined) continue;
+        const war = warOf.get(nba);
         if (war === undefined) continue;
         const wins = war / league * SEASON_WAR;
-        byAthlete.set(p.espn_athlete_id, { wins, worth: wins * perWin });
+        const value = { wins, worth: wins * perWin };
+        byAthlete.set(p.espn_athlete_id, value);
+        byPlayer.set(nba, value);
     }
-    const all = [...byAthlete.values()];
+    const all = [...byPlayer.values()];
     const total = all.length ? { wins: all.reduce((a, v) => a + v.wins, 0), worth: all.reduce((a, v) => a + v.worth, 0) } : null;
     const season = early ? sheet.season - 1 : sheet.season;
     return { season, seasonLabel: capSeasonLabel(season), onPace: !early && league < SEASON_WAR * FULL_SEASON_SHARE, perWin, byAthlete, total };

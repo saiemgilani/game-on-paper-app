@@ -39,6 +39,10 @@ function reference(source, groupMirrors = false) {
                 const char = String.fromCharCode(parseInt(escape.slice(1), 16));
                 return /[a-z\d._~-]/i.test(char) ? char : escape.toUpperCase();
             }).replace(/\/+$/, '');
+            // The school and sport scope the box score ID. Season and
+            // opponent slugs may change without creating another source.
+            url.pathname = url.pathname.replace(
+                /^(\/sports\/(?:mens|womens)-basketball\/stats)\/[\d-]+\/[\w.~-]+(\/boxscore\/\d+)$/, '$1$2');
         }
         // Analytics tags and query order cannot turn one gamebook into two.
         for (const key of [...url.searchParams.keys()]) {

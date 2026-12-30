@@ -98,6 +98,8 @@ describe('the reads', () => {
         const v = capValue(nets(), await retrieveCapValue(2027))!;
         expect(v.byAthlete.has(9000002), 'only in the last season\'s ids').toBe(true);
         expect(v.byAthlete.get(9000001)!.wins).toBe(v.byAthlete.get(9000002)!.wins);
+        // The two crosswalks resolve to the same row of 2025-26 player WAR.
+        expect(v.total).toEqual(v.byAthlete.get(9000001));
     });
     test.each([['no WAR', { player_id: 7, war: null }], ['a second row', WAR_2026[0]]])('a player with %s: throws, since the league total would be wrong', async (_name, row) => {
         serve({ 2027: [...WAR_2026, row] });
@@ -169,6 +171,7 @@ describe('the render', () => {
         expect(on).toContain('($8.1M)');
         expect(on).toContain('on pace');
         expect(on).toContain('about $6.8M a win');
+        expect(on).toContain('The team total counts each NBA player once.');
         expect(on.match(/data-flag="nba-cap-value"/g)).toHaveLength(1);
     });
     test('off, the page is today\'s byte for byte; no marker, no note', async () => {

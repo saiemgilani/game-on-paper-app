@@ -193,6 +193,26 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
         raw.select(DRIVE_COLUMNS).sort("game_id", "id")
     ):
         raise ContractError("unexplained drive differences after scoring replay")
+    # The scoring feed also includes a defensive score (108) and conversion
+    # attempts at unchanged totals. The starting offense is not the scorer.
+    expected = [302450005000 + n for n in (27, 39, 49, 68, 78, 79, 95, 96, 108, 118)]
+    if list(events) != expected:
+        raise ContractError("unexpected 2010 scoring sequence")
+    previous_home = previous_away = 0
+    scorer = None
+    for play, event in events.items():
+        home, away, quarter, home_id, away_id = season.filter(pl.col("id") == play).select(
+            "homeScore", "awayScore", "period.number", "homeTeamId", "awayTeamId"
+        ).row(0)
+        if home > previous_home:
+            scorer = home_id
+        elif away > previous_away:
+            scorer = away_id
+        if (event["homeScore"], event["awayScore"], event["period"]["number"], event["team"]["id"]) != (
+            home, away, quarter, str(scorer)
+        ):
+            raise ContractError(f"2010 scoring sequence disagrees at {play}")
+        previous_home, previous_away = home, away
     return windows
 
 
@@ -306,6 +326,31 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     return report
 
 
+def _expected_moment(game: int, report: Row, plays: list[Row], schedule: list[Row]) -> Row | None:
+    """Recover the expected story row even when the served bundle is missing."""
+    leaders = report["moment_comparison"]["candidate_ids"]
+    if (len(schedule) != 1 or len(leaders) != 1
+            or not report["play_revision_matches"] or not report["play_context_matches"]):
+        return None
+    play = next(p for p in plays if str(p["id"]) == leaders[0])
+    final = schedule[0]
+    home, away = final.get("home_points"), final.get("away_points")
+    if (final.get("completed") is not True or final.get("game_id") != game
+            or final.get("home_id") != play["homeTeamId"] or final.get("away_id") != play["awayTeamId"]
+            or type(home) is not int or type(away) is not int or min(home, away) < 0 or home == away):
+        return None
+    home_wpa = play["wpa"] if play["homeTeamId"] == play["pos_team_id"] else -play["wpa"]
+    moment = {
+        "game_id": game, "play_id": int(play["id"]), "order": play["game_play_number"],
+        "team_id": play["pos_team_id"], "home_score": play["homeScore"], "away_score": play["awayScore"],
+        "rule": "max_abs_wpa", "wpa": home_wpa, "winner_wpa": home_wpa if home > away else -home_wpa,
+        **{field: play.get(column) for field, column in MOMENT_FIELDS.items()},
+    }
+    if read_digest([moment]) != STORY_SHA256[game]["moment"]:
+        return None
+    return dict(moment, play_id=leaders[0])
+
+
 def verify_refresh() -> list[Row]:
     """Reject a mixed refresh even when summary metadata lags the other tables."""
     before = revisions()
@@ -333,7 +378,8 @@ def verify_refresh() -> list[Row]:
             and len(frames["summary"]) == 1
             and story_final_matches(game, schedule[0], frames["summary"][0])
         )
-        report["passed"] = report["passed"] and report["schedule_matches"]
+        report["expected_moment"] = _expected_moment(game, report, plays, schedule)
+        report["passed"] = report["passed"] and report["schedule_matches"] and report["expected_moment"] is not None
         reports.append(report)
     # Avoid a second pass on known failures. Only a successful snapshot could
     # otherwise be mistaken for evidence that a refresh completed.
