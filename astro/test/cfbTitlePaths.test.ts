@@ -174,6 +174,14 @@ describe('the board', () => {
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
         expect((h.match(/<button[^>]*path-side[^>]*>/g) ?? []).every((b) => / disabled/.test(b))).toBe(true);
     });
+    test('every season can be picked from any league: one it has no title game in opens on its default', async () => {
+        const props = { season: 2026, seasons: [2027, 2026, 2025, 2024], conference: 'SEC', weeks: [], board: undefined };
+        const h = await container.renderToString(Page as any, { props: props as any, request: new Request('https://gameonpaper.com/conferences/paths?season=2026'), locals: { league: 'cfb' } as any });
+        const links = (html: string) => Array.from(JSDOM.fragment(html).querySelectorAll<HTMLOptionElement>('#paths-season option'), (o) => o.value);
+        expect(links(h)).toEqual(['/conferences/paths', '/conferences/paths?season=2026', '/conferences/paths?season=2025', '/conferences/paths?season=2024']);
+        const pac = await container.renderToString(Page as any, { props: { ...props, conference: 'Pac-12' } as any, request: new Request('https://gameonpaper.com/conferences/paths?season=2026'), locals: { league: 'cfb' } as any });
+        expect(links(pac).slice(0, 3)).toEqual(['/conferences/paths?conference=Pac-12', '/conferences/paths?season=2026&conference=Pac-12', '/conferences/paths?season=2025']);
+    });
     test('a failed read is not held', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         feed.fail = true;

@@ -13,6 +13,8 @@ type Props = PathsProps;
 const { season, seasons, conference, weeks, board } = Astro.props;
 const url = (over: { season?: number; conference?: string; week?: number }) => {
     const to = { season, conference, ...over };
+    // a league that season has no page for opens the season's own first one
+    if (!pathConferences(to.season).includes(to.conference)) to.conference = pathDefault(to.season);
     const q = [to.season !== seasons[0] && `season=${to.season}`, to.conference !== pathDefault(to.season) && `conference=${encodeURIComponent(to.conference)}`, over.week && `week=${over.week}`].filter(Boolean).join('&');
     return `/conferences/paths${q ? `?${q}` : ''}`;
 };
@@ -33,7 +35,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
                 {pathConferences(season).map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
             </select>
             <select id="paths-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                {seasons.filter((s) => pathConferences(s).includes(conference)).map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
             </select>
             {board && (
                 <select id="paths-week" class="form-select form-select-sm w-auto" aria-label="After week" onchange={SELECT_NAV}>
