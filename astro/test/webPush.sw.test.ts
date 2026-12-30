@@ -151,6 +151,20 @@ function capturedFinal(league: 'cfb' | 'nfl') {
     return outcome.alert;
 }
 
+test.each(['cfb', 'nfl'] as const)('a %s final ignores stale focus on a hidden exact page', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const hidden = vi.fn(), section = vi.fn();
+    const w = worker([
+        { url, visibilityState: 'hidden', focused: true, focus: hidden },
+        { url: url + '/#scoring', visibilityState: 'visible', focused: false, focus: section },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag } });
+    expect(section).toHaveBeenCalledOnce();
+    expect(hidden).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test.each(['cfb', 'nfl'] as const)('a %s final keeps the focused game section in split screen', async league => {
     const alert = capturedFinal(league);
     const exact = vi.fn(), focused = vi.fn();

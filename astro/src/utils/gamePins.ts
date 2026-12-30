@@ -151,6 +151,7 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
     // pending write. The last writer rereads storage and renders the merged
     // selection, so earlier renders must not reset the checkboxes.
     const pending = new Set<() => void>();
+    let requests: AbortController | undefined;
     // One atomic write keeps clear all-or-nothing and remains compatible
     // with older tabs. Re-read inside the lock, even before a storage event.
     function save(id?: string, checked = false) {
@@ -174,6 +175,9 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             if (!pending.has(update)) return;
             refreshIds();
             memoryOnly = true;
+            // No later edit on this page will use storage. Release every
+            // queued request without waiting for a suspended tab to wake.
+            requests?.abort();
             for (const write of pending) write();
         };
         if (memoryOnly) return fallback();
@@ -182,7 +186,8 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             if (!locks) return pending.size === 1 ? update() : fallback();
             // Another tab can be suspended while holding the lock. Keep
             // this slate usable without ever writing outside that lock.
-            const request = locks.request(key, update);
+            requests ??= new AbortController();
+            const request = locks.request(key, { signal: requests.signal }, update);
             const timeout = setTimeout(fallback, 5000);
             void request.catch(fallback).finally(() => clearTimeout(timeout));
         } catch {
