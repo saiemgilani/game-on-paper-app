@@ -275,3 +275,35 @@ describe('the pages', () => {
         }
     });
 });
+
+describe('college coaching record integrity', () => {
+    const opener = TABLES.schedule.find(game => game.game_id === 401628325)!;
+    const stint = TABLES.head_coach_stints.find(row => row.first_game_id === opener.game_id)!;
+    const without = all.filter(game => game.id !== opener.game_id);
+    const replace = (patch: Row) => coachGames({ ...tables,
+        games: TABLES.schedule.map(row => row === opener ? { ...row, ...patch } : row),
+    });
+    test('missing scores at the start of a stint do not create shutouts or erase later wins', () => {
+        expect(opener.away_points).toBe(0);
+        expect(replace({ away_points: null })).toEqual(without);
+    });
+    test('a tied or invalid score is neither a win nor a loss', () => {
+        for (const away_points of [opener.home_points, -1, 0.5]) expect(replace({ away_points })).toEqual(without);
+    });
+    test('schedule twins with conflicting scores cannot credit the lower ID by default', () => {
+        const conflict = { ...opener, away_points: opener.home_points + 1 };
+        for (const games of [[...tables.games, conflict], [conflict, ...tables.games]]) {
+            expect(coachGames({ ...tables, games })).toEqual(without);
+        }
+    });
+    test('duplicate stints count once, including padded team IDs', () => {
+        const same = { ...stint, team_id: '0' + stint.team_id };
+        expect(coachGames({ ...tables, stints: [...tables.stints, same] })).toEqual(all);
+    });
+    test('a conflicting one-game stint removes only the disputed team-game', () => {
+        const other = { ...stint, coach_name: TABLES.head_coach_stints[0].coach_name, last_game_id: opener.game_id };
+        for (const stints of [[...tables.stints, other], [other, ...tables.stints]]) {
+            expect(coachGames({ ...tables, stints })).toEqual(without);
+        }
+    });
+});

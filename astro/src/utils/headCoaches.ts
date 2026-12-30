@@ -78,11 +78,24 @@ export function coachGames({ stints, games, talent, net }: CoachTables): CoachGa
 
     // a few games are in the schedule twice under two ids: the lower one stays, and a stint may name either
     const kept = new Map<string, CoachScheduleRow>(), twin = new Map<number, number>();
-    const finished = games.filter((g) => (g.home_points ?? 0) + (g.away_points ?? 0) > 0 && g.season_type !== 'spring_regular' && g.season_type !== 'spring_postseason');
+    // Even a disputed final may delimit a stint. Retain that boundary and
+    // exclude only the affected game when assigning credit below.
+    const disputed = new Set<number>();
+    const finished = games.filter((g) => g.season_type !== 'spring_regular' && g.season_type !== 'spring_postseason');
     for (const g of [...finished].sort((a, b) => Number(a.game_id) - Number(b.game_id))) {
         const [a, b] = [Number(g.home_id), Number(g.away_id)].sort((x, y) => x - y), key = `${a}|${b}|${g.start_date.slice(0, 10)}`;
         const first = kept.get(key);
-        if (first) twin.set(Number(g.game_id), Number(first.game_id)); else kept.set(key, g);
+        if (first) {
+            twin.set(Number(g.game_id), Number(first.game_id));
+            const sameHome = Number(g.home_id) === Number(first.home_id);
+            if (first.home_points !== (sameHome ? g.home_points : g.away_points)
+                || first.away_points !== (sameHome ? g.away_points : g.home_points)) disputed.add(Number(first.game_id));
+        } else {
+            kept.set(key, g);
+            const scores = [g.home_points, g.away_points];
+            if (g.home_points === g.away_points || scores.some(n => n === null || !Number.isSafeInteger(n) || n < 0))
+                disputed.add(Number(g.game_id));
+        }
     }
     const byTeam = new Map<string, Omit<CoachGame, 'coach' | 'interim'>[]>();
     for (const g of [...kept.values()].sort((a, b) => a.start_date.localeCompare(b.start_date) || Number(a.game_id) - Number(b.game_id))) {
@@ -102,7 +115,9 @@ export function coachGames({ stints, games, talent, net }: CoachTables): CoachGa
             if (list) list.push(row); else byTeam.set(key, [row]);
         }
     }
-    const out: CoachGame[] = [];
+    // A repeated stint confirms a credit. A conflicting assignment leaves
+    // it unresolved regardless of the order in which the stints arrive.
+    const credits = new Map<string, CoachGame | null>();
     for (const s of stints) {
         const list = s.coach_name ? byTeam.get(`${Number(s.season)}|${Number(s.team_id)}`) : undefined;
         if (!list) continue;
@@ -110,8 +125,16 @@ export function coachGames({ stints, games, talent, net }: CoachTables): CoachGa
         const from = at(s.first_game_id), to = at(s.last_game_id);
         // a stint whose games are not in the schedule names no game rather than a guessed one
         if (from < 0 || to < from) continue;
-        for (const g of list.slice(from, to + 1)) out.push({ ...g, coach: s.coach_name!, interim: s.is_interim === true });
+        for (const g of list.slice(from, to + 1)) {
+            if (disputed.has(g.id)) continue;
+            const key = g.id + '/' + g.team;
+            const prior = credits.get(key);
+            const interim = s.is_interim === true;
+            if (prior === undefined) credits.set(key, { ...g, coach: s.coach_name!, interim });
+            else if (prior && (prior.coach !== s.coach_name || prior.interim !== interim)) credits.set(key, null);
+        }
     }
+    const out = [...credits.values()].filter((row): row is CoachGame => row !== null);
     return out.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id || a.team - b.team);
 }
 
