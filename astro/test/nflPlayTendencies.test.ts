@@ -206,3 +206,37 @@ describe('the NFL team-season page', () => {
         } finally { log.mockRestore(); }
     });
 });
+
+describe('Kansas City charting joins', () => {
+    const dropback = kc.off.find(p => p.pass_attempt === 1 && p.qb_dropback === 1 && p.qb_spike === 0
+        && p.sack === 0 && p.air_yards != null && p.air_yards >= 10 && p.play_type !== 'no_play' && p.two_point_attempt === 0)!;
+    const chart = kc.charted!.find(c => c.nflverse_game_id === dropback.game_id && c.nflverse_play_id === dropback.play_id)!;
+    const baseline = playTendencyTable(kc, 2025)!;
+
+    test('a repeated snap cannot weight the offense twice or pick the last conflicting throw distance', () => {
+        expect(playTendencyTable({ ...kc, off: [...kc.off, dropback] }, 2025)).toEqual(baseline);
+        const conflict = { ...dropback, air_yards: 0 };
+        for (const off of [[...kc.off, conflict], [conflict, ...kc.off]]) expect(playTendencyTable({ ...kc, off }, 2025)).toBeNull();
+    });
+    test('a snap cannot belong to both sides of the same team', () => {
+        expect(playTendencyTable({ ...kc, def: [...kc.def, dropback] }, 2025)).toBeNull();
+    });
+    test('conflicting FTN copies leave the underlying play in the uncharted totals', () => {
+        const expected = playTendencyTable({ ...kc, charted: kc.charted!.filter(c => c !== chart) }, 2025);
+        const conflict = { ...chart, is_motion: !chart.is_motion };
+        for (const charted of [[...kc.charted!, conflict], [conflict, ...kc.charted!]]) {
+            expect(playTendencyTable({ ...kc, charted }, 2025)).toEqual(expected);
+        }
+    });
+    test('an unavailable air distance cannot be credited as a downfield throw', () => {
+        const off = kc.off.map(p => p === dropback ? { ...p, air_yards: Infinity } : p);
+        const rates = sides(playTendencyTable({ ...kc, off }, 2025), 'off');
+        expect(rates).toEqual({ ...sides(baseline, 'off'), downfield: 172 / 580 });
+    });
+    test('invalid motion and impossible rush counts stay out of their own denominators', () => {
+        const edited = (patch: object) => playTendencyTable({ ...kc,
+            charted: kc.charted!.map(c => c === chart ? { ...c, ...patch } : c) }, 2025);
+        expect(edited({ is_motion: 'false' })).toEqual(edited({ is_motion: null }));
+        for (const n_pass_rushers of [3.5, 12]) expect(edited({ n_pass_rushers })).toEqual(edited({ n_pass_rushers: null }));
+    });
+});
