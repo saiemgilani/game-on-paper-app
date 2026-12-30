@@ -545,7 +545,10 @@ New batch summaries contain the observation time in epoch milliseconds
 (`observedAtMs`). The probe compares it to each navigation’s first byte and
 the response’s `Age` in seconds. A visit before the receipt, an older cached
 response or a hit with no valid age blocks confirmation. Inspect the clocks
-before acting on a conflict. `undated` means a legacy log supports only the
+before acting on a conflict. Dated checks require three distinct visits in order.
+Each request must start after the preceding visit reaches first byte. New mobile
+samples also need 1.5 seconds of observation after the last largest paint.
+`undated` means a legacy log supports only the
 build comparison. `no-age` means a non-hit provided no age. Neither confirms
 that a particular tag was purged.
 

@@ -602,6 +602,11 @@ for illegal in NaN Infinity -Infinity; do
 done
 recovery "${final/\}\]\},\"gameId\"/\},\{\}\]\},\"gameId\"}" && fail "recovery: ambiguous competition passed"
 ok "recovery: require one final and JSON numbers"
+recovery "${final/\"id\":\"2\"/\"id\":\"1\"}" && fail "recovery: repeated play passed"
+recovery "${final/\"id\":\"2\"/\"id\":1}" && fail "recovery: mixed-type duplicate passed"
+recovery "${final/\"id\":\"2\"/\"id\":null}" && fail "recovery: absent terminal play identity passed"
+[ "$(grep -c '/process$' "$T/calls")" = 1 ] || fail "recovery: retried invalid play identity"
+ok "recovery: require a distinct play identity for every processed play"
 # Optional per-play game IDs are checked whenever present.
 with_ids=${final/\"id\":\"2\"/\"id\":\"2\",\"game_id\":401856682}
 recovery "$with_ids" || fail "recovery: repeated game ID rejected"

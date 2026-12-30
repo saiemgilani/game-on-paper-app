@@ -2,7 +2,7 @@
 // purge requests or service workers. Use the build from deploy-web.
 import { launchOptions, loadChromium } from './lib/browser.mjs';
 import { readFileSync } from 'node:fs';
-import { ageSeconds, allowResource, cacheState, consumerState, deliveryState, firstScreenReady, layoutShiftWindow, mobileSummary, receiptEvidence } from './lib/football-delivery.mjs';
+import { PAINT_WINDOW_MS, ageSeconds, allowResource, cacheState, consumerState, deliveryState, firstScreenReady, layoutShiftWindow, mobileSummary, receiptEvidence } from './lib/football-delivery.mjs';
 
 const [expected, purgeFile, ...extra] = process.argv.slice(2);
 if (!/^[a-f0-9]{40}-\d+$/.test(expected ?? '') || extra.length) {
@@ -82,12 +82,24 @@ async function read(path) {
             if (error.name !== 'TimeoutError') throw error;
             readinessTimeout = true;
         }
-        await page.waitForTimeout(1500);
+        // A late hero image can become the largest paint just before
+        // sampling ends. Give it the same observation window as earlier paints.
+        await page.waitForTimeout(PAINT_WINDOW_MS);
+        if (!readinessTimeout) {
+            try {
+                await page.waitForFunction(ms => performance.now() - window.lastPaint >= ms,
+                    PAINT_WINDOW_MS, { timeout: 5000 });
+            } catch (error) {
+                if (error.name !== 'TimeoutError') throw error;
+                readinessTimeout = true;
+            }
+        }
         const screen = await page.evaluate(firstScreenReady, true);
         phase = 'measurement';
         const { shifts, ...timing } = await page.evaluate(() => ({
             shifts: window.shifts,
             backgrounded: window.backgrounded,
+            paintWindowMs: window.lastPaint ? Math.floor(performance.now() - window.lastPaint) : null,
             canonical: document.querySelector('link[rel="canonical"]')?.href === location.href,
             version: (() => {
                 const versions = [...document.querySelectorAll('.container-fluid.border-top .text-muted > p')]

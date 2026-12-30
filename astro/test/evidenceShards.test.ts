@@ -89,6 +89,14 @@ test('offline report counts only measured routes and never summarizes a supersed
     expect(() => shardSummary(plan, key, reports, 10)).toThrow('Deployment changed');
 });
 
+test('a retry marker cannot suppress an actual measurement or an invalid sample', () => {
+    for (const patch of [{ retry: true }, { retry: 'true' }, { retry: true, lcp: 0 }]) {
+        const reports = parts();
+        Object.assign(reports[0].samples[0], patch);
+        expect(() => combineShards(plan, key, reports, 10)).toThrow('Invalid Lighthouse retry');
+    }
+});
+
 test('zero paint retries at collection and fails validation in a submitted shard', () => {
     expect(sample(duke, { ...captured[duke], lcp: 0 }, 32000)).toEqual({ path: duke, retry: true });
     const reports = parts();

@@ -292,6 +292,18 @@ describe('what the email says', () => {
         expect(m.replyTo).toBeUndefined();
         expect(m.text).not.toMatch(/reply|not live/i);
     });
+    test('review screenshots belong to a listed page and agree with the captured device', () => {
+        const [phone] = previewShots(CARD).filter(s => s.device === 'mobile');
+        const card = { ...CARD, checks: { E5: { shots: [
+            { ...phone, route: '/nfl' },
+            { ...phone, route: '/?sort=quality' },
+            { ...phone, device: 'desktop' },
+            { ...phone, device: 'other' },
+            { ...phone, path: phone.path.replace('preview-', 'public-') },
+            phone,
+        ] } } };
+        expect(previewShots(card, 1)).toEqual([phone]);
+    });
     test('a shot path that leaves shots/ is dropped', () => {
         const card = { checks: { E5: { shots: [
             { route: '/', surface: 'preview', device: 'mobile', path: 'shots/../../main/x.jpg' },

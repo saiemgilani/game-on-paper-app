@@ -11,6 +11,7 @@
 // a name keeps them across a move from the secret to the tab; a removed name is not reused for another person, who
 // would inherit them.
 
+import { slug } from '../../scripts/lib/evidence-shot.mjs';
 import { currentVoteTime, voteLifetime } from '../../scripts/lib/evidence-verdict.mjs';
 import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
 import { flagStatePath } from '../features/flags/registry';
@@ -297,13 +298,27 @@ const needsPro = (entry: EvidenceIndexEntry) => Array.isArray(entry.requires) &&
 
 export interface EvidenceShot { route: string; surface: string; device: string; path: string }
 
+// A run can append a short hash when two routes share a file stem.
+// Never label an unrelated or public screenshot as a preview of this page.
+function matchingShot(s: EvidenceShot): boolean {
+    if (s.surface !== 'preview' || (s.device !== 'mobile' && s.device !== 'desktop')) return false;
+    const parts = /^shots\/([\w-]+)\/preview-(mobile|desktop)(-local)?\.jpg$/.exec(s.path);
+    if (!parts || parts[2] !== s.device) return false;
+    if (!s.route.startsWith('/') || s.route.startsWith('//')) return false;
+    const stem = slug(s.route);
+    return parts[1] === stem || (parts[1].startsWith(stem) && /^_[a-f0-9]{8}$/.test(parts[1].slice(stem.length)));
+}
+
 /** the preview surface's phone and desktop shots from a card's E5, at most `max` */
 export function previewShots(card: unknown, max = 8): EvidenceShot[] {
-    const shots = (card as { checks?: { E5?: { shots?: unknown } } } | null)?.checks?.E5?.shots;
+    const evidence = card as { checks?: { E5?: { shots?: unknown } }; manifest?: { routes?: unknown } } | null;
+    const shots = evidence?.checks?.E5?.shots;
+    const routes = evidence?.manifest?.routes;
     if (!Array.isArray(shots)) return [];
     return shots
         .filter((s): s is EvidenceShot => !!s && typeof s.path === 'string' && typeof s.route === 'string'
-            && s.surface === 'preview' && /^shots\/[\w./-]+$/.test(s.path) && !s.path.includes('..'))
+            && (routes === undefined || (Array.isArray(routes) && routes.includes(s.route)))
+            && matchingShot(s))
         .slice(0, max);
 }
 
