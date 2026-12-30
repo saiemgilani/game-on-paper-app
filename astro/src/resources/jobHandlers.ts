@@ -1,13 +1,26 @@
 /** What each queued job does (resources/jobs.ts). Loaded by worker.ts's queue handler when a batch arrives, never by a page. */
 import { applyEvent, type StripeEvent } from '../pages/billing/webhook';
 import { gamePurgeTags, purgeInCalls, type WorkersPurge } from '../pages/admin/api/purge-game';
-import { isBasketball } from '../utils/league';
+import { isBasketball, LEAGUES } from '../utils/league';
 import { buildBasketballPack } from './basketballPack';
 import { enqueue, type JobHandlers, type Jobs, type Outcome } from './jobs';
 import { buildSettledPack, type PackLeague } from './python';
 
 /** Four hours: a job's tries then reach past the next night's file, and end within the four days a message is kept. */
 const AIR_YARDS_RETRY_S = 4 * 60 * 60;
+
+// Old messages and manual dead-letter replays cross a runtime boundary.
+// Validate before touching the processor or forwarding a partial tag list.
+function validRepack(job: Jobs['repack']): boolean {
+    return typeof job?.league === 'string' && Object.hasOwn(LEAGUES, job.league)
+        && typeof job.id === 'string' && /^[1-9]\d*$/.test(job.id) && Number.isSafeInteger(Number(job.id))
+        && [job.at, job.seen].every(t => t === undefined || (Number.isSafeInteger(t) && t >= 0));
+}
+
+function validPurge(job: Jobs['purge']): boolean {
+    return Array.isArray(job?.tags) && job.tags.length > 0
+        && job.tags.every(tag => typeof tag === 'string' && tag.length > 0 && !/\s/.test(tag));
+}
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -40,13 +53,21 @@ export function jobHandlers(purge: WorkersPurge): JobHandlers {
     return {
         repack: async (bodies) => {
             const out: Outcome[] = [];
-            for (const b of bodies) out.push(await repack(b));
+            for (const b of bodies) {
+                if (!validRepack(b)) {
+                    out.push({ error: 'invalid rebuild request' });
+                    continue;
+                }
+                try { out.push(await repack(b)); }
+                catch { out.push({ error: b.league + ' game ' + b.id + ': rebuild interrupted' }); }
+            }
             return out;
         },
         // every message's tags in as few calls as they fit: calls are what is limited
         purge: async (bodies) => {
-            const failed = await purgeInCalls(purge, [...new Set(bodies.flatMap((b) => b.tags))], []);
+            const failed = await purgeInCalls(purge, [...new Set(bodies.filter(validPurge).flatMap((b) => b.tags))], []);
             return bodies.map((b) => {
+                if (!validPurge(b)) return { error: 'invalid purge request' };
                 const tag = b.tags.find((t) => failed.has(t));
                 return tag ? { error: failed.get(tag)! } : 'done';
             });
