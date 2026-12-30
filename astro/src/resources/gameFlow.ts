@@ -59,6 +59,8 @@ export const EMPTY_FLOW: GameFlowReads = { gameId: null, home: null, away: null 
 const counts = ['pts', 'opp_pts', 'lead_changes', 'times_tied', 'largest_lead', 'largest_deficit', 'runs_10', 'opp_runs_10', 'def_poss', 'stops'];
 const nonnegative = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
+const sameTime = (a: number, b: number) => Math.abs(a - b) < 0.000001;
+
 function validFlow(row: Row): boolean {
     if (counts.some(key => row[key] != null && (!nonnegative(row[key]) || !Number.isSafeInteger(row[key])))) return false;
     for (const share of [row.avg_wp, row.lead_pct]) {
@@ -72,13 +74,16 @@ function validFlow(row: Row): boolean {
     }
     // WNBA feeds include fractional seconds. Allow floating-point addition noise.
     return !nonnegative(total) || !nonnegative(lead) || !nonnegative(trail) || !nonnegative(tied)
-        || Math.abs(lead + trail + tied - total) < 0.000001;
+        || sameTime(lead + trail + tied, total);
 }
 
 // A missing measure is not a second vote. Compare only values present on both sides.
 function mirrors(a: Row, b: Row): boolean {
     const opposite = (key: string, other = key) => a[key] == null || b[other] == null || a[key] === b[other];
-    return opposite('pts', 'opp_pts') && opposite('runs_10', 'opp_runs_10')
+    const clocksAgree = (one: unknown, other: unknown) =>
+        one == null || other == null || (nonnegative(one) && nonnegative(other) && sameTime(one, other));
+    return clocksAgree(a.lead_sec, b.trail_sec) && clocksAgree(a.tied_sec, b.tied_sec)
+        && opposite('pts', 'opp_pts') && opposite('runs_10', 'opp_runs_10')
         && opposite('largest_lead', 'largest_deficit') && opposite('lead_changes')
         && opposite('times_tied') && opposite('game_seconds');
 }
