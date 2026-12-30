@@ -663,11 +663,22 @@ export type PortalBoard = {
     check?: { unit: string; n: number; rmse: number; rmse_same: number; cover80: number; variant: string }[]
 };
 
+// Both board pages iterate these collections. Treat malformed collections
+// as an unavailable cycle instead of failing during rendering or delivery.
+function isPortalBoard(raw: unknown): raw is PortalBoard {
+    const board = raw as Partial<PortalBoard> | null;
+    const rows = (value: unknown) => Array.isArray(value) && value.every(row =>
+        row !== null && typeof row === 'object' && !Array.isArray(row));
+    return typeof board?.rendered === 'string' && rows(board.entrants)
+        && (board.scarcity == null || rows(board.scarcity))
+        && (board.check == null || rows(board.check));
+}
+
 /** The newest portal board: this cycle's once its window opens, else the last cycle's
  * (a cycle is keyed by its fall season: 2025-26 is pro/2025/portal). */
 export async function latestBoard(season = PRO_SEASON): Promise<{ season: number; board: PortalBoard } | null> {
     for (const s of [season, season - 1]) {
-        const board = await proObject<PortalBoard>(`pro/${s}/portal/board.json`);
+        const board = await shapedFile(`pro/${s}/portal/board.json`, isPortalBoard);
         if (board) return { season: s, board };
     }
     return null;
@@ -761,7 +772,9 @@ export async function proFile(key: string, head = false): Promise<{ body: BodyIn
  */
 export async function runProDigest(since: string, until: string, origin = 'https://gameonpaper.com',
                                    send: typeof sendEmail = sendEmail): Promise<number> {
-    const board = await proObject<{ entrants?: BoardEntrant[] }>(`pro/${PRO_SEASON}/portal/board.json`);
+    // Delivery must never fall back to entrants from the previous cycle.
+    const board = await shapedFile(`pro/${PRO_SEASON}/portal/board.json`, isPortalBoard);
+    if (!board) return 0;
     const rows = board?.entrants ?? [];
     let sent = 0;
     let cursor: string | undefined;
