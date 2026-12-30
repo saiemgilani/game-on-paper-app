@@ -84,3 +84,16 @@ test('one line for a row of menus that is itself a group, inside a wider row', (
     labelFilters(document);
     expect(notes()).toEqual(['Showing: KU']);
 });
+
+test('print only the active layout even when controls share one wrapper', () => {
+    page(select('Team', '*KU') + '<span hidden>' + select('Period', '*Q3') + '</span><dialog>' +
+        select('Game', '*First') + '</dialog><input type="checkbox" checked aria-label="Starters"><input type="checkbox" checked>');
+    labelFilters(document);
+    expect(notes()).toEqual(['Showing: KU, Starters']);
+});
+
+test('nested rows identify each filter once', () => {
+    page(select('Team', '*KU') + '<div class="flex-wrap">' + select('Period', '*Q3') + '</div>');
+    labelFilters(document);
+    expect(notes()).toEqual(['Showing: Q3', 'Showing: KU']);
+});
