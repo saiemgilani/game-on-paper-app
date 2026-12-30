@@ -172,7 +172,10 @@
         draw();
     }
 
+    var expanded = false;
     function draw() {
+        var focused = doc.activeElement;
+        var key = menu.contains(focused) && focused.dataset.key;
         var usable = items.filter(function (it) { return !it.kept; });
         root.classList.toggle('d-none', usable.length < 2);
         root.classList.remove('invisible');
@@ -212,6 +215,7 @@
                 label.textContent = it.label + (it.kept ? ' (sorted)' : '');
             });
         }
+        if (expanded) updateChoices();
         var count = 0;
         menu.querySelectorAll('input').forEach(function (box) {
             var off = hidden.has(box.dataset.key) && !box.disabled;
@@ -223,6 +227,13 @@
         showAll.disabled = hidden.size === 0;
         // only what this width offers counts: a phone can't untick a column it doesn't list
         hideAll.disabled = menu.querySelector('.form-check:not(.d-none) input:not(:disabled):checked') === null;
+        if (key) {
+            var next = Array.from(menu.querySelectorAll('.form-check:not(.d-none) input:not(:disabled)'))
+                .find(function (box) { return box.dataset.key === key; });
+            if (next !== focused) (next || button).focus();
+        } else if ((focused === hideAll && hideAll.disabled) || (focused === showAll && showAll.disabled)) {
+            button.focus();
+        }
     }
 
     // ?hide= holds every hidden column, the ones here in the board's order: one this season or view does not have may be
@@ -261,6 +272,7 @@
     }
 
     menu.addEventListener('change', function (e) {
+        if (!e.target.matches('input[data-key]:enabled') || e.target.closest('.form-check.d-none')) return;
         if (e.target.checked) hidden.delete(e.target.dataset.key);
         else hidden.add(e.target.dataset.key);
         save();
@@ -269,7 +281,7 @@
     showAll.addEventListener('click', function () {
         hidden.clear();
         store();
-        hideAll.focus();
+        (hideAll.disabled ? button : hideAll).focus();
     });
     hideAll.addEventListener('click', function () {
         menu.querySelectorAll('.form-check:not(.d-none) input:not(:disabled)').forEach(function (box) { hidden.add(box.dataset.key); });
@@ -277,16 +289,22 @@
         showAll.focus();
     });
     // a column the board itself leaves out at this width (a phone) is not offered
-    root.addEventListener('show.bs.dropdown', function () {
+    function updateChoices() {
+        var rows = menu.querySelectorAll('.form-check');
         if (style) style.disabled = true;
-        items.forEach(function (it, n) {
-            var shown = it.ths.some(function (th) { return win.getComputedStyle(th).display !== 'none'; });
-            menu.querySelectorAll('.form-check')[n].classList.toggle('d-none', !shown);
-        });
-        if (style) style.disabled = false;
+        try {
+            items.forEach(function (it, n) {
+                var shown = it.ths.some(function (th) { return win.getComputedStyle(th).display !== 'none'; });
+                rows[n].classList.toggle('d-none', !shown);
+            });
+        } finally {
+            if (style) style.disabled = false;
+        }
         menu.querySelectorAll('[role="group"]').forEach(function (g) { g.classList.toggle('d-none', g.querySelector('.form-check:not(.d-none)') === null); });
-        draw();
-    });
+    }
+    root.addEventListener('show.bs.dropdown', function () { expanded = true; draw(); });
+    root.addEventListener('hidden.bs.dropdown', function () { expanded = false; });
+    win.addEventListener('resize', function () { if (expanded) draw(); });
 
     function start() { apply(); link(); }
     // a "#" link (the footer's Back to top) adds an unmarked entry with this address, and Back within the page returns to an
