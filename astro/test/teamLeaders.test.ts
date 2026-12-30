@@ -427,12 +427,56 @@ describe('render', () => {
         expect(open.textContent).toContain('2023');
         expect(root.querySelector('[data-copy-status]')!.textContent).toBe('');
         expect(open.textContent).not.toContain('NFC West');
+        // A suspended tab can miss a storage event without entering the back/forward cache.
+        prior.searchParams.set('season', '2024');
+        window.localStorage.setItem('gop:team-leaders:/nfl/leaders/teams', prior.search);
+        Object.defineProperty(window.document, 'visibilityState', { configurable: true, value: 'hidden' });
+        window.document.dispatchEvent(new window.Event('visibilitychange'));
+        expect(open.textContent).toContain('2023');
+        Object.defineProperty(window.document, 'visibilityState', { configurable: true, value: 'visible' });
+        window.document.dispatchEvent(new window.Event('visibilitychange'));
+        expect(open.textContent).toContain('2024');
+        expect(window.document.activeElement).toBe(open);
         window.localStorage.clear();
         window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
         expect(open.hidden).toBe(true);
         expect(window.document.activeElement).toBe(save);
         expect(field.hidden).toBe(true);
         window.close();
+    });
+
+    test('returning to a saved board retries storage even if its contents are unchanged', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025', pretendToBeVisual: true });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const wake = () => window.document.dispatchEvent(new window.Event('visibilitychange'));
+        const status = root.querySelector('[data-copy-status]')!;
+        const read = vi.spyOn(window.Storage.prototype, 'getItem');
+        const fail = () => { throw new Error('storage disabled'); };
+        try {
+            root.querySelector<HTMLButtonElement>('[data-save-board]')!.click();
+            wake();
+            expect(status.textContent).toBe('Board saved on this device');
+            read.mockImplementationOnce(fail);
+            wake();
+            expect(status.textContent).toContain('Device storage unavailable');
+            wake();
+            expect(status.textContent).toBe('');
+            root.querySelector<HTMLButtonElement>('[data-copy-board]')!.click();
+            read.mockImplementationOnce(fail);
+            wake();
+            wake();
+            expect(status.textContent).toBe('Copy the selected link');
+            const field = root.querySelector<HTMLInputElement>('[data-board-link]')!;
+            expect(field.hidden).toBe(false);
+            expect(field.selectionEnd).toBe(field.value.length);
+        } finally {
+            read.mockRestore();
+            window.close();
+        }
     });
 
     test('the controls a script shows keep their place from the start, so the table never moves under them', async () => {

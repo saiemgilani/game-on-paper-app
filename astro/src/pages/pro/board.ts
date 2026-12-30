@@ -34,7 +34,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
         await writeBoard(email, action === 'add' ? [...keys, key] : keys.filter((k) => k !== key), league);
     } else if (action === 'filters' && !mbb) {
         if (!digestEnabled()) return new Response('Morning email is off. Return to the portal board. Your saved filters are unchanged.', { status: 409, headers: { 'Cache-Control': 'no-store' } });
-        await writeFilters(email, parseBoardFilters(Object.fromEntries(form)));
+        // Permissive query parsing is fine for browsing. A dropped filter here
+        // would silently subscribe the viewer to a broader set of entrants.
+        const filters = parseBoardFilters(Object.fromEntries(form));
+        for (const [field, value] of form) {
+            if (field === 'action' || field === 'league' || field === 'back') continue;
+            if ((field !== 'pos' && field !== 'metric' && field !== 'min') || form.getAll(field).length !== 1
+                || filters[field] === undefined || value !== String(filters[field])) {
+                return new Response('Bad request', { status: 400, headers: { 'Cache-Control': 'no-store' } });
+            }
+        }
+        await writeFilters(email, filters);
     } else if (action === 'clear-filters' && !mbb) {
         await writeFilters(email, null);
     } else {
