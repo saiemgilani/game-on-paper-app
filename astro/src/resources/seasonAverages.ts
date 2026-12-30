@@ -23,13 +23,22 @@ type Row = Record<string, unknown>;
 /** The long rows to one average per athlete; an athlete without games played is left out. */
 export function pivotSeasonAverages(rows: readonly Row[]): SeasonAverage[] {
     const by = new Map<number, SeasonAverage>();
+    const conflicts = new Set<string>();
     for (const r of rows) {
-        const key = STAT[String(r.stat_name)];
-        const id = Number(r.athlete_id), v = r.value == null || r.value === '' ? NaN : Number(r.value);
-        if (!key || !Number.isFinite(id) || !Number.isFinite(v)) continue;
+        if (r.category !== 'averages' || typeof r.stat_name !== 'string' || !Object.hasOwn(STAT, r.stat_name)) continue;
+        const key = STAT[r.stat_name];
+        if (typeof r.athlete_id !== 'number' && !(typeof r.athlete_id === 'string' && /^\d+$/.test(r.athlete_id))) continue;
+        if (typeof r.value !== 'number' && !(typeof r.value === 'string' && r.value.trim())) continue;
+        const id = Number(r.athlete_id), v = Number(r.value);
+        if (!Number.isSafeInteger(id) || id <= 0 || !Number.isFinite(v) || v < 0 || (key === 'gp' && !Number.isSafeInteger(v))) continue;
         const a = by.get(id) ?? { athleteId: id, gp: 0, pts: null, reb: null, ast: null };
         if (key === 'gp') a.gp = Math.max(a.gp, v);
-        else a[key] = v;
+        else {
+            // Traded players can appear on both sides. Never let the read order choose a conflicting rate.
+            const metric = id + ':' + key;
+            if (a[key] !== null && a[key] !== v) conflicts.add(metric);
+            a[key] = conflicts.has(metric) ? null : v;
+        }
         by.set(id, a);
     }
     return [...by.values()].filter((a) => a.gp > 0);
@@ -37,6 +46,9 @@ export function pivotSeasonAverages(rows: readonly Row[]): SeasonAverage[] {
 
 /** Both sides' averages for one ESPN game (the readPanel signature: league, season, ESPN game id, home id, away id). */
 export async function retrieveSeasonAverages(league: BasketballLeague, season: number, _espnGameId: string, homeId: number, awayId: number): Promise<SeasonAverage[]> {
+    if (homeId === awayId || ![homeId, awayId].every(id => Number.isSafeInteger(id) && id > 0)) {
+        throw new Error('Invalid season average team IDs');
+    }
     const read = async (teamId: number) => {
         const rows = await retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'player_season_stats', { season: String(season), team_id: String(teamId), select: SELECT, limit: LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
         if (rows.length >= Number(LIMIT)) throw new Error(`player_season_stats: ${rows.length} rows for team ${teamId}, at the ${LIMIT} cap`);

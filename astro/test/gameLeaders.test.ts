@@ -213,8 +213,47 @@ describe('against their average', () => {
     });
 });
 
+describe('partial basketball feeds', () => {
+    test.each(LEAGUES)('%s keeps a valid basket without assigning an incomplete assist', lg => {
+        const g = gameOf(lg);
+        const basket = g.plays.find(p => p.teamId === Number(g.home.team.id) && p.scoringPlay && p.scoreValue >= 2 && p.athleteId2)!;
+        for (const patch of [{ athleteId: null }, { athleteId2: basket.athleteId }, { athleteId2: 0 }]) {
+            const web = assistWeb([{ ...basket, ...patch }], g.home);
+            expect(web).toMatchObject({ linked: false, pairs: [], assisted: 0 });
+            expect(web.zones[zoneOf(basket)]).toEqual({ assisted: 0, unassisted: basket.scoreValue });
+        }
+    });
+
+    test('fractional or nonfinite scores cannot poison the zone totals', () => {
+        const g = gameOf('nba');
+        const basket = g.plays.find(p => p.teamId === Number(g.home.team.id) && p.scoringPlay && p.scoreValue >= 2 && p.athleteId2)!;
+        const invalid = [NaN, Infinity, 2.5, 4].map(scoreValue => ({ ...basket, scoreValue }));
+        expect(assistWeb(invalid, g.home)).toEqual(assistWeb([], g.home));
+    });
+
+    test.each(LEAGUES)('%s accepts only actual season averages and discrete games', lg => {
+        const sample = cap[lg].averages.home.concat(cap[lg].averages.away);
+        const gp = sample.find(r => r.stat_name === 'gamesPlayed' && Number(r.value) > 0)!;
+        for (const patch of [{ category: 'totals' }, { athlete_id: 0 }, { athlete_id: true }, { value: 1.5 }, { value: true }]) {
+            expect(pivotSeasonAverages([{ ...gp, ...patch }])).toEqual([]);
+        }
+    });
+
+    test('repeated trade rows cannot choose a scoring average by team order', () => {
+        const rows = gz('season-averages-wnba-2025-team-17').rows.filter((row: any) => row.athlete_id === 4398776);
+        const conflict = { ...rows.find((row: any) => row.stat_name === 'avgPoints'), value: 8 };
+        for (const mixed of [[conflict, ...rows, ...rows], [...rows, conflict]]) {
+            expect(pivotSeasonAverages(mixed)).toEqual([{ athleteId: 4398776, gp: 45, pts: null, reb: 5.1, ast: 0.7 }]);
+        }
+    });
+});
+
 describe('retrieveSeasonAverages', () => {
     beforeEach(() => { api.calls.length = 0; api.fail = false; hook.averages = null; });
+    test('invalid team identities stop before the two roster reads', async () => {
+        for (const id of [19, 0, -2, 1.5]) await expect(retrieveSeasonAverages('nba', 2025, '401766458', 19, id)).rejects.toThrow('team IDs');
+        expect(api.calls).toEqual([]);
+    });
     test('one read per side from the games schema, season-filtered, capped, pivoted', async () => {
         api.rows = (q) => (q.team_id === '19' ? cap.nba.averages.home : cap.nba.averages.away);
         const got = await retrieveSeasonAverages('nba', 2025, '401766458', 19, 1);
