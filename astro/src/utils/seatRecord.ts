@@ -2,7 +2,7 @@
 // limit). A seat is one address's entitlement row on a seat tier; its `contract` is typed on the admin's Pro entitlements
 // form. So there is nothing to keep in step: a seat that is removed, moved to another address or deleted with its account
 // leaves the record with its row. Read by the admin Customers tab, the owner's.
-import { entitlementParts, isProTier, PRO_ADDONS, seatContract, seatKey, seatLabel, SEAT_TIERS, type ProAddon } from './entitlements';
+import { entitlementParts, isProTier, PRO_ADDONS, seatContract, seatKey, seatLabel, SEAT_TIERS, storedExpiryTime, type ProAddon } from './entitlements';
 
 export interface Seat {
     email: string;
@@ -28,7 +28,7 @@ export function seatsOf(rows: { email: string; raw: unknown }[], now = Date.now(
         if (!isProTier(r.tier) || !SEAT_TIERS.includes(r.tier)) return [];
         const pro = entitlementParts(r, now).pro;
         const addons = PRO_ADDONS.filter(addon => pro?.addons?.includes(addon));
-        return [{ email, addons, tier: r.tier, team: seatLabel(text(r.team)), contract: seatContract(r.tier, r.contract) ?? '', expires: text(r.expires) || null, live: pro !== null }];
+        return [{ email, addons, tier: r.tier, team: seatLabel(text(r.team)), contract: seatContract(r.tier, r.contract) ?? '', expires: Number.isFinite(storedExpiryTime(r.expires)) ? text(r.expires) : null, live: pro !== null }];
     }).sort((a, b) => Number(!a.contract) - Number(!b.contract) || seatKey(a.contract).localeCompare(seatKey(b.contract))
         || seatKey(a.team).localeCompare(seatKey(b.team)) || a.email.localeCompare(b.email));
 }

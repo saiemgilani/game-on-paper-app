@@ -64,6 +64,9 @@ export async function askClaude(request: ClaudeRequest): Promise<ClaudeAnswer> {
     // The standalone evaluator has an isolated mock KV and its own held +
     // spent budget across concurrent calls. It never uses the Worker's KV.
     if (request.startBy === undefined) return requestClaude(request);
+    if (!Number.isFinite(request.startBy) || request.startBy <= Date.now()) {
+        return { ok: false, reason: 'unavailable', detail: 'reservation deadline', usd: 0 };
+    }
     if (spending) return { ok: false, reason: 'unavailable', detail: 'spend in progress', usd: 0 };
     spending = true;
     try {

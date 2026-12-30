@@ -569,6 +569,25 @@ describe('POST /api/season-read', () => {
         expect(await (await read()).reserve(0.000001, 50, Date.now() + 5000)).toBe(false);
     });
 
+    test('a late monthly acknowledgement keeps one debit and loses authority to spend', async ({ onTestFinished }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        onTestFinished(() => { vi.useRealTimers(); });
+        const path = 'quota/season-budget/current.json';
+        for (const start of ['2026-12-24T17:00:00Z', '2026-12-31T23:59:59Z']) {
+            vi.setSystemTime(new Date(start));
+            await PRO_BUCKET.put(path, JSON.stringify({ month: '2026-12', calls: 2, microUsd: 0 }));
+            const put = vi.fn(async (...args: Parameters<typeof PRO_BUCKET.put>) => {
+                const receipt = await PRO_BUCKET.put(...args);
+                vi.setSystemTime(Date.now() + 1000);
+                return receipt;
+            });
+            const budget = await monthlyBudget({ ...PRO_BUCKET, put } as unknown as R2Bucket, new Date());
+            expect(await budget.reserve(0.01, 50, Date.now() + (start.includes('31T') ? 5000 : 1000))).toBe(false);
+            expect(put).toHaveBeenCalledOnce();
+            expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month: '2026-12', calls: 3, microUsd: 10_000 });
+        }
+    });
+
     test('a stale snapshot can reserve the remaining balance only after a fresh read', async ({ onTestFinished }) => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-12-24T17:00:00Z'));
@@ -741,6 +760,19 @@ describe('POST /api/season-read', () => {
         h.said = [message(READ)];
         expect((await request()).ok).toBe(true);
     });
+    test('invalid Worker deadlines never read or write the spend counter', async () => {
+        const { askClaude } = await import('../src/resources/claude');
+        const get = vi.fn(), put = vi.fn();
+        h.env.GOP_ADMIN = { ...kv(), get, put };
+        for (const startBy of [NaN, Infinity, -1, Date.now()]) {
+            const answer = await askClaude({ model: 'claude-sonnet-5-6', system: 'Read a question', user: QUESTION.ask, schema: READ_SCHEMA, startBy });
+            expect(answer).toMatchObject({ ok: false, reason: 'unavailable', usd: 0 });
+        }
+        expect(get).not.toHaveBeenCalled();
+        expect(put).not.toHaveBeenCalled();
+        expect(h.sent).toHaveLength(0);
+    });
+
     test('answer and failure cache errors omit storage details and prompt digests', async () => {
         const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
         h.env.SDV_API_CACHE = { ...kv(), put: (key: string) => { throw new Error('sensitive ' + key); } };

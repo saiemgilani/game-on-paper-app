@@ -20,7 +20,10 @@ export async function monthlyBudget(bucket: R2Bucket, date: Date) {
                 if (Date.now() >= startBy) return false;
                 try {
                     const result = await snapshot.write(estimate, limit);
-                    if (result !== null) return result;
+                    // A late acknowledgement keeps its debit, but no longer
+                    // authorizes a call against this reservation.
+                    if (result !== null) return result && Date.now() < startBy
+                        && new Date().toISOString().slice(0, 7) === date.toISOString().slice(0, 7);
                 } catch (error) {
                     // Only a definite rejection is safe to retry. A lost
                     // acknowledgement may already have consumed the budget.
