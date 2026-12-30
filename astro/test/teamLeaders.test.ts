@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { seasonBoardLink } from '../src/utils/seasonBoardLink';
 import { selectElement } from '../src/utils/selectElement';
-import { setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
+import { leaderRanks, setupLeaderTable, setupLeaderNavigation } from '../src/utils/sortableLeaders';
 import { renderLocals } from './helpers/renderLocals';
 import { checkEveryColumn, openPicker } from './helpers/columnPicker';
 import { metricRail } from '../src/utils/chartBuilder';
@@ -768,6 +768,96 @@ describe('render', () => {
         expect(window.location.search).toContain('hide=plays');
         expect(window.location.search).toContain('lsort=conference');
         window.close();
+    });
+
+    test.each(['cfb', 'nfl'] as const)('%s one-season ranks follow the sorted stat, best first', async league => {
+        const rows: TeamLeaderRow[] = JSON.parse(readFileSync(new URL(`./fixtures/team-summaries-${league}-2025.json`, import.meta.url), 'utf8')).data;
+        // the API answers in the opening stat's order
+        rows.sort((a, b) => Number(b.success_margin) - Number(a.success_margin));
+        const season = { rows, metric: 'success_margin', view: { kind: 'season', season: 2025 } };
+        const page = await render(league, season);
+        const board = (query: string) => {
+            const { window } = new JSDOM(page, { url: 'https://gameonpaper.com/leaders/teams?sort=success_margin' + query });
+            const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+            setupLeaderTable(root);
+            const table = root.querySelector<HTMLTableElement>('#team-leaders')!;
+            const shown = () => {
+                const column = table.querySelector<HTMLTableCellElement>('th[aria-sort]')!.cellIndex;
+                return Array.from(table.tBodies[0].rows, r => ({ rank: r.cells[0].textContent.trim(), value: r.cells[column].dataset.value ?? '' }));
+            };
+            const click = (key: string) => root.querySelector<HTMLButtonElement>(`[data-order="${key}"] button`)!.click();
+            return { window, root, table, shown, click, by: () => root.querySelector('[data-ranked-by]')!.textContent };
+        };
+        const { window, root, table, shown, click, by } = board('');
+        const opening = shown();
+        const openingLabel = by();
+        expect(opening[0].rank).toBe('1');
+        const label = (key: string) => root.querySelector<HTMLElement>(`[data-order="${key}"]`)!.dataset.label;
+        // one more than the teams strictly better, whichever way the rows run
+        const expected = (low: boolean) => (r: { value: string }) => {
+            if (!r.value) return '-';
+            const others = shown().filter(o => o.value).map(o => Number(o.value));
+            const better = others.filter(o => low ? o < Number(r.value) : o > Number(r.value)).length;
+            return `${others.filter(o => o === Number(r.value)).length > 1 ? 'T-' : ''}${better + 1}`;
+        };
+        const stats = Array.from(table.querySelectorAll<HTMLElement>('th[data-first]'))
+            .filter(h => !['rank', 'team', 'conference', 'success_margin'].includes(h.dataset.order!));
+        expect(stats.some(h => h.dataset.first === 'asc') && stats.some(h => h.dataset.first === 'desc')).toBe(true);
+        const withData = new Set<string>();
+        for (const { dataset: { order, first } } of stats) {
+            click(order!);
+            const best = shown();
+            expect(best.map(r => r.rank), order).toEqual(best.map(expected(first === 'asc')));
+            // a stat the file does not carry: every rank is a dash
+            const held = best.some(r => r.value);
+            expect(best[0].rank, order).toMatch(held ? /^(T-)?1$/ : /^-$/);
+            if (held) withData.add(first!);
+            expect(by()).toBe(label(order!));
+            click(order!);
+            const worst = shown();
+            expect(worst.map(r => r.rank), order).toEqual(worst.map(expected(first === 'asc')));
+            expect(worst[0].rank, order).not.toMatch(/^(T-)?1$/);
+        }
+        // both a higher-is-better and a lower-is-better stat were really ranked
+        expect([...withData].sort()).toEqual(['asc', 'desc']);
+
+        // a link to the sorted board arrives with the same ranks, and a filter never renumbers them
+        const low = 'success_def';
+        click(low);
+        const linked = board(`&lsort=${low}&ldir=asc`);
+        expect(linked.shown()).toEqual(shown());
+        expect(linked.by()).toBe(label(low));
+        linked.window.close();
+        const before = shown();
+        const search = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        search.value = rows[5].pos_team;
+        search.dispatchEvent(new window.Event('input'));
+        expect(table.querySelector('tbody tr[hidden]')).not.toBeNull();
+        expect(shown()).toEqual(before);
+
+        // names have no best side: the opening stat's ranks come back, as they do for Rk itself
+        click('team');
+        expect(by()).toBe(openingLabel);
+        click('rank');
+        click('success_margin');
+        expect(shown()).toEqual(opening);
+        window.close();
+    });
+
+    test('ranks share a tie, skip the places it takes and leave a missing value out', () => {
+        expect(leaderRanks(['0.2', '0.5', '0.2', undefined, '', '-0.1'], false)).toEqual(['T-2', '1', 'T-2', '-', '-', '4']);
+        expect(leaderRanks(['0.2', '0.5', '0.2', undefined, '', '-0.1'], true)).toEqual(['T-2', '4', 'T-2', '-', '-', '1']);
+    });
+
+    test('only a one-season board ranks by the sorted column; the others say whose ranks they keep', async () => {
+        const allTime = await render('cfb', { rows: fx.cfb_all_time });
+        expect(allTime).toContain('Ranks stay with');
+        expect(allTime).not.toContain('data-rerank');
+        const season = await render('cfb', { rows: fx.cfb_all_time, view: { kind: 'season', season: 2025 } });
+        expect(season).toContain('data-rerank');
+        expect(season).not.toContain('Ranks stay with');
+        expect(new JSDOM(season).window.document.querySelector('[data-leader-status]')?.closest('[data-sortable-leaders]')?.textContent.replace(/\s+/g, ' '))
+            .toMatch(/Ranks are by [^.]+\. Scroll sideways/);
     });
 
     test('metric search narrows only the rendered menu and restores every destination', async () => {

@@ -40,7 +40,7 @@ interface ShiftSide {
 export interface ShiftView { periods: { at: number; label: string }[]; sides: ShiftSide[]; highlighted: boolean }
 
 const minus = '−';
-const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `${minus}${-v}` : '0');
+export const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `${minus}${-v}` : '0');
 /** 754 -> '12:34'; seconds are whole in the producer's clock, but a tenth is kept if it ever is not. */
 export function mmss(secs: number): string {
     const s = Math.max(0, secs);
@@ -49,13 +49,13 @@ export function mmss(secs: number): string {
 }
 
 /**
- * The chart for one final. `periodMinutes` is the game's regulation period length (12 NBA, 10 WNBA and women's college
+ * The chart for one final, or a live college game so far ('bball-live-lineups'). `periodMinutes` is the game's regulation period length (12 NBA, 10 WNBA and women's college
  * quarters, 20 college halves); `on` the highlighted ESPN ids. A box player with no mapped stint has no row. A row's MIN
  * is the producer's per-player game line (`reads.minutes`, game_player_impact), not a sum of its stints (#455 Q6).
  */
 export function shiftView(game: NbaGame, reads: ShiftReads, periodMinutes: number, on: readonly string[] = []): ShiftView {
     const rows = reads.stints;
-    const n = Math.max(game.periods, ...rows.map((r) => Number(r.period)));
+    const n = Math.max(game.regulation, game.periods, ...rows.map((r) => Number(r.period)));
     const len = (p: number) => (p <= game.regulation ? periodMinutes * 60 : OT_SECONDS);
     const start: number[] = [0];
     for (let p = 1; p <= n; p++) start.push(start[p - 1] + len(p));
@@ -63,6 +63,9 @@ export function shiftView(game: NbaGame, reads: ShiftReads, periodMinutes: numbe
     const pct = (secs: number) => Math.min(100, Math.max(0, (secs / total) * 100));
     const at = (period: number, clock: number) => start[period - 1] + len(period) - clock;
     const label = (p: number) => periodShort(p, game.regulation, game.periodKind);
+
+    // what five a side should have covered: the whole final, or a live game up to its last stint
+    const elapsed = game.status.completed ? total : Math.max(0, ...rows.map((r) => at(r.period, r.clock_out)));
 
     const byPlayer = new Map<string, MappedStint[]>();
     for (const r of rows) byPlayer.set(r.espn, [...(byPlayer.get(r.espn) ?? []), r]);
@@ -101,7 +104,7 @@ export function shiftView(game: NbaGame, reads: ShiftReads, periodMinutes: numbe
             const shared = mine.slice(1).reduce(intersect, mine[0]);
             together = { bars: shared.map(([a, b]) => ({ from: pct(a), to: pct(b) })), minutes: mmss(shared.reduce((s, [a, b]) => s + b - a, 0)) };
         }
-        return { key, abbr: cleanAbbreviation(side.team), name: side.team.displayName, rows: out, together, gap: covered < 5 * total - 1 };
+        return { key, abbr: cleanAbbreviation(side.team), name: side.team.displayName, rows: out, together, gap: covered < 5 * elapsed - 1 };
     });
     return {
         periods: Array.from({ length: n }, (_, i) => ({ at: pct(start[i]), label: label(i + 1) })),

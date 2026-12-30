@@ -1,12 +1,11 @@
 ---
 /**
  * The territory map (/territory, 'cfb-territory'): who holds the country after a week, what changed hands that week, and every holder.
- * utils/territory.ts computes; routes/whatIf.ts reads. The squares are python/tools/build_territory_grid.py's.
+ * utils/territory.ts computes; routes/whatIf.ts reads. The counties are python/tools/build_county_map.py's.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import TeamLink from './TeamLink.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
-import outline from '../../static/us-states.json';
 import type { TerritoryProps } from '../../routes/whatIf';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { teamColorHex } from '../../utils/gameColors';
@@ -15,7 +14,7 @@ import { cleanTextForTeam } from '../../utils/misc';
 import { pct } from '../../utils/playoff';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
-import { BOWLS, borderPath, squarePath, logoSpots, type TerritoryStep, type TerritoryTeam } from '../../utils/territory';
+import { BOWLS, logoSpots, mapPaths, usMap, type TerritoryStep, type TerritoryTeam } from '../../utils/territory';
 
 type Props = TerritoryProps;
 const { season, seasons, board } = Astro.props;
@@ -34,9 +33,10 @@ const clean = (t: TerritoryTeam) => cleanTextForTeam(t.name, t.id);
 const at = board ? board.steps.indexOf(board.step) : 0;
 const previous = board?.steps[at - 1], next = board?.steps[at + 1];
 const top = board?.holders[0];
-/** the smallest piece of land a logo fits on */
-const LEAST = 5;
-const logos = board?.holders.flatMap((h) => logoSpots(h.squares, LEAST).map((s) => ({ ...s, id: h.id, width: Math.min(6, 1.1 + 0.24 * Math.sqrt(s.size)) }))) ?? [];
+const { width, height } = usMap(), paths = board && mapPaths(board.holders);
+/** the smallest piece of land a logo fits on, of the map */
+const LEAST = 0.0015;
+const logos = board?.holders.flatMap((h) => logoSpots(h.counties, LEAST).map((s) => ({ ...s, id: h.id, width: Math.min(6, 1.1 + 13.9 * Math.sqrt(s.share)) }))) ?? [];
 const moved = (n: number) => (Math.abs(n) < 0.0005 ? '-' : `${n > 0 ? '+' : '-'}${pct(Math.abs(n))}`);
 const title = `${season} College Football Territory Map`;
 const description = 'A map of the country that changes hands with every result: beat a team and take all the land it holds.';
@@ -45,7 +45,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/territory" breadcrumbs={breadcrumbs} canonicalPath={url({ season })}>
     <div class="container" data-flag="cfb-territory">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small" id="territory-lead">Every place starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="territory-lead">Every county starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</p>
         <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
             <select id="territory-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={s === seasons[0] ? '/territory' : `/territory?season=${s}`} selected={s === season}>{s}</option>)}
@@ -68,15 +68,16 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
                         : `${after(board.step)}, ${board.holders.length} of ${board.teams} teams still hold land. ${clean(top)} has the most, ${pct(top.share)} of the map.`}
                 </p>
                 <div id="territory-map" class="position-relative mx-auto mb-3" style="max-width: 900px">
-                    <svg viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100" role="img" aria-label={`Map of the land ${board.holders.length} teams hold. The table below lists them.`}>
-                        {board.holders.map((h) => (
-                            <path d={squarePath(h.squares)} fill={teamColorHex(h.color)} fill-opacity="0.45"><title>{`${clean(h)}: ${pct(h.share)} of the map`}</title></path>
-                        ))}
-                        <path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" pointer-events="none" />
-                        <path d={borderPath(board.holders)} fill="none" stroke="currentColor" stroke-opacity="0.75" stroke-width="1.5" stroke-linecap="round" pointer-events="none" />
+                    <svg viewBox={`0 0 ${width} ${height}`} class="d-block w-100" role="img" aria-label={`Map of the land ${board.holders.length} teams hold. The table below lists them.`}>
+                        <g fill-rule="evenodd" fill-opacity="0.6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity="0.75">
+                            {board.holders.map((h) => (
+                                <path d={paths!.land.get(h.id)} fill={teamColorHex(h.color)}><title>{`${clean(h)}: ${pct(h.share)} of the map`}</title></path>
+                            ))}
+                        </g>
+                        <path d={paths!.states} fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" pointer-events="none" />
                     </svg>
                     {logos.map((l) => (
-                        <span class="position-absolute translate-middle lh-1 pe-none" aria-hidden="true" style={`left: ${((l.x / outline.width) * 100).toFixed(1)}%; top: ${((l.y / outline.height) * 100).toFixed(1)}%; width: ${l.width.toFixed(1)}%`}>
+                        <span class="position-absolute translate-middle lh-1 pe-none" aria-hidden="true" style={`left: ${((l.x / width) * 100).toFixed(1)}%; top: ${((l.y / height) * 100).toFixed(1)}%; width: ${l.width.toFixed(1)}%`}>
                             <TeamLogoPicture league="cfb" id={l.id} size={40} small class="w-100 h-auto" />
                         </span>
                     ))}
