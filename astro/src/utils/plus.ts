@@ -311,6 +311,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
 
 /** A path as a link carries it, split into the path and its query. */
 function splitHref(href: string): [string, URLSearchParams] {
+    href = href.split('#', 1)[0];
     const q = href.indexOf('?');
     return q < 0 ? [href, new URLSearchParams()] : [href.slice(0, q), new URLSearchParams(href.slice(q + 1))];
 }

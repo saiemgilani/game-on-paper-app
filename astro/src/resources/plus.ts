@@ -10,6 +10,7 @@
 // The daily export counter lives in R2 (PRO_BUCKET quota/plus/<sha256(email)>.json), not KV: it needs an atomic
 // increment (claimExport). Anonymous viewers keep the saved list in localStorage only; nothing here sees them.
 
+import { reservationWritten, versionedObject } from '../utils/r2Quota';
 import { env } from 'cloudflare:workers';
 import { parseSavedTeams, SAVED_TEAM_LEAGUES, type SavedState, type SavedTeamLeague, type SavedTeams } from '../utils/plus';
 import { changeStars, cleanStars, type StarChange, type StarLeague } from '../utils/starredPlayers';
@@ -89,12 +90,24 @@ export async function exportQuotaKey(email: string): Promise<string> {
     return `quota/plus/${await sha256Hex(email)}.json`;
 }
 
+// An earlier request can reach storage after tomorrow's first export. Never roll that balance back.
+async function exportCount(cur: R2ObjectBody | null, key: string, day: string): Promise<number | null> {
+    if (cur === null) return 0;
+    if (!versionedObject(cur, key)) return null;
+    const q = await cur.json<{ day?: unknown; n?: unknown }>().catch(() => null);
+    if (!q || typeof q.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(q.day) || q.day > day
+        || !Number.isFinite(Date.parse(q.day)) || !new Date(q.day).toISOString().startsWith(q.day)
+        || typeof q.n !== 'number' || !Number.isSafeInteger(q.n) || q.n < 0) return null;
+    return q.day === day ? q.n : 0;
+}
+
 /** Today's CSV exports, as claimExport counts them (for /account). */
 export async function readExportUsage(email: string, now = new Date()): Promise<number> {
-    const cur = await bucket()?.get(await exportQuotaKey(email));
-    // unreadable throws: callers show it as unknown, never as zero
-    const q = (cur ? await cur.json() : {}) as { day?: string; n?: number };
-    return q.day === now.toISOString().slice(0, 10) ? Number(q.n) || 0 : 0;
+    const key = await exportQuotaKey(email);
+    const cur = await bucket()?.get(key);
+    const n = cur === undefined ? null : await exportCount(cur, key, now.toISOString().slice(0, 10));
+    if (n === null) throw new Error('Export usage unavailable');
+    return n;
 }
 
 export type ExportClaim = 'ok' | 'over' | 'busy';
@@ -113,11 +126,12 @@ export async function claimExport(email: string, now = new Date()): Promise<Expo
     const key = await exportQuotaKey(email);
     for (let attempt = 0; attempt < 5; attempt++) {
         const cur = await b.get(key);
-        const q = (cur ? await cur.json().catch(() => ({})) : {}) as { day?: string; n?: number };
-        const n = q.day === day ? Number(q.n) || 0 : 0;
+        const n = await exportCount(cur, key, day);
+        if (n === null) return 'busy';
         if (n >= PLUS_EXPORTS_PER_DAY) return 'over';
-        const put = await b.put(key, JSON.stringify({ day, n: n + 1 }), { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } });
-        if (put) return 'ok';
+        const body = JSON.stringify({ day, n: n + 1 });
+        const put = await b.put(key, body, { onlyIf: cur ? { etagMatches: cur.etag } : { etagDoesNotMatch: '*' } });
+        if (put !== null) return reservationWritten(put, key, body, cur?.etag) ? 'ok' : 'busy';
     }
     return 'busy';
 }
@@ -137,11 +151,12 @@ export async function refundExport(email: string, claimedAt: Date): Promise<void
         for (let attempt = 0; attempt < 3; attempt++) {
             const cur = await b.get(key);
             if (!cur) return;
-            const q = (await cur.json().catch(() => ({}))) as { day?: string; n?: number };
-            if (q.day !== day || !(Number(q.n) > 0)) return;
-            if (await b.put(key, JSON.stringify({ day, n: Number(q.n) - 1 }), { onlyIf: { etagMatches: cur.etag } })) return;
+            const n = await exportCount(cur, key, day);
+            if (n === null || n === 0) return;
+            const result = await b.put(key, JSON.stringify({ day, n: n - 1 }), { onlyIf: { etagMatches: cur.etag } });
+            if (result !== null) return;
         }
-    } catch (e) {
-        console.warn(`plus export refund: ${e}`);
+    } catch {
+        console.warn('plus export refund failed');
     }
 }

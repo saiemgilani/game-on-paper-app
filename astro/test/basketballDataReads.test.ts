@@ -38,6 +38,9 @@ async function checkPlayer(read: () => Promise<unknown>, row: Row, metric: strin
     }
     reply([row, row]);
     await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
+    reply([row]);
+    page.count = 2;
+    await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
     reply([row], 'more');
     await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
 }
@@ -90,6 +93,9 @@ test.each(['nba-401909088', 'nba-401909834', 'wnba-401856902', 'mbb-401823353', 
             await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
         }
         reply([home, home]);
+        await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
+        reply([home]);
+        page.count = flow.length;
         await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
         reply(flow, 'more');
         await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
