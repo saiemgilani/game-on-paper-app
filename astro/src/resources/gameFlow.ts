@@ -8,7 +8,7 @@
  * never shown as a game with no flow.
  */
 import { retrieveRowsFrom } from './sdv';
-import type { TableCheck } from './sdv/response';
+import type { Row, TableCheck } from './sdv/response';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { retrieveProGame } from './impactBox';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
@@ -56,6 +56,38 @@ export interface GameFlowReads {
 /** No producer rows for the game (not mapped, or not built yet). */
 export const EMPTY_FLOW: GameFlowReads = { gameId: null, home: null, away: null };
 
+const counts = ['pts', 'opp_pts', 'lead_changes', 'times_tied', 'largest_lead', 'largest_deficit', 'runs_10', 'opp_runs_10', 'def_poss', 'stops'];
+const nonnegative = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+
+const sameTime = (a: number, b: number) => Math.abs(a - b) < 0.000001;
+
+function validFlow(row: Row): boolean {
+    if (counts.some(key => row[key] != null && (!nonnegative(row[key]) || !Number.isSafeInteger(row[key])))) return false;
+    for (const share of [row.avg_wp, row.lead_pct]) {
+        if (share != null && (!nonnegative(share) || share > 1)) return false;
+    }
+    const { game_seconds: total, lead_sec: lead, trail_sec: trail, tied_sec: tied, stops, def_poss: possessions } = row;
+    if (nonnegative(stops) && nonnegative(possessions) && stops > possessions) return false;
+    if (total != null && (!nonnegative(total) || total === 0)) return false;
+    for (const seconds of [lead, trail, tied, row.longest_drought_sec]) {
+        if (seconds != null && (!nonnegative(seconds) || (nonnegative(total) && seconds > total))) return false;
+    }
+    // WNBA feeds include fractional seconds. Allow floating-point addition noise.
+    return !nonnegative(total) || !nonnegative(lead) || !nonnegative(trail) || !nonnegative(tied)
+        || sameTime(lead + trail + tied, total);
+}
+
+// A missing measure is not a second vote. Compare only values present on both sides.
+function mirrors(a: Row, b: Row): boolean {
+    const opposite = (key: string, other = key) => a[key] == null || b[other] == null || a[key] === b[other];
+    const clocksAgree = (one: unknown, other: unknown) =>
+        one == null || other == null || (nonnegative(one) && nonnegative(other) && sameTime(one, other));
+    return clocksAgree(a.lead_sec, b.trail_sec) && clocksAgree(a.tied_sec, b.tied_sec)
+        && opposite('pts', 'opp_pts') && opposite('runs_10', 'opp_runs_10')
+        && opposite('largest_lead', 'largest_deficit') && opposite('lead_changes')
+        && opposite('times_tied') && opposite('game_seconds');
+}
+
 // Team IDs are the crosswalk's in the pros and ESPN's in college. A
 // non-D1 opponent may have no mapped row. Never fill it with the wrong side.
 function flowCheck(gameId: string, teams: { home: number; away: number }, college: boolean): TableCheck {
@@ -63,6 +95,7 @@ function flowCheck(gameId: string, teams: { home: number; away: number }, colleg
         if (next != null || (count != null && count !== data.length) || data.length > 2) return false;
         const sides = new Set<boolean>();
         for (const row of data) {
+            if (!validFlow(row)) return false;
             const home = row.is_home;
             if (row.game_id !== gameId || typeof home !== 'boolean' || sides.has(home)) return false;
             sides.add(home);
@@ -71,7 +104,7 @@ function flowCheck(gameId: string, teams: { home: number; away: number }, colleg
             if (team === opponent || row.team_id !== team) return false;
             if (row.opp_team_id !== opponent && !(college && data.length === 1 && row.opp_team_id === null)) return false;
         }
-        return true;
+        return data.length < 2 || (mirrors(data[0], data[1]) && mirrors(data[1], data[0]));
     };
 }
 

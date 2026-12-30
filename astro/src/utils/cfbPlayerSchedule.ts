@@ -58,34 +58,56 @@ export function adjustedSubjects(rows: SeasonRow[], season: number): AdjustedSub
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
+function count(value: unknown): number {
+    if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) return NaN;
+    const n = Number(value);
+    return Number.isSafeInteger(n) && n >= 0 ? n : NaN;
+}
+
 /** The team's games where the play-by-play names the receiver on MIN_NAMED_SHARE of the pass attempts, from its receiving and passing rows. */
 export function wellNamedGames(receiving: AdvGameRow[], passing: AdvGameRow[]): Set<string> {
-    const total = (rows: AdvGameRow[], plays: string) => rows.reduce((m, r) => m.set(String(r.game_id), (m.get(String(r.game_id)) ?? 0) + Number(r[plays] ?? 0)), new Map<string, number>());
+    const total = (rows: AdvGameRow[], plays: string) => rows.reduce((m, r) => m.set(String(r.game_id), (m.get(String(r.game_id)) ?? 0) + count(r[plays])), new Map<string, number>());
     const attempts = total(passing, 'Att');
-    const named = total(receiving.filter((r) => r[SCHEDULE_SPECS.receiving.name] != null), 'Tar');
-    return new Set([...named].filter(([game, n]) => n / (attempts.get(game) || NaN) >= MIN_NAMED_SHARE).map(([game]) => game));
+    const named = total(receiving.filter((r) => String(r[SCHEDULE_SPECS.receiving.name] ?? '').trim()), 'Tar');
+    return new Set([...named].filter(([game, n]) => {
+        const total = attempts.get(game);
+        return total !== undefined && total > 0 && n <= total && n / total >= MIN_NAMED_SHARE;
+    }).map(([game]) => game));
 }
 
 /** One category's season, or null under the floor, or where two players of the school share the name in a game. `only` keeps to those games. */
 export function adjustedLine(subject: AdjustedSubject, rows: AdvGameRow[], games: PlayerGameRow[], defenses: DefenseRow[], only?: Set<string>): AdjustedLine | null {
     const spec = SCHEDULE_SPECS[subject.category];
-    const allowed = defenses.filter((d) => finite(d[spec.defense])) as (DefenseRow & Record<typeof spec.defense, number>)[];
-    if (allowed.length === 0) return null;
-    const average = allowed.reduce((sum, d) => sum + d[spec.defense], 0) / allowed.length;
-    const byTeam = new Map(allowed.map((d) => [String(d.team_id), d[spec.defense] - average]));
-    const opponent = new Map(games.map((g) => [String(g.game_id), String(g.opponent_id)]));
+    // Each defense gets one vote in the FBS average. A contradictory
+    // rating affects every opponent adjustment for this category.
+    const allowed = new Map<string, number>();
+    for (const d of defenses) {
+        const id = String(d.team_id), rate = d[spec.defense];
+        if (!finite(rate) || !(count(id) > 0)) continue;
+        if (allowed.has(id) && allowed.get(id) !== rate) return null;
+        allowed.set(id, rate);
+    }
+    if (!allowed.size) return null;
+    const average = [...allowed.values()].reduce((sum, rate) => sum + rate, 0) / allowed.size;
+    const opponent = new Map<string, string | null>();
+    for (const g of games) {
+        const game = String(g.game_id), id = String(g.opponent_id);
+        const conflict = opponent.has(game) && opponent.get(game) !== id;
+        opponent.set(game, conflict || id === subject.teamId ? null : id);
+    }
     const seen = new Set<string>();
     let [n, epa, faced] = [0, 0, 0];
     for (const r of rows) {
         if (r[spec.name] !== subject.name || String(r.pos_team_id) !== subject.teamId) continue;
         const game = String(r.game_id);
         if (only && !only.has(game)) continue;
-        const plays = subject.category === 'passing' ? Number(r.Att ?? NaN) + Number(r.Sck ?? 0) : Number((subject.category === 'rushing' ? r.Car : r.Tar) ?? NaN);
-        const defense = byTeam.get(opponent.get(game) ?? '');
+        // The scorer fills a null sack cell with zero, but still requires the column.
+        const plays = subject.category === 'passing' ? count(r.Att) + (r.Sck === null ? 0 : count(r.Sck)) : count(subject.category === 'rushing' ? r.Car : r.Tar);
+        const defense = allowed.get(opponent.get(game) ?? '');
         if (!(plays > 0) || !finite(r.EPA) || defense === undefined) continue;
         if (seen.has(game)) return null;
         seen.add(game);
-        n += plays; epa += r.EPA; faced += plays * defense;
+        n += plays; epa += r.EPA; faced += plays * (defense - average);
     }
     if (n < spec.floor) return null;
     return { category: subject.category, games: seen.size, plays: n, raw: epa / n, faced: faced / n, adjusted: (epa - faced) / n };

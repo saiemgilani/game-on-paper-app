@@ -92,6 +92,32 @@ test.each(['nba-401909088', 'nba-401909834', 'wnba-401856902', 'mbb-401823353', 
             reply([home, { ...away, ...patch }]);
             await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
         }
+        // Each side still partitions the full game, but they disagree about who led.
+        const shifted = { ...away, lead_sec: away.lead_sec + 1, trail_sec: away.trail_sec - 1 };
+        for (const pair of [[home, shifted], [shifted, home], [home, { ...away, lead_sec: null, tied_sec: away.tied_sec + 1 }]]) {
+            reply(pair);
+            await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
+        }
+        reply([home, { ...away, trail_sec: away.trail_sec + 1e-9 }]);
+        expect(await read()).toMatchObject({ home });
+        // Keep partially populated stats, but reject contradictions on a known measure.
+        reply([{ ...home, lead_sec: null, pts: null, stops: null }, away]);
+        expect(await read()).toMatchObject({ home: { pts: null }, away });
+        for (const patch of [
+            { pts: home.pts + 1 }, { opp_pts: home.opp_pts + 1 },
+            { runs_10: home.runs_10 + 1 }, { opp_runs_10: home.opp_runs_10 + 1 },
+            { lead_changes: home.lead_changes + 1 }, { largest_lead: home.largest_lead + 1 },
+        ]) {
+            for (const rows of [[{ ...home, ...patch }, away], [away, { ...home, ...patch }]]) {
+                reply(rows);
+                await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
+            }
+        }
+        for (const patch of [{ lead_sec: home.lead_sec + 1 }, { tied_sec: -1 }, { game_seconds: 0 },
+            { stops: home.def_poss + 1 }, { def_poss: 1.5 }, { lead_pct: 1.1 }, { avg_wp: -0.1 }]) {
+            reply([{ ...home, ...patch }]);
+            await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
+        }
         reply([home, home]);
         await expect(read()).rejects.toBeInstanceOf(InvalidPayload);
         reply([home]);

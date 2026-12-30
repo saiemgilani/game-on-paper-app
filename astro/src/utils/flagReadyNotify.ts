@@ -304,20 +304,55 @@ export interface EvidenceShot { route: string; surface: string; device: string; 
 
 // A run can append a short hash when two routes share a file stem.
 // Never label an unrelated or public screenshot as a preview of this page.
-async function matchingShot(s: EvidenceShot): Promise<boolean> {
-    if (s.surface !== 'preview' || unsafePreviewText(s.route) || (s.device !== 'mobile' && s.device !== 'desktop')) return false;
-    const parts = /^shots\/([\w-]+)\/preview-(mobile|desktop)(-local)?\.jpg$/.exec(s.path);
-    if (!parts || parts[2] !== s.device) return false;
+async function matchingShot(s: EvidenceShot, surface: 'public' | 'preview' = 'preview', routes: readonly string[] = []): Promise<boolean> {
+    if (s.surface !== surface || unsafePreviewText(s.route) || (s.device !== 'mobile' && s.device !== 'desktop')) return false;
+    const parts = /^shots\/([\w-]+)\/(public|preview)-(mobile|desktop)(-local)?\.jpg$/.exec(s.path);
+    if (!parts || parts[2] !== surface || parts[3] !== s.device) return false;
     if (!s.route.startsWith('/') || s.route.startsWith('//')) return false;
     // The browser resolves literal and percent-encoded dot segments before
     // opening the preview. A matching file stem cannot attest to that page.
     if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(s.route.split(/[?#]/, 1)[0])) return false;
     const stem = slug(s.route);
-    if (parts[1] === stem) return true;
+    // A partial capture can omit the other page that required a suffix.
+    if (parts[1] === stem) return !routes.some(route => route !== s.route && slug(route) === stem);
     if (!parts[1].startsWith(stem + '_') || parts[1].length !== stem.length + 9) return false;
     // Match the filename convention in browser.mjs for ambiguous stems.
     const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s.route));
     return parts[1] === stem + '_' + new DataView(digest).getUint32(0).toString(16).padStart(8, '0');
+}
+
+// Keep usable evidence on partial cards. Unlike email, the admin view can
+// compare public and preview images. Never relabel a stale or ambiguous file.
+export async function adminShots(card: unknown, routes: readonly string[]): Promise<EvidenceShot[]> {
+    const c = card as { method?: unknown; manifest?: { viewer?: unknown; privateShots?: unknown };
+        checks?: { E5?: { shots?: unknown } } } | null;
+    const rows = c?.checks?.E5?.shots;
+    if (!Array.isArray(rows) || c?.manifest?.privateShots || c?.manifest?.viewer ||
+        (c?.method !== 'local-build' && c?.method !== 'production-preview')) return [];
+    const local = c.method === 'local-build';
+    const files = new Set<string>();
+    const slots = new Map<string, EvidenceShot | null>();
+    const ambiguous = new Set<string>();
+    for (const shot of rows) {
+        if (typeof shot?.path !== 'string' || !routes.includes(shot.route) ||
+            !previewUrl('https://gameonpaper.com', shot.route) ||
+            (shot.surface !== 'public' && shot.surface !== 'preview') ||
+            shot.path.endsWith('-local.jpg') !== local || !await matchingShot(shot, shot.surface, routes)) continue;
+        if (files.has(shot.path)) ambiguous.add(shot.path);
+        files.add(shot.path);
+        const key = [shot.device, shot.surface, shot.route].join(':');
+        slots.set(key, slots.has(key) ? null : shot);
+    }
+    const result: EvidenceShot[] = [];
+    for (const route of new Set(routes)) {
+        for (const device of ['mobile', 'desktop']) {
+            for (const surface of ['public', 'preview']) {
+                const shot = slots.get([device, surface, route].join(':'));
+                if (shot && !ambiguous.has(shot.path)) result.push(shot);
+            }
+        }
+    }
+    return result;
 }
 
 const REVIEW_PAGES = 4;

@@ -31,6 +31,50 @@ describe('the adjusted line', () => {
         expect(line.faced).toBeCloseTo(expected.faced, 9);
         expect(line.adjusted).toBeCloseTo(expected.raw - expected.faced, 9);
     });
+    test('a repeated defense has one vote and a disputed rate blocks only its category', () => {
+        const { subject, rows, games, defenses } = parts('mccord');
+        const first = defenses.find(d => d.epa_pass_def_shrunk != null)!;
+        const line = adjustedLine(subject, rows, games, defenses);
+        expect(adjustedLine(subject, rows, games, [...defenses, first])).toEqual(line);
+        expect(adjustedLine(subject, rows, games, [...defenses, { ...first, epa_pass_def_shrunk: first.epa_pass_def_shrunk! + 1 }])).toBeNull();
+        expect(adjustedLine(subject, rows, games, [...defenses, { ...first, epa_rush_def_shrunk: null }])).toEqual(line);
+    });
+
+    test('a disputed or self opponent excludes only that game in either read order', () => {
+        const { subject, rows, games, defenses } = parts('jeanty');
+        const other = { ...games[0], opponent_id: games[1].opponent_id };
+        const rest = adjustedLine(subject, rows, games.slice(1), defenses);
+        expect(rest?.games).toBe(12);
+        for (const list of [[...games, other], [other, ...games], [{ ...games[0], opponent_id: subject.teamId }, ...games.slice(1)]]) {
+            expect(adjustedLine(subject, rows, list, defenses)).toEqual(rest);
+        }
+    });
+
+    test('malformed attempts or sacks cannot change the dropback denominator', () => {
+        const { subject, rows, games, defenses } = parts('mccord');
+        const rest = adjustedLine(subject, rows.slice(1), games, defenses);
+        expect(rest?.plays).toBe(516);
+        const withSacks = (Sck: number | null) => adjustedLine(subject, [{ ...rows[0], Sck }, ...rows.slice(1)], games, defenses);
+        expect(withSacks(null)).toMatchObject({ games: 12, plays: 556 });
+        expect(withSacks(null)).toEqual(withSacks(0));
+        const changes: AdvGameRow[] = [{ Sck: -1 }, { Sck: 0.5 }, { Att: 40.5 }, { Att: ' ' }];
+        for (const change of changes) {
+            expect(adjustedLine(subject, [{ ...rows[0], ...change }, ...rows.slice(1)], games, defenses)).toEqual(rest);
+        }
+    });
+
+    test('blank receiver labels and more named targets than attempts cannot qualify a game', () => {
+        const { rows, only } = parts('smith');
+        const passing = unpack<AdvGameRow>(pack.smith.passing!);
+        expect(wellNamedGames(rows.map(r => ({ ...r, receiver_player_name: r.receiver_player_name ?? ' ' })), passing)).toEqual(only);
+        const id = '401628545';
+        expect(only!.has(id)).toBe(true);
+        const game = rows.filter(r => String(r.game_id) === id);
+        expect(wellNamedGames([...rows, ...game], passing).has(id)).toBe(false);
+        const missing = passing.map(r => String(r.game_id) === id ? { ...r, Att: null } : r);
+        expect(wellNamedGames(rows, missing).has(id)).toBe(false);
+    });
+
     test('receiving counts only the games that name their receivers', () => {
         const { subject, rows, games, defenses, only } = parts('smith');
         expect([only!.size, new Set(rows.map((r) => r.game_id)).size]).toEqual([10, 14]);

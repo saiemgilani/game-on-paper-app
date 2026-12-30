@@ -1,6 +1,8 @@
 ---
 // One preview flag's evidence card, its gates and note, the votes on it and the outcome (spec ACC-2026-0134 §2-§5).
 // Admin-only like every /admin path (middleware.ts) and never cached. Writes go to /admin/api/flag-vote.
+import { adminShots } from '../../../utils/flagReadyNotify';
+import { matchesEvidenceRoutes } from '../../../../scripts/lib/evidence-route-match.mjs';
 import GenericPage from "../../../layouts/GenericPage.astro";
 import { flagStatePath } from "../../../features/flags/registry";
 import { FLAGS } from "../../../utils/features";
@@ -40,8 +42,9 @@ const basisNow = card ? basisOf(card, stamps, s.note) : null;
 const mine = t.votes.find((v) => v.user === me?.user);
 const prs = (Array.isArray(card?.checks.E6?.prs) ? card!.checks.E6.prs as unknown[] : manifest.prs).filter((n): n is number => Number.isInteger(n) && (n as number) > 0);
 const fb = feedbackForFlag(feedback, prs, manifest.routes, OPEN_STATUSES);
-const shots = (Array.isArray(card?.checks.E5?.shots) ? card!.checks.E5.shots as unknown[] : []).filter((x): x is { route: string; surface: string; device: string; path: string } => !!x && typeof (x as { path?: unknown }).path === "string");
-const safeShot = (p: string) => /^shots\/[\w./-]+$/.test(p) && !p.includes("..");
+const recorded = card?.manifest?.routes;
+const shots = !manifest.privateShots && !manifest.viewer && recorded && matchesEvidenceRoutes(flag, recorded, manifest.routes)
+    ? await adminShots(card, recorded) : [];
 const age = card && cardAge(card.generated_at, now);
 const fresh = age?.blocker === null;
 const previewHref = (r: string) => (r.startsWith("/") && !r.startsWith("//") ? `/preview${r === "/" ? "" : r}` : null);
@@ -106,8 +109,8 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
           {card?.method === "local-build" && <p class="small mb-0" data-lcp-unmeasured><b>LCP not graded</b>: a local build grades CLS only, and its LCP is not a phone's. Check it on a phone before you approve.</p>}</dd>
         <dt class="small mt-2">E4 Tests</dt><dd><span class={`badge ${badge(check("E4")?.status)}`}>{check("E4")?.status ?? "not run"}</span> {check("E4")?.reason}
           {covering.length > 0 && <ul class="small mb-0">{covering.map((c) => <li><code>{c.replace(/^astro\//, "")}</code></li>)}</ul>}</dd>
-        <dt class="small mt-2">E5 Screenshots</dt><dd>{shots.length === 0 ? <span class="badge bg-light text-body-secondary border">none</span> : (
-          <div class="fl-shots d-flex flex-wrap gap-2">{shots.filter((x) => safeShot(x.path)).map((x) => (
+        <dt class="small mt-2">E5 Screenshots</dt><dd>{shots.length === 0 ? <span class="badge bg-light text-body-secondary border">{manifest.privateShots || manifest.viewer ? "withheld" : "no verified images"}</span> : (
+          <div class="fl-shots d-flex flex-wrap gap-2">{shots.map((x) => (
             <a href={EVIDENCE_BASE + x.path} target="_blank" rel="noopener" title={`${x.route} · ${x.surface} · ${x.device}`}>
               <img src={EVIDENCE_BASE + x.path} alt={`${x.route}, ${x.surface === "public" ? "public view" : "preview"}, ${x.device === "mobile" ? "phone" : x.device}`} loading="lazy" decoding="async" class={x.device === "mobile" ? "fl-phone" : "fl-desk"} />
               <span class="small d-block">{x.route} · {x.surface === "public" ? "before" : "after"} · {x.device === "mobile" ? "phone" : "desktop"}</span>
