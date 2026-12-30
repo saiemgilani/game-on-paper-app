@@ -188,6 +188,8 @@ export function setupLeaderTable(root: HTMLElement) {
             revealColumn();
         });
         onColumnChange(root, updateChoices);
+        // The inline picker restores this tab's columns first on Back.
+        win.addEventListener('pageshow', event => { if (event.persisted) updateChoices(); });
     }
     clear?.addEventListener('click', () => {
         search.value = '';
