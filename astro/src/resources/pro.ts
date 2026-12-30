@@ -43,6 +43,7 @@ import {
 import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
 import { isBudgetDoc, type BudgetDoc } from '../utils/proBudget';
+import { isFitIndex, isFitReport, type FitIndex, type FitReport } from '../utils/proFit';
 import { isMatchTeams, isTeamMatch } from '../utils/proPortalMatch';
 import type { ImpactIndex, ImpactLeague, ImpactMoves, ImpactSeason } from '../utils/proMbbImpact';
 import { readBuilder, type BuilderDoc, type BuilderFile, type BuilderIndex } from '../utils/proMbbBuilder';
@@ -670,6 +671,13 @@ export const teamMatch = (season: number, teamId: number) => shapedFile(`pro/${s
 export async function budgetDoc(season = PRO_SEASON): Promise<BudgetDoc | null> {
     return await shapedFile(`pro/${season}/budget.json`, isBudgetDoc) ?? await shapedFile(`pro/${season - 1}/budget.json`, isBudgetDoc);
 }
+
+/** The football transfer fit files (gop-pro fit.py site), keyed by the season the player would play next: the newest first. */
+async function newestFit<T>(name: string, is: (raw: unknown) => raw is T): Promise<T | null> {
+    return await shapedFile(`pro/${PRO_SEASON + 1}/fit/${name}.json`, is) ?? await shapedFile(`pro/${PRO_SEASON}/fit/${name}.json`, is);
+}
+export const fitIndex = (): Promise<FitIndex | null> => newestFit('index', isFitIndex);
+export const fitReport = async (id: string): Promise<FitReport | null> => (/^\d{1,12}$/.test(id) ? newestFit(id, isFitReport) : null);
 
 /** One JSON file, or null (logged) when it parses but isn't the shape its page reads. */
 async function shapedFile<T>(key: string, is: (raw: unknown) => raw is T): Promise<T | null> {

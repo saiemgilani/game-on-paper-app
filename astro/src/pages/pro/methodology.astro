@@ -181,6 +181,20 @@ const hasGrades = playersIndex?.grades !== false;
                 </ul>
                 </Fragment>)}
 
+                {isFeatureEnabled('pro-football-fit', Astro.locals) && (<Fragment>
+                <h2 class="fs-4 mt-4" id="transfer-fit" data-flag="pro-football-fit">Transfer fit</h2>
+                <ul>
+                    <li><strong>Chance</strong>: how likely a player is to pick each FBS school, if the move is to one. It is fitted on where past
+                        transfers went, from distance to home and to the old school, the levels of both schools, openings at the
+                        position, the transfers the school has taken lately, earlier moves between the two and whether an old head coach is
+                        there. It says who is likely, not who is best.</li>
+                    <li><strong>Expected</strong>: fitted on what past transfers played the next season at their new school. The range is the
+                        one that held 80% of them. The offensive line has no play count, so it has none.</li>
+                    <li><strong>Rating</strong>: points a game against an average FBS team last season.</li>
+                </ul>
+                <p>It reads public rosters, box scores and team ratings. No portal list and no pay figure goes in.</p>
+                </Fragment>)}
+
                 {isFeatureEnabled('pro-budget', Astro.locals) && (<Fragment>
                 <h2 class="fs-4 mt-4" id="roster-budget" data-flag="pro-budget">Roster budget</h2>
                 <ul>

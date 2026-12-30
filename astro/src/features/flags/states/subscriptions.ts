@@ -36,6 +36,11 @@ export const subscriptions = {
     // board. Read from gop-pro match.py's pro/<season>/portal/match/. Inside 'pro' and the Portal add-on. Off: the page
     // is the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes (ACC-2026-0273).
     'pro-portal-match': 'preview',
+    // One football player's transfer fit report (/pro/fit and /pro/fit/<id>, ACC-2026-0482): the ten schools the player is
+    // most likely to pick, the reasons, and what the player could expect to play there. Read from gop-pro fit.py's
+    // pro/<season>/fit/. Inside 'pro' and the Portal add-on, as the men's basketball one is. Off: both pages are the site's 404 and ProNav and
+    // /pro/methodology are as before. Promote after the owner's yes and the first upload.
+    'pro-football-fit': 'preview',
     // The men's portal by school (ACC-2026-0466): /pro/mbb/classes, every school's arrivals and departures on a map and in a
     // table, and an "in the portal" box on the /pro/mbb search. Both read files the section has already. Inside 'pro-mbb';
     // the page also needs the Portal add-on. Off: the page is the site's 404, the search has no box and ignores ?portal=,
