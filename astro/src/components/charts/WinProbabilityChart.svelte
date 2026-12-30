@@ -11,10 +11,12 @@ import { composeChartPng, exportTime, wpExportFooter } from '../../utils/chartEx
 import { momentText, stretchText } from '../../utils/wpLenses'
 import { geiRamp } from '../../utils/geiRamp'
 
-// lenses / moments: basketball's 'bball-wp-lenses' (BB-G45) only; absent, the chart is football's and today's basketball's
+// lenses: each league's own flag (LENS_FLAGS). moments: basketball's 'bball-wp-lenses' (BB-G45) only. Absent, the chart draws neither
 // staticHead: 'static-wp-line' (components/game/WinProbabilityHead.astro) -- the page has rendered the heading, the
 // no-odds note and the GEI/odds/Download line already, so the chart leaves them out; absent, the chart renders them
 const { id, homeComp, awayComp, gameStatus, homeTeamSpread, overUnder, plays, percentiles, gei, showGei = false, geiExtras = null, spanShade = null, colors = null, showOdds = true, allPeriodMarkers = false, regulationPeriods = 4, periodKind = 'quarter', season = null, exportMeta = null, lenses = null, moments = null, staticHead = false } = $props()
+// the flag the lens row stands for: football's two are on, basketball's is in preview
+const LENS_FLAGS = { cfb: 'cfb-wp-naive-lens', nfl: 'nfl-wp-naive-lens' };
 const homeTeam = $derived(homeComp.team);
 const awayTeam = $derived(awayComp.team);
 
@@ -559,7 +561,7 @@ if (document.readyState !== 'loading') {
         </p>
         {/if}
         {#if lenses}
-        <div data-flag="bball-wp-lenses" class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Win probability lens">
+        <div data-flag={LENS_FLAGS[leagueFromLocation()] ?? 'bball-wp-lenses'} class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Win probability lens">
             {#each lenses as l (l.key)}
             <input type="radio" class="btn-check" name={`wp-lens-${id}`} id={`wp-lens-${id}-${l.key}`} value={l.key} checked={lens === l.key} onchange={() => setLens(l.key)} />
             <label class="btn btn-outline-secondary" for={`wp-lens-${id}-${l.key}`}>{l.label}</label>

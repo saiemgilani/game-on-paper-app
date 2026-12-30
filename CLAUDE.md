@@ -199,7 +199,8 @@ by its flag's state. The college depth ladder has its own flag, `bball-depth-lad
 **`visitor-check.yml`** runs on a pull request that turns flags on, drafts included. The other two evidence jobs force every preview flag on,
 so they never show the public page; this one serves the build as it ships, opens every page the opened flags' evidence entries
 name on a phone and a desktop, and fails on a missing section, an error, a section still in preview, words about Plus before it is
-on sale, or a dead link. Pictures are in the run's artifact. Tests that need the basketball flags in preview import
+on sale, or a dead link. Pictures are in the run's artifact. A switch that is only ever `'off'` or `'on'` has no evidence
+entry: name the pages it runs on in `SWITCH_PAGES` (`scripts/lib/visitor-check.mjs`). Tests that need the basketball flags in preview import
 `test/helpers/basketballPreview.ts` first.
 
 ## Feature flags and admin tools
@@ -710,7 +711,7 @@ API's rows and the GEI row, or the processor's payload where the Data API has no
 - **When it goes on:** a page cached before then keeps its year; it needs no purge, since both draw the same page.
 
 ## Queues for repacks, purges and webhooks (`'queue-repacks'`, `'queue-purges'`, `'queue-webhooks'`)
-ACC-2026-0458. The queues are declared; `'queue-purges'` is `'on'`, the other two `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
+ACC-2026-0458. The queues are declared; `'queue-purges'` and `'queue-repacks'` are `'on'`, `'queue-webhooks'` `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
 it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` does the work, `worker.ts` `queue` runs it.
 
 | Queue | Sent by | Does |
@@ -722,7 +723,8 @@ it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` do
 
 - **Its flag off, its queue not declared in `wrangler.jsonc`, or a send that fails: the caller does the work itself**, as before.
 - **A job can run twice** (Queues deliver at least once): keep every job harmless to repeat, and never put a send where a second one costs something.
-- **Failures:** the fifth failed try of a job, and its last, each write an `error_log` row (service `cron`), which the daily digest lists.
+- **Failures:** a job that fails on its fifth try, and one whose tries run out, each write an `error_log` row (service `cron`), which the daily digest lists. A job that is only waiting
+  (a game not settled, an NFL final whose air yards are not in yet) is no failure, unless it is still waiting on its last try.
 - **To turn it on** (creating the queues, and each switch, are the owner's yes):
   1. From `astro/`: `npx wrangler queues create gop-dead --message-retention-period-secs 1209600` (14 days), then `npx wrangler queues create`
      `gop-purge`, `gop-repack` and `gop-webhook`. Declaring one that doesn't exist can create it at the deploy, with 4 days' retention.

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEVICES, launchOptions, loadChromium, newThemedContext, slugger } from './lib/browser.mjs';
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
-import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits } from './lib/visitor-check.mjs';
+import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits, withSwitches } from './lib/visitor-check.mjs';
 
 const { values: opt } = parseArgs({ options: { 'base-astro': { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, add: { type: 'string', default: '' }, links: { type: 'string', default: '1500' }, count: { type: 'boolean' } } });
 if (!opt['base-astro'] || (!opt.count && (!opt.base || !opt.out))) { console.error('needs --base-astro, --base and --out'); process.exit(2); }
@@ -21,8 +21,9 @@ const flags = opened(before.FLAGS, now.FLAGS);
 // just how many, for the workflow to skip the build when there are none
 if (opt.count) { console.log(flags.length); process.exit(0); }
 if (!flags.length) { console.log('no flag is turned on: nothing to visit'); process.exit(0); }
-const pages = visits(before.FLAG_EVIDENCE, flags, opt.add.split(',').filter(Boolean), now.FLAGS['gop-plus'] === 'on');
-const missed = unvisited(before.FLAG_EVIDENCE, flags);
+const manifest = withSwitches(before.FLAG_EVIDENCE);
+const pages = visits(manifest, flags, opt.add.split(',').filter(Boolean), now.FLAGS['gop-plus'] === 'on');
+const missed = unvisited(manifest, flags);
 mkdirSync(opt.out, { recursive: true });
 console.log(`${flags.length} flags turned on, ${pages.size} pages`);
 
