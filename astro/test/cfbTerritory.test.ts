@@ -138,4 +138,14 @@ describe('the page', () => {
         expect(early).toContain('The 2025 schedule is not out yet.');
         for (const html of [failed, early]) expect(html).not.toContain('id="territory-map"');
     }, 60_000);
+    test('the map\'s logos are low priority, and no file is smaller than its logo on a 2x screen', async () => {
+        const map = withoutRoot(await page(territory(data.games['2025'], data.places, '0')!)).split('id="territory-map"')[1].split('<section')[0];
+        const spots = [...map.matchAll(/width: ([\d.]+)%"[^>]*>\s*<picture[^>]*>(.*?)<\/picture>/gs)].map((m) => ({ width: Number(m[1]), html: m[2] }));
+        expect(spots.length).toBeGreaterThan(100);
+        expect(spots.filter((s) => !s.html.includes('fetchpriority="low"'))).toEqual([]);
+        const files = spots.flatMap((s) => [...s.html.matchAll(/[?&;]w=(\d+)/g)].map((m) => ({ drawn: s.width * 18, file: Number(m[1]) }))); // at 900px, two pixels a point
+        expect(files.length).toBeGreaterThan(200);
+        expect(files.filter((f) => f.file < f.drawn)).toEqual([]);
+        expect(files.filter((f) => f.file === 60).length).toBeGreaterThan(files.length / 2);
+    }, 60_000);
 });

@@ -37,6 +37,8 @@ const { width, height } = usMap(), paths = board && mapPaths(board.holders);
 /** the smallest piece of land a logo fits on, of the map */
 const LEAST = 0.0015;
 const logos = board?.holders.flatMap((h) => logoSpots(h.counties, LEAST).map((s) => ({ ...s, id: h.id, width: Math.min(6, 1.1 + 13.9 * Math.sqrt(s.share)) }))) ?? [];
+/** 60px covers a logo up to 3.3% of the 900px map on a 2x screen; a wider one takes the 120px file the tables use. */
+const logoFile = (percent: number) => (percent <= 3.3 ? 60 : true);
 const moved = (n: number) => (Math.abs(n) < 0.0005 ? '-' : `${n > 0 ? '+' : '-'}${pct(Math.abs(n))}`);
 const title = `${season} College Football Territory Map`;
 const description = 'A map of the country that changes hands with every result: beat a team and take all the land it holds.';
@@ -78,7 +80,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
                     </svg>
                     {logos.map((l) => (
                         <span class="position-absolute translate-middle lh-1 pe-none" aria-hidden="true" style={`left: ${((l.x / width) * 100).toFixed(1)}%; top: ${((l.y / height) * 100).toFixed(1)}%; width: ${l.width.toFixed(1)}%`}>
-                            <TeamLogoPicture league="cfb" id={l.id} size={40} small class="w-100 h-auto" />
+                            <TeamLogoPicture league="cfb" id={l.id} size={40} small={logoFile(l.width)} low class="w-100 h-auto" />
                         </span>
                     ))}
                 </div>
