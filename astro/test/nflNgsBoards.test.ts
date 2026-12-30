@@ -97,6 +97,9 @@ describe('the NGS boards (pure)', () => {
             { catch_percentage: reg.catch_percentage / 100 }]) {
             expect(week(page([{ ...reg, ...patch }], 3))).toBe(false);
         }
+        for (const pct of [18.7, 18.75, 18.8]) {
+            expect(week(page([{ ...reg, targets: 16, receptions: 3, catch_percentage: pct }], 3))).toBe(true);
+        }
         expect(week(page([{ ...reg, catch_percentage: null }], 3))).toBe(true);
         const padded = fx.receiving_week3.find((r: { season_type: string; team_id: string }) =>
             r.season_type === 'REG' && r.team_id.startsWith('0'));

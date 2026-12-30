@@ -146,6 +146,7 @@ describe('a season', () => {
         expect(ttl(swapped)).toBe(60);
         expect(ttl([...swapped].reverse())).toBe(60);
         const sameUnit = (r: Row) => r.season === late.season && r.team === late.team && r.side === late.side;
+        expect(ttl(ROWS.map(r => sameUnit(r) ? { ...r, share: 0.5 } : r))).toBe(60);
         const undated = ROWS.map(r => sameUnit(r) ? { ...r, weeks: 'shared' } : r);
         expect(ttl(undated)).toBe(60);
         const halves = undated.map(r => sameUnit(r) ? { ...r, share: 0.5 } : r);

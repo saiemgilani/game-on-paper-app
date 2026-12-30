@@ -29,7 +29,7 @@ function validVolume(slug: NgsBoard['slug'], row: Record<string, unknown>): bool
     if (receptions > targets) return false;
     // Allow rounding to the board's one decimal place, but never accept
     // a fraction as a percentage when the counts contradict it.
-    return pct === null || (targets === 0 ? pct === 0 : Math.abs(pct - 100 * receptions / targets) <= 0.05);
+    return pct === null || (targets === 0 ? pct === 0 : Math.abs(pct * 10 - 1000 * receptions / targets) <= 0.5);
 }
 
 // Week zero is the free regular-season aggregate. Enforce the requested

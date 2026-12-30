@@ -59,7 +59,10 @@ function validWeekRanges(rows: readonly CoordinatorRow[]): boolean {
     }
     // Shares are fractions of games played. Without a bye calendar we
     // can still require a common denominator that fits every assignment.
-    for (let games = rows.length; games <= credited.size; games++) {
+    // Modern schedules allow a bye and, conservatively, a cancelled game.
+    // A tiny denominator cannot explain a split covering most of a season.
+    const minimum = rows[0]?.season >= 2021 ? Math.max(rows.length, credited.size - 2) : rows.length;
+    for (let games = minimum; games <= credited.size; games++) {
         if (rows.every((row, i) => {
             const played = Math.round(row.share! * games);
             return played > 0 && played <= spans[i] && Math.abs(row.share! - played / games) < 1e-9;

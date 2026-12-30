@@ -195,7 +195,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
             }
             if (card.automated_state !== 'passing') { console.info(`flag-ready ${flag}: the card is ${String(card.automated_state)}, not passing; next run`); continue; }
             const job: Job = {
-                flag, digest, shots: previewShots(card),
+                flag, digest, shots: await previewShots(card),
                 about: {
                     ...entry,
                     summary: entry.summary ?? (typeof card.summary === 'string' ? card.summary : null),

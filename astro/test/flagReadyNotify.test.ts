@@ -230,10 +230,10 @@ describe('what the email says', () => {
         // never half of a surrogate pair at the cut
         expect(briefSummary(`${'x'.repeat(398)}😀${'y'.repeat(10)}`).text).toBe(`${'x'.repeat(398)}…`);
     });
-    test('the preview pages, the phone and desktop shots, the card and the vote link', () => {
+    test('the preview pages, the phone and desktop shots, the card and the vote link', async () => {
         const [owner, , jack] = reviewers();
         expect(jack.user).toBe('jack');
-        const shots = previewShots(CARD);
+        const shots = await previewShots(CARD);
         const m = composeReadyEmail({ flag: 'slate-sorts', entry: about(), shots, reviewer: jack, owner, origin: ORIGIN });
         expect(m.to).toBe('jack@example.com');
         expect(m.subject).toBe('Ready to proof: slate-sorts');
@@ -292,8 +292,8 @@ describe('what the email says', () => {
         expect(m.replyTo).toBeUndefined();
         expect(m.text).not.toMatch(/reply|not live/i);
     });
-    test('review screenshots belong to a listed page and agree with the captured device', () => {
-        const [phone] = previewShots(CARD).filter(s => s.device === 'mobile');
+    test('review screenshots belong to a listed page and agree with the captured device', async () => {
+        const [phone] = (await previewShots(CARD)).filter(s => s.device === 'mobile');
         const card = { ...CARD, checks: { E5: { shots: [
             { ...phone, route: '/nfl' },
             { ...phone, route: '/?sort=quality' },
@@ -302,16 +302,21 @@ describe('what the email says', () => {
             { ...phone, path: phone.path.replace('preview-', 'public-') },
             phone,
         ] } } };
-        expect(previewShots(card, 1)).toEqual([phone]);
+        expect(await previewShots(card, 1)).toEqual([phone]);
     });
-    test('a shot path that leaves shots/ is dropped', () => {
+    test('a collision suffix must match the actual route', async () => {
+        const phone = { route: '/a/b', surface: 'preview', device: 'mobile', path: 'shots/a-b_a51458f8/preview-mobile.jpg' };
+        const shots = [{ ...phone, route: '/a-b' }, phone];
+        expect(await previewShots({ checks: { E5: { shots } } })).toEqual([phone]);
+    });
+    test('a shot path that leaves shots/ is dropped', async () => {
         const card = { checks: { E5: { shots: [
             { route: '/', surface: 'preview', device: 'mobile', path: 'shots/../../main/x.jpg' },
             { route: '/', surface: 'preview', device: 'mobile', path: 'https://evil.example/x.jpg' },
             { route: '/', surface: 'preview', device: 'desktop', path: 'shots/home/preview-desktop-local.jpg' },
         ] } } };
-        expect(previewShots(card).map((s) => s.path)).toEqual(['shots/home/preview-desktop-local.jpg']);
-        expect(previewShots(null)).toEqual([]);
+        expect((await previewShots(card)).map((s) => s.path)).toEqual(['shots/home/preview-desktop-local.jpg']);
+        expect(await previewShots(null)).toEqual([]);
     });
     test('no description and no card: the email still names the flag, its card and the vote link', () => {
         const [owner] = reviewers();
