@@ -162,6 +162,29 @@ for (const [lg, c, proj, espnId, unrated, col] of [['nba', NETS_BLOCK, NETS_PROJ
     });
 }
 
+test('projection reads reject missing home identities and malformed margins before coercion', async () => {
+    for (const [league, team, capture, field] of [
+        ['nba', NETS_ESPN, NETS_PROJ, 'wp_prior_exp_home_margin'],
+        ['mbb', DUKE, DUKE_PROJ, 'exp_home_margin'],
+    ] as const) {
+        const original = capture.proj;
+        const away = original.find((r: any) => r.home_team_id !== team)!;
+        const home = original.find((r: any) => r.home_team_id === team)!;
+        try {
+            const malformed = [
+                ...['', ' ', false, true, [], Infinity, '0x10'].map(value => ({ [field]: value })),
+                ...[undefined, null, '', false, 0, -1, '01', 1.5].map(home_team_id => ({ home_team_id })),
+            ];
+            for (const patch of malformed) {
+                capture.proj = [{ ...away, ...patch }, { ...home, home_team_id: String(team), [field]: '0' }];
+                const reads = await retrieveScheduleContext(league, 2026, team);
+                expect(reads.proj?.has(String(away.game_id))).toBe(false);
+                expect(reads.proj?.get(String(home.game_id))).toMatchObject({ margin: 0, teamHome: true });
+            }
+        } finally { capture.proj = original; }
+    }
+});
+
 test('a neutral site without a listed side never inherits an away spread or projection', async () => {
     const reads = await retrieveScheduleContext('mbb', 2026, DUKE);
     const rows = sched(DUKE_BLOCK, DUKE);
