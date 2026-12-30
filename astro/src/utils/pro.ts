@@ -434,7 +434,7 @@ export function sortNullsLast<T>(rows: readonly T[], val: (row: T) => string | n
 /** "QB, EPA per dropback play band 50+" -- the filters in words, for the board and the digest. */
 export function describeFilters(f: BoardFilters): string {
     const parts = [f.pos ?? 'All positions'];
-    if (f.metric) parts.push(`${PRO_METRIC_LABELS[f.metric]} band${f.min !== undefined ? ` ${roundNumber(f.min, 0, 0)}+` : ''}`);
+    if (f.metric) parts.push(`${PRO_METRIC_LABELS[f.metric]} band${f.min !== undefined ? ` ${f.min}+` : ''}`);
     return parts.join(', ');
 }
 
