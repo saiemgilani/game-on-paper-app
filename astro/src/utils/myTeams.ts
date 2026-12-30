@@ -145,7 +145,7 @@ export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering
 /** The dialog's styles, injected once with it rather than shipped in every scoreboard's HTML. */
 const SHEET_CSS = `#my-teams-sheet { border: 0; background: transparent; color: inherit; width: min(36rem, 100% - 2rem); max-height: calc(100% - 2rem); }
 #my-teams-sheet .modal-content { overflow-y: auto; max-height: calc(100dvh - 2rem); }
-#my-teams-sheet .my-teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
+#my-teams-sheet .my-teams-grid { display: grid; max-height: 40dvh; overflow-y: auto; padding: .25rem; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
 @media (max-width: 575.98px) {
     #my-teams-sheet .btn, #my-teams-sheet .my-teams-grid label { min-height: 44px; }
     #my-teams-sheet .btn-close { min-width: 44px; min-height: 44px; }
@@ -170,6 +170,8 @@ function sheetForm(doc: Document): HTMLElement {
             submit('btn-close', 'cancel', '', { 'aria-label': 'Close' })),
         el(doc, 'div', { class: 'modal-body' },
             el(doc, 'p', { class: 'text-small text-muted' }, 'Star the teams to follow. Teams not playing on this page stay starred.'),
+            el(doc, 'input', { type: 'search', class: 'form-control', 'aria-label': 'Find a team by abbreviation', placeholder: 'Find a team by abbreviation', style: 'min-height: 44px' }),
+            el(doc, 'p', { class: 'small text-muted my-1', role: 'status' }),
             el(doc, 'div', { class: 'my-teams-grid', 'data-my-teams-grid': '' })),
         el(doc, 'div', { class: 'modal-footer' },
             submit('btn btn-sm btn-outline-secondary', 'cancel', 'Cancel'),
@@ -221,6 +223,46 @@ function buildTeamGrid(doc: Document, sheet: HTMLElement, teams: readonly PageTe
         (label as any).append(box, img, name);
         (grid as any).append(label);
     }
+}
+
+// Filter the choices in place. Hidden checkboxes still participate in Save.
+function teamSearch(sheet: HTMLDialogElement) {
+    const search = sheet.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const status = sheet.querySelector<HTMLElement>('[role="status"]')!;
+    const grid = sheet.querySelector<HTMLElement>('[data-my-teams-grid]')!;
+    const filter = () => {
+        const term = search.value.trim().toLowerCase();
+        let count = 0;
+        for (const label of grid.querySelectorAll('label')) {
+            const match = !term || label.textContent.toLowerCase().includes(term);
+            if (label.hidden === match) hide(label, !match);
+            if (match) count++;
+        }
+        grid.scrollTop = 0;
+        status.textContent = count ? count + ' of ' + grid.childElementCount + ' teams' : 'No matching teams on this page.';
+    };
+    const reset = () => { search.value = ''; filter(); };
+    search.addEventListener('input', filter);
+    sheet.addEventListener('keydown', event => {
+        if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const typing = event.target === search;
+        if (!typing && !grid.contains(event.target as Node)) return;
+        if (event.key === 'Escape' && search.value) {
+            event.preventDefault();
+            reset();
+            search.focus();
+            return;
+        }
+        const submit = typing && event.key === 'Enter';
+        if (!submit && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        // The form's first submit button is Close. Never submit on a search.
+        event.preventDefault();
+        const boxes = [...grid.querySelectorAll<HTMLInputElement>('label:not([hidden]) input')];
+        const index = boxes.indexOf(event.target as HTMLInputElement);
+        const next = event.key === 'ArrowUp' ? (typing ? boxes.at(-1) : boxes[index - 1] ?? search) : boxes[index + 1];
+        next?.focus();
+    });
+    return reset;
 }
 
 // An invalid response is neither an empty account nor permission to seed one.
@@ -346,11 +388,13 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
     const edit = root.querySelector<HTMLButtonElement>('[data-my-teams-edit]');
     const sheet = mountSheet(doc, root);
     if (sheet) {
+        const resetSearch = teamSearch(sheet);
         edit?.setAttribute('aria-controls', sheet.id);
         edit?.addEventListener('click', () => {
             buildTeamGrid(doc, sheet, teams ??= teamsOnPage(doc));
             sheet.querySelectorAll<HTMLInputElement>('[data-my-team]').forEach((c) => { c.checked = mine.has(c.value); });
             // a dismissal (Escape) keeps the last returnValue, so a reopen after a Save would save again on Escape
+            resetSearch();
             sheet.returnValue = '';
             sheet.showModal();
         });
