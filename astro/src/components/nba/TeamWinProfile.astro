@@ -2,20 +2,22 @@
 // src/components/nba/TeamWinProfile.astro
 // ACC-2026-0516, behind 'bball-win-profile': the team page's win profile (utils/winProfile.ts): the five four-factor numbers that
 // differ most between its wins and losses, a target for each with its record on both sides, and its record by targets met.
-// `data` null: a failed read; 'none': too few wins or losses to compare.
+// `data` null: a failed read; 'none': too few wins or losses to compare;
+// 'locked': a reader without Plus gets the Plus card.
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { fmtDec, fmtPct } from '../../nba/format';
 import { record } from '../../utils/bracketology';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import { MIN_EACH, type FactorKey, type WinProfile } from '../../utils/winProfile';
 
-interface Props { data: WinProfile | 'none' | null; season: number; teamName: string }
+interface Props { data: WinProfile | 'none' | 'locked' | null; season: number; teamName: string }
 const { data, season, teamName } = Astro.props;
 const label = seasonLabelFor(basketball(Astro.locals.league).league, season);
 const value = (key: FactorKey, v: number) => (key === 'ft_rate' ? fmtDec(v, 3) : fmtPct(v));
 ---
 <section id="win-profile" aria-label={`${label} win profile`} class="mb-4" data-flag="bball-win-profile">
   <h2 class="h5">What decides their games</h2>
-  {data === null ? (<p class="text-muted">The {label} win profile is temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted">{teamName} need {MIN_EACH} wins and {MIN_EACH} losses in {label} first.</p>) : (<Fragment>
+  {data === 'locked' ? (<PlusTeaser inPanel id="win-profile-plus" rest="their target in five key stats and their record when they meet each," />) : data === null ? (<p class="text-muted">The {label} win profile is temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted">{teamName} need {MIN_EACH} wins and {MIN_EACH} losses in {label} first.</p>) : (<Fragment>
   <div class="row g-3">
     <div class="col-12 col-lg-8">
       <div class="table-responsive">

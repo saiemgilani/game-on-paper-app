@@ -2,7 +2,8 @@
 // src/components/nba/CareerChart.astro
 // ACC-2026-0518, behind 'bball-career-chart': under the basketball player comparison, one stat (?career=) over the compared players' whole careers,
 // by season, age or year, and in the NBA and WNBA by career game or date with the games missed under the lines (?by=). Drawn on the server, with a
-// key above it and the numbers in the table under it. ?near= lists the careers closest to one player's. `data` null: a failed read. The numbers are
+// key above it and the numbers in the table under it. ?near= lists the careers closest to one player's. `data` null: a failed read;
+// 'locked': a reader without Plus gets the Plus card. The numbers are
 // utils/careerChart.ts, careerGames.ts and closestCareers.ts.
 import type { CareerData } from '../../routes/basketball/compare';
 import { basketball, seasonLabelFor } from '../../basketball/config';
@@ -14,10 +15,12 @@ import { byGameNumber, segments, TABLE_EVERY, WINDOW, yearOf } from '../../utils
 import type { BasketballLeague } from '../../utils/league';
 import { generateMarginalString } from '../../utils/misc';
 import type { Metric } from '../../utils/playerTable';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 
 /** `href`: the page's own URL for these players and season, with its query. `add`: that URL with one more player, null on a full page. */
-interface Props { data: CareerData | null; names: Map<string, string>; league: BasketballLeague; href: string; add: ((id: string) => string) | null }
-const { data, names, league, href, add } = Astro.props;
+interface Props { data: CareerData | 'locked' | null; names: Map<string, string>; league: BasketballLeague; href: string; add: ((id: string) => string) | null }
+const { data: given, names, league, href, add } = Astro.props;
+const locked = given === 'locked', data = given === 'locked' ? null : given;
 const college = isNcaaDashboards(basketball(league).league);
 // the order is the cards'; every line also has its own dash, so none is told apart by color alone
 const INK = ['var(--bs-blue)', 'var(--bs-orange)', 'var(--bs-green)', 'var(--bs-pink)', 'var(--bs-body-color)'], DASH = [undefined, '7 3', '2 3', '10 3 2 3', '14 5'];
@@ -60,7 +63,7 @@ const near = data?.near;
 ---
 <section id="career-chart" class="mb-4" data-flag="bball-career-chart">
   <h2 class="h5">Careers</h2>
-  {!data ? (<p class="text-muted">The careers are temporarily unavailable.</p>) : (<Fragment>
+  {locked ? (<PlusTeaser inPanel id="career-chart-plus" rest={names.size > 1 ? 'their whole careers side by side' : `every season of ${[...names.values()][0]}'s career on one chart`} />) : !data ? (<p class="text-muted">The careers are temporarily unavailable.</p>) : (<Fragment>
     <div class="d-flex flex-wrap gap-2 mb-2">
       <label class="visually-hidden" for="career-stat">Stat</label>
       <select id="career-stat" class="form-select w-auto" onchange={SELECT_NAV}>
