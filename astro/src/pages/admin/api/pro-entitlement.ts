@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { ENTITLEMENT_TIERS, isEmail, normalizeEmail, PRO_ADDONS, PRO_TIERS, type EntitlementTier, type ProAddon } from '../../../utils/pro';
 import { isFeatureEnabled } from '../../../utils/features';
 import { deleteEntitlement, updateEntitlement } from '../../../resources/pro';
-import { CONTRACT_MAX, grantEntitlement, SEAT_TIERS } from '../../../utils/entitlements';
+import { contractLabel, grantEntitlement, SEAT_TIERS } from '../../../utils/entitlements';
 import { auditAdmin } from '../../../utils/telemetry';
 import { capRequest, tooLarge } from '../../../utils/feedback';
 import { readHold, StripeError, subscriptionIdsFor } from '../../../resources/billing';
@@ -105,7 +105,7 @@ const save: APIRoute = async ({ request, locals }) => {
     const isPlus = tier === 'plus';
     const team = isPlus ? '' : field('team').slice(0, 100);
     const seat = (SEAT_TIERS as readonly string[]).includes(tier);
-    const contract = seat ? field('contract').replace(/\s+/g, ' ').slice(0, CONTRACT_MAX) : '';
+    const contract = seat ? contractLabel(field('contract')) : '';
     const addons = isPlus ? [] : (form?.getAll('addons') ?? []).map(String).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));
     const row = await updateEntitlement(email, (cur) => grantEntitlement(cur, isPlus
         ? { tier, expires: `${day}T23:59:59Z` }
