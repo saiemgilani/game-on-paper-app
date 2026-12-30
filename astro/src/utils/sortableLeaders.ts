@@ -216,16 +216,23 @@ function setupMetricFilter(root: HTMLElement) {
     const status = field?.querySelector('[role=status]');
     const menu = selectElement(root, '[data-leader-view="metric"]');
     if (!field || !input || !status || !menu) return;
-    const selected = menu.value;
+    // Keep the option itself. Navigation can append view state to its URL.
+    const selected = menu.selectedOptions[0];
+    const terms = (text: string) => text.toLowerCase().replaceAll('/', ' per ')
+        .replace(/%|\bpct\b/g, ' percent ').trim().replace(/\s+/g, ' ');
     const groups = Array.from(menu.querySelectorAll('optgroup'), group => ({
         group, options: Array.from(group.children, option => ({
-            option, label: (group.label + ' ' + option.textContent).toLowerCase(),
+            option, label: terms(group.label + ' ' + option.textContent),
         })),
     }));
     if (!groups.length) return;
     reveal(field);
-    input.addEventListener('input', () => {
-        const words = input.value.trim().toLowerCase().split(/\s+/);
+    let previous = '';
+    const filter = () => {
+        const query = terms(input.value);
+        if (query === previous) return;
+        previous = query;
+        const words = query.split(' ');
         const visible = [];
         let count = 0;
         for (const { group, options } of groups) {
@@ -236,7 +243,8 @@ function setupMetricFilter(root: HTMLElement) {
             count += matches.length;
         }
         menu.replaceChildren(...visible);
-        menu.value = selected;
+        if (selected && menu.contains(selected)) selected.selected = true;
+        else menu.selectedIndex = -1;
         if (menu.selectedIndex < 0) {
             const prompt = root.ownerDocument.createElement('option');
             prompt.textContent = count ? 'Choose a metric' : 'No metrics found';
@@ -246,7 +254,22 @@ function setupMetricFilter(root: HTMLElement) {
         }
         menu.disabled = count === 0;
         status.textContent = input.value.trim() ? count + (count === 1 ? ' metric' : ' metrics') : '';
+    };
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', event => {
+        if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'Escape' && input.value) {
+            event.preventDefault();
+            input.value = '';
+            filter();
+        } else if (event.key === 'Enter' && input.value.trim() && !menu.disabled) {
+            event.preventDefault();
+            menu.focus();
+        }
     });
+    // Back can restore an input value without firing an input event.
+    root.ownerDocument.defaultView?.addEventListener('pageshow', filter);
+    filter();
 }
 
 // Read the rendered controls. A stale URL can name a hidden column or
