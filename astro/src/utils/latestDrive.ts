@@ -37,13 +37,23 @@ export function realDriveResult(value: unknown): string | null {
 
 export function latestDriveSubtitle(drives: DrivesGrouping, lastPlay: LatestPlay | null | undefined, gameState: string | null | undefined): string {
     if (!lastPlay) return "No plays yet.";
-    const drive = drives?.current ?? drives?.previous?.at(-1) ?? null;
-    const team = drive?.team?.shortDisplayName ?? (lastPlay["drive.team.shortDisplayName"] as string | undefined) ?? "Unknown";
+    const playId = String(lastPlay["drive.id"] ?? "").trim();
+    const current = drives?.current;
+    const previous = Array.isArray(drives?.previous) ? drives.previous : [];
+    const matches = (d: DriveLike) => String(d?.id ?? "").trim() === playId;
+    // The grouping and play list can refresh a snap apart. A live current
+    // drive can supersede the latest play, but cannot inherit its result.
+    const drive = current && (gameState !== "post" || !playId || matches(current))
+        ? current
+        : playId ? previous.findLast(matches) : previous.at(-1);
+    const usePlay = !drive || !playId || matches(drive);
+    const field = (key: string) => usePlay ? realDriveResult(lastPlay["drive." + key]) : null;
+    const team = realDriveResult(drive?.team?.shortDisplayName) ?? field("team.shortDisplayName") ?? field("team.displayName") ?? "Unknown";
     const result = realDriveResult(drive?.displayResult)
         ?? realDriveResult(drive?.result)
-        ?? realDriveResult(lastPlay["drive.displayResult"])
-        ?? realDriveResult(lastPlay["drive.result"]);
-    const summary = drive?.description?.trim() || null;
+        ?? field("displayResult")
+        ?? field("result");
+    const summary = realDriveResult(drive?.description) ?? field("description");
     const withSummary = summary ? ` (${summary})` : "";
 
     if (gameState === "post") return `Final. Last drive: ${team}, ${result ?? "no result"}${withSummary}.`;

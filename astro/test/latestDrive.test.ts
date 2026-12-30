@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { latestDriveSubtitle, realDriveResult } from '../src/utils/latestDrive';
 
@@ -8,6 +10,42 @@ const play = (extra: Record<string, unknown> = {}) => ({
     'drive.team.shortDisplayName': 'Broncos',
     'drive.result': 'Not provided',
     ...extra,
+});
+
+describe.each(['401729745', '401873094-nfl'])('captured drive sequence %s', id => {
+    const game = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/game-' + id + '.json.gz', import.meta.url))).toString());
+    const previous = game.drives.previous;
+    const last = game.plays.at(-1);
+    const final = previous.at(-1), prior = previous.at(-2);
+    const expected = latestDriveSubtitle(game.drives, last, 'post');
+
+    test('a stale current or reordered grouping cannot replace the final drive', () => {
+        expect(expected).toContain(final.description);
+        expect(latestDriveSubtitle({ current: prior, previous }, last, 'post')).toBe(expected);
+        expect(latestDriveSubtitle({ previous: [...previous].reverse() }, last, 'post')).toBe(expected);
+    });
+    test('a missing group recovers the final team, result and description from that play', () => {
+        expect(latestDriveSubtitle({ previous: [prior] }, last, 'post')).toBe(expected);
+        expect(latestDriveSubtitle(null, last, 'post')).toBe(expected);
+    });
+    test('a new possession cannot inherit the prior result', () => {
+        const current = { ...final, displayResult: null, result: null };
+        const before = game.plays.find((p: Record<string, unknown>) => p['drive.id'] === prior.id);
+        expect(before).toBeDefined();
+        const text = latestDriveSubtitle({ current }, before, 'in');
+        expect(text).toContain(final.team.shortDisplayName + ' has the ball');
+        expect(text).not.toContain(prior.displayResult);
+    });
+    test('malformed or placeholder summaries fall back to the corresponding snap', () => {
+        for (const description of ['Not provided', 42, ' ']) {
+            const current = { ...final, description, team: { shortDisplayName: ' ' } };
+            expect(latestDriveSubtitle({ current }, last, 'post')).toBe(expected);
+        }
+    });
+    test('a missing short name can still identify the side', () => {
+        const incomplete = { ...last, 'drive.team.shortDisplayName': null };
+        expect(latestDriveSubtitle(null, incomplete, 'post')).toContain(last['drive.team.displayName']);
+    });
 });
 
 describe('realDriveResult', () => {
