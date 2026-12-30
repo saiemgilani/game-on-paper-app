@@ -304,7 +304,7 @@ export interface EvidenceShot { route: string; surface: string; device: string; 
 
 // A run can append a short hash when two routes share a file stem.
 // Never label an unrelated or public screenshot as a preview of this page.
-async function matchingShot(s: EvidenceShot, surface: 'public' | 'preview' = 'preview'): Promise<boolean> {
+async function matchingShot(s: EvidenceShot, surface: 'public' | 'preview' = 'preview', routes: readonly string[] = []): Promise<boolean> {
     if (s.surface !== surface || unsafePreviewText(s.route) || (s.device !== 'mobile' && s.device !== 'desktop')) return false;
     const parts = /^shots\/([\w-]+)\/(public|preview)-(mobile|desktop)(-local)?\.jpg$/.exec(s.path);
     if (!parts || parts[2] !== surface || parts[3] !== s.device) return false;
@@ -313,7 +313,8 @@ async function matchingShot(s: EvidenceShot, surface: 'public' | 'preview' = 'pr
     // opening the preview. A matching file stem cannot attest to that page.
     if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(s.route.split(/[?#]/, 1)[0])) return false;
     const stem = slug(s.route);
-    if (parts[1] === stem) return true;
+    // A partial capture can omit the other page that required a suffix.
+    if (parts[1] === stem) return !routes.some(route => route !== s.route && slug(route) === stem);
     if (!parts[1].startsWith(stem + '_') || parts[1].length !== stem.length + 9) return false;
     // Match the filename convention in browser.mjs for ambiguous stems.
     const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s.route));
@@ -336,7 +337,7 @@ export async function adminShots(card: unknown, routes: readonly string[]): Prom
         if (typeof shot?.path !== 'string' || !routes.includes(shot.route) ||
             !previewUrl('https://gameonpaper.com', shot.route) ||
             (shot.surface !== 'public' && shot.surface !== 'preview') ||
-            shot.path.endsWith('-local.jpg') !== local || !await matchingShot(shot, shot.surface)) continue;
+            shot.path.endsWith('-local.jpg') !== local || !await matchingShot(shot, shot.surface, routes)) continue;
         if (files.has(shot.path)) ambiguous.add(shot.path);
         files.add(shot.path);
         const key = [shot.device, shot.surface, shot.route].join(':');

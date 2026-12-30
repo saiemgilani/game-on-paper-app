@@ -51,3 +51,15 @@ test('admin comparisons keep verified public and preview shots paired on partial
         expect(await view([phone, desk], { manifest })).toEqual([]);
     }
 });
+
+test('one remaining admin image still needs the suffix for a shared route stem', async () => {
+    const { adminShots } = await import('../src/utils/flagReadyNotify');
+    const routes = ['/a/b', '/a-b'];
+    const view = (suffix: string) => {
+        const phone = { route: routes[0], surface: 'preview', device: 'mobile', path: 'shots/a-b' + suffix + '/preview-mobile.jpg' };
+        return adminShots({ method: 'production-preview', manifest: { routes }, checks: { E5: { shots: [phone] } } }, routes);
+    };
+    expect(await view('')).toEqual([]);
+    expect(await view('_71b7c48b')).toEqual([]);
+    expect(await view('_a51458f8')).toHaveLength(1);
+});
