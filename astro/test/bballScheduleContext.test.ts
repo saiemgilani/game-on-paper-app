@@ -81,7 +81,7 @@ import TeamSeasonBlock from '../src/components/nba/TeamSeasonBlock.astro';
 import { retrieveScheduleContext } from '../src/resources/bballScheduleContext';
 import { NBA_READ_TIMEOUT_MS } from '../src/resources/nbaGames';
 import { prepareNbaTeam } from '../src/routes/nba/team';
-import { REST_CAP, atsRecord, b2bRecord, rotation, scheduleContext, teamAts, teamProj } from '../src/utils/bballScheduleContext';
+import { REST_CAP, atsRecord, b2bRecord, rotation, scheduleContext, startingFiveSplit, teamAts, teamProj } from '../src/utils/bballScheduleContext';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { scheduleRows } from '../src/utils/teamSeason';
@@ -161,6 +161,48 @@ for (const [lg, c, proj, espnId, unrated, col] of [['nba', NETS_BLOCK, NETS_PROJ
         });
     });
 }
+
+test('a neutral site without a listed side never inherits an away spread or projection', async () => {
+    const reads = await retrieveScheduleContext('mbb', 2026, DUKE);
+    const rows = sched(DUKE_BLOCK, DUKE);
+    const home = listed(DUKE_BLOCK, DUKE);
+    const game = rows.find(g => g.venue === 'neutral' && reads.lines?.has(g.gameId) && reads.proj?.has(g.gameId))!;
+    expect(scheduleContext(rows, home, reads, ET).get(game.gameId)?.proj).toBeTypeOf('number');
+    home.delete(game.gameId);
+    expect(scheduleContext(rows, home, reads, ET).get(game.gameId)).toMatchObject({ spread: null, ats: null, proj: null, vsProj: null });
+});
+
+test('a stale graded line cannot turn a pending game into a settled result', async () => {
+    const reads = await retrieveScheduleContext('nba', 2026, NETS_ESPN);
+    const g = sched(NETS_BLOCK, NETS_ESPN).find(row => reads.lines?.get(row.gameId)?.ats_result)!;
+    const home = listed(NETS_BLOCK, NETS_ESPN);
+    const ctx = scheduleContext([{ ...g, completed: false }], home, reads, ET);
+    expect(ctx.get(g.gameId)?.spread).toBeTypeOf('number');
+    expect(atsRecord(ctx.values())).toEqual({ w: 0, l: 0, p: 0 });
+});
+
+test('invalid scores never grade as a push and a missing margin cannot be graded', async () => {
+    const g = sched(NETS_BLOCK, NETS_ESPN)[0];
+    const reads = await retrieveScheduleContext('nba', 2026, NETS_ESPN);
+    const p = reads.proj!.get(g.gameId)!;
+    for (const score of [NaN, Infinity, -1, 92.5]) {
+        expect(teamProj(p, true, { ...g, teamScore: score })).toEqual({ proj: p.margin, vsProj: null });
+    }
+    expect(teamProj({ ...p, margin: NaN }, true, g)).toEqual({ proj: null, vsProj: null });
+});
+
+test('rotation and starting fives agree when player boxes repeat or conflict', async () => {
+    const rows = sched(NETS_BLOCK, NETS_ESPN);
+    const box = (await retrieveScheduleContext('nba', 2026, NETS_ESPN)).box!;
+    const starter = box.find(r => String(r.game_id) === rows[0].gameId && r.starter && Number(r.minutes) > 0)!;
+    const duplicate = [...box, starter];
+    expect(rotation(rows, duplicate)).toEqual(rotation(rows, box));
+    expect(startingFiveSplit(rows, duplicate)).toEqual(startingFiveSplit(rows, box));
+    const changed = { ...starter, minutes: Number(starter.minutes) + 1 };
+    const rest = box.filter(row => row !== starter);
+    expect(rotation(rows, [changed, ...duplicate])).toEqual(rotation(rows, rest));
+    expect(startingFiveSplit(rows, [...duplicate, changed])).toEqual(startingFiveSplit(rows, rest));
+});
 
 test("a row whose home side is not ESPN's gets no projection; the rest keep theirs", async () => {
     const rows = sched(NETS_BLOCK, NETS_ESPN);
