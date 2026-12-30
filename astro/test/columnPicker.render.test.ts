@@ -290,6 +290,22 @@ describe('a player board', () => {
         expect(again.heads()).toContain('Team');
     });
 
+    test('Show all survives repeated reloads while storage stays readable but refuses writes', async () => {
+        let p = await open(html, { stored: { [KEY]: ['team'] }, readOnlyStorage: true });
+        expect(p.heads()).not.toContain('Team');
+        p.press('all');
+        for (let reload = 0; reload < 2; reload++) {
+            const w = p.dom.window;
+            const options = { url: w.location.href, state: w.history.state, ...p.next() };
+            w.close();
+            p = await open(html, { ...options, readOnlyStorage: true });
+            expect(p.heads()).toContain('Team');
+            expect(p.stored()).toEqual({ [KEY]: ['team'] });
+        }
+        expect(p.hide()).toBe('');
+        p.dom.window.close();
+    });
+
     test('history throttling does not drop keyboard focus after Show all', async () => {
         const p = await open(html, { url: URL_ + '?hide=team' });
         const w = p.dom.window;

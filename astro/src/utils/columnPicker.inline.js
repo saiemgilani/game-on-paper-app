@@ -61,6 +61,8 @@
         var saved = recall('localStorage');
         var sent = kept && handled() ? null : linked();
         if (sent && !remember('sessionStorage', sent)) kept = false;
+        // Keep ?hide= across reloads when the link is the only record of Show all.
+        explicitClear = !kept && sent !== null && sent.length === 0;
         return new Set(sent || session || saved || []);
     }
     var hidden = choice();
