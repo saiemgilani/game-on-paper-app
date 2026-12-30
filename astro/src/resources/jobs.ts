@@ -125,7 +125,7 @@ export async function runJobs(batch: MessageBatch, handlers: JobHandlers, report
         // Include only a deployment ID, never arbitrary environment values.
         const version = (env as { APP_VERSION?: string }).APP_VERSION;
         const consumerBuild = typeof version === 'string' && /^[a-f0-9]{40}-\d+$/.test(version) ? version : null;
-        console.info('purge-batch', { consumerBuild, acknowledged, recovered, exhausted, oldestSeconds,
+        console.info('purge-batch', { observedAtMs: now, consumerBuild, acknowledged, recovered, exhausted, oldestSeconds,
             retrying: batch.messages.length - acknowledged - exhausted });
     }
     // one row for each different failure, not one for each message of a batch

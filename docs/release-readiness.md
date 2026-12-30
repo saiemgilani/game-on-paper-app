@@ -319,6 +319,19 @@ median as the grade and compare identical routes on a single served build.
 Production requires a complete set of paired CLS and LCP readings. A shard
 with incomplete results requests a serial retry. Local checks grade only CLS.
 
+For an offline review, use the deployed revision’s registry. Obtain the SHA,
+deployment run and evidence run independently from Actions. For example, for
+the first attempts of both runs, from `astro`:
+
+```sh
+gh run download 52645028054 --pattern 'lighthouse-1-*' --dir ./reports
+node scripts/check-evidence-shards.mjs ./reports 7d6218cb972c1bc92d05de64e2c1faad61951d84 52642914260 1 52645028054 1
+```
+
+Use the evidence attempt number in the artifact pattern. A successful read
+checks the identities, route order and measurements. Review the reported
+grades and serial retries against the final published cards before promotion.
+
 ## Interpreting qualification
 
 Use `inventory.regular.matchedSample` and its postseason counterpart to
@@ -527,6 +540,18 @@ exhaustion, retries or invalid counters keep the combined check open even if the
 pages match. A missing log explicitly reports consumer delivery as unverified. With a valid log,
 `visits` compares each sample with the consumer build and `states` compares it
 with the target deployment. No live purge is sent.
+
+New batch summaries contain the observation time in epoch milliseconds
+(`observedAtMs`). The probe compares it to each navigation’s first byte and
+the response’s `Age` in seconds. A visit before the receipt, an older cached
+response or a hit with no valid age blocks confirmation. Inspect the clocks
+before acting on a conflict. `undated` means a legacy log supports only the
+build comparison. `no-age` means a non-hit provided no age. Neither confirms
+that a particular tag was purged.
+
+A `readinessTimeout` excludes that visit from the median even if the page
+eventually finishes loading. A failed probe reports the phase (setup,
+navigation, visual readiness or measurement) without request details.
 
 Keep the CFB and NFL samples separate. Inspect TTFB, response-to-paint, LCP type
 and the cache result. Mixed cache states have no pooled median. UNKNOWN records

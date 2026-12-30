@@ -107,6 +107,17 @@ export function combineShards(plan, expected, parts, now) {
     return { measured, started, conflict };
 }
 
+// Summarize the collected measurements only. A retry belongs to the
+// coordinator and is never counted as a pass or a performance failure.
+export function shardSummary(plan, expected, reports, now) {
+    const { measured, conflict } = combineShards(plan, expected, reports, now);
+    if (conflict) throw new Error('Deployment changed during Lighthouse measurements');
+    const planned = plan.flat().length;
+    const grades = { pass: 0, warn: 0, fail: 0 };
+    for (const { cls, lcp } of measured.values()) grades[gradeVitals(cls, lcp)]++;
+    return { planned, measured: measured.size, serialRetries: planned - measured.size, grades };
+}
+
 // Run the original serial check for every explicit retry and any route with
 // a site-specific 403. Callers already filtered owner and entitlement redirects.
 export async function coordinatePaths(paths, matrix, site403, serial, record) {

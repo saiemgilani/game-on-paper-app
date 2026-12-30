@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, layoutShiftWindow, mobileSummary, receiptComparison, receiptEvidence } from '../scripts/lib/football-delivery.mjs';
+import { ageSeconds, allowResource, cacheState, consumerState, consumerSummary, deliveryState, firstScreenReady, layoutShiftScore, layoutShiftWindow, mobileSummary, receiptComparison, receiptEvidence } from '../scripts/lib/football-delivery.mjs';
 
 const build = '2ae64cabf2c3b3b857909588f0435bae3c48d2fa-52203450048';
 const sample = { cache: 'HIT', status: 200, visualReady: true, canonical: true, version: build, overflow: 0, lcp: 1200, ttfb: 100 };
@@ -82,6 +82,28 @@ describe('anonymous delivery evidence', () => {
         }
         expect(deliveryState(sample, build + '1')).toBe('different-build');
         expect(mobileSummary([sample, sample], build).complete).toBe(false);
+    });
+
+    it('does not count a late first screen as a stable observation', () => {
+        const late = { ...sample, readinessTimeout: true };
+        expect(deliveryState(late, build)).toBe('incomplete');
+        expect(mobileSummary([sample, sample, late], build).complete).toBe(false);
+    });
+
+    it('checks the age of hits against a dated receipt even when all footers match', () => {
+        const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
+        const row = { ...sample, responseStartMs: batch.observedAtMs + 2300, ageSeconds: ageSeconds('2') };
+        const check = (patch: object) => receiptEvidence(batch, [row, { ...row, ...patch }, row], build);
+        expect(check({})).toMatchObject({ currentPair: true, timing: ['consistent', 'consistent', 'consistent'] });
+        expect(check({ ageSeconds: 4 })).toMatchObject({
+            currentPair: false, timing: ['consistent', 'older-than-receipt', 'consistent'],
+        });
+        expect(check({ responseStartMs: batch.observedAtMs - 1 }).currentPair).toBe(false);
+        expect(check({ cache: 'MISS', ageSeconds: null }).currentPair).toBe(true);
+        for (const age of [undefined, '', '-1', '1.5', '1,2', '1e2', '9007199254740992']) {
+            expect(ageSeconds(age)).toBeNull();
+            expect(check({ ageSeconds: ageSeconds(age) }).currentPair).toBe(false);
+        }
     });
 
     it('separates purge acknowledgement from page delivery and failed retries', () => {

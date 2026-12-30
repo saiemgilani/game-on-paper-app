@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { combineShards, coordinatePaths, identity, sample, shardPlan } from '../scripts/lib/evidence-shards.mjs';
+import { combineShards, coordinatePaths, identity, sample, shardPlan, shardSummary } from '../scripts/lib/evidence-shards.mjs';
 import { gradeVitals } from '../scripts/lib/flag-evidence-checks.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS } from '../src/features/flags/registry';
@@ -76,6 +76,17 @@ test('legacy combined counts still need a possible three-visit outcome', () => {
     expect(combineShards(plan, key, reports, 10).measured.get(duke)?.breaches).toBe(2);
     Object.assign(row, { lcp: 4001, breaches: 1 });
     expect(() => combineShards(plan, key, reports, 10)).toThrow('median contradicts');
+});
+
+test('offline report counts only measured routes and never summarizes a superseded run', () => {
+    const reports = parts();
+    reports[0].samples[0] = { path: duke, retry: true };
+    expect(shardSummary(plan, key, reports, 10)).toEqual({
+        planned: 2, measured: 1, serialRetries: 1, grades: { pass: 0, warn: 1, fail: 0 },
+    });
+    expect(() => shardSummary(plan, { ...key, retry: '2' }, reports, 10)).toThrow('identity mismatch');
+    Object.assign(reports[0], { conflict: { path: duke, reason: 'unexpected-build' } });
+    expect(() => shardSummary(plan, key, reports, 10)).toThrow('Deployment changed');
 });
 
 test('zero paint retries at collection and fails validation in a submitted shard', () => {

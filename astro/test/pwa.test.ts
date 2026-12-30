@@ -491,6 +491,28 @@ describe('public/sw.js', () => {
         } finally { vi.useRealTimers(); }
     });
 
+    test('a verified icon can load before storage returns, but a challenge must wait for the copy', async () => {
+        const path = '/assets/img/web-app-manifest-192x192.png';
+        const w = await worker();
+        const open = w.api.open;
+        let resume!: () => void;
+        const pending = new Promise<void>(resolve => { resume = resolve; });
+        w.api.open = async name => {
+            const cache = await open(name);
+            return { ...cache, match: async key => { await pending; return cache.match(key); } };
+        };
+        try {
+            // Keep the storage deadline frozen until the validated response arrives.
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            const response = await w.respond(path);
+            expect(Buffer.from(await response!.arrayBuffer())).toEqual(icon);
+            w.net.mockImplementationOnce(async () => new Response('challenge', { status: 403 }));
+            const fallback = w.respond(path);
+            resume();
+            expect(Buffer.from(await (await fallback)!.arrayBuffer())).toEqual(icon);
+        } finally { resume(); vi.useRealTimers(); await w.settle(); }
+    });
+
     test('a challenge during refresh cannot replace the installed icon', async () => {
         const w = await worker();
         const path = '/assets/img/web-app-manifest-192x192.png';

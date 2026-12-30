@@ -122,6 +122,7 @@ describe('answering a batch', () => {
             const purge = async (): Promise<Outcome[]> => ['done', 'done', { error: 'limited' }, { error: 'failed' }];
             await runJobs({ queue: QUEUES.purge.queue, messages } as unknown as MessageBatch, { purge, webhook: vi.fn(), repack: vi.fn() }, async () => {});
             expect(info).toHaveBeenCalledWith('purge-batch', {
+                observedAtMs: expect.any(Number),
                 consumerBuild: version === deployment ? deployment : null, acknowledged: 2, recovered: 1, exhausted: 1, retrying: 1, oldestSeconds: expect.any(Number),
             });
             expect(info.mock.calls[0][1].oldestSeconds).toBeGreaterThanOrEqual(start);

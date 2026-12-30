@@ -117,7 +117,7 @@ export function deliveryState(sample, expected) {
     if (typeof expected !== "string" || !/^[a-f0-9]{40}-\d+$/.test(expected) || sample?.status !== 200 || sample.canonical !== true ||
         typeof sample.version !== "string" || !/^[a-f0-9]{40}-\d+$/.test(sample.version)) return 'unverified';
     if (sample.version !== expected) return 'different-build';
-    if (sample.visualReady !== true || !Number.isFinite(sample.lcp) || sample.lcp <= 0 || !Number.isFinite(sample.ttfb)
+    if (sample.readinessTimeout || sample.visualReady !== true || !Number.isFinite(sample.lcp) || sample.lcp <= 0 || !Number.isFinite(sample.ttfb)
         || sample.ttfb < 0 || sample.ttfb > sample.lcp || !Number.isFinite(sample.overflow) || sample.overflow < 0) return 'incomplete';
     return sample.overflow > 0 ? 'overflow' : 'matched';
 }
@@ -129,6 +129,27 @@ function staleVisitsOf(samples) {
         ['STALE', 'UPDATING'].includes(cacheState(row?.cache)) ? [i + 1] : []);
 }
 
+export function ageSeconds(value) {
+    if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
+    const seconds = Number(value);
+    return Number.isSafeInteger(seconds) ? seconds : null;
+}
+
+// Age is rounded to whole seconds and the clocks are independent. An
+// explicit conflict rules out confirmation. Agreement does not prove a
+// particular cache tag was invalidated.
+function receiptTiming(batch, row) {
+    const observed = batch.observedAtMs;
+    if (observed === undefined) return 'undated';
+    if (!Number.isSafeInteger(observed) || observed <= 0 ||
+        !Number.isSafeInteger(row?.responseStartMs) || row.responseStartMs <= 0) return 'unverified';
+    const elapsed = row.responseStartMs - observed;
+    if (elapsed < 0) return 'before-receipt';
+    if (row.ageSeconds == null && cacheState(row.cache) !== 'HIT') return 'no-age';
+    if (!Number.isSafeInteger(row.ageSeconds) || row.ageSeconds < 0) return 'unverified';
+    return row.ageSeconds > Math.ceil(elapsed / 1000) ? 'older-than-receipt' : 'consistent';
+}
+
 // Compare every visit independently. A stale consumer can serve the same
 // revision as a stale page, so neither comparison substitutes for the other.
 export function receiptEvidence(batch, samples, expected) {
@@ -138,10 +159,12 @@ export function receiptEvidence(batch, samples, expected) {
     // Agreement alone includes old builds and non-rendering pages. Keep it
     // distinct from a current acknowledgement with three usable page reads.
     const staleVisits = staleVisitsOf(samples);
+    const timing = samples.map(row => receiptTiming(batch, row));
     const currentPair = consumer.state === 'acknowledged' && visits.length === 3
         && visits.every(state => state === 'matched') && !staleVisits.length
+        && timing.every(value => ['undated', 'consistent', 'no-age'].includes(value))
         && samples.every(row => cacheState(row.cache) !== 'UNKNOWN');
-    return { consumer, pageVsConsumer: compareVisits(visits), visits, currentPair, staleVisits };
+    return { consumer, pageVsConsumer: compareVisits(visits), visits, currentPair, staleVisits, timing };
 }
 
 export function mobileSummary(samples, expected) {
