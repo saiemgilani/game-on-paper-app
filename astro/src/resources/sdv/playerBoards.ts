@@ -3,6 +3,7 @@ import { ALL_TIME_MIN_SAMPLE, ALL_TIME_PLAYER_LIMIT, playerMetricsFor } from '..
 import { LEAGUES, type League, leagueSource } from '../../utils/league';
 import { playerBoardSort } from '../../utils/players';
 import { statSearchQuery } from '../../utils/statSearch';
+import type { TableCheck } from './response';
 import { requestTable, retrieveRowsFrom, type SdvPin } from './transport';
 import type { SDVPlayerSummary } from './summaries';
 import type { SummaryType } from './seasonSummaries';
@@ -27,6 +28,28 @@ export function allTimePlayerQuery(category: string, metric: string, league: Lea
     return q;
 }
 
+// A full top-100 page can have a continuation. A short page that declares
+// more rows would understate the board and its guest cut for three days.
+function allTimePage(league: League, metric: string): TableCheck {
+    return ({ data, count, next }) => {
+        if (data.length === 0 || data.length > ALL_TIME_PLAYER_LIMIT
+            || (count !== undefined && count !== data.length)
+            || (data.length < ALL_TIME_PLAYER_LIMIT && next != null)) return false;
+        const seen = new Set<string>();
+        for (const row of data) {
+            const { season, player_id: player, team_id: team } = row;
+            if (typeof season !== 'number' || !LEAGUES[league].seasons.includes(season)
+                || !(typeof player === 'string' ? player.trim() : Number.isSafeInteger(player))
+                || !Number.isFinite(row[metric])) return false;
+            // A player can rank in multiple seasons, or play for two clubs.
+            const key = season + '/' + player + '/' + team;
+            if (seen.has(key)) return false;
+            seen.add(key);
+        }
+        return true;
+    };
+}
+
 /** A cold all-time read sorts the whole table; past this the page says the board is unavailable instead of hanging. */
 export const ALL_TIME_TIMEOUT_MS = 20_000;
 
@@ -43,6 +66,7 @@ export async function retrieveAllTimePlayerSeasons({ category, metric, league = 
         const content = await requestTable<SDVPlayerSummary>(category, {
             source: leagueSource(league), query: allTimePlayerQuery(category, metric, league),
             cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: ALL_TIME_TIMEOUT_MS, pin,
+            checkTable: allTimePage(league, metric),
         });
         return content.data;
     } catch (err) {

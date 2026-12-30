@@ -116,12 +116,12 @@ const title = 'Route access';
                     {rows.map(({ sample, results }) => {
                         const current = results.find(r => r.tier === view.tier)!;
                         const [guest, plus] = results;
-                        const war = sample.flags.includes('player-pages') && guest.access === 'Open';
+                        const section = guest.access === 'Open' && (sample.basketballSection || sample.flags.includes('player-pages'));
                         const form = sample.flags.includes('form') && guest.access === 'Teaser';
                         return <tr data-route={sample.name + ' ' + sample.path}>
                             <th scope="row">{sample.name}<small class="d-block fw-normal">{sample.path}</small>
-                                {war && guest.reason === plus.reason && <small class="d-block fw-normal">Guest and Plus · {guest.reason}</small>}
-                                {war && guest.reason !== plus.reason && <>
+                                {section && guest.reason === plus.reason && <small class="d-block fw-normal">Guest and Plus · {guest.reason}</small>}
+                                {section && guest.reason !== plus.reason && <>
                                     <small class="d-block fw-normal">Guest · {guest.reason}</small>
                                     <small class="d-block fw-normal">Plus · {plus.reason}</small>
                                 </>}

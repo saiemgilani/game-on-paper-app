@@ -129,9 +129,9 @@ function receivedLine(data: unknown): LiveLine | null {
 }
 
 /** Keeps a connection to `url` and hands over each line. Answers a stop. */
-export function listen(url: string, got: (line: LiveLine) => void, Socket: typeof WebSocket = WebSocket): () => void {
+export function listen(url: string, got: (line: LiveLine) => void, Socket: typeof WebSocket = WebSocket) {
     let ws: WebSocket | undefined, timer: ReturnType<typeof setTimeout>, beat: ReturnType<typeof setInterval>;
-    let tries = 0, heard = false;
+    let tries = 0, heard = false, lastContact = 0;
     const drop = () => {
         clearInterval(beat);
         clearTimeout(timer);
@@ -149,11 +149,13 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         // Browsers can refuse a connection synchronously. Page refresh
         // must keep working and the regular reconnect backoff still applies.
         try { ws = new Socket(url); } catch { again(); return; }
+        lastContact = Date.now();
         ws.onclose = again;
         ws.onmessage = ({ data }) => {
             const line = data === 'pong' ? null : receivedLine(data);
             if (!line && data !== 'pong') return;
             heard = true;
+            lastContact = Date.now();
             tries = 0;
             if (line) got(line);
         };
@@ -167,7 +169,17 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         }, PING_MS);
     };
     open();
-    return drop;
+    return Object.assign(drop, {
+        // Some phone browsers pause timers without a freeze event. Don't
+        // wait two more beats to replace a silent socket on return. Leave
+        // active reconnect backoff or a recently heard socket alone.
+        check() {
+            if (ws && Date.now() - lastContact >= PING_MS) {
+                drop();
+                open();
+            }
+        },
+    });
 }
 
 /** What LivePush.astro runs. The reader's broadcast delay holds a pushed score as it holds a render. */
@@ -209,7 +221,11 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
         if (offline || hidden || frozen) {
             disconnect?.();
             disconnect = undefined;
-        } else disconnect ??= listen(url, receive, Socket);
+        } else if (!disconnect) {
+            disconnect = listen(url, receive, Socket);
+        } else if (event.type === 'visibilitychange') {
+            disconnect.check();
+        }
     };
     const lifecycle = ['visibilitychange', 'freeze', 'resume'];
     for (const event of lifecycle) doc.addEventListener(event, update);

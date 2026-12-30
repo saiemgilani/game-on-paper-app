@@ -246,6 +246,22 @@ describe('the connection', () => {
         expect([ws.closed, Fake.made.length]).toEqual([true, 2]);
         stop();
     });
+    test('returning to the tab respects an active heartbeat, scheduled reconnect and stop', () => {
+        const { stop } = start();
+        const [ws] = Fake.made;
+        vi.advanceTimersByTime(45_000);
+        ws.onmessage!({ data: 'pong' });
+        stop.check();
+        ws.onclose!();
+        stop.check();
+        expect(Fake.made).toHaveLength(1);
+        vi.advanceTimersByTime(3_001);
+        expect(Fake.made).toHaveLength(2);
+        stop();
+        vi.advanceTimersByTime(90_000);
+        stop.check();
+        expect(Fake.made).toHaveLength(2);
+    });
     test('goes on asking, less and less often, and a line starts the count again', () => {
         const { stop } = start();
         /** seconds from losing the connection to the next try */
@@ -412,6 +428,34 @@ describe('the page\'s script, with a broadcast delay', () => {
         stop();
         visibility('visible');
         expect(Quiet.last).toBe(last);
+    });
+
+    test('foregrounding a suspended connection without freeze replaces it once and preserves delay', () => {
+        const { doc, stop, header } = start(15);
+        const view = doc.defaultView!;
+        const visibility = (value: DocumentVisibilityState) => {
+            Object.defineProperty(doc, 'visibilityState', { configurable: true, value });
+            doc.dispatchEvent(new view.Event('visibilitychange'));
+        };
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        const first = Quiet.last;
+        first.onmessage({ data: JSON.stringify(line(POSTS[2])) });
+        visibility('hidden');
+        visibility('visible');
+        expect(Quiet.last).toBe(first); // quick app switch, no missed heartbeat
+        visibility('hidden');
+        vi.setSystemTime(Date.now() + 90_000); // no timers fired during suspension
+        visibility('visible');
+        const next = Quiet.last;
+        expect(next).not.toBe(first);
+        expect(first.onmessage).toBeNull();
+        visibility('visible');
+        expect(Quiet.last).toBe(next);
+        next.onmessage({ data: JSON.stringify(line(POSTS[0])) });
+        expect(header()).toContain('B 0');
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toContain('B 10');
+        stop();
     });
 
     test('a frozen page drops a stale socket and resumes once, without bypassing pagehide or delay', () => {

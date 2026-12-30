@@ -324,19 +324,30 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             save.textContent = saved ? 'Replace saved board' : 'Save on this device';
             return true;
         };
+        let storageFailed = false;
         const update = (action?: 'save' | 'remove') => {
             try {
+                // A resumed tab can accept a click before a queued storage
+                // event. Refresh the displayed board before replacing it.
+                const hadBoard = !open.hidden;
+                if (action && showSaved() && (hadBoard || !open.hidden)) {
+                    storageFailed = false;
+                    status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
+                        : 'Saved board changed in another tab. Review it before trying again.';
+                    return;
+                }
                 if (action === 'save') win.localStorage.setItem(key, boardUrl().search);
                 if (action === 'remove') win.localStorage.removeItem(key);
                 const changed = showSaved();
                 if (action) status.textContent = action === 'save' ? 'Board saved on this device' : 'Saved board removed';
                 // A change in another tab supersedes our save confirmation.
                 // Don't dismiss a selected copy link while the user still needs it.
-                else if (changed && fallback.hidden) status.textContent = '';
+                else if ((changed || storageFailed) && fallback.hidden) status.textContent = '';
+                storageFailed = false;
                 if (action === 'remove') save.focus();
             } catch {
                 // A successful read must clear this error even when the saved URL is unchanged.
-                previous = undefined;
+                storageFailed = true;
                 if (fallback.hidden) status.textContent = 'Device storage unavailable. Copy the board link instead.';
             }
         };
