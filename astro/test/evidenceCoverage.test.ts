@@ -43,8 +43,10 @@ test('a matching digest alone cannot hide an altered detail card', () => {
     const routes = ['/about'];
     const entry = { commit: 'new', routes, statuses: { E2: 'fail' }, servedVersions: { '/about': ['build'] } };
     const card = { ...entry, flag: 'about-page', manifest: { routes }, checks: { E2: { status: 'fail' } } };
-    expect(matchesDetails('about-page', entry, card)).toBe(true);
+    expect(matchesDetails('about-page', entry, card, structuredClone(card))).toBe(true);
+    const edited = { ...card, checks: { ...card.checks, E6: { prs: [1, 2] } } };
+    expect(matchesDetails('about-page', entry, edited, card)).toBe(false);
     for (const change of [{ servedVersions: {} }, { manifest: {} }, { checks: { E2: { status: 'pass' } } }]) {
-        expect(matchesDetails('about-page', entry, { ...card, ...change })).toBe(false);
+        expect(matchesDetails('about-page', entry, { ...card, ...change }, { ...card, ...change })).toBe(false);
     }
 });

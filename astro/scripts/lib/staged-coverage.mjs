@@ -2,8 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 
 // The staged detail and registry are separate files. Check the actual
 // displayed grades and observed routes even if the digest was copied intact.
-export function matchesDetails(name, entry, card) {
-    return card?.flag === name && card.commit === entry.commit && card.generated_at === entry.generated_at
+export function matchesDetails(name, entry, card, measured) {
+    return isDeepStrictEqual(card, measured) && card?.flag === name && card.commit === entry.commit && card.generated_at === entry.generated_at
         && card.method === entry.method && card.verdict_digest === entry.verdict_digest
         && card.automated_state === entry.automated_state
         && isDeepStrictEqual(card.manifest?.routes, entry.routes)

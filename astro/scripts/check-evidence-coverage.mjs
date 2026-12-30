@@ -8,7 +8,8 @@ const run = read(source);
 const { missing, mismatched } = coverage(read(published), run, revision, !!selection?.trim());
 for (const [name, entry] of Object.entries(run.flags)) {
     const card = read(join(dirname(published), name, 'evidence.json'));
-    if (!matchesDetails(name, entry, card)) mismatched.push(name);
+    const measured = read(join(dirname(source), name, 'evidence.json'));
+    if (!matchesDetails(name, entry, card, measured)) mismatched.push(name);
 }
 if (missing.length) console.log('Missing preview cards', missing.join(', '));
 if (mismatched.length) console.log('Mismatched cards', mismatched.join(', '));
