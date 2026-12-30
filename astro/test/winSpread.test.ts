@@ -22,6 +22,28 @@ describe('the chance of a win total', () => {
             });
         }
     });
+    test('impossible records never allocate bins or imply a certain finish', () => {
+        for (const day of SIMS) {
+            const t = day.teams[0];
+            for (const patch of [{ games_remaining: -1 }, { games_remaining: 1.5 }, { games_remaining: 1e12 },
+                { wins: -1 }, { wins: 1.5 }, { proj_wins: t.wins - 1 }, { proj_wins: t.wins + t.games_remaining + 1 }, { proj_wins_sd: -1 }]) {
+                expect(winSpread({ ...t, ...patch })).toBeNull();
+            }
+        }
+    });
+
+    test('a truncated or out-of-range seed distribution is unavailable independently of projected wins', () => {
+        for (const day of SIMS) {
+            const team = day.teams[0];
+            const peak = likeliest(places(team)!);
+            for (const value of [null, -0.01, 1.01, peak.p / 2]) {
+                const partial = { ...team, ['p_seed_' + peak.at]: value };
+                expect(places(partial)).toBeNull();
+                expect(winSpread(partial)).toEqual(winSpread(team));
+            }
+        }
+    });
+
     test('a season that is over has its one total; no simulation, none', () => {
         expect(winSpread({ as_of_date: '2026-04-12', wins: 56, games_remaining: 0, proj_wins: 56, proj_wins_sd: 0 })).toEqual([{ at: 56, p: 1 }]);
         expect(winSpread({ as_of_date: '2026-04-12', wins: 56, games_remaining: 3, proj_wins: 57, proj_wins_sd: null } as any)).toBeNull();

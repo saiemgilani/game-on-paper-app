@@ -63,6 +63,18 @@ function fakeAstro(path: string, id: number, flagOverrides: Record<string, boole
     return { astro: { params: { id: String(id) }, url: new URL(`https://gameonpaper.com${path}`), locals: { flagOverrides } as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers() } } as any, cache };
 }
 const ok = <T extends object>(r: T) => { if ('notFound' in r || 'unavailable' in r) throw new Error(JSON.stringify(r)); return r as Exclude<T, { notFound: true } | { unavailable: true }>; };
+test.each([['mbb', DUKE], ['wbb', SC]] as const)('%s requires one dated venue per distinct game', (league, team) => {
+    const rows = of(league, team);
+    const first = rows.find(row => row.home_term !== 0)!;
+    expect(bballScheduleEffect(rows)).not.toBeNull();
+    for (const patch of [
+        { game_id: Number(rows.find(row => row !== first)!.game_id) }, { opp_team_id: 0 },
+        { date: '2025-02-29' }, { date: '' }, { neutral_site: true },
+    ]) {
+        expect(bballScheduleEffect(rows.map(row => row === first ? { ...row, ...patch } : row))).toBeNull();
+    }
+});
+
 const effect = (lg: 'mbb' | 'wbb', id: number) => bballScheduleEffect(of(lg, id))!;
 
 beforeAll(() => { vi.stubGlobal('fetch', () => { throw new Error('unmocked network read'); }); });
