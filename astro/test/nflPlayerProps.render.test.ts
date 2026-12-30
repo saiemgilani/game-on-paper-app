@@ -243,6 +243,17 @@ describe('the NFL props view', () => {
         }
     });
 
+    test('zero-yard rows do not erase published receptions when other yardage is missing', () => {
+        const game = structuredClone(games.nfl);
+        const receiver = game.advBoxScore.receiver;
+        for (const row of receiver) if (row.Yds !== 0) row.Yds = null;
+        game.advBoxScore = { receiver };
+        const view = propsView(ROWS, nflPropsBox(game, TB, CAR, true), NFL_PROPS_OPTIONS)!;
+        const cells = view.away.find(p => p.athleteId === COKER)!.cells;
+        expect(cells.receptions).toMatchObject({ actual: 6, result: 'over' });
+        expect(cells.rec_yds).toMatchObject({ actual: null, result: null });
+    });
+
     test('one-sided receiving coverage cannot establish a zero for the other team', () => {
         const game = structuredClone(games.nfl);
         game.advBoxScore.receiver = game.advBoxScore.receiver.filter((r: any) => Number(r.pos_team) === Number(TB));

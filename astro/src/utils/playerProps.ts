@@ -266,10 +266,17 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     const result = () => ({ status: { completed }, home: side(homeId), away: side(awayId) });
     // Some archived finals contain complete-looking but zero-filled boxes
     // despite positive gains. Restoring a player ID alone cannot repair them.
-    // A partial read of the same box may omit rows or a whole category.
-    const yardage = [...(passing ?? []), ...(rushing ?? []), ...(receiving ?? [])].map(row => row.Yds);
-    if (completed && yardage.includes(0) && yardage.every(value => value == null || value === 0)
-        && game.plays?.some(play => (play.pass || play.rush) && play.statYardage > 0)) {
+    // A partial box needs an actual contradiction. A missing distance on
+    // a credited catch is not a zero, even when unrelated rows have zeros.
+    const fullZeroBox = [passing, rushing, receiving].every(rows => rows?.length && rows.every(row => row.Yds === 0));
+    const completedPasses = [
+        ...(passing ?? []).filter(row => row.Comp > 0),
+        ...(receiving ?? []).filter(row => row.Rec > 0),
+    ];
+    const zeroCompletions = completedPasses.length > 0 && completedPasses.every(row => row.Yds === 0)
+        && [passing, rushing, receiving].every(rows => !rows || rows.every(row => row.Yds == null || row.Yds === 0));
+    if (completed && game.plays?.some(play => play.statYardage > 0
+        && ((fullZeroBox && (play.pass || play.rush)) || (zeroCompletions && play.pass)))) {
         return result();
     }
     for (const r of passing ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
