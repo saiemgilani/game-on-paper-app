@@ -176,12 +176,23 @@ def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFr
     ):
         raise ContractError("incomplete independent opener")
     source = espn.filter(pl.col("game_id") == 270906011).select("id")
-    ids = [int(str(i).removeprefix("270906011")) for i in source["id"]]
+    # Preserve the four-digit suffix, including the leading zeros.
+    if not source["id"].dtype.is_integer() or not source["id"].is_between(
+        2709060110000, 2709060119999
+    ).fill_null(False).all():
+        raise ContractError("unexpected ESPN opener identity")
+    ids = [i % 10000 for i in source["id"]]
     # The touchdown sits between the Addai run and the extra point in both feeds.
     if len(ids) != 28 or ids[-4:] != [616, 638, 658, 674]:
         raise ContractError("unexpected ESPN opener sequence")
     ids[-3] = 3525
-    mapped = game.filter(pl.col("play_id").is_in([float(i) for i in ids]))
+    # ESPN begins on the first pass after the opening kickoff.
+    # All 28 plays are contiguous in the independent log.
+    if game.head(3).select("play_id", "play_type").rows() != [
+        (1, None), (35, "kickoff"), (57, "pass")
+    ]:
+        raise ContractError("unexpected opener kickoff sequence")
+    mapped = game.slice(2, 28)
     td = mapped.filter(pl.col("play_id") == 3525)
     if mapped["play_id"].to_list() != ids or td.select(
         "touchdown", "qtr", "posteam", "total_home_score"

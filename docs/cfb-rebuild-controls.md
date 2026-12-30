@@ -355,10 +355,14 @@ or publication checks change. The scoring fixture retains only the
 summary's scoring IDs, teams, quarters, clocks and totals.
 
 The served check also compares play order, teams and score timing on
-every control play, with a separate moment check for order and score.
+every control play. For the selected highlight, `moment_details_match`
+compares the period, clock and play text with the same play ID. Check
+these independently of the WPA and winner calculations.
 The repair check reports the new games and exact plays moving each
 competition rank relative to each frozen schedule. It independently
 recounts the rank without additions before accepting the proposed file.
+Every added play must include nonnegative integer scores on both sides.
+This checks completeness. Confirm final scores with the schedule separately.
 
 The served command separates missing frames from changed ones. Check
 coverage_matches for the two partial markers, period counts and overtime
@@ -375,6 +379,9 @@ the feed stopped but lost 31–32. The
 also confirm the scoring teams and post-conversion totals at 3:36 and
 0:46 of the second quarter and 11:50 of the third. The score replay
 checks each clock and quarter independently of the play identifiers.
+For each preceding score, check the scorer, period and clock as well
+as both totals. Play 079 records UAB's extra point with 0:46 left
+in the second quarter and repeats the 21–12 totals on play 078.
 
 The proposed-release report gives the nearest strictly worse and better
 plays on either side of Indiana's unrounded value. The tie count includes

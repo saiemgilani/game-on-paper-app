@@ -226,6 +226,18 @@ def test_independent_2013_passing_totals_and_2007_opener():
     assert mapped.filter(pl.col("espn_id") == 2709060110638)["play_id"].item() == 3525
     with pytest.raises(ContractError, match="incomplete"):
         opener_crosswalk(espn, independent.slice(1))
+    # Substituting the kickoff for the opening pass still produces
+    # 28 distinct, ordered matches and preserves the disputed touchdown.
+    substituted = espn.with_columns(pl.when(pl.col("id") == 2709060110057)
+                                    .then(2709060110035).otherwise(pl.col("id")).alias("id"))
+    with pytest.raises(ContractError, match="opener play order"):
+        opener_crosswalk(substituted, independent)
+    unpadded = espn.with_columns(pl.when(pl.col("id") == 2709060110057)
+                                .then(27090601157).otherwise(pl.col("id")).alias("id"))
+    with pytest.raises(ContractError, match="ESPN opener identity"):
+        opener_crosswalk(unpadded, independent)
+    with pytest.raises(ContractError, match="opener kickoff"):
+        opener_crosswalk(espn, pl.concat([independent[:2].reverse(), independent[2:]]))
     model = pl.read_parquet(FIXTURE.with_name("nfl_2007_model.parquet"))
     credits = model_ledger(mapped, model)
     for play, field, value in [(3370, "timeout", 0), (1413, "epa", None)]:
@@ -288,6 +300,21 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
                      "play_yards_before_spot_review": 84, "yards": 116}
     assert rows.filter(pl.col("play_yards_before_spot_review") != pl.col("yards")).height == 1
     assert rows.filter(pl.col("athlete_id") == 2580)["attempts"].item() == 19
+    receivers = summary["boxscore"]["players"][0]["statistics"][1]["athletes"]
+    # Gordon has six catches and four named incompletions. Moving
+    # three targets to Fitzgerald preserves the team total.
+    receivers[0]["stats"][-1], receivers[-1]["stats"][-1] = "9", "7"
+    with pytest.raises(ContractError, match="exhibition targets"):
+        replay(plays, summary, passing)
+    # With the ten named targets restored, the team cannot instead
+    # assign more targets than passing attempts.
+    receivers[0]["stats"][-1] = "12"
+    with pytest.raises(ContractError, match="exhibition targets"):
+        replay(plays, summary, passing)
+    receivers[-1]["stats"][-1] = None
+    with pytest.raises(ContractError, match="exhibition targets"):
+        replay(plays, summary, passing)
+    receivers[-1]["stats"][-1] = "4"
     with pytest.raises(ContractError, match="source"):
         replay(plays.slice(1), summary, passing)
     # Replacing AVG with TD leaves the last TD value intact in a naive dict.

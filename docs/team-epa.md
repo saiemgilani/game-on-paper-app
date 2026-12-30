@@ -63,6 +63,9 @@ reconciles each released game's final teams and score with the schedule. For
 and the entire Stanford at California scoring sequence.
 Reconcile inconsistent `drive.isScore` values within each team's drive.
 A single true flag makes the trainer count the entire drive as scored.
+For each scrimmage play, `EPA_success` must match strictly positive EPA.
+An incorrect flag affects both success rate and the set of plays used
+to calculate average EPA on successful plays.
 On scrimmage snaps with a scoring opportunity, retain signed points
 and resolve any missing values before the fit can count them as zero.
 It requires all completed games with an FBS participant and the
@@ -171,6 +174,8 @@ final. The first touchdown between plays 616 and 658 is 638 in ESPN and
 3525 in nflverse. Preserve source order. The comparison writes a local
 crosswalk with 150 unpaired rows and no EPA. Reprocessing needs the model
 owner to reconcile the source and credit rules before filling either box.
+The 28 ESPN plays start with pass 0057 and run through kickoff 0674.
+They match consecutive nflverse rows immediately after plays 1 and 35.
 
 Add --opener-model model_pbp/model_pbp_2007.parquet from the same cut
 to compare the 172 model rows by play, quarter, score and priced team.
@@ -222,6 +227,13 @@ separate fields and identifies yardage before and after the spot review. It chec
 team and each passer and receiver total. Repeated passing lines for
 one athlete fail even when both totals agree. Do not add a play for skipped ID 192
 or change the original passing projection.
+
+The 2013 exhibition feed names receivers on 44 of Rice's 54 throws
+and 28 of Sanders's 34. The box lists 52 and 30 targets respectively.
+Count both full names on completions and abbreviated names on missed
+throws. Each receiver needs at least that many targets and the team
+cannot exceed its passing attempts. Leave the 16 unnamed throws
+unassigned until the gamebook resolves them.
 
 The Paper Index trainer and preflight now use the same chronological
 split check, including a continuous training range as reported in the

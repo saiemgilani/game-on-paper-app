@@ -151,6 +151,13 @@ def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = Non
     bad_flags = [field for field in flags if not _binary_flag(scrimmage[field])]
     if bad_flags:
         blockers.append(f"Invalid scrimmage indicators: {bad_flags}")
+    # A stale binary success flag changes both the success rate and
+    # which EPA values enter the trainer's explosiveness mean.
+    if "EPA_success" not in bad_flags and scrimmage["EPA"].dtype.is_numeric():
+        stale = scrimmage.filter(pl.col("EPA_success").cast(pl.Boolean) != (pl.col("EPA") > 0))
+        if stale.height:
+            first = stale.sort("game_id", "game_play_number").select("game_id", "game_play_number").row(0)
+            blockers.append(f"EPA_success disagrees with EPA ({stale.height} affected), first game/order {first}")
     blockers.extend(_drive_blockers(scrimmage))
     # The CFB trainer sums these snaps after filling null points with 0.
     # Negative values occur in both real cuts and must remain signed.

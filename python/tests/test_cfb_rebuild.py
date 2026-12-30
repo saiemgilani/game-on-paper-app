@@ -574,6 +574,17 @@ def test_scenario_requires_the_original_retained_plays():
     bowl = pl.read_parquet(FIXTURE.with_name("cfb_2026_extension.parquet"))
     trial = rehearse(baseline, pl.concat([baseline, bowl], how="vertical_relaxed"), changes)
     verified = verify(pl.concat([release, bowl], how="vertical_relaxed"))
+    # This new loss changes Indiana's rank. Its prices can still be
+    # valid when the scoreboard projection drops one side of the play.
+    for field, value in (("homeScore", None), ("awayScore", -1)):
+        incomplete = bowl.with_columns(pl.when(pl.col("id") == 401874412619)
+                                       .then(value).otherwise(pl.col(field)).alias(field))
+        with pytest.raises(ContractError, match=f"added play.*{field}.*401874412619"):
+            verify(pl.concat([release, incomplete], how="vertical_relaxed"))
+    fractional = bowl.with_columns(pl.when(pl.col("id") == 401874412619).then(0.5)
+                                   .otherwise(pl.col("homeScore")).alias("homeScore"))
+    with pytest.raises(ContractError, match="added plays require integer homeScore"):
+        verify(pl.concat([release, fractional], how="vertical_relaxed"))
     for field in ("EPA", "wpa"):
         assert verified["release_rankings"][field]["rank_without_additions"] == rankings[field]["rank"]
     assert trial["rankings"] == verified["release_rankings"]
@@ -746,6 +757,13 @@ def test_independent_raw_drive_and_season_story_controls():
     wrong_start = [*events[:2], dict(events[2], awayScore=7), *events[3:]]
     with pytest.raises(ContractError, match="scoring total disagrees before 302450005052"):
         score_replay(season, season, {"scoringPlays": wrong_start})
+    # The PAT repeats the touchdown total. A different team's event at
+    # the same score or a time copied from the next quarter is not proof.
+    for key in ("team", "period", "clock"):
+        altered = events.copy()
+        altered[5] = dict(events[5], **{key: events[3 if key == "team" else 6][key]})
+        with pytest.raises(ContractError, match="scoring team or clock.*302450005079"):
+            score_replay(raw, season, {"scoringPlays": altered})
     scoring["scoringPlays"][3]["clock"] = scoring["scoringPlays"][2]["clock"]
     with pytest.raises(ContractError, match="scoring team or clock"):
         score_replay(raw, season, scoring)
@@ -782,6 +800,11 @@ def test_independent_raw_drive_and_season_story_controls():
             assert report["play_revision_matches"]
             assert not report["moment_matches_play"] and not report["passed"]
         other_play = next(p for p in rows if p is not play)
+        for field in ("period.number", "clock.displayValue", "text"):
+            swapped = [p | {field: other_play[field]} if p is play else p for p in rows]
+            result = served_check(int(game), frames, swapped)
+            assert result["play_revision_matches"] and result["moment_matches_play"]
+            assert not result["moment_details_match"] and not result["passed"]
         other_play["homeScore"] = None
         changed_report = served_check(int(game), frames, rows)
         assert changed_report["moment_matches_play"]
@@ -822,7 +845,8 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
         if path.startswith("schedule?"):
             return [row for row in schedule if row["game_id"] == int(game)]
         if path.startswith("pbp?"):
-            return plays.filter(pl.col("game_id") == int(game)).to_dicts()
+            fields = path.split("&select=")[1].split(",")
+            return plays.filter(pl.col("game_id") == int(game)).select(fields).to_dicts()
         source = stale if len(reads) > switch else fresh
         return source[game][path.split("?")[0].removeprefix("game_story_")]
 

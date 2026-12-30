@@ -310,6 +310,14 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
     )
     if misplaced.height:
         raise ContractError(f"added play ID does not belong to game/play {misplaced.select(keys).sort(keys).row(0)}")
+    # Additions have no frozen scoreboard to compare against. A lost
+    # score on either side still leaves a perfectly rankable WPA or EPA.
+    for field in ("homeScore", "awayScore"):
+        if added.height and not added[field].dtype.is_integer():
+            raise ContractError(f"added plays require integer {field}")
+        invalid = added.filter(pl.col(field).is_null() | (pl.col(field) < 0))
+        if invalid.height:
+            raise ContractError(f"added play has invalid {field} at game/play {invalid.select(keys).sort(keys).row(0)}")
     rankings = extremes(release, _target(release))
     crossings = {field: added.filter(pl.col(field) < rankings[field]["target"])
                  .select("game_id", "id", field).sort([field, "game_id", "id"]).to_dicts()
