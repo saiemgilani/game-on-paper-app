@@ -646,6 +646,23 @@ describe('render', () => {
         await Promise.resolve();
         expect(status.textContent).toBe('Board link copied');
         expect(field.hidden).toBe(true);
+        // A clipboard permission prompt can outlive a competing save in
+        // another tab. Preserve the newer conflict guidance either way.
+        const key = 'gop:team-leaders:/leaders/teams';
+        for (const season of ['2023', '2024']) {
+            const pending = Promise.withResolvers<void>();
+            writeText.mockReturnValueOnce(pending.promise);
+            button.click();
+            const other = '?season=' + season + '&lsort=plays_def';
+            window.localStorage.setItem(key, other);
+            root.querySelector<HTMLButtonElement>('[data-save-board]')!.click();
+            if (season === '2023') pending.resolve();
+            else pending.reject(new Error('Permission denied'));
+            await Promise.resolve();
+            expect(window.localStorage.getItem(key)).toBe(other);
+            expect(status.textContent).toContain('another tab');
+            expect(field.hidden).toBe(true);
+        }
         window.close();
     });
 

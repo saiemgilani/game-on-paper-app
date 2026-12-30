@@ -56,3 +56,43 @@ test('today\'s chances: a bar and a table row for every win total and place wort
     expect(over).not.toMatch(/id="(win|place)-spread/);
     expect(await render(DAYS)).not.toMatch(/id="(win|place)-spread/);
 });
+
+test('a bad probability cannot become a percentage or silently borrow an older day for its legend', async () => {
+    const recent = DAYS.slice(-3);
+    for (const invalid of [-1, 1.01, null]) {
+        const html = await render([...recent.slice(0, 2), { ...recent[2], p_playoffs: invalid }]);
+        const legend = html.split('id="odds-history-legend"')[1].split('</ul>')[0];
+        expect(legend).not.toMatch(/101%|-100%/);
+        expect(legend).toContain('April 5, 2026');
+        expect(html.match(/data-odds="/g)).toHaveLength(3);
+    }
+    const partial = await render([{ ...recent[0], p_playoffs: 2 }, recent[1]]);
+    expect(partial).not.toContain('data-odds="p_playoffs"');
+    expect(partial).toContain('data-odds="p_top6"');
+});
+
+test('the projection band uses paired bounds from the same day and stops at missing intervals', async () => {
+    const [first, second, third, fourth, fifth] = DAYS;
+    for (const patch of [{ proj_wins_p90: null }, { proj_wins_p10: third.proj_wins_p90 + 1 }]) {
+        const gap = { ...third, ...patch };
+        const html = await render([first, second, gap, fourth, fifth]);
+        expect(html.match(/<polygon /g)).toHaveLength(2);
+        const short = await render([second, gap]);
+        expect(short).not.toContain('most likely');
+        expect(short).not.toContain('shaded band');
+        expect(short).toContain('Projected wins: ' + third.proj_wins.toFixed(1));
+    }
+});
+
+test('an odds update without a wins estimate keeps the prior projection date and interval together', async () => {
+    const [previous, latest] = DAYS.slice(-2);
+    const html = await render([previous, { ...latest, proj_wins: null }]);
+    expect(html).toContain('Projected wins: 55.4, most likely 54 to 57');
+    expect(html).toContain('latest April 5, 2026');
+    expect(html).toContain('April 12, 2026');
+    const mixed = DAYS.map((day: Record<string, unknown>, i: number) => i < 6 ? { ...day, proj_wins: null } : day);
+    const reversed = await render(mixed.reverse());
+    expect(reversed).toContain('latest April 12, 2026');
+    const odds = reversed.split('season odds by day')[1].split('</svg>')[0];
+    expect(odds).toContain('>Nov</text>');
+});

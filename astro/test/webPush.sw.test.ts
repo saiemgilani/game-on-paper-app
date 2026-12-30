@@ -133,6 +133,22 @@ test('a final reuses the focused game with one trailing slash and keeps its sect
     expect(w.opened).toEqual([]);
 });
 
+test.each(['cfb', 'nfl'] as const)('a %s final opens its game once after every matching tab closes', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const closed = vi.fn().mockRejectedValue(new Error('closed'));
+    const unrelated = vi.fn();
+    const w = worker([
+        { url, visibilityState: 'visible', focus: closed },
+        { url: url + '/#scoring', visibilityState: 'hidden', focus: closed },
+        { url: url + '?view=box', visibilityState: 'visible', focused: true, focus: unrelated },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag, data: { url: '/' } } });
+    expect(closed).toHaveBeenCalledTimes(2);
+    expect(unrelated).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([url]);
+});
+
 test('a closed tab falls back to a new window and follow links stay on public pages', async () => {
     const url = ORIGIN + '/nfl/game/401772900';
     const w = worker([{ url, focus: async () => { throw new Error('tab closed'); } }]);

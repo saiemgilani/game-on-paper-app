@@ -55,8 +55,10 @@ function strip(v: unknown): string {
     } catch {
         // Relative and malformed reports can contain the same private query
         // parameters as absolute URLs. Keep directive names, never raw input.
-        const bare = s.split(/[?#]/, 1)[0];
-        if (bare.startsWith('/') && !bare.startsWith('//')) return bare.slice(0, 200);
+        // HTTP treats a backslash as a separator and strips embedded tabs
+        // and newlines. A disguised network path can contain userinfo.
+        const bare = s.split(/[?#]/, 1)[0].replace(/[\t\r\n]/g, '');
+        if (bare.startsWith('/') && !bare.startsWith('//') && !bare.includes('\\')) return bare.slice(0, 200);
         return /^[\w-]+$/.test(bare) ? bare.slice(0, 80) : '[invalid]';
     }
 }
