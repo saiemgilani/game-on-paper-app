@@ -128,3 +128,12 @@ test('reject duplicate candidates and invalid ages even with a stale empty block
         expect(() => plan([{ ...candidate, ageDays }])).toThrow('inconsistent');
     }
 });
+
+test.each(['.astro', '.svelte', '.ts'])('escaped guards in %s require review without blocking unrelated escapes', ext => {
+    const check = (name: string) => assessRetirement(row,
+        new Map([...sources, ['src/pages/example' + ext, "isFeatureEnabled('" + name + "')"]]), false);
+    for (const name of ['game\\x2dlinks', 'game\\u002dlinks', 'game\\u{2d}links', 'game\\-links']) {
+        expect(check(name).eligible).toBe(false);
+    }
+    expect(check('other\\x2dlinks').eligible).toBe(true);
+});

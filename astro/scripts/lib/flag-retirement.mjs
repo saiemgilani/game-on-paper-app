@@ -1,14 +1,23 @@
 import ts from 'typescript';
 import { retireAstro } from './retire-astro.mjs';
 
+function unescapeSource(text) {
+    return text.replace(/\\(?:x([\da-fA-F]{2})|u([\da-fA-F]{4})|u\{([\da-fA-F]+)\}|(\r\n?|\n|\u2028|\u2029)|(.))/g,
+        (raw, hex, unit, point, continuation, character) => {
+            if (continuation) return '';
+            if (character) return character;
+            const value = parseInt(hex ?? unit ?? point, 16);
+            return value <= 0x10ffff ? String.fromCodePoint(value) : raw;
+        });
+}
+
 // The audit counts literal strings even in comments. Ignore TS documentation
 // examples only when parsing confirms there are no matching executable strings.
 function isReference(path, text, name) {
-    const literal = text.includes(name);
-    // A cooked string can spell a flag without its literal text appearing
-    // in the file. Preserve the cheap path for ordinary, unrelated files.
-    if (!literal && !/\\(?:x[\da-f]{2}|u(?:[\da-f]{4}|\{)|\r?\n|-)/i.test(text)) return false;
-    if (!path.endsWith('.ts')) return literal;
+    // Astro and Svelte can contain the same escaped JS literals as TypeScript.
+    // Decode only for a conservative match, never for the source rewrite.
+    if (!text.includes(name) && (!text.includes('\\') || !unescapeSource(text).includes(name))) return false;
+    if (!path.endsWith('.ts')) return true;
     const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
     if (file.parseDiagnostics.length) return true;
     function matches(node) {
