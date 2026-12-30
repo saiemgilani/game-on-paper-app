@@ -36,3 +36,18 @@ test('line breaks and backslashes cannot turn a captured screenshot label into a
         expect(await check(route)).toBeNull();
     }
 });
+
+test('admin comparisons keep verified public and preview shots paired on partial captures', async () => {
+    const { adminShots } = await import('../src/utils/flagReadyNotify');
+    const card = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/nba-2026-12-04.json', import.meta.url), 'utf8'));
+    const [phone, desk, beforePhone, beforeDesk] = card.checks.E5.shots;
+    const view = (shots: unknown[], extra = {}) => adminShots({ ...card, ...extra, checks: { E5: { shots } } }, ['/nba']);
+    expect(await view([desk, phone, beforeDesk, beforePhone])).toEqual([beforePhone, phone, beforeDesk, desk]);
+    expect(await view([phone, phone, desk, beforeDesk])).toEqual([beforeDesk, desk]);
+    for (const change of [{ device: 'desktop' }, { route: '/wnba' }, { surface: 'public' }, { path: 'shots/nba/preview-mobile.jpg' }]) {
+        expect(await view([null, { ...phone, ...change }, desk])).toEqual([desk]);
+    }
+    for (const manifest of [{ viewer: 'plus' }, { privateShots: true }]) {
+        expect(await view([phone, desk], { manifest })).toEqual([]);
+    }
+});
