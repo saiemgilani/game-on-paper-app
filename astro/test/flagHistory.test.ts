@@ -1,8 +1,8 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { scanChanges } from '../scripts/lib/flag-history.mjs';
 import { timingSummary } from '../scripts/lib/evidence-timing.mjs';
 import captured from './fixtures/flag-evidence/deploy-completions-2026-12-22.json';
-import { resolveDeployments, requireServedBuild } from '../scripts/lib/live-publication.mjs';
+import { deployments, resolveDeployments, requireServedBuild } from '../scripts/lib/live-publication.mjs';
 
 test('assigns only changed markers to the PR that touched them', async () => {
     const flags = new Map(['nba', 'player-profile-tiles', 'usage-leaderboard'].map(f => [f, new Set<number>()]));
@@ -35,6 +35,36 @@ test('deployment completion takes precedence over run id and late metadata updat
         '1963176a00bd8367789b16083d00a1dfc34f561d-51139682928',
     ]);
     expect(() => resolveDeployments([], jobs)).toThrow();
+});
+
+test('page drift cannot hide a second copy of the same deployment', () => {
+    expect(() => resolveDeployments([...runs, { ...runs[0], status: 'in_progress' }], jobs)).toThrow(/paging/);
+});
+
+test('the first skipped deploy job cannot conceal a second attempt', () => {
+    const web = jobs(runs[0])[0];
+    const failed = { ...runs[0], conclusion: 'failure' };
+    expect(() => resolveDeployments([failed, runs[1]], run => run.id === failed.id
+        ? [{ ...web, conclusion: 'skipped' }, web] : jobs(run))).toThrow(/deploy-web/);
+});
+
+test('deployment and job clocks require valid UTC dates', () => {
+    const stamp = '2026-02-30T01:02:03Z';
+    expect(() => resolveDeployments([{ ...runs[0], updated_at: stamp }], jobs)).toThrow(/history/);
+    expect(() => resolveDeployments([runs[0]], () => [{ ...jobs(runs[0])[0], completed_at: stamp }])).toThrow(/attempt/);
+});
+
+test('a partial jobs page cannot prove that smoke checks passed', () => {
+    const read = vi.fn().mockReturnValueOnce(JSON.stringify(runs[0]))
+        .mockReturnValueOnce(JSON.stringify({ total_count: jobs(runs[0]).length + 1, jobs: jobs(runs[0]) }));
+    expect(() => deployments(1, read)).toThrow(/Incomplete/);
+});
+
+test('failed or cancelled smoke steps invalidate a nominally green workflow', () => {
+    for (const conclusion of ['failure', 'cancelled']) {
+        const web = { ...jobs(runs[0])[0], steps: [{ name: 'Smoke check the site', conclusion }] };
+        expect(() => resolveDeployments([runs[0]], () => [web])).toThrow(/smoke/);
+    }
 });
 
 test('an older rerun wins only when its own web attempt completed last', () => {
