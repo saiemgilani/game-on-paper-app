@@ -120,6 +120,7 @@ def unnamed_attempts(pbp: pl.DataFrame) -> pl.DataFrame:
         {
             "game_id": GAME, "play_id": play["id"], "order": play["game_play_number"],
             "drive_id": play["drive.id"], "drive_team_id": play["pos_team_id"],
+            "drive_team": play["drive.team.abbreviation"], "yards_to_goal": play["start.yardsToEndzone"],
             "passer": passer, "interception": play["int"],
             # An interception may also have an intended receiver.
             "needs_target_review": True,

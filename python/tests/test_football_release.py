@@ -229,6 +229,9 @@ def test_independent_2013_passing_totals_and_2007_opener():
     )
     with pytest.raises(ContractError, match="incomplete independent opener"):
         opener_crosswalk(espn, damaged)
+    for invalid in (float("nan"), -1, 3947.5):
+        with pytest.raises(ContractError, match="incomplete independent opener"):
+            opener_crosswalk(espn, damaged.with_columns(pl.col("play_id").fill_null(invalid)))
     # The fumble return and the pick-six were defensive scores. The
     # scoreboard and final totals alone cannot validate the credited team.
     for play, field, bad in [(950, "td_team", "IND"), (3925, "td_team", "NO"),
@@ -304,6 +307,8 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     attempts = unnamed_attempts(plays.reverse())
     assert attempts.height == attempts["play_id"].n_unique() == 16
     assert attempts.filter(pl.col("needs_target_review")).height == 16
+    brees = attempts.filter(pl.col("play_id") == 3401260350049)
+    assert brees.select("drive_team", "yards_to_goal").row(0) == ("RIC", 15)
     assert attempts.filter(pl.col("needs_target_review"))["interception"].sum() == 6
     assert attempts["order"].is_sorted() and attempts["interception"].sum() == 6
     assert attempts.filter(pl.col("play_id") == 3401260350049)["passer"].item() == "D.Brees"

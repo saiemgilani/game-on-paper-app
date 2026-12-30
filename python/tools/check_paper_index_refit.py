@@ -164,7 +164,10 @@ def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = Non
             first = both.select("game_id", "game_play_number").row(0)
             blockers.append(f"Ambiguous pass and rush ({both.height} affected), first game/order {first}")
     # Recompute the producer's EPA flags independently of their binary encoding.
-    if scrimmage["EPA"].dtype.is_numeric():
+    epa = scrimmage["EPA"]
+    if not epa.dtype.is_numeric() or epa.null_count() or not epa.is_finite().all():
+        blockers.append("Missing or non-finite scrimmage EPA")
+    if epa.dtype.is_numeric():
         expected = {"EPA_success": pl.col("EPA") > 0}
         if not {"pass", "rush"}.intersection(bad_flags):
             expected["EPA_explosive"] = (

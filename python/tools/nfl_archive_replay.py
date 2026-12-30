@@ -197,6 +197,11 @@ def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFr
         game.height != 178
         or game["play_id"].null_count()
         or game["play_id"].n_unique() != 178
+        # nflverse stores integral play IDs in a floating-point column.
+        or not game["play_id"].dtype.is_numeric()
+        or not game["play_id"].is_finite().all()
+        or not (game["play_id"] > 0).all()
+        or not (game["play_id"] % 1 == 0).all()
         or game.select("qtr", "total_home_score", "total_away_score").tail(1).row(0)
         != (4, 41, 10)
     ):
