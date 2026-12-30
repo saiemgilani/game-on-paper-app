@@ -118,8 +118,7 @@ export const subscriptions = {
         // a team and a season, so the card shows an answer and not the bare form
         leagues: ['cfb', 'nfl'], routes: ['/pro/plays?team=61&season=2025', '/pro/plays?league=nfl&team=9&season=2025&down=3'],
         reads: ['cfb/pbp?season={season}', 'nfl/espn_pbp?season={season}'], sources: ['Data API: GraphQL games and their plays', 'KV: pro:ent'],
-        // #993 is where its rate limit and its kind of read come from: replace it with this page's own PR when that opens
-        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [993],
+        requires: ['pro'], gates: ['owner-decision'], privateShots: true, prs: [1269],
         todo: 'before promotion: the load test (docs/play-finder-load-test.md) and a walkthrough with a Pro entitlement; the preview '
             + 'cookie alone is redirected to /pricing',
     },
