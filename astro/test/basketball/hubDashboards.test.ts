@@ -6,6 +6,7 @@ import { selectElement } from '../../src/utils/selectElement';
 // "follow a team" (a browser-kept pick showing that team's last and next game, record, conference seed or poll rank, and rating rank). Real ESPN scoreboard captures
 // with the real player_war and schedule rows (fixtures/README.md); the Data API is a mocked retrieveRowsFrom, fetch fails the
 // file on any network call, and the picker's inline script runs in jsdom against the rendered page.
+import { capturedHubLines as LINES } from '../helpers/hubGameLines';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -26,7 +27,7 @@ afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
 const fix = (p: string) => readFileSync(new URL(`../fixtures/${p}`, import.meta.url));
 const gz = (p: string) => JSON.parse(gunzipSync(fix(p)).toString());
-const LINES = JSON.parse(fix('hub-game-lines.json').toString()) as Record<string, any[]>;
+
 const BOX = gz('hub-standouts-box.json.gz') as Record<string, any[]>;
 const WP = gz('hub-play-wp.json.gz') as Record<string, number[]>;
 /** `<league>:<season>` -> the real player_war top 25 (the site's current season) / the real season schedule (the boards' seasons) */

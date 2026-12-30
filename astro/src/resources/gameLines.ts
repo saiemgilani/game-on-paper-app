@@ -21,7 +21,7 @@ export interface GameLineRow {
 
 /** Lines move once a night (the nightly build); the read's cache key also carries the table's ingest stamp. */
 const TTL = 6 * 60 * 60;
-const SELECT = 'game_id,n_books,spread_home_open,spread_home_close,total_open,total_close,market_home_wp_open,market_home_wp_close,ats_result';
+const SELECT = 'season,game_id,n_books,spread_home_open,spread_home_close,total_open,total_close,market_home_wp_open,market_home_wp_close,ats_result';
 // ponytail: one read per game (the API has no IN filter, and a college day's ESPN ids are not contiguous); a board past this
 // many games (an all-D-I fallback day) gets lines on its first cards only. A ranged or batched read if that matters.
 export const MAX_LINE_READS = 40;
@@ -30,12 +30,12 @@ export const MAX_LINE_READS = 40;
 export async function retrieveGameLines(league: BasketballLeague, games: readonly { id: string; season: number }[]): Promise<Map<string, GameLineRow>> {
     const src = BASKETBALL[league].gamesSource;
     const rows = await Promise.all(games.slice(0, MAX_LINE_READS).map(({ id, season }) =>
-        retrieveRowsFrom<GameLineRow>(src, 'game_lines', { season: String(season), game_id: id, select: SELECT, limit: '1' }, TTL, false, NBA_READ_TIMEOUT_MS)
-            .catch(() => [] as GameLineRow[])));
+        retrieveRowsFrom<GameLineRow & { season: number }>(src, 'game_lines', { season: String(season), game_id: id, select: SELECT, limit: '2' }, TTL, false, NBA_READ_TIMEOUT_MS)
+            .catch(() => [])));
     const lines = new Map<string, GameLineRow>();
     rows.forEach((matches, i) => {
-        const { id } = games[i];
-        if (matches.length === 1 && String(matches[0]?.game_id) === id) lines.set(id, matches[0]);
+        const { id, season } = games[i];
+        if (matches.length === 1 && matches[0]?.season === season && String(matches[0].game_id) === id) lines.set(id, matches[0]);
     });
     return lines;
 }

@@ -21,7 +21,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveRowsFrom: async (source: { schema: string }, table: string, query: Record<string, string>, ttl: unknown) => {
         api.calls.push({ schema: source.schema, table, query, ttl });
         if (api.fail) throw new Error('down');
-        if (table === 'game_lines') return api.rows;
+        if (table === 'game_lines') return api.rows.slice(0, Number(query.limit));
         if (table === 'rated_priors') { if (api.failPrior) throw new Error('prior down'); return api.prior; }
         throw new Error(`unexpected table ${table}`);
     },
@@ -147,6 +147,10 @@ describe('retrieveGameLine', () => {
     });
     test('a hub read cannot populate another card', async () => {
         api.rows = [row(401809235)];
+        expect(await retrieveGameLines('nba', [{ id: '401809234', season: 2026 }])).toEqual(new Map());
+        expect(api.calls[0].query.limit).toBe('2');
+        expect(api.calls[0].query.select.split(',')).toContain('season');
+        api.rows = [{ ...row(401809234), season: 2025 }];
         expect(await retrieveGameLines('nba', [{ id: '401809234', season: 2026 }])).toEqual(new Map());
         api.rows = [row(401809234), row(401809234)];
         expect(await retrieveGameLines('nba', [{ id: '401809234', season: 2026 }])).toEqual(new Map());
