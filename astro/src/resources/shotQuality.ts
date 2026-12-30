@@ -2,8 +2,8 @@
  * The Data API reads behind points over expected (BB-G15, behind 'bball-poe'): sdv-db's shot quality (BB-D9, sdv-db #195),
  * `shot_quality_game` and `shot_quality_season` in the league's season schema. `nba_stats` / `wnba_stats` are keyed by the
  * stats.nba.com / stats.wnba.com ids (game, team, person; regular season only), `mbb` / `wbb` by ESPN's. Each table has a
- * `level = 'team'` row (person_id null) and one `level = 'player'` row per shooter. Every number is the producer's: the
- * pages read and format, nothing is summed or re-modelled here. A league's first season is the model's warm-up: no rows.
+ * `level = 'team'` row (person_id null) and one `level = 'player'` row per shooter. The pages derive comparison rates from
+ * these totals without combining teams or changing the underlying shot model. A league's first season is the model's warm-up: no rows.
  */
 import { retrieveRows } from './sdv';
 import type { BasketballLeague } from '../utils/league';
@@ -33,7 +33,7 @@ export interface ShotQualityRow {
     xpts: number | null;
     /** pts - xpts */
     poe: number | null;
-    /** one standard error of poe, from the make chances alone */
+    /** standard deviation of points from the make chances alone */
     poe_se: number | null;
     /** expected points per shot: shot quality */
     xpps: number | null;

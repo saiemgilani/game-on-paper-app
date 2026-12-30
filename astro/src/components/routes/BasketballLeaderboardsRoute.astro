@@ -10,6 +10,7 @@
 import { SELECT_NAV } from '../../utils/adminView';
 import ColumnPicker from '../leaderboards/ColumnPicker.astro';
 import SpreadStrip from '../leaderboards/SpreadStrip.astro';
+import { signed1, signedZ } from '../../utils/shotQuality';
 import { spreadStrip } from '../../utils/spreadStrip';
 import { sitePagePath } from '../../utils/sitePages';
 import PlusReturn from '../plus/PlusReturn.astro';
@@ -81,6 +82,8 @@ const seasonLacks = basisFallback != null && basisFallback !== 'unknown' && offe
 const dash = '—';
 const fmt = (c: Col, v: number | null): string => (v == null ? dash : view === 'percentiles' ? fmtInt(v) : fmtValue(c, v));
 const fmtValue = (c: Col, v: number): string => {
+    if (c.poeScale === 'per100') return signed1(v);
+    if (c.poeScale === 'z') return signedZ(v);
     switch (c.fmt) {
         case 'int': return fmtInt(v);
         case 'dec1': return fmtDec(v, 1);
@@ -162,7 +165,7 @@ const among = board === 'value' ? 'the season’s players' : board === 'lineups'
 // the impact board keeps player_impact's WAR beside the WAR board's (Q41 B); college VORP reads above WAR by definition (Q43 A)
 const unitNote = board === 'impact' ? (vsCurrent || bpmOnly ? 'Per 100 possessions.' : 'Per 100 possessions, WAR in wins.')
     : board === 'value' ? `Rating per 100 possessions; VORP and WAR are season totals, WAR in wins with its 90% interval (Low to High).${pro ? '' : ' College seasons are short, so VORP (a full season one point per 100 above replacement is 1) reads above WAR (wins); both are the producer’s.'}`
-    : board === 'poe' ? 'Field goals only: free throws are not shots in the model.' : false;
+    : board === 'poe' ? 'Field goals only. POE/100 is points over expected per 100 attempts. The typical swing (1 SD) measures how much makes and misses alone can move the total. The z-score counts those swings above or below expected.' : false;
 // NM-0885: a one-season RAPM order that one season can't settle says so
 const luck = luckNote(board, league, sort);
 // Season vs Current: what each rating is, and Current impact's date (the producer's latest weekly as_of)

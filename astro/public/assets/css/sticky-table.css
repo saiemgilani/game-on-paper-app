@@ -35,3 +35,18 @@
         background-color: var(--gop-dark-bg);
     }
 }
+
+/* The player header spans both rows. The next row starts with GP,
+   which scrolls with the data rather than covering the shot counts. */
+#lb-table[data-board="poe"] thead tr + tr th:first-child {
+    position: static;
+}
+@media (max-width: 575.98px) {
+    #lb-table[data-board="poe"] tbody td:first-child,
+    #poe-players tbody th:first-child {
+        min-width: 7rem;
+        max-width: 9rem;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+}

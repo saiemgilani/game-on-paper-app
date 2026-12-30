@@ -1,7 +1,7 @@
 /**
  * The basketball leaderboards' pure steps (BB-G8, behind 'bball-leaderboards-v2'): the URL controls, the column registry
- * and the one function that turns a row into the number a cell shows. Nothing here aggregates, converts or ranks (rule
- * B6): every value, `_rank` and `_pct` is the producer's column.
+ * and the one function that turns a row into the number a cell shows. The POE board can express the producer's
+ * total per 100 shots and in standard deviations. Ranks and percentiles always come from the producer.
  *
  * Spec §4.3 lists three bugs a basis toggle must not have. Each is closed by construction here, and tested:
  * - an unknown basis never falls through: parseControls whitelists it against the bases the board ships and says so
@@ -14,6 +14,7 @@
 import type { BasketballLeague } from './league';
 import { SUM_HOVER, SUM_LABEL } from './lineupSum';
 import { numberOrNull } from './misc';
+import { poeStats } from './shotQuality';
 
 export const BOARDS = ['impact', 'teams', 'lineups', 'value', 'poe'] as const;
 export type Board = (typeof BOARDS)[number];
@@ -66,6 +67,8 @@ export interface Col {
     group?: string;
     src: string | Partial<Record<Basis, string>>;
     fmt: Fmt;
+    /** A display scale of the producer's unrounded total on the shot making board. */
+    poeScale?: 'per100' | 'z' | 'spread';
     /** lower is better (DRtg, turnovers): the values sort is ascending, so the best comes first either way */
     lowerBetter?: true;
     /** neither end is better (pace): never shaded */
@@ -168,10 +171,13 @@ const VALUE_PRO: readonly Col[] = [
 const POE: readonly Col[] = [
     C('games', 'GP', 'Games with a field-goal attempt', 'games', 'int', { group: 'Sample' }),
     C('attempts', 'FGA', 'Field-goal attempts', 'attempts', 'int', { group: 'Sample' }),
+    // Empty sources keep these display scales out of the Data API select and percentile lookups.
+    C('poe_per_100', 'POE/100', 'Points over expected per 100 field-goal attempts', {}, 'signed1', { group: 'Shot making', noShade: true, poeScale: 'per100' }),
+    C('poe_z', 'z-score', 'How many standard deviations above or below expected', {}, 'signed2', { group: 'Shot making', noShade: true, poeScale: 'z' }),
     C('pts', 'PTS', 'Points from field goals', 'pts', 'int', { group: 'Points' }),
     C('xpts', 'xPTS', 'Expected points: each shot’s make chance times its value, summed', 'xpts', 'dec1', { group: 'Points' }),
     C('poe', 'POE', 'Points over expected: PTS minus xPTS', 'poe', 'signed1', { group: 'Points' }),
-    C('poe_se', '±', 'One standard error of POE, from the make chances alone', 'poe_se', 'dec1', { group: 'Points', noShade: true }),
+    C('poe_se', 'Typical swing (pts)', 'Typical shooting variation in total points from makes and misses alone', 'poe_se', 'dec1', { group: 'Points', noShade: true, poeScale: 'spread' }),
     C('xpps', 'xPTS/FGA', 'Expected points per shot: shot quality', 'xpps', 'dec2', { group: 'Per shot' }),
     C('poe_per_shot', 'POE/FGA', 'Points over expected per shot', 'poe_per_shot', 'signed2', { group: 'Per shot' }),
     C('fg_pct_oe', 'FG% OE', 'Field-goal percentage over expected: shot making', 'fg_pct_oe', 'ppts', { group: 'Per shot' }),
@@ -265,7 +271,7 @@ export function boardSpec(board: Board, league: BasketballLeague, group: TeamGro
     const pro = league === 'nba' || league === 'wnba';
     // season totals beside per-100 rates: one basis, and a qualifier is the board's own gate
     if (board === 'value') return { cols: pro ? VALUE_PRO : VALUE, defaultSort: 'war', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'poss', min: IMPACT_QUALIFIED_POSS } };
-    if (board === 'poe') return { cols: POE, defaultSort: 'poe', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'attempts', min: POE_QUALIFIED_FGA } };
+    if (board === 'poe') return { cols: POE, defaultSort: 'poe_per_100', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'attempts', min: POE_QUALIFIED_FGA } };
     if (bpmOnly && pro) return { cols: IMPACT_BPM, defaultSort: 'bpm', defaultBasis: 'per100', qualifiedBy: 'bpm_rank' };
     if (impact === 'current' && impactViewsFor(league, true).includes('current')) return { cols: IMPACT_CURRENT, defaultSort: 'current', defaultBasis: 'per100', qualifiedBy: null };
     // every impact measure is already per 100 possessions and WAR a season total: one basis. The pros' qualifiers are the
@@ -273,7 +279,7 @@ export function boardSpec(board: Board, league: BasketballLeague, group: TeamGro
     return { cols: pro ? IMPACT_PRO : IMPACT_COLLEGE, defaultSort: 'rapm', defaultBasis: 'per100', qualifiedBy: pro ? 'rapm_rank' : null };
 }
 
-/** The producer column a column shows on a basis; null: the producer ships none for that basis (the cell is a dash). */
+/** A producer column on this basis, or null for an unavailable basis or a display-only scale. */
 export function srcFor(col: Col, basis: Basis): string | null {
     return typeof col.src === 'string' ? col.src : col.src[basis] ?? null;
 }
@@ -304,6 +310,10 @@ export function hasPercentiles(rows: readonly Record<string, unknown>[], spec: B
 export interface Cell { src: string | null; value: number | null; rank: number | null; pct: number | null }
 export function cellOf(row: Record<string, unknown>, col: Col, basis: Basis): Cell {
     const src = srcFor(col, basis);
+    if (col.poeScale) {
+        const stats = poeStats({ attempts: numberOrNull(row.attempts), poe: numberOrNull(row.poe), poe_se: numberOrNull(row.poe_se) });
+        return { src, value: stats[col.poeScale], rank: null, pct: null };
+    }
     if (src == null) return { src, value: null, rank: null, pct: null };
     return { src, value: numberOrNull(row[src]), rank: numberOrNull(row[`${src}_rank`]), pct: numberOrNull(row[`${src}_pct`]) };
 }
