@@ -26,7 +26,7 @@
 // bucket or on any real PFF figure.
 
 import { env } from 'cloudflare:workers';
-import { versionedObject } from '../utils/r2Quota';
+import { reservationWritten, wholeObject, versionedObject } from '../utils/r2Quota';
 import { sha256Hex, withEntitlementWrites, type EntitlementWrites } from './entitlementWrites';
 export { sha256Hex };
 import { captureException } from '@sentry/cloudflare';
@@ -503,7 +503,7 @@ export async function claimDownload(viewer: ProViewer, key: string, now = new Da
         // Null alone means a competing update. An ambiguous acknowledgment
         // might already have consumed a slot, so never repeat the debit.
         if (put !== null) {
-            if (!versionedObject(put, objKey, cur?.etag)) throw new Error('Unverified download claim');
+            if (!reservationWritten(put, objKey, next, cur?.etag)) throw new Error('Unverified download claim');
             return true;
         }
     }
@@ -544,9 +544,19 @@ export function digestEnabled(): boolean {
     return mailBindings().PRO_DIGEST_ENABLED === '1';
 }
 
-export async function readFilters(email: string): Promise<BoardFilters | null> {
-    const raw = await kv().get(`pro:filters:${email}`, 'json');
-    return raw ? parseBoardFilters(raw as Record<string, unknown>) : null;
+export async function readFilters(email: string): Promise<BoardFilters | 'invalid' | null> {
+    const saved = await kv().get('pro:filters:' + email);
+    if (saved === null) return null;
+    // A saved metric can be retired. Dropping it via the forgiving board
+    // parser would widen the subscription. Keep Stop available for repair.
+    let raw: unknown;
+    try { raw = JSON.parse(saved); } catch { return 'invalid'; }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'invalid';
+    const entries = Object.entries(raw);
+    if (entries.some(([key, value]) => key === 'min' ? typeof value !== 'number' : typeof value !== 'string')) return 'invalid';
+    const filters = parseBoardFilters(raw as Record<string, unknown>);
+    return entries.every(([key, value]) => Object.hasOwn(filters, key) && filters[key as keyof BoardFilters] === value)
+        ? filters : 'invalid';
 }
 
 export async function writeFilters(email: string, f: BoardFilters | null): Promise<void> {
@@ -701,12 +711,7 @@ export async function mbbBuilder(): Promise<BuilderDoc | null> {
 const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv; charset=utf-8', json: 'application/json' };
 
 function validReport(obj: Pick<R2Object, 'key' | 'size' | 'range'>, key: string) {
-    if (obj.key !== key || !Number.isSafeInteger(obj.size) || obj.size <= 0) return false;
-    // This endpoint serves whole attachments only. Never charge a download for a partial object.
-    const range = obj.range;
-    if (range === undefined) return true;
-    return !!range && typeof range === 'object' && !('suffix' in range)
-        && range.offset === 0 && range.length === obj.size;
+    return obj.key === key && wholeObject(obj);
 }
 
 /** A file to stream to an entitled viewer (the route checks entitlement first). */
@@ -761,7 +766,7 @@ export async function runProDigest(since: string, until: string, origin = 'https
             const viewer = await readEntitlement(email);
             if (!viewer || !proAllows(viewer, '/pro/portal')) continue;
             const f = await readFilters(email);
-            if (!f) continue;
+            if (!f || f === 'invalid') continue;
             const text = digestText(digestEntrants(rows, since, until, f), f, origin);
             if (text && await send({ to: email, subject: 'Portal digest: new entrants on your board filters', text })) sent++;
         }

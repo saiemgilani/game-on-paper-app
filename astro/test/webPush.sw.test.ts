@@ -118,6 +118,21 @@ test('a visible game section wins over a hidden duplicate, but never across quer
     expect(w.opened).toEqual([]);
 });
 
+test('a final reuses the focused game with one trailing slash and keeps its section', async () => {
+    const url = ORIGIN + '/nfl/game/401873094';
+    const focused = vi.fn(), other = vi.fn();
+    const w = worker([
+        { url: url + '/?admin_view=1', visibilityState: 'visible', focused: true, focus: other },
+        { url: url + '//#stats', visibilityState: 'visible', focused: true, focus: other },
+        { url: url + '/#stats', visibilityState: 'visible', focused: true, focus: focused },
+        { url, visibilityState: 'visible', focus: other },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: 'final-nfl-401873094' } });
+    expect(focused).toHaveBeenCalledOnce();
+    expect(other).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test('a closed tab falls back to a new window and follow links stay on public pages', async () => {
     const url = ORIGIN + '/nfl/game/401772900';
     const w = worker([{ url, focus: async () => { throw new Error('tab closed'); } }]);

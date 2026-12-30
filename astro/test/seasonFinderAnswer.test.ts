@@ -402,11 +402,11 @@ describe('POST /api/season-read', () => {
             }
             const id = 'ab'.repeat(32);
             const stale = vi.fn(async (key: string, body: string) => ({ key, etag: 'v', size: body.length }));
-            const prior = async (key: string) => ({ key, etag: 'v', json: async () => ({}) });
+            const prior = async (key: string) => ({ key, etag: 'v', size: 2, json: async () => ({}) });
             expect(await reserveRead({ get: prior, put: stale } as unknown as R2Bucket, id, 660)).toBeNull();
             expect(stale).toHaveBeenCalledTimes(1);
             const put = vi.fn();
-            const get = async (key: string) => ({ key, etag: 'v', json: async () => ({ ['cd'.repeat(32)]: 1000 }) });
+            const get = async (key: string) => ({ key, etag: 'v', size: 73, json: async () => ({ ['cd'.repeat(32)]: 1000 }) });
             expect(await reserveRead({ get, put } as unknown as R2Bucket, id, 660)).toBeNull();
             expect(put).not.toHaveBeenCalled();
             expect(h.sent).toHaveLength(0);
@@ -582,6 +582,19 @@ describe('POST /api/season-read', () => {
         expect(JSON.parse(PRO_BUCKET.m.get(path)!.v)).toEqual({ month: '2027-01', calls: 2, microUsd: 20_000 });
         vi.setSystemTime(new Date('2026-12-31T23:59:59Z'));
         await expect(read()).rejects.toThrow('invalid monthly budget');
+    });
+
+    test('an explicitly partial reservation or monthly read is rejected before any write', async () => {
+        const now = new Date(), month = now.toISOString().slice(0, 7);
+        const put = vi.fn();
+        const get = async (key: string) => ({
+            key, etag: 'v', size: 500, range: { offset: 0, length: 2 },
+            json: async () => key.includes('budget') ? { month, calls: 1, microUsd: 1000 } : {},
+        });
+        const bucket = { get, put } as unknown as R2Bucket;
+        expect(await reserveRead(bucket, 'ab'.repeat(32), 660)).toBeNull();
+        expect(put).not.toHaveBeenCalled();
+        await expect(monthlyBudget(bucket, now)).rejects.toThrow('missing monthly budget');
     });
 
     test('a mismatched monthly receipt cannot authorize a provider call or retry the debit', async () => {

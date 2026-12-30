@@ -62,7 +62,9 @@ function validWeekRanges(rows: readonly CoordinatorRow[]): boolean {
     // Modern schedules allow a bye and, conservatively, a cancelled game.
     // A tiny denominator cannot explain a split covering most of a season.
     const minimum = rows[0]?.season >= 2021 ? Math.max(rows.length, credited.size - 2) : rows.length;
-    for (let games = minimum; games <= credited.size; games++) {
+    // Dated assignments can span every week, but no team plays through its bye.
+    const maximum = Math.min(credited.size, nflRegularSeasonWeeks(rows[0].season) - 1);
+    for (let games = minimum; games <= maximum; games++) {
         if (rows.every((row, i) => {
             const played = Math.round(row.share! * games);
             return played > 0 && played <= spans[i] && Math.abs(row.share! - played / games) < 1e-9;

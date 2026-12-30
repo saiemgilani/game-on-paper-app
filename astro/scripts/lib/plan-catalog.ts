@@ -6,9 +6,9 @@ import { pivotDefenseVsPosition } from '../../src/resources/sdv/rankings';
 import { ALL_TIME_PLAYER_LIMIT } from '../../src/utils/constants';
 import { rankedPlayerRows, rankedTeamRows } from '../../src/utils/boardRows';
 import { guestScoring } from './guest-scoring';
-import { audiences, inspect, nflSample, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
+import { audiences, basketballPlayers, inspect, nflSample, outlookTeams, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
 import { isNcaaDashboards } from '../../src/basketball/dashboards';
-import { MBB_FINAL, NBA_FINAL, NBA_PLAYER_2026 } from '../../src/features/flags/evidence/shared';
+import { MBB_FINAL, NBA_FINAL } from '../../src/features/flags/evidence/shared';
 import { isFeatureEnabled, isFlagLive, isFlagName } from '../../src/utils/features';
 import { FLAG_EVIDENCE } from '../../src/utils/flagEvidence';
 import { alertsLive, alertTypes, ALERT_LABELS } from '../../src/utils/followAlerts';
@@ -67,9 +67,7 @@ function route(sample: Sample): Feature {
 // parent pages instead of inferring panel access from HTTP 200 or a feature's rollout state.
 const player = {
     cfb: '/players/5164313?season=2025', nfl: '/nfl/players/3139477?season=2025',
-    nba: NBA_PLAYER_2026, wnba: '/wnba/players/1628932?season=2025',
-    // Match the rated seasons captured in player-war.json.gz, including the college team samples.
-    mbb: '/mbb/players/4848625?season=2026', wbb: '/wbb/players/5239100?season=2026',
+    ...basketballPlayers,
 };
 const unlocked = (locals: Partial<App.Locals>) => !playerSectionLocked(locals);
 function panels(): Feature[] {
@@ -137,12 +135,11 @@ const games = {
 function forecastsAndMarkets(): Feature[] {
     // Use games with captured rated priors, independently of games with quoted lines.
     const priorGames = { nba: '401909994', wnba: '401856990', mbb: '401909524', wbb: '401911739' };
-    const teams = { nba: '1610612738', wnba: '1611661328', mbb: '150', wbb: '41' };
     const features: Feature[] = [];
     for (const scope of BASKETBALL_LEAGUES) {
         const path = '/' + scope + '/game/' + games[scope];
         const college = isNcaaDashboards(scope);
-        const teamPath = '/' + scope + '/team/' + teams[scope];
+        const teamPath = '/' + scope + '/team/' + outlookTeams[scope];
         features.push({
             scope, path: '/' + scope + '/game/' + priorGames[scope],
             name: 'Pregame win probability', flags: [scope, 'bball-pregame-projection'],

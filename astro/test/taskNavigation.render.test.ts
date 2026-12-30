@@ -4,6 +4,8 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { beforeAll, expect, test } from 'vitest';
+import { renderLocals } from './helpers/renderLocals';
+import Footer from '../src/components/Footer.astro';
 import Header from '../src/components/Header.astro';
 import { toolSearch } from '../src/components/search/toolSearch';
 import { METRIC_YEAR } from '../src/utils/constants';
@@ -17,7 +19,7 @@ beforeAll(async () => {
 async function render(league: League, flags: Record<string, boolean> = {}, preview = true, path = '/glossary') {
     const url = 'https://gameonpaper.com' + LEAGUES[league].urlPrefix + path;
     const html = await container.renderToString(Header, {
-        request: new Request(url), locals: { league, preview, flagOverrides: flags } as App.Locals,
+        request: new Request(url), locals: renderLocals({ league, preview, flagOverrides: flags }),
     });
     const { window } = new JSDOM(html, { url, runScripts: 'outside-only' });
     const doc = window.document;
@@ -29,6 +31,20 @@ async function render(league: League, flags: Record<string, boolean> = {}, previ
     const enhance = () => script && window.eval(readFileSync(new URL('../public/assets/js/task-navigation.js', import.meta.url), 'utf8'));
     return { doc, original, enhance };
 }
+
+test('the fixed preview badge clears the phone task strip only when navigation is enabled', async () => {
+    const css = readFileSync(new URL('../public/assets/css/task-navigation.css', import.meta.url), 'utf8');
+    for (const enabled of [true, false]) {
+        const html = await container.renderToString(Footer, {
+            request: new Request('https://gameonpaper.com/nfl'),
+            locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'task-navigation': enabled } }),
+        });
+        const badge = new JSDOM(html).window.document.querySelector('.badge')!;
+        expect(badge.textContent).toBe('PREVIEW');
+        expect(badge.id).toBe(enabled ? 'task-preview-badge' : '');
+    }
+    expect(css).toMatch(/#task-preview-badge[^{}]*\{[^}]*translate:[^}]*var\(--task-space\)/);
+});
 
 test('the script runs before the page below the Header is drawn', async () => {
     const { doc } = await render('mbb');
@@ -104,6 +120,13 @@ test('phone shortcut keys stay among available tasks without activating them', a
     enhance();
     doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
     const jumps = [...doc.querySelectorAll<HTMLButtonElement>('[data-jump]')];
+    for (const jump of jumps.filter(b => !b.hidden)) {
+        const section = doc.getElementById(jump.getAttribute('aria-controls')!);
+        expect(section?.dataset.task).toBe(jump.dataset.jump);
+        const heading = doc.getElementById(section!.getAttribute('aria-labelledby')!);
+        expect(heading).toBe(section!.querySelector('h3'));
+        expect(heading!.textContent).toBe(jump.textContent);
+    }
     jumps[1].hidden = true;
     jumps[0].focus();
     const key = (key: string, ctrlKey = false) => doc.activeElement!.dispatchEvent(

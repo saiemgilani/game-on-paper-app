@@ -180,7 +180,11 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         try {
             const locks = doc.defaultView?.navigator.locks;
             if (!locks) return pending.size === 1 ? update() : fallback();
-            void locks.request(key, update).catch(fallback);
+            // Another tab can be suspended while holding the lock. Keep
+            // this slate usable without ever writing outside that lock.
+            const request = locks.request(key, update);
+            const timeout = setTimeout(fallback, 5000);
+            void request.catch(fallback).finally(() => clearTimeout(timeout));
         } catch {
             fallback();
         }

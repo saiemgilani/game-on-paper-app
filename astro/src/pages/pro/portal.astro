@@ -177,7 +177,7 @@ const columns: [BoardSort | null, string, string][] = [
                     {f.metric && <input type="hidden" name="metric" value={f.metric} />}
                     {f.min !== undefined && <input type="hidden" name="min" value={String(f.min)} />}
                     <span class="text-muted text-small">
-                        Morning email: {savedFilters ? describeFilters(savedFilters) : 'off'}
+                        Morning email: {savedFilters === 'invalid' ? 'paused because your saved filters are no longer valid' : savedFilters ? describeFilters(savedFilters) : 'off'}
                     </span>
                     {digestOn && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="filters">Email me new entrants matching these filters</button>}
                     {savedFilters && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="clear-filters">Stop emails</button>}

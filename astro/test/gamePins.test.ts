@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { initGamePins } from '../src/utils/gamePins';
 
 const key = 'gop:pins:cfb:2026';
@@ -146,6 +146,31 @@ test('reads the latest season inside the lock and follows changes from older tab
         window.dispatchEvent(new StorageEvent('storage'));
         expect(links()).toHaveLength(0);
     } finally { Reflect.deleteProperty(navigator, 'locks'); }
+});
+
+test('a stalled lock keeps edits usable locally and a late grant cannot overwrite another tab', () => {
+    vi.useFakeTimers();
+    const waiting: (() => void)[] = [];
+    const locks = { request: (_: string, write: () => void) => new Promise<void>(resolve => {
+        waiting.push(() => { write(); resolve(); });
+    }) };
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    try {
+        initGamePins(document, local);
+        first().click();
+        local().setItem(key, '["401866418"]');
+        vi.advanceTimersByTime(5000);
+        expect(links()).toHaveLength(2);
+        expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
+        first().click();
+        local().setItem(key, '["401866418","401677093"]');
+        for (const grant of waiting) grant();
+        expect(first().checked).toBe(false);
+        expect(local().getItem(key)).toBe('["401866418","401677093"]');
+    } finally {
+        Reflect.deleteProperty(navigator, 'locks');
+        vi.useRealTimers();
+    }
 });
 
 test('a failed clear does not persist a partial update', () => {

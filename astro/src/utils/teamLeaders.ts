@@ -40,6 +40,12 @@ export function seasonChartCompanions([x, ...rest]: string[]): string[] {
     const opposite = x.replace(/^(rush|pass)(?=rate_(off|def)$)/, phase => phase === 'pass' ? 'rush' : 'pass');
     const axes = rest.filter(key => key !== x && key !== opposite && builderTeamAxis(key, '')
         && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
+    // A margin already includes the two unit values. Prefer a second
+    // margin for the same split before offering its components.
+    if (x.includes('_margin')) {
+        const other = axes.findIndex(key => key.includes('_margin'));
+        if (other > 0) axes.unshift(...axes.splice(other, 1));
+    }
     // When teams play the same number of games, a total and its per-game
     // version scale together. Keep both available for an explicit sort.
     const total = (key: string) => key.replace(/^(yards|plays|drives)game_/, '$1_').replace(/^EPAgame_/, 'TEPA_');
@@ -79,7 +85,9 @@ export function teamLeaderColumns(metric: string, advanced: boolean, localSort: 
     } else if ((base === 'passrate' || base === 'rushrate') && side !== 'margin') {
         // Play selection vs results on those plays. The opposite rate is exactly 1 minus this one.
         const phase = base === 'passrate' ? '_pass' : '_rush';
-        others = [...group('EPAplay success plays').map(key => key + phase), ...group('plays EPAplay success')];
+        others = [...group('EPAplay success plays').map(key => key + phase), ...group('plays EPAplay success'),
+            'playsgame_' + side + phase];
+        limit++;
         // Shared and saved boards can still sort on a former companion. Only
         // include that registered column on request, under the same tier filter.
         if (localSort && group('playsgame passrate rushrate yardsplay yards').includes(localSort) && localSort !== metric) {

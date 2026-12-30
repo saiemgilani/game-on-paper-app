@@ -33,7 +33,9 @@ const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name
     return [name, { routes: manifest.routes, manifestDigest: manifestDigest(manifest) }];
 }));
 const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-const { problems: issues, groups, unexpected } = publicationAudit(index, build, expected);
+const { problems: issues, groups, unexpected, failures } = publicationAudit(index, build, expected, completed);
+if (failures.measured.length) console.log('Failures measured on this deployment attempt', failures.measured);
+if (failures.unverified.length) console.log('Failing cards unverified for this attempt', failures.unverified);
 if (issues.length) console.log('Affected cards by cause (can overlap)',
     Object.fromEntries(Object.entries(groups).map(([key, names]) => [key, names.length])));
 const routes = routeCoverage(index, expected, build);

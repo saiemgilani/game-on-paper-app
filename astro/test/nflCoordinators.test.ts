@@ -147,6 +147,13 @@ describe('a season', () => {
         expect(ttl([...swapped].reverse())).toBe(60);
         const sameUnit = (r: Row) => r.season === late.season && r.team === late.team && r.side === late.side;
         expect(ttl(ROWS.map(r => sameUnit(r) ? { ...r, share: 0.5 } : r))).toBe(60);
+        // A regular season has a bye. An apparent 17/18 + 1/18 split cannot be correct.
+        const noBye = ROWS.map(r => r === early ? { ...r, weeks: '1-17', share: 17 / 18 }
+            : r === late ? { ...r, weeks: '18', share: 1 / 18 } : r);
+        expect(ttl(noBye)).toBe(60);
+        expect(ttl([...noBye].reverse())).toBe(60);
+        expect(ttl(noBye.map(r => r.weeks === '1-17' ? { ...r, share: 16 / 17 }
+            : r.weeks === '18' ? { ...r, share: 1 / 17 } : r))).toBe(ttl(ROWS));
         const undated = ROWS.map(r => sameUnit(r) ? { ...r, weeks: 'shared' } : r);
         expect(ttl(undated)).toBe(60);
         const halves = undated.map(r => sameUnit(r) ? { ...r, share: 0.5 } : r);
