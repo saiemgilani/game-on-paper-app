@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = [
-#     "sportsdataverse @ git+https://github.com/sportsdataverse/sportsdataverse-py@7b0b24a95ed928301dc73f6e26eea413fd6e6815",
+#     "sportsdataverse @ git+https://github.com/sportsdataverse/sportsdataverse-py@16c634e43e8ead5659cb1c95dc8bce5aab60af1d",
 # ]
 # ///
 """Build astro/src/static/cfb_best_deserving.json: the playoff page's Best x Most Deserving board ('cfb-best-deserving').
@@ -10,7 +10,8 @@ For each FBS team, from sportsdataverse-py's `cfb_resume` over every game comple
 - best: `capped_margin_net_fbs`, points per game against an average FBS team on a neutral field (least squares on
   FBS-vs-FBS margins capped at 28);
 - deserving: `wins_above_bubble`, wins minus the expected wins of the season's 12th-best FBS team on the same schedule.
-Plus the record over the same games. Needs sportsdataverse-py with #1452 (the bubble priced with the games-played slope).
+Plus the record over the same games. Needs sportsdataverse-py with #1452 (the bubble priced with the games-played
+slope) and #1984 (game noise of 15.11 points).
 
 Run from the repo root:  uv run scripts/update_best_deserving.py [--season 2026] [--as-of YYYY-MM-DD] [--espn-fill]
 Days are UTC calendar days of `start_date`, the cutoff `cfb_ratings` uses: an 8 pm ET kickoff on Dec 5 is Dec 6.
