@@ -69,6 +69,24 @@ async function answers(kind: JobKind, outcomes: Outcome[] | Error, attempts: num
 
 describe('asking for a repack', () => {
     const job = { league: 'cfb', id: '7' } as const;
+    test('a missing or synchronously broken deduplication store never loses a rebuild', async () => {
+        const sent = queues.on('repack');
+        const previous = memEnv.ESPN_API_CACHE;
+        try {
+            delete memEnv.ESPN_API_CACHE;
+            expect(await askRepack(job, 60)).toBe(true);
+            const down = () => { throw new Error('cache details'); };
+            memEnv.ESPN_API_CACHE = { get: down, put: down };
+            expect(await askRepack(job, 60)).toBe(true);
+            const put = vi.fn();
+            memEnv.ESPN_API_CACHE = { get: async () => 'broken', put };
+            expect(await askRepack(job, NaN)).toBe(true);
+            expect(put).not.toHaveBeenCalled();
+            expect(await askRepack(job, 60, Infinity)).toBe(false);
+            expect(sent).toHaveLength(3);
+        } finally { memEnv.ESPN_API_CACHE = previous; }
+    });
+
     test('once for a game while the mark lasts, and again when a send was refused', async () => {
         const kv = memKV();
         memEnv.ESPN_API_CACHE = kv;
@@ -90,6 +108,11 @@ describe('asking for a repack', () => {
 });
 
 describe('answering a batch', () => {
+    test('a non-finite wait uses normal backoff without affecting other acknowledgements', async () => {
+        const invalid = { wait: NaN, why: 'bad delay' };
+        expect(await answers('purge', ['done', invalid, 'done'], [1, 2, 1])).toEqual({ told: ['ack', 30, 'ack'], reports: [] });
+    });
+
     test('each message is answered by itself', async () => {
         expect(await answers('purge', ['done', { error: 'limited' }, { wait: 99.5, why: 'w' }, 'done'], [1, 1, 1, 1])).toEqual({ told: ['ack', 15, 100, 'ack'], reports: [] });
         expect((await answers('repack', [{ wait: 50 * 3600, why: 'w' }], [1])).told).toEqual([MAX_DELAY_S]);
