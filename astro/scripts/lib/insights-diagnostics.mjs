@@ -49,16 +49,21 @@ function classify(load) {
 }
 
 export function insightsSummary(cards) {
-    const flags = [];
+    const flags = new Set();
+    const extra = new Set();
+    const unresolved = new Set();
+    const separateLoad = new Set();
+    const unverified = new Set();
+    const affectedKeys = new Map();
     const loads = new Map();
     const versions = new Set();
-    let additionalFailures = 0;
+    const unknownVersion = new Set();
     const cors = new Set();
     // A route can serve multiple flags with different required roots. If any
     // copy fails a second check, keep the whole route/device pair under review.
     const other = new Set();
     for (const card of cards) {
-        let affected = false;
+        const keys = [];
         for (const load of card.checks.E2.loads) {
             const key = JSON.stringify([load.route, load.device]);
             if (!load.insights) {
@@ -66,20 +71,29 @@ export function insightsSummary(cards) {
                 other.add(key);
                 continue;
             }
-            affected = true;
-            for (const version of card.servedVersions?.[load.route] ?? []) versions.add(version);
+            keys.push(key);
+            const builds = card.servedVersions?.[load.route];
+            if (!Array.isArray(builds) || builds.length !== 1 || !builds[0]) unknownVersion.add(key);
+            if (Array.isArray(builds)) {
+                for (const build of builds) if (typeof build === 'string' && build) versions.add(build);
+            }
             const kind = classify(load);
             if (loads.has(key) && loads.get(key) !== kind) other.add(key);
             loads.set(key, kind);
             if (load.insights.cors) cors.add(key);
         }
-        if (!affected) continue;
-        flags.push(card.flag);
-        if (Object.entries(card.checks).some(([id, check]) => id !== 'E2' && check?.status === 'fail')) {
-            additionalFailures++;
+        const name = card.flag;
+        if (keys.length) {
+            flags.add(name);
+            affectedKeys.set(name, [...(affectedKeys.get(name) ?? []), ...keys]);
         }
+        for (const load of card.checks.E2.loads) {
+            if (load.ok == null) unresolved.add(name);
+            if (!load.insights && load.ok === false) separateLoad.add(name);
+        }
+        if (Object.entries(card.checks).some(([id, check]) => id !== 'E2' && check?.status === 'fail')) extra.add(name);
     }
-    if (!flags.length) return '';
+    if (!flags.size) return '';
     const counts = { paired: 0, redacted: 0, other: 0 };
     const devices = { mobile: 0, desktop: 0, unknown: 0 };
     for (const [key, kind] of loads) {
@@ -87,6 +101,15 @@ export function insightsSummary(cards) {
         const device = JSON.parse(key)[1];
         devices[device === 'mobile' || device === 'desktop' ? device : 'unknown']++;
     }
+    // Classify after seeing every copy. A successful retry on another
+    // card makes the shared route inconclusive even for its first flag.
+    for (const [name, keys] of affectedKeys) {
+        if (keys.some(key => other.has(key) || loads.get(key) !== 'paired')) unverified.add(name);
+    }
+    const list = (label, issues) => {
+        const names = [...flags].filter(name => issues.has(name)).sort();
+        return names.length ? [label + ' (' + names.length + '): ' + names.join(', ')] : [];
+    };
     return [
         '### Cloudflare Insights console errors',
         '',
@@ -96,10 +119,15 @@ export function insightsSummary(cards) {
         'Mixed failures or other signatures: ' + counts.other + '.',
         'Mobile: ' + devices.mobile + '. Desktop: ' + devices.desktop + '. Unknown device: ' + devices.unknown + '.',
         'Distinct recorded builds on affected routes: ' + versions.size + '.',
-        'Affected flags also failing checks outside E2: ' + additionalFailures + '.',
+        'Loads with missing or multiple build observations: ' + unknownVersion.size + '.',
+        'Affected flags also failing checks outside E2: ' + [...flags].filter(name => extra.has(name)).length + '.',
+        ...list('Check other failed gates', extra),
+        ...list('Inspect separate page errors', separateLoad),
+        ...list('Complete missing page checks', unresolved),
+        ...list('Verify mixed or withheld console evidence', unverified),
         'Compare the blocked script in a clean profile. Inspect mixed and redacted loads separately. No errors waived.',
         '',
-        'Affected flags (' + flags.length + '): ' + flags.join(', '),
+        'Affected flags (' + flags.size + '): ' + [...flags].sort().join(', '),
         '', '',
     ].join('\n');
 }
