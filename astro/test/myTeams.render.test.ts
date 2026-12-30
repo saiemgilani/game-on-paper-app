@@ -75,7 +75,7 @@ test.each(['cfb', 'nfl'] as const)('%s lock loss on resume preserves the order o
     const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/#game-pins' });
     const doc = window.document;
     const key = 'gop:pins:' + league + ':2026';
-    let first!: () => void;
+    let first: (() => void) | undefined;
     Object.defineProperty(window.navigator, 'locks', { value: {
         request: (_: string, write: () => void) => {
             if (first) return Promise.reject(new Error('lock unavailable'));
@@ -92,6 +92,7 @@ test.each(['cfb', 'nfl'] as const)('%s lock loss on resume preserves the order o
     doc.dispatchEvent(new window.Event('resume'));
     await Promise.resolve();
     expect(doc.querySelector('[data-notice]')!.textContent).toContain('until reload');
+    if (!first) throw new Error('First pin edit was never queued');
     first();
     expect(check.checked).toBe(false);
     const links = doc.querySelectorAll<HTMLAnchorElement>('#game-pins ul a');
