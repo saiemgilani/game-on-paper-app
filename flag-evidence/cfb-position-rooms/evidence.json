@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/rooms": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/rooms?season=2025&room=qb": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/rooms?season=2025&view=starters": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "cfb-position-rooms",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.",
  "manifest": {
@@ -147,35 +147,35 @@
    "routes": [
     {
      "route": "/rooms",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2274.241425,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2366.0406749999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/rooms?season=2025&room=qb",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2429.3832999999995,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2387.9241,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009660759319536043,
      "status": "pass"
     },
     {
      "route": "/rooms?season=2025&view=starters",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2324.713800000001,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2249.1594999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0028720024949332474,
      "status": "pass"
     }
    ]
@@ -191,8 +191,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -204,7 +204,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",

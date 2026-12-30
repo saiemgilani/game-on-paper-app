@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/scatter?season=2027": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nba/scatter?season=2027&view=teams": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wnba/scatter": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM, SPM and BPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read and the scatter page is today's, byte for byte. College has its own flag, next.",
  "manifest": {
@@ -176,35 +176,35 @@
    "routes": [
     {
      "route": "/nba/scatter?season=2027",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2128.1663,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2296.182599999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.009326444176768497,
      "status": "pass"
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2324.99205,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2498.663,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.009326444176768497,
      "status": "pass"
     },
     {
      "route": "/wnba/scatter",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2168.7958500000004,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2318.6002000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009957248391748578,
      "status": "pass"
     }
    ]
@@ -230,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -246,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",

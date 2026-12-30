@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/team/12": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nfl/year/2026/team/26": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nfl/year/2006/team/12": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "nfl-team-tendencies",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "ACC-2026-0486: the NFL team-season page's Play Tendencies table: called pass, no-huddle and downfield throw shares from nflverse's plays (nfl/pbp, regular season, 2006 on), motion, early-down play action and blitz shares from FTN's charting (nfl/ftn_charting, 2022 on, credited), for offense and defense beside the league average (a committed file). Off: no read, and the page is today's.",
  "manifest": {
@@ -55,7 +55,7 @@
      "read": "nfl/ftn_charting?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:15:19.505481+00:00",
+     "ingested_at": "2026-12-29T21:30:46.340246+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -63,94 +63,154 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "6 loads clean",
+   "status": "fail",
+   "reason": "/nfl/year/2025/team/12 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:65]; /nfl/year/2025/team/12 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2026/team/26 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2026/team/26 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2006/team/12 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2006/team/12 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/nfl/year/2025/team/12",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:65]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:65]"
+     ]
     },
     {
      "route": "/nfl/year/2025/team/12",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nfl/year/2026/team/26",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nfl/year/2026/team/26",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nfl/year/2006/team/12",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nfl/year/2006/team/12",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2877 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2879 ms; /nfl/year/2006/team/12: CLS 0.000, LCP 2579 ms",
+   "reason": "/nfl/year/2025/team/12: CLS 0.004, LCP 2878 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2800 ms; /nfl/year/2006/team/12: CLS 0.008, LCP 2723 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": 0,
-     "lcp_ms": 2877.2217499999997,
+     "cls": 0.003943239920964826,
+     "lcp_ms": 2878.3291000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.009660759319536043,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2026/team/26",
      "cls": 0,
-     "lcp_ms": 2878.5094,
+     "lcp_ms": 2800.0197499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009326444176768497,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2006/team/12",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2578.9450724638505,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2722.7589000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.0028694324026863733,
      "status": "warn"
     }
    ]
@@ -166,8 +226,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -178,7 +238,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -259,6 +319,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "1f5bff986083fa53614a40f266eb709c756d1f0f611bcfd687b6e5d2832e40bf"
+ "automated_state": "failing",
+ "verdict_digest": "747ec0610f0c395721106b1b856b3cb3ec2177acdab7d0d1ca607795b8d93396"
 }

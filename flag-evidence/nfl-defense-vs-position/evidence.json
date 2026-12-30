@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/position-defense": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nfl/year/2012/teams/position-defense": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "nfl-defense-vs-position",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 \"All three + Drive Efficiency\"), Plus pages while 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team, postseason included). 'nfl-deserved-wins': /nfl/year/<y>/teams/deserved-wins from nfl.team_summaries' Paper Index columns, 2008 on (wins are deserved_wins + luck_wins; resources/sdv.ts retrieveDeservedWins). 'nfl-drive-efficiency': /nfl/year/<y>/teams/drive-efficiency, points per drive (nfl.team_tendencies) and drives and strength faced (nfl.team_summaries), without the opponent-adjusted drive rating the NFL does not publish yet. 'nfl-disagreed-results': the NFL week page's \"Where the numbers disagreed\" (components/schedule/DisagreedResults.astro) from nfl.paper_index_games, 2008 on; free on the week page as the college section is.",
  "manifest": {
@@ -49,40 +49,80 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nfl/year/2025/teams/position-defense @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/year/2025/teams/position-defense @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]; /nfl/year/2012/teams/position-defense @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:6]; /nfl/year/2012/teams/position-defense @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/nfl/year/2025/teams/position-defense",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nfl/year/2025/teams/position-defense",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]"
+     ]
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:6]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:6]"
+     ]
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
@@ -92,24 +132,24 @@
    "routes": [
     {
      "route": "/nfl/year/2025/teams/position-defense",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2331.993899999999,
+     "cls": 0.003965199391779995,
+     "lcp_ms": 2433.6769999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.0028851337225475277,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2423.9291999999996,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2373.2793,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.009660759319536043,
      "status": "pass"
     }
    ]
@@ -127,8 +167,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -139,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -196,6 +236,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "b3d3b9dec5cbaba507195cec41fb9bdb320a27a9008bb9c6e9e7a39a4e6afbf5"
+ "automated_state": "failing",
+ "verdict_digest": "0b03cdc188330ea61f9cfbb589951846a5ff3cbc8ff88ae62b35bfbe1c2df4fe"
 }

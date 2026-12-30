@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/leaders/teams": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/leaders/teams?view=programs&sort=EPAplay_def": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "team-leaders",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs), from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag is public; in preview it is reached by URL. Off: both pages are the site's 404. All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).",
  "manifest": {
@@ -68,72 +68,152 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "8 loads clean",
+   "status": "fail",
+   "reason": "/leaders/teams @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /leaders/teams @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /leaders/teams?view=programs&sort=EPAplay_def @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /leaders/teams?view=programs&sort=EPAplay_def @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /leaders/teams?season=2025&sort=play_stuffed_off_rush @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /leaders/teams?season=2025&sort=play_stuffed_off_rush @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/leaders/teams",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/leaders/teams",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
@@ -143,58 +223,59 @@
    "routes": [
     {
      "route": "/leaders/teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2189.2424,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2269.5734,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2330.7448000000004,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2194.9038,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.0028694324026863733,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2109.6372,
+     "lcp_ms": 2087.6254,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.0028694324026863733,
      "status": "pass"
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2367.5686000000005,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2346.2470000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "8 tests turn it on",
+   "reason": "9 tests turn it on",
    "covering": [
     "astro/test/metricPages.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusCard.test.ts",
     "astro/test/plusMarks.render.test.ts",
+    "astro/test/savedBoardStorage.render.test.ts",
     "astro/test/sitemapAllTimeOn.test.ts",
     "astro/test/taskNavigation.render.test.ts",
     "astro/test/teamLeaders.test.ts",
@@ -206,6 +287,7 @@
     "astro/test/plusCacheRules.test.ts",
     "astro/test/plusCard.test.ts",
     "astro/test/plusMarks.render.test.ts",
+    "astro/test/savedBoardStorage.render.test.ts",
     "astro/test/sitemapAllTimeOn.test.ts",
     "astro/test/taskNavigation.render.test.ts",
     "astro/test/teamLeaders.test.ts",
@@ -213,8 +295,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -228,7 +310,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -333,6 +415,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "15240659382d4a52f591efc90c41422f2b13535ee66f8d1c872b88a1b9904768"
+ "automated_state": "failing",
+ "verdict_digest": "ba7ff1c29c8e882df7c332034bfc3f5b7685b434f19dae9b31850434cbb103c7"
 }

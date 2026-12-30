@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/teams/preseason": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wbb/teams/preseason?sort=moved": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "bball-preseason",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "Preseason outlook (ACC-2026-0316), /<mbb|wbb>/teams/preseason: every team before its season, a rating with its likely range, a projected record, the share of minutes back and the top player kept, added and lost (preseason_outlook), and where it stands now (team_strength). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -57,7 +57,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:04:36.043779+00:00",
+     "ingested_at": "2026-12-29T22:30:19.983457+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -65,7 +65,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:11:00.507262+00:00",
+     "ingested_at": "2026-12-29T22:31:34.797339+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -73,74 +73,108 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "status": "fail",
+   "reason": "/mbb/teams/preseason @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /mbb/teams/preseason @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wbb/teams/preseason?sort=moved @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wbb/teams/preseason?sort=moved @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/mbb/teams/preseason",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/mbb/teams/preseason",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
      ],
-     "ok": true,
-     "problems": []
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/wbb/teams/preseason?sort=moved",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/wbb/teams/preseason?sort=moved",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/teams/preseason: CLS 0.000, LCP 2502 ms",
+   "reason": "/mbb/teams/preseason: CLS 0.012, LCP 2641 ms; /wbb/teams/preseason?sort=moved: CLS 0.008, LCP 2592 ms",
    "routes": [
     {
      "route": "/mbb/teams/preseason",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2502.0639499999997,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2641.153,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.011399918459413997,
      "status": "warn"
     },
     {
      "route": "/wbb/teams/preseason?sort=moved",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2265.1109,
+     "lcp_ms": 2592.402150000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls_observed": 0.009323874084521623,
+     "status": "warn"
     }
    ]
   },
@@ -152,14 +186,13 @@
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "naming": [
-    "astro/test/basketballSources.test.ts",
     "astro/test/preseasonBoard.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -170,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -227,6 +260,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "3d51cbc2096b1be08d468ebf3b99ba71a75709ff754e20f3cdf325795076202b"
+ "automated_state": "failing",
+ "verdict_digest": "e6d224f2cca55d6afcb38dd35d2c94b2b28d944ee19c85fa74569302a7c234b9"
 }

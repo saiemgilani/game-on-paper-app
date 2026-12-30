@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401910696": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/mbb/game/401926127": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "bball-pregame-projection",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the pregame page is today's, byte for byte.",
  "manifest": {
@@ -119,36 +119,37 @@
    "routes": [
     {
      "route": "/nba/game/401910696",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2337.04215,
+     "cls": 0.003943239920964826,
+     "lcp_ms": 2262.042,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/mbb/game/401926127",
-     "cls": 0,
-     "lcp_ms": 2374.4651999999996,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2407.6983,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "8 tests turn it on",
+   "reason": "9 tests turn it on",
    "covering": [
     "astro/test/predictionTrackerNav.render.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/basketball/plusWithheld.test.ts",
     "astro/test/mbb/game.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/game.render.test.ts",
@@ -159,6 +160,7 @@
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/basketball/plusWithheld.test.ts",
     "astro/test/mbb/game.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/game.render.test.ts",
@@ -166,8 +168,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -180,7 +182,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",

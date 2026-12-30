@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/trade": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nba/teams/trade?team=BOS&with=LAL": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "bball-trade-builder",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The trade builder (ACC-2026-0426), /nba/teams/trade?team=&with=&send=&get=: players moved between two NBA teams, and each team's rating and 82-game win pace before and after (current_impact, player_stats_advanced; a point's worth in wins is static/team-wins-model.json). The ratings are 'bball-current-impact' numbers: once Plus launches a viewer without it gets the Plus card. The Tools menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -100,24 +100,24 @@
    "routes": [
     {
      "route": "/nba/teams/trade",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2264.007,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2237.82075,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.009326444176768497,
      "status": "pass"
     },
     {
      "route": "/nba/teams/trade?team=BOS&with=LAL",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2378.094,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2307.6675999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -155,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",

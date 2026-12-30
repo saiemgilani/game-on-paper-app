@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/admin/login": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "admin-accounts",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>, utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name. Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).",
  "manifest": {
@@ -39,28 +39,47 @@
    "releases": []
   },
   "E2": {
-   "reason": "2 of 2 loads not measured: /admin/login @ mobile: not measured: preview redirects to admin login by design; owner verification required; /admin/login @ desktop: not measured: preview redirects to admin login by design; owner verification required",
+   "status": "fail",
+   "reason": "/admin/login @ mobile: expected the owner login redirect to /admin/login, 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /admin/login @ desktop: expected the owner login redirect to /admin/login, 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/admin/login",
      "device": "mobile",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "shot_error": "not taken: owner verification required",
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: preview redirects to admin login by design; owner verification required"
+      "expected the owner login redirect to /admin/login",
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
      ]
     },
     {
      "route": "/admin/login",
      "device": "desktop",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "shot_error": "not taken: owner verification required",
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: preview redirects to admin login by design; owner verification required"
+      "expected the owner login redirect to /admin/login",
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
      ]
     }
    ]
@@ -93,8 +112,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -105,7 +124,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -143,5 +162,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "2172f7b0bf6572be98daf1cbcbc829c96bb21f926f0d50ffc8dc44ea5885a7d5"
+ "verdict_digest": "2e97a9a66f9e1840d31b0fe83a329b3a79a4b70f5d55cf83ee4d36670a580cae"
 }

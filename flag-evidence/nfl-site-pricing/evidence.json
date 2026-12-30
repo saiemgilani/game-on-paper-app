@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nfl/pricing": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
  "manifest": {
@@ -37,14 +37,22 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3; Cloudflare Turnstile console probe x16, not counted)",
+   "status": "fail",
+   "reason": "/nfl/pricing @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]; /nfl/pricing @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/nfl/pricing",
      "device": "mobile",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
@@ -52,29 +60,31 @@
       },
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
-     "ok": true,
-     "problems": []
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
+     ]
     },
     {
      "route": "/nfl/pricing",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      },
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
      ],
-     "ok": true,
-     "problems": []
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
@@ -84,13 +94,13 @@
    "routes": [
     {
      "route": "/nfl/pricing",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2320.0708999999997,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2161.6440000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -110,8 +120,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -122,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -155,6 +165,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "dc365cb0005126e9b7e1e09a7470f56848bfdfe9ab24a26ff9957b512668ee30"
+ "automated_state": "failing",
+ "verdict_digest": "2f1432fa424bd8209843deb9d119c9e8bf6809f6b7237401b88d46a0dab5201d"
 }

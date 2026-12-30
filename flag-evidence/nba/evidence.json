@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nba/teams": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "nba",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -154,40 +154,80 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/nba @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nba @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nba/teams @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]; /nba/teams @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/nba",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nba",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/nba/teams",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
+     ]
     },
     {
      "route": "/nba/teams",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
@@ -197,36 +237,38 @@
    "routes": [
     {
      "route": "/nba",
-     "cls": 0,
-     "lcp_ms": 2017.9989999999998,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2142.2118,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.0028694324026863733,
      "status": "pass"
     },
     {
      "route": "/nba/teams",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2342.22615,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2299.7262,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.009326444176768497,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "145 tests turn it on",
+   "reason": "149 tests turn it on",
    "covering": [
     "astro/test/adjustedBreakdowns.test.ts",
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballGameCls.render.test.ts",
+    "astro/test/basketballHistory.render.test.ts",
     "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
@@ -258,6 +300,7 @@
     "astro/test/gameShooting.test.ts",
     "astro/test/gameSituations.test.ts",
     "astro/test/garbageTime.test.ts",
+    "astro/test/glossaryBySport.test.ts",
     "astro/test/glossaryTerms.test.ts",
     "astro/test/headerLeagueSwitch.test.ts",
     "astro/test/impactBox.test.ts",
@@ -354,6 +397,7 @@
     "astro/test/basketball/hubTonight.test.ts",
     "astro/test/basketball/hubTrending.test.ts",
     "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/plusWithheld.test.ts",
     "astro/test/basketball/rollingMovers.render.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/mbb/collegeImpactScatter.test.ts",
@@ -371,13 +415,16 @@
    ],
    "naming": [
     "astro/test/adjustedBreakdowns.test.ts",
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/archiveGameNoindex.test.ts",
     "astro/test/autoPurgeWorkflows.test.ts",
     "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballDataReads.test.ts",
     "astro/test/basketballFreshness.test.ts",
     "astro/test/basketballGameCls.render.test.ts",
     "astro/test/basketballGate.test.ts",
+    "astro/test/basketballHistory.render.test.ts",
     "astro/test/basketballPack.test.ts",
     "astro/test/basketballSources.test.ts",
     "astro/test/bballAllTime.test.ts",
@@ -422,10 +469,13 @@
     "astro/test/garbageTime.test.ts",
     "astro/test/glossaryBySport.test.ts",
     "astro/test/glossaryTerms.test.ts",
+    "astro/test/guestFinals.test.ts",
+    "astro/test/guestFlow.test.ts",
     "astro/test/headerLeagueSwitch.test.ts",
     "astro/test/impactBox.test.ts",
     "astro/test/impactPlus.test.ts",
     "astro/test/inGameLineups.test.ts",
+    "astro/test/independentReviewReports.test.ts",
     "astro/test/insideTheGame.test.ts",
     "astro/test/jobs.test.ts",
     "astro/test/latestStrip.test.ts",
@@ -464,6 +514,7 @@
     "astro/test/playStyles.test.ts",
     "astro/test/playerBoxViews.test.ts",
     "astro/test/playerCareer.test.ts",
+    "astro/test/playerDisplay.test.ts",
     "astro/test/playerImpact.test.ts",
     "astro/test/playerOnOff.test.ts",
     "astro/test/playerPlayTypes.test.ts",
@@ -549,6 +600,7 @@
     "astro/test/basketball/leagueShots.test.ts",
     "astro/test/basketball/links.test.ts",
     "astro/test/basketball/placeholder.test.ts",
+    "astro/test/basketball/plusWithheld.test.ts",
     "astro/test/basketball/regulation.test.ts",
     "astro/test/basketball/resources.test.ts",
     "astro/test/basketball/rollingMovers.render.test.ts",
@@ -609,8 +661,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -625,7 +677,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -682,6 +734,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "0fd2a280e2c4bcffdacab0fccc39c84805b775c0677d74857b0d34bec43f1674"
+ "automated_state": "failing",
+ "verdict_digest": "62cd9797d83cead0c125ab510d33adeaff9d714e0f116616d26c9546f218349e"
 }

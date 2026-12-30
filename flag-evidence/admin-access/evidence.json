@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/admin/access?admin_view=preview": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "admin-access",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "Owner-only plan comparison and sandboxed page previews from Admin → Route access.",
  "manifest": {
@@ -38,28 +38,47 @@
    "releases": []
   },
   "E2": {
-   "reason": "2 of 2 loads not measured: /admin/access?admin_view=preview @ mobile: not measured: preview redirects to admin login by design; owner verification required; /admin/access?admin_view=preview @ desktop: not measured: preview redirects to admin login by design; owner verification required",
+   "status": "fail",
+   "reason": "/admin/access?admin_view=preview @ mobile: expected the owner login redirect to /admin/login, 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /admin/access?admin_view=preview @ desktop: expected the owner login redirect to /admin/login, 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/admin/access?admin_view=preview",
      "device": "mobile",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "shot_error": "not taken: owner verification required",
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: preview redirects to admin login by design; owner verification required"
+      "expected the owner login redirect to /admin/login",
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
      ]
     },
     {
      "route": "/admin/access?admin_view=preview",
      "device": "desktop",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "shot_error": "not taken: owner verification required",
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: preview redirects to admin login by design; owner verification required"
+      "expected the owner login redirect to /admin/login",
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
      ]
     }
    ]
@@ -92,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -106,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -144,5 +163,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "a6e13c89c05230aa165779ad39e889083211f5eea166f25480f90e1dcfa3e6fe"
+ "verdict_digest": "7d17779f0142385e9c96f61b741e148a8563efd75ab9e44dfc3e0236b1c98df3"
 }

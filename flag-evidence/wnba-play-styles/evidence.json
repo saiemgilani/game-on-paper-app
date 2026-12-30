@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/wnba/players/1629481?season=2025": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "wnba-play-styles",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The WNBA's play-style chip (NM-0406) inside 'bball-play-styles': one box-based style on /wnba/players/[id], from sdv-db's wnba.player_play_styles (2006 on) read by the page's stats.wnba.com id (its wnba_player_id). Plus like the rest (BBALL_PLUS_FLAGS). Off: no read and the WNBA player page is today's, byte for byte.",
  "manifest": {
@@ -104,26 +104,27 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wnba/players/1629481?season=2025: CLS 0.008, LCP 2814 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/wnba/players/1629481?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2814.170500000001,
+     "lcp_ms": 2288.0679,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "cls_observed": 0.009323874084521623,
+     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "3 tests turn it on",
+   "reason": "4 tests turn it on",
    "covering": [
+    "astro/test/glossaryBySport.test.ts",
     "astro/test/playStyles.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/wnba/pages.render.test.ts"
@@ -138,8 +139,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -151,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -185,5 +186,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "5e5948dc58e84acb1d703c3113aaceba4e5a5d080f99b06e91e874167350d369"
+ "verdict_digest": "29166990c915c9387e70c26ca832b7db8a268f1d4a52ba543ca7eeb6cae9ae53"
 }

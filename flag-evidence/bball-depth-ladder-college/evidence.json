@@ -1,0 +1,204 @@
+{
+ "servedVersions": {
+  "/mbb/team/150?season=2026&tiers=d1": [
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+  ]
+ },
+ "flag": "bball-depth-ladder-college",
+ "generated_at": "2026-12-30T09:13:49.027Z",
+ "base": "https://gameonpaper.com",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "method": "production-preview",
+ "summary": "The same ladder on /mbb and /wbb /team/[id], inside 'bball-depth-ladder' (owner 2026-12-05, \"NBA only for now\"): the current season's roster_tiers leave most of Division I without one. Promote it once they cover every team. Off: no read, no section.",
+ "manifest": {
+  "requires": [
+   "bball-depth-ladder"
+  ],
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/team/150?season=2026&tiers=d1"
+  ],
+  "reads": [
+   "mbb/roster_tiers",
+   "mbb/roster_tier_shape",
+   "wbb/roster_tiers",
+   "wbb/roster_tier_shape"
+  ],
+  "prs": [
+   505
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "mbb/roster_tiers",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-29T16:07:28.744608+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/roster_tier_shape",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-29T16:07:28.869200+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/roster_tiers",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-29T16:13:31.458900+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/roster_tier_shape",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-29T16:13:31.557427+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/team/150?season=2026&tiers=d1 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /mbb/team/150?season=2026&tiers=d1 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "loads": [
+    {
+     "route": "/mbb/team/150?season=2026&tiers=d1",
+     "device": "mobile",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2026&tiers=d1",
+     "device": "desktop",
+     "http": 200,
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/mbb/team/150?season=2026&tiers=d1",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2481.5202,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0028694324026863733,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    505,
+    596,
+    1223
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-30T09:13:49.027Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/team/150?season=2026&tiers=d1",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2026_tiers_d1/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2026&tiers=d1",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2026_tiers_d1/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2026&tiers=d1",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2026_tiers_d1/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2026&tiers=d1",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2026_tiers_d1/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "14869807c0da261afe66cd7ce458f9fc0c41da619db25de940fc13a82df94700"
+}

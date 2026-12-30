@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/wbb/staff": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "pro-wbb-staff",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The same workspace on the women's tables, /pro/wbb/staff: Pro and Program, inside 'pro' and 'wbb' (not 'pro-mbb', the men's section). Off: everything under /pro/wbb is the site's 404 and ProNav's league row is as before.",
  "manifest": {
@@ -62,7 +62,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:11:00.507262+00:00",
+     "ingested_at": "2026-12-29T22:31:34.797339+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,28 +118,45 @@
    "releases": []
   },
   "E2": {
-   "reason": "2 of 2 loads not measured: /pro/wbb/staff @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/wbb/staff @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "status": "fail",
+   "reason": "/pro/wbb/staff @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /pro/wbb/staff @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/pro/wbb/staff",
      "device": "mobile",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
      ]
     },
     {
      "route": "/pro/wbb/staff",
      "device": "desktop",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
      ]
     }
    ]
@@ -168,8 +185,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -180,7 +197,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -216,5 +233,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "218c5c8e80d51362464b203f2aca38ffbf1ebe3bd0a65384976a1b1a8fad2990"
+ "verdict_digest": "8066aa30b4309a5ea18c5def0d6f672ad89a104895985f62241be567f8ff4632"
 }

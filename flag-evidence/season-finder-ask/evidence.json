@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nfl/search/team-seasons?ask=best+defenses+since+2015": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "season-finder-ask",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "Question box on both season finders (ACC-2026-0457): type \"NFL quarterbacks with 4,000 yards and under 10 interceptions since 2015\" and the finder that answers it opens with its form filled in. Fixed rules read the question, no AI model, and the words they did not use are shown. It sits on the finders' pages, so it needs 'season-finder-v2' or 'team-season-finder'. Off: the finders without the box.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T19:46:59.288936+00:00",
+     "ingested_at": "2026-12-29T21:31:52.027604+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -66,40 +66,80 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015 @ mobile: 2 console errors: paid page console error; /search/seasons?ask=quarterbacks+with+4000+yards+since+2015 @ desktop: 2 console errors: paid page console error; /nfl/search/team-seasons?ask=best+defenses+since+2015 @ mobile: 2 console errors: paid page console error; /nfl/search/team-seasons?ask=best+defenses+since+2015 @ desktop: 2 console errors: paid page console error",
    "loads": [
     {
      "route": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     }
    ]
   },
@@ -109,24 +149,24 @@
    "routes": [
     {
      "route": "/search/seasons?ask=quarterbacks+with+4000+yards+since+2015",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2244.59785,
+     "cls": 0.004848938191500261,
+     "lcp_ms": 2210.72745,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
+     "cls_observed": 0.0028710954035519975,
      "status": "pass"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+defenses+since+2015",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2271.241,
+     "cls": 0.00810734488826736,
+     "lcp_ms": 2218.23555,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.009304204689813625,
      "status": "pass"
     }
    ]
@@ -144,8 +184,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -156,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -222,5 +262,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "115e6a26babd06dd088f3145a8964979ba75eb41ed0bd5c516bc3c1e82001632"
+ "verdict_digest": "852a470016e95d76d6ab67e8fcf38ef153841c7e74a9b577b26e6acfa2b93877"
 }

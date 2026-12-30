@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/search/seasons?ask=lefty+quarterbacks+with+4000+yards": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "season-finder-ai-read",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "\"Try reading it with AI\" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats, values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and the ANTHROPIC_API_KEY secret. Off: no button.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T19:46:59.288936+00:00",
+     "ingested_at": "2026-12-29T21:31:52.027604+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -58,24 +58,44 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "2 loads clean",
+   "status": "fail",
+   "reason": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards @ mobile: 2 console errors: paid page console error; /search/seasons?ask=lefty+quarterbacks+with+4000+yards @ desktop: 2 console errors: paid page console error",
    "loads": [
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     }
    ]
   },
@@ -85,13 +105,13 @@
    "routes": [
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2261.7110000000002,
+     "cls": 0.011447231954235087,
+     "lcp_ms": 1990.3409500000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.009988224032601441,
      "status": "pass"
     }
    ]
@@ -110,8 +130,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -123,7 +143,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -161,5 +181,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "625f4fea479d644a7534ac8971c7df6e8a55f7cb8c49f282f0457d95a55d8a3d"
+ "verdict_digest": "522936729aa3c80c0ac0afe1d89983bc731cd25e1960ebe33deded0371e00719"
 }

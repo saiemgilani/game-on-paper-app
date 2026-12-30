@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/search/seasons?pts=2000&ast=500": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wnba/search/seasons?pts=500": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wbb/search/seasons?pts=700": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "bball-season-search",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
  "manifest": {
@@ -117,56 +117,116 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "6 loads clean",
+   "status": "fail",
+   "reason": "/nba/search/seasons?pts=2000&ast=500 @ mobile: 2 console errors: paid page console error; /nba/search/seasons?pts=2000&ast=500 @ desktop: 2 console errors: paid page console error; /wnba/search/seasons?pts=500 @ mobile: 2 console errors: paid page console error; /wnba/search/seasons?pts=500 @ desktop: 2 console errors: paid page console error; /wbb/search/seasons?pts=700 @ mobile: 2 console errors: paid page console error; /wbb/search/seasons?pts=700 @ desktop: 2 console errors: paid page console error",
    "loads": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/wbb/search/seasons?pts=700",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/wbb/search/seasons?pts=700",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     }
    ]
   },
@@ -176,35 +236,35 @@
    "routes": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2222.2583249999993,
+     "cls": 0.003943239920964826,
+     "lcp_ms": 2290.6582499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
+     "cls_observed": 0.009988224032601441,
      "status": "pass"
     },
     {
      "route": "/wnba/search/seasons?pts=500",
-     "cls": 0.006069237214381211,
-     "lcp_ms": 2209.4928,
+     "cls": 0.0067519247271912025,
+     "lcp_ms": 2291.7117,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.009224282784982196,
      "status": "pass"
     },
     {
      "route": "/wbb/search/seasons?pts=700",
-     "cls": 0.007507604165545341,
-     "lcp_ms": 2259.844,
+     "cls": 0.003946852053239906,
+     "lcp_ms": 2170.857,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.001817627774979713,
+     "cls_observed": 0.00922685287722907,
      "status": "pass"
     }
    ]
@@ -226,8 +286,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -238,7 +298,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -332,5 +392,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "0f48886686e61fffe094ceb0319aa37ed9771e6893b43e11b82cff2c476919a7"
+ "verdict_digest": "ed55699f126eccf80eb80e921b0311f538f71951b78f447c1e5199da05f20f70"
 }

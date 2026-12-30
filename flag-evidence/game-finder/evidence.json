@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/games/find?pass_yds=400&from=2025&to=2025": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nfl/games/find?pass_yds=400&from=2025&to=2025": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/nba/games/find?pts=50&from=2025&to=2025": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "game-finder",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type (or, in basketball, one playoff round: type=<round>), the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -165,72 +165,152 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "8 loads clean",
+   "status": "fail",
+   "reason": "/games/find?pass_yds=400&from=2025&to=2025 @ mobile: 2 console errors: paid page console error; /games/find?pass_yds=400&from=2025&to=2025 @ desktop: 2 console errors: paid page console error; /nfl/games/find?pass_yds=400&from=2025&to=2025 @ mobile: 2 console errors: paid page console error; /nfl/games/find?pass_yds=400&from=2025&to=2025 @ desktop: 2 console errors: paid page console error; /nba/games/find?pts=50&from=2025&to=2025 @ mobile: 2 console errors: paid page console error; /nba/games/find?pts=50&from=2025&to=2025 @ desktop: 2 console errors: paid page console error; /mbb/games/find?unit=coach&pts=100&from=2025&to=2025 @ mobile: 2 console errors: paid page console error; /mbb/games/find?unit=coach&pts=100&from=2025&to=2025 @ desktop: 2 console errors: paid page console error",
    "loads": [
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     },
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "paid page console error",
+      "paid page console error"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: paid page console error"
+     ]
     }
    ]
   },
@@ -240,46 +320,46 @@
    "routes": [
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2306.1106,
+     "cls": 0.011447231954235087,
+     "lcp_ms": 2313.6870000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.009224282784982196,
      "status": "pass"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2011.9579999999999,
+     "cls": 0.011447231954235087,
+     "lcp_ms": 2167.215,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
+     "cls_observed": 0.009224282784982196,
      "status": "pass"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
-     "cls": 0.000004586834635022056,
-     "lcp_ms": 2297.5221,
+     "cls": 0.011447231954235087,
+     "lcp_ms": 2301.9494999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000032828069035701386,
+     "cls_observed": 0.009224282784982196,
      "status": "pass"
     },
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
-     "cls": 0.000004586834635022056,
-     "lcp_ms": 2317.4597,
+     "cls": 0.011447231954235087,
+     "lcp_ms": 2292.74115,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
+     "cls_observed": 0.0028727152095899436,
      "status": "pass"
     }
    ]
@@ -331,8 +411,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -348,7 +428,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -470,5 +550,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "eb0d87cda53550eec6f09eef80c59c7776f46344e4a452741716e38ead0c1801"
+ "verdict_digest": "b5637e2028b6b390e34136383986695b1866581eed8b6f20fe426c51838207b3"
 }

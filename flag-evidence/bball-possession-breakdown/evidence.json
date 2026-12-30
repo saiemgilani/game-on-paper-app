@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/team/1610612750?season=2010": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wnba/team/1611661313?season=2005": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/mbb/team/127?season=2026": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wbb/team/2579?season=2019": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "bball-possession-breakdown",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "Possession breakdown (ACC-2026-0505) inside each league's flag: a section on /<league>/team/[id] with offense beside defense in the half court, in transition and on second chances: the share of possessions, points per possession and the league rank, then eFG%, three-point rate, free throw rate and turnovers in each, from sdv-db's situational_team. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -69,7 +69,7 @@
      "read": "mbb/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:07:16.018600+00:00",
+     "ingested_at": "2026-12-29T22:31:15.702386+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -77,7 +77,7 @@
      "read": "wbb/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:13:22.532115+00:00",
+     "ingested_at": "2026-12-29T22:32:26.552428+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -85,8 +85,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x8, not counted)",
+   "status": "fail",
+   "reason": "/mbb/team/127?season=2026 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /mbb/team/127?season=2026 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2010",
@@ -148,29 +148,49 @@
      "route": "/mbb/team/127?season=2026",
      "device": "mobile",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": true,
-     "problems": []
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/mbb/team/127?season=2026",
      "device": "desktop",
      "http": 200,
-     "errors": [],
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": true,
-     "problems": []
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/wbb/team/2579?season=2019",
@@ -204,50 +224,50 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2010: CLS 0.000, LCP 3391 ms; /wnba/team/1611661313?season=2005: CLS 0.008, LCP 2729 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2584 ms; /wbb/team/2579?season=2019: CLS 0.000, LCP 3036 ms",
+   "reason": "/nba/team/1610612750?season=2010: CLS 0.000, LCP 3177 ms; /wnba/team/1611661313?season=2005: CLS 0.000, LCP 2892 ms; /mbb/team/127?season=2026: CLS 0.008, LCP 2605 ms; /wbb/team/2579?season=2019: CLS 0.008, LCP 3030 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2010",
      "cls": 0,
-     "lcp_ms": 3391.2472669677736,
+     "lcp_ms": 3177.156,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.009326444176768497,
      "status": "warn"
     },
     {
      "route": "/wnba/team/1611661313?season=2005",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2729.2694,
+     "cls": 0,
+     "lcp_ms": 2891.657,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009323874084521623,
      "status": "warn"
     },
     {
      "route": "/mbb/team/127?season=2026",
-     "cls": 0,
-     "lcp_ms": 2583.984045627851,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2605.101,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.009323874084521623,
      "status": "warn"
     },
     {
      "route": "/wbb/team/2579?season=2019",
-     "cls": 0,
-     "lcp_ms": 3036.456920274056,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3030.402,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.009323874084521623,
      "status": "warn"
     }
    ]
@@ -267,8 +287,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -280,7 +300,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -385,6 +405,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "e3df0dade0771d6262c510fd8c338532c5ff0a518c6ae333cfb8d9b43667667d"
+ "automated_state": "failing",
+ "verdict_digest": "5533826bea3172ca52343ade0ac3ebff7b431c678eac952f6422956ca54052a5"
 }

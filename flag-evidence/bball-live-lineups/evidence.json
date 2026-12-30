@@ -1,0 +1,143 @@
+{
+ "servedVersions": {
+  "/mbb/game/401920536": [
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+  ]
+ },
+ "flag": "bball-live-lineups",
+ "generated_at": "2026-12-30T09:13:49.027Z",
+ "base": "https://gameonpaper.com",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "method": "production-preview",
+ "summary": "Live college lineups (ACC-2026-0293), on a live men's or women's college game's page: who is on the floor now with each player's stint and margin (in the Latest strip, so it needs 'bball-latest-strip'), and the shift chart so far, both worked out from the substitutions in ESPN's play-by-play. A finished game's chart is 'bball-shift-chart'. Off: the page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/game/401920536"
+  ],
+  "reads": [],
+  "sources": [
+   "the substitutions in ESPN's play-by-play, through the processor"
+  ],
+  "requires": [
+   "bball-latest-strip"
+  ],
+  "prs": [
+   1225
+  ],
+  "selectors": {
+   "/mbb/game/401920536": "body:not(:has([data-flag=\"bball-live-lineups\"])) #players-panel"
+  },
+  "gates": [
+   "live-game-check"
+  ],
+  "todo": "Open a live college game and check the ten on the floor against the broadcast. A final checks absence only."
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the substitutions in ESPN's play-by-play, through the processor)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/game/401920536",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/mbb/game/401920536: CLS 0.008, LCP 3043 ms",
+   "routes": [
+    {
+     "route": "/mbb/game/401920536",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3042.8830500000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.009323874084521623,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/liveLineups.test.ts"
+   ],
+   "naming": [
+    "astro/test/liveLineups.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1225
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-30T09:13:49.027Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c5f61f0cc0ce926980049e08f33acfff13bd90210926fa30d41154e932aa591f"
+}

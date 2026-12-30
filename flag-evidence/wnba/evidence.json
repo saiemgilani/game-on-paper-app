@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/wnba": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wnba/teams": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wnba/players/1628932?season=2026": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/wnba/leaderboards?season=2026&board=impact&impact=current": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "wnba",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -165,8 +165,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "8 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "status": "fail",
+   "reason": "/wnba/teams @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wnba/teams @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wnba/leaderboards?season=2026&board=impact&impact=current @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wnba/leaderboards?season=2026&board=impact&impact=current @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
    "loads": [
     {
      "route": "/wnba",
@@ -188,17 +188,37 @@
      "route": "/wnba/teams",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/wnba/teams",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/wnba/players/1628932?season=2026",
@@ -232,76 +252,98 @@
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
      "device": "mobile",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
      "device": "desktop",
      "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "errors": [
+      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     ],
+     "insights": {
+      "cors": true,
+      "failed": true,
+      "response": null
+     },
+     "ok": false,
+     "problems": [
+      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/wnba/players/1628932?season=2026: CLS 0.000, LCP 2599 ms",
+   "reason": "/wnba/players/1628932?season=2026: CLS 0.012, LCP 3094 ms",
    "routes": [
     {
      "route": "/wnba",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2223.4749,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2315.592,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.0028694324026863733,
      "status": "pass"
     },
     {
      "route": "/wnba/teams",
-     "cls": 0,
-     "lcp_ms": 1860.7304,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2349.742,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/wnba/players/1628932?season=2026",
-     "cls": 0,
-     "lcp_ms": 2598.6506999999997,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 3093.8329,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.009323874084521623,
      "status": "warn"
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
-     "cls": 0,
-     "lcp_ms": 2336.2859999999996,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2335.9355,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "88 tests turn it on",
+   "reason": "92 tests turn it on",
    "covering": [
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballHistory.render.test.ts",
     "astro/test/basketballPack.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
@@ -319,6 +361,7 @@
     "astro/test/gameShooting.test.ts",
     "astro/test/gameSituations.test.ts",
     "astro/test/garbageTime.test.ts",
+    "astro/test/glossaryBySport.test.ts",
     "astro/test/headerLeagueSwitch.test.ts",
     "astro/test/impactBox.test.ts",
     "astro/test/impactPlus.test.ts",
@@ -378,6 +421,7 @@
     "astro/test/basketball/hubDashboards.test.ts",
     "astro/test/basketball/hubTonight.test.ts",
     "astro/test/basketball/leagueShots.test.ts",
+    "astro/test/basketball/plusWithheld.test.ts",
     "astro/test/basketball/rollingMovers.render.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/mbb/collegeImpactScatter.test.ts",
@@ -390,10 +434,13 @@
     "astro/test/wnba/scoreboard.render.test.ts"
    ],
    "naming": [
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
     "astro/test/basketballFreshness.test.ts",
+    "astro/test/basketballHistory.render.test.ts",
     "astro/test/basketballPack.test.ts",
+    "astro/test/basketballSources.test.ts",
     "astro/test/bballAllTime.test.ts",
     "astro/test/bballCoaches.test.ts",
     "astro/test/bballGameLogs.test.ts",
@@ -414,6 +461,8 @@
     "astro/test/garbageTime.test.ts",
     "astro/test/geiLadder.test.ts",
     "astro/test/glossaryBySport.test.ts",
+    "astro/test/guestFinals.test.ts",
+    "astro/test/guestFlow.test.ts",
     "astro/test/headerLeagueSwitch.test.ts",
     "astro/test/impactBox.test.ts",
     "astro/test/impactPlus.test.ts",
@@ -438,6 +487,7 @@
     "astro/test/playStyles.test.ts",
     "astro/test/playerBoxViews.test.ts",
     "astro/test/playerCareer.test.ts",
+    "astro/test/playerDisplay.test.ts",
     "astro/test/playerImpact.test.ts",
     "astro/test/playerOnOff.test.ts",
     "astro/test/playerPlayTypes.test.ts",
@@ -489,6 +539,7 @@
     "astro/test/basketball/jsonLd.test.ts",
     "astro/test/basketball/leagueShots.test.ts",
     "astro/test/basketball/parity.test.ts",
+    "astro/test/basketball/plusWithheld.test.ts",
     "astro/test/basketball/rollingMovers.render.test.ts",
     "astro/test/basketball/shareCard.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
@@ -525,8 +576,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
@@ -539,7 +590,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -644,6 +695,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "b30552466fd9c7ae242854249c5dc18546f269ded246693f38ec8b63d0e650f5"
+ "automated_state": "failing",
+ "verdict_digest": "3aae26c37a89075eebc1e8c56f29ed978ed74781f3b430f7bb8fc11a32a36de3"
 }

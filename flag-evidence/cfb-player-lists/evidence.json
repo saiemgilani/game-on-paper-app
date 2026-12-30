@@ -1,24 +1,24 @@
 {
  "servedVersions": {
   "/players/positions/qb": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/players/positions/lb?season=2025&conference=SEC": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/players/positions/wr?season=2023": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ],
   "/players/positions/k": [
-   "f83955a7e742945050025014247aed5cd1af4549-52587118363"
+   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
   ]
  },
  "flag": "cfb-player-lists",
- "generated_at": "2026-12-29T18:52:33.728Z",
+ "generated_at": "2026-12-30T09:13:49.027Z",
  "base": "https://gameonpaper.com",
- "commit": "f83955a7e742945050025014247aed5cd1af4549",
+ "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
  "method": "production-preview",
- "summary": "Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters, defenders and specialists included (utils/playerLists.ts). Off: a 404.",
+ "summary": "Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters, defenders and specialists included (utils/playerLists.ts). Once Plus launched a reader without it gets the first five rows and the Plus card, with no filter or sort. Off: a 404.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -176,70 +176,77 @@
    "routes": [
     {
      "route": "/players/positions/qb",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2247.67795,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2472.7915999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.009954678299501704,
      "status": "pass"
     },
     {
      "route": "/players/positions/lb?season=2025&conference=SEC",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2284.5231999999996,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2285.496,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0028694324026863733,
      "status": "pass"
     },
     {
      "route": "/players/positions/wr?season=2023",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2359.4046,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2175.3990000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/players/positions/k",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2317.9847999999993,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2071.693875,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "no test names it",
-   "covering": [],
-   "naming": [],
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbPlayerTools.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbPlayerTools.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
    "main": {
     "conclusion": "success",
-    "sha": "f83955a7e742945050025014247aed5cd1af4549",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52587118547"
+    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1032
+    1032,
+    1226
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-29T18:52:33.728Z"
+   "generated_at": "2026-12-30T09:13:49.027Z"
   },
   "E5": {
    "status": "n/a",
@@ -345,5 +352,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "ddbcf8add7845da6c1cb22cfd4c28eddebb49f44eba47e6c438ac4e37995a258"
+ "verdict_digest": "080b70e9e40555c27637dd846659a0c3218b84bd40a390472cd3af160732707e"
 }
