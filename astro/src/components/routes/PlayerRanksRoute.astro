@@ -33,6 +33,7 @@ const pageId = (id: number) => (links ? links.get(id) : id);
 // a percentage's place is among fewer players than have the minutes: a few lack the attempts
 const bar = `players with at least ${fmtInt(Math.ceil(minMinutes))} minutes`;
 const among = stats.some((s) => s.ranked !== false && scales.get(s.key)!.n < qualified) ? `those with enough attempts, of the ${fmtInt(qualified)} ${bar}` : `the ${fmtInt(qualified)} ${bar}`;
+const noMinutes = cfg.boxMinutesFrom !== undefined && season < cfg.boxMinutesFrom;
 const text = (s: RankStat, v: number | null) => (v === null ? '—' : s.kind === 'pct' ? fmtPct(v) : fmtDec(v));
 ---
 <GenericPage title={`${title} | ${name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={withParams(path, { season: String(season) }, { season: String(current) })}>
@@ -54,7 +55,7 @@ const text = (s: RankStat, v: number | null) => (v === null ? '—' : s.kind ===
       {/* every option names its season: the bare page can fall back to last season */}
       <select id="ranks-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={carry(withParams(path, { ...state, season: String(s) }, { season: '', view: 'game', sort: RANK_VIEWS[view].first, conference: 'all' }))} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
     </div>
-    {rows.length === 0 ? (<p class="text-muted" id="player-ranks-empty">{qualified === 0 ? `No ranked players for ${label}.` : `Nobody${confName ? ` in the ${confName}` : ''} has enough attempts to be ranked in ${sorted.label} yet.`}</p>) : (<Fragment>
+    {rows.length === 0 ? (<p class="text-muted" id="player-ranks-empty">{qualified === 0 ? (noMinutes ? `ESPN's ${label} box scores don't list minutes, so nobody can be ranked.` : `No ranked players for ${label}.`) : `Nobody${confName ? ` in the ${confName}` : ''} has enough attempts to be ranked in ${sorted.label} yet.`}</p>) : (<Fragment>
       <p class="small text-muted">{`${listed > RANK_ROWS ? `The top ${RANK_ROWS} of ${fmtInt(listed)}` : `${fmtInt(listed)}`} ${confName ? `${confName} ` : ''}players by ${sorted.name}. Each number is followed by its place among ${among}.`}</p>
       <div class="table-responsive">
         <table class="table table-sm align-middle table-fix-first-col mb-2" id="player-ranks-table">

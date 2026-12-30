@@ -6,7 +6,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import type { GameFinderParams } from './route';
 import { FINDER_ROUNDS, FINDER_ROWS, finderHref, finderStats, FINDER_UNITS, thresholdLabel } from './filters';
-import { isBasketball, LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
+import { isBasketball, LEAGUES, leaguePath, PRO_LEAGUES, type BasketballLeague } from '../../utils/league';
 import { seasonLabelFor } from '../../basketball/config';
 import { gameHref, playerHref as bballPlayerHref, seasonQuery, teamHrefFromEspn } from '../../nba/links';
 import { playerHref } from '../../utils/players';
@@ -34,7 +34,8 @@ const sortLabel = filter.sort && stats.find(([key]) => key === filter.sort!.key)
 const asked = thresholdLabel(league, filter);
 const seasonLabel = (s: number) => (bb ? seasonLabelFor(league as BasketballLeague, s) : String(s));
 const span = filter.from === filter.to ? seasonLabel(filter.from) : `${seasonLabel(filter.from)} to ${seasonLabel(filter.to)}`;
-const post = bb ? 'Playoffs' : 'Postseason';
+// a college postseason is more than the NCAA tournament: the NIT and others count too
+const post = bb && PRO_LEAGUES.includes(league as BasketballLeague) ? 'Playoffs' : 'Postseason';
 const rounds = FINDER_ROUNDS[league] ?? [];
 const roundName = rounds.find(([key]) => key === filter.round)?.[1];
 const teamName = (id: number | null) => teams.find((t) => t.id === id)?.name;
@@ -219,7 +220,7 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
               {body.data.map((r) => (
                 <tr data-game-id={r.game_id}>
                   <td class="text-start text-nowrap">{player ? (() => { const href = playerLink(r.athlete_id, r.stats_player_id, r.season); const who = r.athlete_display_name ?? r.athlete_id; return href ? (<a href={href}>{who}</a>) : who; })() : unit === 'coach' ? (r.coach ?? r.coach_id) : (<Fragment><span class="d-none d-sm-inline">{cleanTextForTeam(r.team_display_name ?? r.team_id, r.team_id)}</span><span class="d-sm-none">{cleanTextForTeam(r.team_abbreviation ?? r.team_display_name ?? r.team_id, r.team_id)}</span></Fragment>)}{unit !== 'team' && (<span class="text-muted small ms-1">{cleanTextForTeam(r.team_abbreviation, r.team_id)}</span>)}</td>
-                  <td class="text-center text-nowrap">{day(r.game_date)}{r.season_type === 3 && (<span class="badge text-bg-secondary ms-1" title={post}><span aria-hidden="true">P</span><span class="visually-hidden">{post}</span></span>)}</td>
+                  <td class="text-center text-nowrap">{day(r.game_date)}{r.season_type === 3 && (<span class="badge bg-secondary ms-1" title={post}><span aria-hidden="true">P</span><span class="visually-hidden">{post}</span></span>)}</td>
                   <td class="text-center text-nowrap">
                     <a href={game(r.game_id)}>{r.team_score != null && r.team_score === r.opponent_team_score ? 'T' : r.team_winner === true ? 'W' : r.team_winner === false ? 'L' : ''} <span class="numeral">{r.team_score ?? '—'}-{r.opponent_team_score ?? '—'}</span> {opponent(r)} {cleanTextForTeam(r.opponent_team_abbreviation, r.opponent_team_id)}</a>
                   </td>
