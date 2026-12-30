@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { checkGuestFlow } from './guest-flow';
 
 /** Offline evidence for the six named finals. Corrections in other feeds can require a separate replay. */
 export function guestScoring(scope: string, id: string) {
@@ -21,7 +22,7 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
         ? capture.header.competitions[0].competitors.find((team: { homeAway: string }) => team.homeAway === side)?.id
         : capture.schedule[0][side + '_id'];
     const homeId = sideId('home'), awayId = sideId('away');
-    check(homeId != null && awayId != null && homeId !== awayId, 'scoring sides');
+    check(homeId != null && awayId != null && String(homeId) !== String(awayId), 'scoring sides');
     let home = 0, away = 0, leader = 0, changes = 0, scores = 0;
     let homeLead = 0, awayLead = 0, ties = 0, period = 0, sequence = 0;
     const periods: { home: number; away: number }[] = [];
@@ -101,6 +102,7 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
                 row.largest_deficit === (isHome ? awayLead : homeLead), 'lead margins');
             check(row?.pts === (isHome ? home : away) && row.opp_pts === (isHome ? away : home) && row.lead_changes === changes, 'game flow');
         }
+        checkGuestFlow(capture, check);
     }
     return { home, away, scores, changes, ties, homeLead, awayLead };
 }
