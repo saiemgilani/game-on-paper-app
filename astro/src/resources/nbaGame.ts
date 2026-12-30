@@ -5,6 +5,7 @@ import type { ESPNGameHeader } from './espn';
 import type { GameSituationalRow } from './teamGrid';
 import type { ProcessedGame } from './python';
 import { regulationFor, type PeriodKind, type Regulation } from '../basketball/config';
+import type { MappedStint } from './gameStints';
 import type { WpLensRow } from '../utils/wpLenses';
 import type { BasketballLeague } from '../utils/league';
 import { wnbaEraTricode } from '../nba/data/wnbaTeams';
@@ -146,7 +147,12 @@ export interface NbaGame {
     wpLenses?: WpLensRow[]
     /** BB-G62 ('bball-two-for-one'): the ids of a pro final's plays that began a 2-for-1 (utils/twoForOne.ts); absent otherwise */
     twoForOnePlays?: ReadonlySet<string>
+    /** ACC-2026-0293 ('bball-live-lineups'): a live college game's stints so far, from the processor only; absent otherwise */
+    liveStints?: LiveStint[]
 }
+
+/** A stint of a live game: the shift chart's row (no possessions while it is played), and whether the player is in it now. */
+export interface LiveStint extends MappedStint { onFloor: boolean }
 
 /** How exciting the game was, with no direction: python/nba_game.py passes sdv-py's `game_excitement` through as is. */
 export interface NbaExcitement {
@@ -181,6 +187,8 @@ export interface NbaProcessorPayload {
     gameStory?: GameStory | null
     /** BB-D31's game splits (python/nba_game.py); absent from a payload cached before them. The team rows feed BB-G32, the player rows BB-G34. */
     splits?: Record<'home' | 'away', { team: BasketballRow | null; players: BasketballRow[] }>
+    /** ACC-2026-0293: a live college game's stints a side, from ESPN's substitutions (python/nba_game.py); absent on every other payload */
+    liveStints?: Record<'home' | 'away', BasketballRow[]>
     /** BB-D40's team_game_expected rows (python/nba_game.py); absent from a payload cached before them. */
     expected?: Record<'home' | 'away', BasketballRow | null>
 }
@@ -322,6 +330,15 @@ function blankUnrecorded(g: NbaGame): NbaGame {
     return g
 }
 
+/** One of the processor's stint rows; ESPN's own ids, so no crosswalk. */
+function liveStint(r: BasketballRow, side: 'home' | 'away'): LiveStint {
+    const espn = String(num(r.athlete_id));
+    return {
+        player_id: espn, espn, side, period: num(r.period) ?? 1, clock_in: num(r.clock_in) ?? 0, clock_out: num(r.clock_out) ?? 0, seconds: num(r.seconds),
+        poss: null, opp_poss: null, pts: num(r.pts), opp_pts: num(r.opp_pts), plus_minus: num(r.plus_minus), onFloor: r.on_floor === true,
+    };
+}
+
 export function fromProcessor(j: NbaProcessorPayload, league: BasketballLeague): NbaGame {
     const comp = j.header.competitions[0]
     const season = j.header?.season?.year ?? null
@@ -348,6 +365,7 @@ export function fromProcessor(j: NbaProcessorPayload, league: BasketballLeague):
         prior: { homeWinProb: j.prior.home_win_prob, source: priorSource(j.prior.source), homeTeamSpread: j.prior.home_team_spread, gameSpreadAvailable: j.prior.game_spread_available },
         home: side('home'), away: side('away'), plays: j.plays.map((r, i) => play(r, i)), hasOvertime: j.periods > reg.periods,
         ...(j.gameStory ? { story: j.gameStory } : {}),
+        ...(j.liveStints ? { liveStints: (['away', 'home'] as const).flatMap((ha) => (j.liveStints![ha] ?? []).map((r) => liveStint(r, ha))) } : {}),
         ...(j.excitement ? { excitement: { gei: num(j.excitement.gei), leadChanges: j.excitement.lead_changes, maxSwingPts: num(j.excitement.max_swing_pts), completed: j.excitement.completed === true } } : {}),
     })
 }

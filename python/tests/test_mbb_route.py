@@ -107,3 +107,44 @@ def test_the_swapped_neutral_site_score_is_repaired(monkeypatch):
     assert (first["home_score"], first["away_score"]) == (3, 0)  # UND's opening three
     assert (body["teams"]["home"]["box"]["team_score"], body["teams"]["away"]["box"]["team_score"]) == (58, 75)
     assert body["prior"]["source"] == "neutral"
+
+
+# San Diego State at UCLA, read on 2026-12-29 with 5:39 left (tests/fixtures/README.md)
+LIVE = "401926140_live"
+
+
+def _live(monkeypatch):
+    app_mod = _app(monkeypatch, _summary(LIVE))
+    r = app_mod.app.test_client().get("/mbb/401926140/process", headers=AUTH)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    return r.get_json()
+
+
+def test_a_live_game_says_who_is_on_the_floor(monkeypatch):
+    from sportsdataverse import mbb
+
+    if not hasattr(mbb, "mbb_live_stints"):
+        pytest.skip("this sportsdataverse has no mbb_live_stints yet")
+    body = _live(monkeypatch)
+    assert body["status"]["completed"] is False
+    for ha in ("home", "away"):
+        now = [s for s in body["liveStints"][ha] if s["on_floor"]]
+        assert len(now) == 5 and {(s["period"], s["clock_out"]) for s in now} == {(2, 340.0)}
+        roster = {p["athlete_id"] for p in body["players"][ha]}
+        assert {s["athlete_id"] for s in body["liveStints"][ha]} <= roster
+        assert sum(s["seconds"] for s in body["liveStints"][ha]) == 5 * 2060
+
+
+def test_live_stints_never_cost_the_page_and_leave_other_payloads_alone(monkeypatch):
+    from sportsdataverse import mbb
+
+    assert "liveStints" not in _get(monkeypatch, 401820775)  # a final: no key, so its payload is what it was
+
+    def broken(*args, **kwargs):
+        raise ValueError("no")
+
+    monkeypatch.setattr(mbb, "mbb_live_stints", broken, raising=False)
+    assert "liveStints" not in _live(monkeypatch)
+    monkeypatch.delattr(mbb, "mbb_live_stints")  # a sportsdataverse from before the function
+    body = _live(monkeypatch)
+    assert "liveStints" not in body and len(body["plays"]) > 200
