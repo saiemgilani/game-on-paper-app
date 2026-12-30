@@ -221,6 +221,11 @@ export const basketball = {
         reads: [...stats(['possessions', 'situational_team_games'], PRO), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_possessions', 'ncaa_team_box'], COLLEGE)],
         requires: ['bball-impact-box'], prs: [470],
     },
+    'bball-live-lineups': {
+        leagues: COLLEGE, routes: [MBB_FINAL], reads: [], sources: ["the substitutions in ESPN's play-by-play, through the processor"], requires: ['bball-latest-strip'], prs: [1225],
+        selectors: { [MBB_FINAL]: 'body:not(:has([data-flag="bball-live-lineups"])) #players-panel' },
+        gates: ['live-game-check'], todo: 'Open a live college game and check the ten on the floor against the broadcast. A final checks absence only.',
+    },
     'bball-shot-filters': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL],
         reads: [...stats(['game_stints']), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO), ...stats(['ncaa_player_box'], COLLEGE),

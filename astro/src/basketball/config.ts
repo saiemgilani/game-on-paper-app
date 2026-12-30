@@ -115,6 +115,8 @@ export interface BasketballConfig {
     linesFromSeason?: number;
     /** Owner ruling D36 (R11): 'status' renders a day's cards in Live / Upcoming / Final sections with jump links (college). Absent: one grid. */
     scoreboardGrouping?: 'status';
+    /** The first season (END year) ESPN's player box scores list minutes, when the league lists earlier ones without (measured on the released files). Women's college has none from 2004 to 2013, but its pages start in 2019. */
+    boxMinutesFrom?: number;
     /** The shot dashboards' first season when it is later than the league's first listed season (stats.ncaa.org charts from 2019). */
     shotFirstSeason?: number;
     /** D25: the source has no PIE (college box scores), so its column, header item and sort key are hidden. */
@@ -260,6 +262,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
     },
     wnba: {
         league: 'wnba',
+        boxMinutesFrom: 2003,
         gamesSource: { apiBase: 'https://data.sportsdataverse.org/v1/wnba', schema: 'wnba', namespace: 'wnba-games' },
         statsLeagueId: '10',
         // stats.wnba.com regular-season game ids start 102 (playoffs 104): wnba_stats shots_2026, checked 2026-10-12

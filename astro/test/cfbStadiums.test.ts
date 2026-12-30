@@ -1,7 +1,12 @@
 /** Stadiums (/stadiums): the crowds against a second calculation in Python (test/fixtures/README.md), and the map against known places. */
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { JSDOM } from 'jsdom';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { describe, expect, test } from 'vitest';
+import Stadiums from '../src/components/teamtools/Stadiums.astro';
 import outline from '../src/static/us-states.json';
 import { onMap, sortStadiums, stadiums, type HomeGameRow, type StadiumRow } from '../src/utils/stadiums';
 
@@ -41,4 +46,23 @@ describe('stadiums', () => {
         expect(Math.min(...points.map(([x, y]) => Math.hypot(x - corner.x, y - corner.y)))).toBeLessThan(1);
         for (const s of list) expect(s.x > 0 && s.x < outline.width && s.y > 0 && s.y < outline.height, s.name).toBe(true);
     });
+});
+
+describe('the page', () => {
+    test('reads map, menus, table: a conference loads at the map it changes, an order at the table it changes', async () => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const conferences = [...new Set(list.map((s) => s.conference))].sort();
+        const props = { season: 2026, sort: 'crowd', conference: 'SEC', conferences, list: list.filter((s) => s.conference === 'SEC') };
+        const html = await container.renderToString(Stadiums as any, { props: props as any, request: new Request('https://gameonpaper.com/stadiums?conference=SEC&sort=crowd'), locals: { league: 'cfb' } as any });
+        const doc = new JSDOM(html).window.document;
+        const order = [...doc.querySelectorAll('h1, #stadiums-lead, #stadiums-map, #stadiums-conference, #stadiums-sort, #stadiums-table, #stadiums-note')].map((e) => e.id || e.localName);
+        expect(order).toEqual(['h1', 'stadiums-lead', 'stadiums-map', 'stadiums-conference', 'stadiums-sort', 'stadiums-table', 'stadiums-note']);
+        expect(doc.querySelector('h1')!.textContent).toBe('SEC Stadiums');
+        expect(doc.querySelectorAll('#stadiums-map circle')).toHaveLength(props.list.length);
+        expect(doc.querySelectorAll('#stadiums-table tbody tr')).toHaveLength(props.list.length);
+        const urls = (id: string) => [...doc.querySelectorAll<HTMLOptionElement>(`#${id} option`)].map((o) => o.value);
+        expect(urls('stadiums-conference').filter((u) => u.includes('#'))).toEqual([]);
+        expect(urls('stadiums-sort').every((u) => u.endsWith('#stadiums-controls') && u.includes('conference=SEC'))).toBe(true);
+        expect(doc.querySelector('#stadiums-controls #stadiums-sort')).not.toBeNull();
+    }, 60_000);
 });
