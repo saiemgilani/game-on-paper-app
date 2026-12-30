@@ -10,6 +10,34 @@ import { projectedSchedule, projectedScore, ratingsByTeam, recordOf, scheduleSum
 type Season = { events: Record<string, SDVGame[]>; summaries: any[]; splits: SDVTeamOpponentSplit[] };
 const season = (y: '2025' | '2026') => (fixture as unknown as Record<string, Season>)[y];
 
+describe('Georgia 2026 schedule and split reconciliation', () => {
+    const data = season('2026');
+    const [first, ...others] = data.splits.filter(r => r.team_id === 61);
+    const average = (rows: SDVTeamOpponentSplit[]) => scoringAverages(rows).get('61');
+    test('overlapping scoring pages weight the opener only once', () => {
+        expect(average([...others, first, { ...first }])).toEqual(average([first, ...others]));
+    });
+    test('a disputed opener does not erase later scores or depend on input order', () => {
+        const changed = { ...first, points_for: first.points_against };
+        for (const rows of [[first, changed, first], [changed, first, changed]]) {
+            expect(average([...rows, ...others])).toEqual(average(others));
+        }
+    });
+    test('negative or fractional scores do not enter the predicted total', () => {
+        for (const bad of [{ points_for: -1 }, { points_against: 0.5 }]) {
+            expect(average([{ ...first, ...bad }, ...others])).toEqual(average(others));
+        }
+    });
+    const [opener, ...rest] = data.events['61'];
+    const project = (game: SDVGame) => projectedSchedule([game, ...rest], '61', ratingsByTeam(data.summaries), null, Date.parse('2026-12-01T12:00:00Z'));
+    test('an undated final cannot silently disappear from the season record', () => {
+        expect(project({ ...opener, start_date: '' })).toBeNull();
+    });
+    test('a different season cannot contribute wins to this one', () => {
+        expect(project({ ...opener, season: 2025 })).toBeNull();
+    });
+});
+
 describe('expected wins = Σp on real schedules', () => {
     // 2026, as the page renders it on 2026-12-01: every regular-season final in, one game left each
     const s26 = season('2026');
