@@ -99,7 +99,7 @@ def distinct_plays(plays):
         key = str(play.get("id")).lstrip("0")
         # The recovery probe targets an ESPN football final. Some SDK
         # responses omit game_id, but every play ID still starts with it.
-        if not re.fullmatch(game + r"[0-9]+", key) or key in seen:
+        if not re.fullmatch(re.escape(game) + r"[0-9]+", key) or key in seen:
             return False
         seen.add(key)
     return True
