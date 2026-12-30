@@ -37,6 +37,7 @@ import { onRequest } from '../../src/middleware';
 import { prepareLeaderboards } from '../../src/routes/basketball/leaderboards';
 import { BBALL_PLUS_FLAGS, FLAGS, isFeatureEnabled, isPlusClosed, isPlusWithheld } from '../../src/utils/features';
 import type { BasketballLeague } from '../../src/utils/league';
+import { bballOnly } from '../helpers/flags';
 import { isPlusPageWithheld } from '../../src/utils/plus';
 import { predictionTrackerEnabled, predictionTrackerPublic } from '../../src/utils/predictions';
 
@@ -120,9 +121,11 @@ describe('the Header', () => {
 
 describe('the leaderboards', () => {
     const board = async (lg: BasketballLeague, query = '') => {
-        const A = { params: {}, url: new URL(`https://gameonpaper.com/${lg}/leaderboards${query}`), locals: {}, cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
+        // the board's own options (conference, class, spread chart) are their tests' business
+        const flagOverrides = { ...bballOnly('bball-leaderboards-v2'), 'leaderboard-class-filter': false };
+        const A = { params: {}, url: new URL(`https://gameonpaper.com/${lg}/leaderboards${query}`), locals: { flagOverrides }, cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
         const data = await prepareLeaderboards(A, lg);
-        return { data, html: await container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: lg } as any }) };
+        return { data, html: await container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: lg, flagOverrides } as any }) };
     };
     const boards = (html: string) => [...(html.match(/<select id="lb-board"[\s\S]*?<\/select>/)?.[0] ?? '').matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1]);
     test("the NBA's: BPM alone, no word of Plus, and no board a visitor cannot open", async () => {
@@ -139,6 +142,18 @@ describe('the leaderboards', () => {
         expect(data.controls.board).toBe('teams');
         expect(boards(html)).toEqual(['Teams', 'Recent Form']);
         expect(new Set(reads)).toEqual(new Set(['mbb:team_season_rates']));
+    });
+});
+
+describe('the sitemap', () => {
+    test('lists the open pages of each league, and none a visitor cannot open', async () => {
+        for (const f of ['bball-playoff-picture', 'bball-best-games', 'bball-conferences', 'bball-bracketology', 'bball-daily', 'bball-nba-cup']) FLAGS[f] = 'on';
+        const { GET } = await import('../../src/pages/sitemap.xml');
+        const xml = await ((GET as any)({}) as Response).text();
+        const urls = [...xml.matchAll(/<loc>https:\/\/gameonpaper\.com(\/(?:w?nba|[mw]bb)(?:\/[^<]*)?)<\/loc>/g)].map((m) => m[1]);
+        expect(urls).toEqual(expect.arrayContaining(['/nba', '/nba/standings', '/nba/leaderboards', '/nba/daily', '/wnba/standings', '/mbb/conferences', '/mbb/bracketology', '/wbb/best-games']));
+        expect(urls.filter((u) => u.includes('?') || isPlusPageWithheld(u, {}) || /\/(lineups|shots|cup|standings|daily)$/.test(u))).toEqual(['/nba/daily', '/nba/standings', '/wnba/daily', '/wnba/standings']);
+        expect(new Set(urls).size).toBe(urls.length);
     });
 });
 

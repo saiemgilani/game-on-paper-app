@@ -125,7 +125,8 @@ function buildEntries(): SitemapEntry[] {
         if (FLAGS[lg] !== 'on') continue;
         const cfg = BASKETBALL[lg];
         // every Header page that is public and free: never one Plus gates or will sell, nor a board's ?query view of a page
-        const free = (p: string) => !p.includes('?') && !p.startsWith('/all-time/') && !isPlusPageWithheld(leaguePath(lg, p)) && !isPlusGatedPage(leaguePath(lg, p));
+        const states = { flagOverrides: Object.fromEntries(Object.entries(FLAGS).map(([f, state]) => [f, state === 'on'])) };
+        const free = (p: string) => !p.includes('?') && !p.startsWith('/all-time/') && !isPlusPageWithheld(leaguePath(lg, p), states) && !isPlusGatedPage(leaguePath(lg, p), states);
         const pages = basketballPages(lg, (f) => FLAGS[f] === 'on').map((m) => m.path).filter(free);
         for (const p of new Set(['/', ...pages, ...(FLAGS['bball-leaderboards-v2'] === 'on' ? ['/leaderboards'] : [])])) {
             out.push({ loc: leaguePath(lg, p), lastmod: today, changefreq: p === '/scoreboard' ? 'hourly' : 'daily', priority: p === '/' ? '0.8' : '0.6' });

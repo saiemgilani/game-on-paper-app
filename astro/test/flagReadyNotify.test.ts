@@ -271,7 +271,7 @@ describe('what the email says', () => {
     });
     test("a route that uses ?view= for its own content keeps it (bball-nba-cup's manifest)", () => {
         const [owner] = reviewers();
-        const cup = FLAG_EVIDENCE['bball-nba-cup'];
+        const cup = { routes: ['/nba/cup', '/nba/cup?view=odds', '/nba/standings'], requires: ['nba'] };
         const m = composeReadyEmail({ flag: 'bball-nba-cup', entry: { ...SLATE, routes: cup.routes, requires: cup.requires }, shots: [], reviewer: owner, owner, origin: ORIGIN });
         expect(m.text.split('\n').filter((l) => l.startsWith('- https://gameonpaper.com/preview/nba/'))).toEqual([
             '- https://gameonpaper.com/preview/nba/cup',

@@ -182,7 +182,7 @@ describe('/admin/api/flag-promote', () => {
         expect(started[0].body.inputs.body).toContain('not measured on the build that was live when this was asked for (different revision)');
     });
 
-    test('the daily NBA strip sample supplements the declared control without replacing it', () => {
+    test.runIf(FLAG_EVIDENCE['bball-latest-strip'])('the daily NBA strip sample supplements the declared control without replacing it', () => {
         const flag = 'bball-latest-strip';
         const manifest = FLAG_EVIDENCE[flag];
         const routes = ['/nba/game/401909099', ...manifest.routes];

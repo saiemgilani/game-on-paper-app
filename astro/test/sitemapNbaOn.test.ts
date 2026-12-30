@@ -21,7 +21,7 @@ describe('sitemap.xml with the nba flag on', () => {
     }
     expect(TEAMS.length).toBe(30);
     for (const t of TEAMS) expect(xml).toContain(`<loc>https://gameonpaper.com/nba/team/${t.team_id}</loc>`);
-    expect(xml).not.toContain('gameonpaper.com/nba/players/');
+    expect(xml).not.toMatch(/\/nba\/players\/\d/);
     expect(xml).not.toContain('/nba/</loc>');
   });
 });

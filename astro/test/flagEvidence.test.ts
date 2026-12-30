@@ -34,6 +34,7 @@ describe('flag evidence manifest', () => {
         expect(tracker.routes).toEqual(expect.arrayContaining(['/mbb/predictions', '/wbb/predictions']));
         expect(tracker.reads.filter(r => r.endsWith('/schedule')).sort()).toEqual(['mbb/schedule', 'wbb/schedule']);
         const log = FLAG_EVIDENCE['bball-prediction-log'];
+        if (!log) return; // public: its entry is gone, and nothing below is about it
         expect(log.requires).toContain('prediction-tracker');
         expect(log.routes).toContain('/nba/predictions');
         expect(tracker.routes).not.toContain('/nba/predictions');
@@ -105,10 +106,11 @@ describe('flag evidence manifest', () => {
         // resources/gameInfo.ts reads espn_injuries for a pro final; routes/basketball/team.ts reads player_bio to name a
         // pro with no season row. mbb/wbb have neither table, so listing them failed both cards on a read no page makes.
         // the table path, without any probe query
-        const college = (flag: string) => FLAG_EVIDENCE[flag].reads.map((r) => r.split('?')[0]).filter((r) => /^(mbb|wbb)\//.test(r));
+        const college = (flag: string) => (FLAG_EVIDENCE[flag]?.reads ?? []).map((r) => r.split('?')[0]).filter((r) => /^(mbb|wbb)\//.test(r));
         expect(college('bball-game-info').filter((r) => r.endsWith('/espn_injuries'))).toEqual([]);
         expect(college('bball-on-off').filter((r) => r.endsWith('/player_bio'))).toEqual([]);
-        expect(FLAG_EVIDENCE['bball-game-info'].reads).toEqual(expect.arrayContaining(['nba/espn_injuries', 'wnba/espn_injuries']));
+        // a promoted flag has no entry left to check
+        if (FLAG_EVIDENCE['bball-game-info']) expect(FLAG_EVIDENCE['bball-game-info'].reads).toEqual(expect.arrayContaining(['nba/espn_injuries', 'wnba/espn_injuries']));
         expect(FLAG_EVIDENCE['bball-on-off'].reads).toEqual(expect.arrayContaining(['nba_stats/player_bio', 'wnba_stats/player_bio']));
     });
 

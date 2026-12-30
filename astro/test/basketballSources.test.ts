@@ -1,8 +1,6 @@
-import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from 'vitest';
-import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { basketballSources } from '../scripts/lib/basketball-sources.mjs';
 
 // The captures omit the query keys where the season, game or qualified cohort
@@ -31,7 +29,7 @@ for (const league of ['nba', 'mbb']) {
 
 const page = (data: Row[]) => ({ status: 200, body: { data, count: data.length, next: null } });
 
-test('checks every league in the preview manifests and reproduces seven producer controls', async () => {
+test('checks the tables of every league behind the four boards and reproduces seven producer controls', async () => {
     const calls: string[] = [];
     const limits: number[] = [];
     const results = await basketballSources(async (path: string) => {
@@ -45,9 +43,11 @@ test('checks every league in the preview manifests and reproduces seven producer
         const rows = captures[table].filter(r => filters.every(([key, value]) => String(r[key]) === value));
         return page(rows.map(row => Object.fromEntries(selected.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]]))));
     });
-    const boards = ['bball-ncaa-history', 'bball-preseason', 'bball-player-rank-table', 'bball-box-splits'] as const;
-    const tables = boards.flatMap(name => FLAG_EVIDENCE[name].reads)
-        .filter(read => /\/(ncaa_tournament_games|preseason_outlook|player_season_ranks|game_player_box_splits)$/.test(read));
+    const tables = [
+        ...['mbb', 'wbb'].flatMap((lg) => [`${lg}/ncaa_tournament_games`, `${lg}/preseason_outlook`]),
+        ...['nba', 'wnba', 'mbb', 'wbb'].map((lg) => `${lg}/player_season_ranks`),
+        ...['nba_stats', 'wnba_stats', 'mbb', 'wbb'].map((schema) => `${schema}/game_player_box_splits`),
+    ];
     expect([...calls].sort()).toEqual([...tables].sort());
     expect(calls).toHaveLength(12);
     expect(limits).toEqual(calls.map(table => captures[table] ? 2 : 1));
