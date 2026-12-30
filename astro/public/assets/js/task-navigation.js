@@ -127,6 +127,17 @@
     // an empty query, Escape backs out of a phone jump or closes the dialog.
     directory.addEventListener('keydown', event => {
         if (filter.hidden || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (jumps?.contains(event.target) && !jumps.hidden) {
+            // Move among available shortcuts without entering a task.
+            const buttons = [...jumps.querySelectorAll('[data-jump]:not([hidden])')];
+            const current = buttons.indexOf(event.target);
+            const next = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: buttons.length - 1 }[event.key];
+            if (current >= 0 && buttons[next]) {
+                event.preventDefault();
+                buttons[next].focus();
+                return;
+            }
+        }
         const typing = event.target === input;
         if (event.key === 'Escape') {
             if (canReturnToJump() && (!typing || !input.value)) {
@@ -201,14 +212,19 @@
     }
     // A wider viewport hides both phone controls. Some browsers already
     // returned focus to the body by the time the resize event arrives.
-    let phoneControl;
-    directory.addEventListener('focusin', event => {
-        phoneControl = event.target === back || jumps?.contains(event.target) ? event.target : null;
+    let responsiveControl;
+    document.addEventListener('focusin', event => {
+        const el = event.target;
+        const stripControl = strip.contains(el) && el.matches('.task-wide, .task-phone');
+        responsiveControl = el === back || jumps?.contains(el) || stripControl ? el : null;
     });
     window.addEventListener('resize', () => {
         directory.removeAttribute('data-anchored');
-        if (!directory.open || filter.hidden || !phoneControl || phoneControl.getClientRects().length) return;
-        if (document.activeElement === phoneControl || document.activeElement === document.body) {
+        if (!responsiveControl || responsiveControl.getClientRects().length) return;
+        if (document.activeElement !== responsiveControl && document.activeElement !== document.body) return;
+        if (!directory.open && strip.contains(responsiveControl)) {
+            strip.querySelector('[data-open="Directory"]').focus({ preventScroll: true });
+        } else if (directory.open && !filter.hidden && directory.contains(responsiveControl)) {
             directory.scrollTop = 0;
             input.focus();
         }

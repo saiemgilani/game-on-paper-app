@@ -38,8 +38,15 @@ export function seasonChartCompanions([x, ...rest]: string[]): string[] {
     // Old saved boards can still sort by the opposite share. Plotting a
     // share against its exact complement would draw the same line every year.
     const opposite = x.replace(/^(rush|pass)(?=rate_(off|def)$)/, phase => phase === 'pass' ? 'rush' : 'pass');
-    return rest.filter(key => key !== x && key !== opposite && builderTeamAxis(key, '')
+    const axes = rest.filter(key => key !== x && key !== opposite && builderTeamAxis(key, '')
         && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
+    // When teams play the same number of games, a total and its per-game
+    // version scale together. Keep both available for an explicit sort.
+    const total = (key: string) => key.replace(/^(yards|plays|drives)game_/, '$1_').replace(/^EPAgame_/, 'TEPA_');
+    const focal = total(x);
+    const twin = axes.findIndex(key => total(key) === focal);
+    if (twin >= 0) axes.push(...axes.splice(twin, 1));
+    return axes;
 }
 
 export function seasonLeaderChart(league: FootballLeague, season: number, columns: string[]) {
@@ -75,7 +82,7 @@ export function teamLeaderColumns(metric: string, advanced: boolean, localSort: 
         others = [...group('EPAplay success plays').map(key => key + phase), ...group('plays EPAplay success')];
         // Shared and saved boards can still sort on a former companion. Only
         // include that registered column on request, under the same tier filter.
-        if (localSort && group('playsgame passrate yardsplay yards').includes(localSort) && localSort !== metric) {
+        if (localSort && group('playsgame passrate rushrate yardsplay yards').includes(localSort) && localSort !== metric) {
             others.push(localSort);
             limit++;
         }
@@ -103,7 +110,7 @@ export function teamLeaderColumns(metric: string, advanced: boolean, localSort: 
         if (metric === 'EPAplay_def' || metric === 'EPAplay_off') others.unshift('adj_' + side + '_epa');
         // A split count reflects both tempo and play selection. Compare it to
         // its share of all plays, not the constant rate within that split.
-        if (base === 'plays' && split) others.unshift(split.slice(1) + 'rate_' + side);
+        if ((base === 'plays' || base === 'playsgame') && split) others.unshift(split.slice(1) + 'rate_' + side);
     }
     return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, limit);
 }

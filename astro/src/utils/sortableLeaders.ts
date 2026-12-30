@@ -341,9 +341,10 @@ function setupSeasonChart(root: HTMLElement, win: Window) {
     const label = chart?.querySelector('[data-chart-axis]');
     if (!chart || !label) return;
     const fallback = chart.querySelector<HTMLElement>('[data-chart-default]');
-    const axes = new Set<string>(JSON.parse(chart.dataset.axes!));
-    const headers = Array.from(root.querySelectorAll<HTMLElement>('th[data-order]'))
-        .filter(h => axes.has(h.dataset.order!));
+    // Keep the server's comparison preference even when it differs from column order.
+    const axes: string[] = JSON.parse(chart.dataset.axes!);
+    const byKey = new Map(Array.from(root.querySelectorAll<HTMLElement>('th[data-order]'), h => [h.dataset.order!, h]));
+    const headers = axes.map(key => byKey.get(key)).filter((h): h is HTMLElement => !!h);
     const update = () => {
         const visible = headers.filter(h => win.getComputedStyle(h).display !== 'none');
         if (fallback) fallback.hidden = visible.length > 0;

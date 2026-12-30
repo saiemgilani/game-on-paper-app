@@ -38,6 +38,10 @@ export default async function taskNavigation(page, base) {
         await team.waitFor({ timeout: 6000 });
         if (!/^\/nfl\/leaders\/teams\?season=/.test(await team.getAttribute('href'))) throw Error('Wrong league for Team Leaders');
         await search.press('Escape');
+        await strip.locator('[data-open="Players"]').focus();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForFunction(() => document.activeElement === document.querySelector('#task-strip [data-open="Directory"]'));
+        await page.setViewportSize({ width: 1280, height: 800 });
         await strip.locator('[data-open="Players"]').click();
         await directory.waitFor();
         await page.setViewportSize({ width: 320, height: 640 });
@@ -49,6 +53,11 @@ export default async function taskNavigation(page, base) {
         if (!await directory.evaluate(el => el.contains(document.activeElement))) throw Error('Shortcut stole modal focus');
         await directory.locator('a[href="/nfl/teams"]').waitFor();
         const players = directory.locator('[data-jump="Players"]');
+        await players.focus();
+        await page.keyboard.press('ArrowLeft');
+        if (!await directory.locator('[data-jump="Teams"]').evaluate(el => el === document.activeElement)) throw Error('Lost the Teams shortcut');
+        await page.keyboard.press('ArrowRight');
+        if (!await players.evaluate(el => el === document.activeElement)) throw Error('Lost the Players shortcut');
         await players.click();
         if (!await directory.locator('[data-task="Players"] a').first().evaluate(el => el === document.activeElement)) throw Error('Player jump lost focus');
         if (await directory.evaluate(el => el.querySelector('[data-task="Players"] h3').getBoundingClientRect().top <
