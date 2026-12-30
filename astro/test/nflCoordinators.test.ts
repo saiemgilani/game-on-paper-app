@@ -58,6 +58,19 @@ async function open(path: string, locals: Row = {}) {
 const order = (page: string) => [...page.matchAll(/<tr data-team="(\w+)"/g)].map((m) => m[1]);
 
 describe('a season', () => {
+    test('rating links keep the side and season and expose the active order', async () => {
+        const { page, text } = await open('/nfl/coordinators?side=defense&season=2025&sort=rating');
+        expect(text).toContain('lower adjusted EPA allowed per play');
+        expect(page.match(/aria-sort="ascending"/g)).toHaveLength(1);
+        const link = page.match(/href="([^"]+)" aria-label="Change, most improved first"/)![1];
+        const next = await open(link.replaceAll('&amp;', '&'));
+        expect(next.props).toMatchObject({ side: 'defense', sort: 'change', board: { season: 2025 } });
+        expect(next.page.match(/aria-sort="descending"/g)).toHaveLength(1);
+        const locked = await open('/nfl/coordinators', LAUNCHED);
+        expect(locked.page).not.toContain('aria-label="Vs. Expected');
+        expect(locked.page).toContain('aria-label="Rank, best unit first"');
+    });
+
     test('opens on the newest season\'s offenses, best against expectations first, one row a team', async () => {
         const { page, text, held } = await open('/nfl/coordinators');
         const want = ROWS.filter((r) => r.season === 2026 && r.side === 'offense').sort((a, b) => b.above_expected - a.above_expected);
@@ -239,6 +252,7 @@ describe('coordinators over several seasons', () => {
         expect(people.every((p) => p.seasons >= 3)).toBe(true);
         expect([...people].sort((a, b) => b.seasons - a.seasons)).toEqual(people);
         const { page, text } = await open('/nfl/coordinators?view=all&side=defense');
+        expect(page).toContain('aria-sort="descending"');
         expect(text).toContain('In order of seasons, not a ranking.');
         expect(text).toContain('have not helped predict the next season');
         expect(page).not.toMatch(/hulk-bg-level/);
@@ -251,7 +265,9 @@ describe('coordinators over several seasons', () => {
     });
     test('one coordinator has a page of seasons, and an unknown one is a 404', async () => {
         const id = ROWS.find((r) => r.coach_name === 'Eric Bieniemy')!.coach_id;
-        const { text } = await open(`/nfl/coordinators?coach=${id}`);
+        const { page, text } = await open(`/nfl/coordinators?coach=${id}`);
+        expect(page).toMatch(/aria-label="\d{4} NFL offense coordinators"/);
+        expect(page).toContain('aria-sort="descending"');
         expect(text).toContain("Eric Bieniemy's Seasons as an NFL Coordinator");
         for (const r of ROWS.filter((x) => x.coach_id === id)) expect(text).toContain(String(r.season));
         expect(await prepareCoordinators(request('/nfl/coordinators?coach=nobody').astro)).toBeUndefined();
