@@ -232,7 +232,10 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
             const history = doc.defaultView?.history;
             const page = new URL(doc.location.href);
             page.hash = '';
-            history?.replaceState(history.state, '', page);
+            // A throttled or suspended tab can reject a history write.
+            // Leave the fragment and scroll position alone in that case.
+            try { history?.replaceState(history.state, '', page); }
+            catch { /* the picker is still usable from its summary */ }
         });
         doc.defaultView?.addEventListener('hashchange', openLinkedPicker);
         openLinkedPicker();

@@ -214,7 +214,6 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const situationsOn = isFeatureEnabled('bball-situational', Astro.locals);
     const resumeOn = isNcaaDashboards(league) && isFeatureEnabled('bball-team-resume', Astro.locals); // ACC-2026-0507
     const outlookOn = isFeatureEnabled('bball-odds-history', Astro.locals); // ACC-2026-0529; college's odds are Plus's, as on the bracketology page
-    const oddsOn = !isNcaaDashboards(league) || isFeatureEnabled('bball-bracketology-odds', Astro.locals);
     const breakdownOn = isFeatureEnabled('bball-possession-breakdown', Astro.locals); // ACC-2026-0505
     const movesOn = isNcaaDashboards(league) && isFeatureEnabled('bball-roster-moves', Astro.locals); // ACC-2026-0525
     const poeOn = isFeatureEnabled('bball-poe', Astro.locals); // BB-G15
@@ -246,11 +245,11 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         effectOn ? readScheduleEffect(league, season, teamId) : undefined,
         breakdownOn ? readBreakdown(league, season, teamId) : undefined,
         resumeOn ? readResume(league, season, teamId) : undefined,
-        outlookOn ? readOutlook(league, season, teamId, oddsOn) : undefined,
+        outlookOn ? readOutlook(league, season, teamId, Astro.locals) : undefined,
         movesOn ? readRosterMoves(league, season, teamId) : undefined,
     ]);
     // the block and the tabs are decorative: a failed read renders the rest of the page, never cached
-    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook === null || moves === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
+    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook?.rows === null || moves === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
     const itg = await itgP;
@@ -273,7 +272,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         : seasonBlock && isFlagLive('bball-win-profile', Astro.locals)
             ? (enoughForProfile(scheduleRows(seasonBlock.games, seasonBlock.gameRates, espnIdOf(league, season, teamId))) ? 'locked' as const : 'none' as const) : undefined;
     if (profile === null) uncacheable(Astro);
-    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(moves !== undefined ? { moves } : {}), ...(outlook === null || outlook?.length ? { oddsHistory: { rows: outlook, odds: oddsOn } } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
+    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(moves !== undefined ? { moves } : {}), ...(outlook?.rows === null || outlook?.rows.length ? { oddsHistory: outlook } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
     // college: the team's member seasons (R-P11), already filtered from resolved.seasons
     const members = memberSeasonsOf(league, teamId, season, resolved.seasons);
@@ -438,13 +437,17 @@ async function readResume(league: BasketballLeague, season: number, teamId: numb
     }
 }
 
-/** The season's daily simulations (ACC-2026-0529); null when the read failed. */
-async function readOutlook(league: BasketballLeague, season: number, teamId: number, odds: boolean): Promise<SimDay[] | null> {
+// Keep the requested columns and the chart's odds permission together. A failed read
+// carries null rows so the route can show the outage and opt out of caching.
+export async function readOutlook(league: BasketballLeague, season: number, teamId: number, locals: Partial<App.Locals>) {
+    const odds = !isNcaaDashboards(league) || isFeatureEnabled('bball-bracketology-odds', locals);
+    const columns = [...new Set([...winColumns(league), ...spreadColumns(league)])];
+    if (odds) columns.push(...oddsLines(league).map((o) => o.key));
     try {
-        return await retrieveTeamSims(league, season, teamId, [...new Set([...winColumns(league), ...spreadColumns(league)]), ...(odds ? oddsLines(league).map((o) => o.key) : [])]);
+        return { odds, rows: await retrieveTeamSims(league, season, teamId, columns) };
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} simulations for team ${teamId}: ${teamReadError(e)}`);
-        return null;
+        return { odds, rows: null };
     }
 }
 

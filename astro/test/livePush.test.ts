@@ -403,6 +403,30 @@ describe('the page\'s script, with a broadcast delay', () => {
         expect(header()).toBe('A 3 @ B 10Final/OT');
         stop();
     });
+    test('two reconnects preserve the original delay deadline even across a repeated clock', () => {
+        const { doc, stop, header } = start(15);
+        const view = doc.defaultView!;
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        const receive = (n: number) => Quiet.last.onmessage({ data: JSON.stringify(line(POSTS[n])) });
+        receive(2);
+        vi.advanceTimersByTime(5000);
+        view.dispatchEvent(new view.Event('offline'));
+        view.dispatchEvent(new view.Event('online'));
+        receive(0);
+        receive(3); // a new publication at the same score and clock
+        vi.advanceTimersByTime(5000);
+        view.dispatchEvent(new view.Event('pagehide'));
+        view.dispatchEvent(new view.Event('pageshow'));
+        receive(1);
+        vi.advanceTimersByTime(4999);
+        expect(header()).toContain('B 0');
+        vi.advanceTimersByTime(1);
+        expect(header()).toContain('B 10');
+        vi.advanceTimersByTime(10_000);
+        expect(header()).toContain('B 10');
+        stop();
+    });
+
     test('a replay after reconnect cannot displace a delayed score or reopen a final', () => {
         const { push, header, stop } = start(15);
         const original = Quiet.last;

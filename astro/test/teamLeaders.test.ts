@@ -475,6 +475,11 @@ describe('render', () => {
         window.document.dispatchEvent(new window.Event('visibilitychange'));
         expect(open.textContent).toContain('2024');
         expect(window.document.activeElement).toBe(open);
+        prior.searchParams.set('season', '2022');
+        window.localStorage.setItem('gop:team-leaders:/nfl/leaders/teams', prior.search);
+        window.document.dispatchEvent(new window.Event('resume'));
+        expect(open.textContent).toContain('2022');
+        expect(window.document.activeElement).toBe(open);
         window.localStorage.clear();
         window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
         expect(open.hidden).toBe(true);

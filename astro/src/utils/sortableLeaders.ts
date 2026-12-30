@@ -375,6 +375,8 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
         save.addEventListener('click', () => update('save'));
         remove.addEventListener('click', () => update('remove'));
         win.addEventListener('storage', event => { if (event.key === null || event.key === key) update(); });
+        // A thawed tab can resume without another visibility transition.
+        root.ownerDocument.addEventListener('resume', () => update());
         // A suspended phone tab can miss changes without a history navigation.
         root.ownerDocument.addEventListener('visibilitychange', () => {
             if (root.ownerDocument.visibilityState === 'visible') update();
