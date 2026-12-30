@@ -80,3 +80,27 @@ test('a stalled or cancelled successor never causes the current rollout to be sk
         latest: () => previous, pause,
     })).toBeNull();
 });
+
+const observe = (next: typeof previous) => ({ active: () => false, latest: () => next, pause: vi.fn() });
+
+test('the same verified attempt is stable across environment strings and history numbers', async () => {
+    expect(await waitForRollout(previous, observe(previous))).toBeNull();
+    expect(await waitForRollout(expected, observe(previous))).toBeNull();
+});
+
+test.each(['', '0', '-1', '01', '1.0', '9007199254740992'])('a malformed attempt %j cannot suppress a measurement', async attempt => {
+    await expect(waitForRollout({ ...expected, attempt }, observe(current))).rejects.toThrow('identity');
+});
+
+test('a rerun cannot be displaced by its previous attempt or a different SHA on its own run', async () => {
+    const retry = { ...previous, attempt: previous.attempt + 1 };
+    await expect(waitForRollout(retry, observe(previous))).rejects.toThrow('Inconsistent');
+    const build = '0'.repeat(40) + previous.build.slice(40);
+    await expect(waitForRollout(expected, observe({ ...previous, build }))).rejects.toThrow('Inconsistent');
+});
+
+test('reject partial or unsuccessful replacement records from a changed history response', async () => {
+    for (const patch of [{ success: false }, { completed: NaN }, { completed: 0 }, { build: 'unknown' }]) {
+        await expect(waitForRollout(expected, observe({ ...current, ...patch }))).rejects.toThrow('Unverified');
+    }
+});
