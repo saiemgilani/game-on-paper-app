@@ -33,7 +33,7 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/stadiums" breadcrumbs={breadcrumbs} canonicalPath={url({ sort: 'capacity' })}>
     <div class="container" data-flag="cfb-stadiums">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small" id="stadiums-lead">A bigger dot is a bigger stadium. Crowds are the announced ones at home in {season}. The conference menu changes the map and the table.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small" id="stadiums-lead">A bigger dot is a bigger stadium. Crowds are the announced ones at home in {season}.</p>
         {list ? (
             <Fragment>
                 <div class="position-relative mx-auto mb-3" style="max-width: 800px">
