@@ -325,20 +325,24 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             return true;
         };
         let storageFailed = false;
+        const reportConflict = () => {
+            storageFailed = false;
+            status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
+                : 'Saved board changed in another tab. Review it before trying again.';
+        };
         const update = (action?: 'save' | 'remove') => {
             try {
                 // A resumed tab can accept a click before a queued storage
                 // event. Refresh the displayed board before replacing it.
                 const hadBoard = !open.hidden;
-                if (action && showSaved() && (hadBoard || !open.hidden)) {
-                    storageFailed = false;
-                    status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
-                        : 'Saved board changed in another tab. Review it before trying again.';
-                    return;
-                }
-                if (action === 'save') win.localStorage.setItem(key, boardUrl().search);
-                if (action === 'remove') win.localStorage.removeItem(key);
+                if (action && showSaved() && (hadBoard || !open.hidden)) return reportConflict();
+                const intended = action === 'save' ? boardUrl().search : null;
+                if (intended !== null) win.localStorage.setItem(key, intended);
+                else if (action === 'remove') win.localStorage.removeItem(key);
                 const changed = showSaved();
+                // Another tab may already have superseded this write. Only
+                // confirm the action if the board we just displayed agrees.
+                if (action && previous !== intended) return reportConflict();
                 if (action) status.textContent = action === 'save' ? 'Board saved on this device' : 'Saved board removed';
                 // A change in another tab supersedes our save confirmation.
                 // Don't dismiss a selected copy link while the user still needs it.
@@ -396,13 +400,15 @@ function setupSeasonChart(root: HTMLElement, win: Window) {
     const headers = axes.map(key => byKey.get(key)).filter((h): h is HTMLElement => !!h);
     const update = () => {
         const visible = headers.filter(h => win.getComputedStyle(h).display !== 'none');
-        if (fallback) fallback.hidden = visible.length > 0;
+        if (fallback && fallback.hidden !== (visible.length > 0)) fallback.hidden = visible.length > 0;
         const chosen = visible.find(h => h.hasAttribute('aria-sort')) ?? visible[0] ?? headers[0];
         if (!chosen) return;
         const url = new URL(chart.href);
-        url.searchParams.set('y', chosen.dataset.order!);
-        chart.href = url.href;
-        label.textContent = chosen.dataset.label!;
+        if (url.searchParams.get('y') !== chosen.dataset.order) {
+            url.searchParams.set('y', chosen.dataset.order!);
+            chart.href = url.href;
+        }
+        if (label.textContent !== chosen.dataset.label) label.textContent = chosen.dataset.label!;
     };
     root.querySelector('#team-leaders')?.addEventListener('leader-sort', update);
     const columns = root.querySelector('[data-flag="hide-columns"]');

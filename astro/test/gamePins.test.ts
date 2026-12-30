@@ -70,6 +70,18 @@ test.each(['denied', 'malformed', 'full'])('falls back to the page when storage 
     expect(links()).toHaveLength(0);
 });
 
+test('resuming with an unknown stored pin format preserves the slate and leaves that record intact', () => {
+    local().setItem(key, '["401866418"]');
+    initGamePins(document, local);
+    const unknown = '{"games":["401858528"]}';
+    local().setItem(key, unknown);
+    document.dispatchEvent(new Event('resume'));
+    first().click();
+    expect(local().getItem(key)).toBe(unknown);
+    expect(links()).toHaveLength(2);
+    expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
+});
+
 test('other tabs can add and remove pins without losing keyboard position', () => {
     const sync = (ids: string[]) => {
         local().setItem(key, JSON.stringify(ids));

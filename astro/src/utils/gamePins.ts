@@ -16,7 +16,13 @@ export function initGamePins(doc: Document, storage: () => Pick<Storage, 'getIte
         const ids = new Set<string>();
         try {
             const raw: unknown = JSON.parse(storage().getItem(key) ?? '[]');
-            if (Array.isArray(raw)) for (const id of raw) {
+            // A suspended tab may resume against a newer storage format.
+            // Preserve its current selection without replacing that record.
+            if (!Array.isArray(raw)) {
+                memoryOnly = true;
+                return ids;
+            }
+            for (const id of raw) {
                 if (typeof id === 'string' && /^\d{1,12}$/.test(id)) ids.add(id);
             }
         } catch { memoryOnly = true; }

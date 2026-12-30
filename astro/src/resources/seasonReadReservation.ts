@@ -12,8 +12,12 @@ type Claims = Record<string, number>;
 // Never forward the text, object key, or request digest to logs.
 export function throttled(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false;
-    return ('status' in error && error.status === 429) || ('code' in error && error.code === 429) ||
-        (error instanceof Error && /\(10058\)\s*$|\b429\b|too many requests|rate.?limit/i.test(error.message));
+    // A transport failure may describe elapsed time or a prior request.
+    // Do not turn an ambiguous write into a second debit based on that text.
+    if ('status' in error && error.status != null) return error.status === 429 || error.status === '429';
+    if ('code' in error && error.code === 429) return true;
+    return error instanceof Error && (/\(10058\)\s*$|too many requests|rate.?limit/i.test(error.message)
+        || /(?:^|:\s*)429\s*$|\b(?:http|status)\s+429\b/i.test(error.message));
 }
 
 function valid(row: unknown, shard: string): row is Claims {

@@ -9,10 +9,11 @@
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
+import PortalDigest from '../../components/pro/PortalDigest.astro';
 import ProNav from '../../components/pro/ProNav.astro';
 import { roundNumber } from '../../utils/misc';
 import {
-    BOARD_SORTS, describeFilters, entrantKey, filterBoard, formatOdds, formatUsd, parseBoardFilters, PRO_METRIC_LABELS, proAllows, sortBoard,
+    BOARD_SORTS, entrantKey, filterBoard, formatOdds, formatUsd, parseBoardFilters, PRO_METRIC_LABELS, proAllows, sortBoard,
     type BoardEntrant, type BoardSort,
 } from '../../utils/pro';
 import { digestEnabled, latestBoard, PRO_SEASON, readBoard, readFilters } from '../../resources/pro';
@@ -85,7 +86,10 @@ const columns: [BoardSort | null, string, string][] = [
     <ProNav active="portal" />
     <div class="container">
         {!board
-            ? <p class="text-muted" id="pro-board-unavailable">The board is unavailable right now.</p>
+            ? <Fragment>
+                <p class="text-muted" id="pro-board-unavailable">The board is unavailable right now.</p>
+                <PortalDigest here={here} savedFilters={savedFilters} />
+            </Fragment>
             : (
         <Fragment>
         <Panel id="pro-board" title="Portal Board" show={true} class="mb-3">
@@ -171,17 +175,7 @@ const columns: [BoardSort | null, string, string][] = [
                     </table>
                 </div>
                 {rows.length === 0 && <p class="m-0 text-muted text-small">No entrant matches these filters.</p>}
-                {(digestOn || savedFilters) && <form method="post" action="/pro/board" class="d-flex flex-wrap align-items-center gap-2 mt-2" id="pro-digest-filters">
-                    <input type="hidden" name="back" value={here} />
-                    {f.pos && <input type="hidden" name="pos" value={f.pos} />}
-                    {f.metric && <input type="hidden" name="metric" value={f.metric} />}
-                    {f.min !== undefined && <input type="hidden" name="min" value={String(f.min)} />}
-                    <span class="text-muted text-small">
-                        Morning email: {savedFilters === 'invalid' ? 'paused because your saved filters are no longer valid' : savedFilters ? describeFilters(savedFilters) : 'off'}
-                    </span>
-                    {digestOn && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="filters">Email me new entrants matching these filters</button>}
-                    {savedFilters && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="clear-filters">Stop emails</button>}
-                </form>}
+                <PortalDigest here={here} savedFilters={savedFilters} filters={digestOn ? f : undefined} />
             </Fragment>
         </Panel>
 

@@ -458,6 +458,29 @@ describe('the page\'s script, with a broadcast delay', () => {
         stop();
     });
 
+    test('a missed offline event still lets online replace a silent socket once without skipping the delay', () => {
+        const { doc, stop, header } = start(15);
+        const view = doc.defaultView!;
+        const online = () => view.dispatchEvent(new view.Event('online'));
+        doc.querySelector('time')!.dateTime = new Date(line(POSTS[0]).ts - 1).toISOString();
+        const first = Quiet.last;
+        first.onmessage({ data: JSON.stringify(line(POSTS[2])) });
+        online();
+        expect(Quiet.last).toBe(first);
+        vi.setSystemTime(Date.now() + 90_000);
+        online();
+        const next = Quiet.last;
+        expect(next).not.toBe(first);
+        expect(first.onmessage).toBeNull();
+        online();
+        expect(Quiet.last).toBe(next);
+        next.onmessage({ data: JSON.stringify(line(POSTS[0])) });
+        expect(header()).toContain('B 0');
+        vi.advanceTimersByTime(15_000);
+        expect(header()).toContain('B 10');
+        stop();
+    });
+
     test('a frozen page drops a stale socket and resumes once, without bypassing pagehide or delay', () => {
         const { doc, stop, header } = start(15);
         const view = doc.defaultView!;

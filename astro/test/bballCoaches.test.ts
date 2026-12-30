@@ -163,6 +163,23 @@ describe('the template', () => {
         expect(page).toContain('"item":"https://gameonpaper.com/nba/coaches"');
     });
 
+    test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s returns to the reversed Four Factors career board in preview', async league => {
+        const { season, seasons } = { ...fx, ...college }[league];
+        const sort = 'board=four-factors&sort=orb_pct&dir=asc';
+        const context = 'admin_view=preview&flags=coach-sort-dir%3Aon';
+        const path = '/preview/' + league + '/coaches';
+        const page = await container.renderToString(BasketballCoachesRoute, {
+            props: { data: { league, seasons: [season], season, board: 'four-factors', sort: 'orb_pct', dir: 'asc', rows: seasons } },
+            request: new Request('https://gameonpaper.com' + path + '?season=' + season + '&' + sort + '&' + context),
+            locals: { league, preview: true } as App.Locals,
+        });
+        const html = page.replaceAll('&amp;', '&');
+        expect(html).toContain('href="' + path + '?' + sort + '&' + context + '">Head Coaches</a>');
+        expect(html).toContain('value="/' + league + '/coaches?' + sort + '">Career</option>');
+        expect(html).toContain('aria-sort="ascending"');
+        expect(html).toContain('rel="canonical" href="https://gameonpaper.com/' + league + '/coaches?season=' + season + '&board=four-factors&sort=orb_pct"');
+    });
+
     test('the career breadcrumb keeps the chosen board and sort on a season page', async () => {
         const page = await render({ league: 'nba', seasons: seasonsOf('nba'), season: 2025,
             board: 'ratings', sort: 'off_rtg', rows: fx.nba.seasons });

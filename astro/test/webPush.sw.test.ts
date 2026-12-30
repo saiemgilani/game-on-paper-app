@@ -165,6 +165,25 @@ test.each(['cfb', 'nfl'] as const)('a %s final keeps the focused game section in
     expect(visible.opened).toEqual([]);
 });
 
+test.each(['cfb', 'nfl'] as const)('a %s final tries another visible section if its focused tab closes', async league => {
+    const alert = capturedFinal(league);
+    const url = ORIGIN + alert.url;
+    const gone = vi.fn().mockRejectedValue(new Error('closed'));
+    const section = vi.fn(), unrelated = vi.fn();
+    const w = worker([
+        { url, visibilityState: 'hidden', focus: unrelated },
+        { url, visibilityState: 'visible', focused: true, frameType: 'nested', focus: unrelated },
+        { url: url + '?view=box', visibilityState: 'visible', focused: true, focus: unrelated },
+        { url: url + '/#scoring', visibilityState: 'visible', focus: section },
+        { url, visibilityState: 'visible', focused: true, focus: gone },
+    ]);
+    await w.dispatch('notificationclick', { notification: { close: vi.fn(), tag: alert.tag } });
+    expect(gone).toHaveBeenCalledBefore(section);
+    expect(section).toHaveBeenCalledOnce();
+    expect(unrelated).not.toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+});
+
 test.each(['cfb', 'nfl'] as const)('the %s final tag recovers its exact game even if tab discovery fails', async league => {
     const alert = capturedFinal(league);
     const w = worker();
