@@ -50,6 +50,22 @@ describe('the rankings', () => {
         expect(new Set(all.slice(0, n).map(({ rankings }) => key(rankings.resume))).size).toBe(n);
         expect(rankingsOf(DAY, RANKS.filter((r) => r.season === 2025))).toBeNull();
     });
+    test('a malformed ranking cannot reorder or repeat teams', () => {
+        const first = RANKS.find(r => r.rank === 1 && r.season === 2014 && r.week === 10)!;
+        const second = RANKS.find(r => r.rank === 2 && r.season === 2014 && r.week === 10)!;
+        for (const change of [{ rank: 2 }, { rank: 26 }, { team_id: second.team_id }, { team_id: 0 }]) {
+            const list = committeeRankings(RANKS.map(r => r === first ? { ...r, ...change } : r), 2025);
+            expect(list[0].week).toBe(11);
+        }
+    });
+    test('a partial final cannot relabel the prior weekly poll', () => {
+        const rows = RANKS.filter(r => !(r.season === 2020 && Number(r.season_type) === 3 && r.rank === 1));
+        expect(committeeRankings(rows, 2020).at(-1)).toMatchObject({ season: 2020, week: 16, final: false });
+    });
+    test('a malformed week cannot collide with a valid ranking', () => {
+        const shifted = RANKS.filter(r => Number(r.season_type) === 3).map(r => ({ ...r, season_type: 2, week: r.week + 100 }));
+        expect(committeeRankings([...RANKS, ...shifted], 2025)).toEqual(committeeRankings(RANKS, 2025));
+    });
     test('its label says what it had seen', () => {
         expect([rankingLabel({ season: 2023, week: 11 }), rankingLabel({ season: 2023, week: null })]).toEqual(["The committee's ranking after week 11 of 2023", "The committee's final ranking of 2023"]);
     });
@@ -61,6 +77,15 @@ describe('200 days of games', () => {
         expect(dailyGames(DAY, rankingsOf(DAY, back(RANKS)), back(GAMES), back(PLAYERS), teamIn)).toEqual(all[0].games);
         for (const key of ['resume', 'higher', 'four'] as const) expect(all[1].games[key]).not.toEqual(all[0].games[key]);
         expect(all[1].games.player!.answer).not.toBe(all[0].games.player!.answer);
+    });
+    test('impossible scores and self-opponents cannot change ranked records or scoring averages', () => {
+        const { rankings, games } = all[0];
+        const season = rankings.resume.season;
+        const originals = GAMES.filter(g => g.season === season && g.completed);
+        for (const bad of [originals.map(g => ({ ...g, home_points: g.away_points })), originals.map(g => ({ ...g, away_points: -1 })),
+            originals.map(g => ({ ...g, home_id: g.away_id }))]) {
+            expect(dailyGames(DAY, rankings, [...GAMES, ...bad], PLAYERS, teamIn).resume).toEqual(games.resume);
+        }
     });
     test('every résumé is the one Python worked out', () => {
         const at = (r: { season: number; week: number }, id: string) => expected.get(`${r.season} ${r.week === Infinity ? 99 : r.week} ${id}`)!;

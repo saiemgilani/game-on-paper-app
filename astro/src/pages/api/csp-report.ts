@@ -47,11 +47,11 @@ function overBudget(ip: string, now = Date.now()): boolean {
 /** An http(s) URL without its query or fragment (either can carry a preview or sign-in token); any other URL by
  * its scheme only (blob:, data:); a keyword (inline, eval) as is. */
 function strip(v: unknown): string {
-    if (typeof v !== 'string' && typeof v !== 'number') return '[invalid]';
+    if (typeof v !== 'string') return '[invalid]';
     // Reject embedded controls before URL normalization can join separate
     // parts of a relative path into a misleading page or authority.
-    if (typeof v === 'string' && v.trimStart().startsWith('/') && /\p{Cc}/u.test(v.split(/[?#]/, 1)[0])) return '[invalid]';
-    const s = String(v).trim();
+    if (/[\p{Cc}\p{Cf}]/u.test(v.split(/[?#]/, 1)[0])) return '[invalid]';
+    const s = v.trim();
     try {
         const u = new URL(s);
         return (u.protocol === 'http:' || u.protocol === 'https:' ? u.origin + u.pathname : u.protocol).slice(0, 200);
@@ -60,9 +60,11 @@ function strip(v: unknown): string {
         // parameters as absolute URLs. Keep directive names, never raw input.
         // HTTP treats a backslash as a separator and strips embedded tabs
         // and newlines. A disguised network path can contain userinfo.
-        const bare = s.split(/[?#]/, 1)[0].replace(/[\t\r\n]/g, '');
+        const bare = s.split(/[?#]/, 1)[0];
         if (bare.startsWith('/') && !bare.startsWith('//') && !bare.includes('\\')) return bare.slice(0, 200);
-        return /^[\w-]+$/.test(bare) ? bare.slice(0, 80) : '[invalid]';
+        // Only documented browser labels are useful without a path.
+        return ['inline', 'eval', 'wasm-eval', 'wasm-unsafe-eval', 'trusted-types-policy',
+            'trusted-types-sink', 'data', 'blob', 'self'].includes(bare) ? bare : '[invalid]';
     }
 }
 
@@ -90,7 +92,7 @@ function logViolation(r: Record<string, unknown>) {
             if ((typeof value === 'string' || typeof value === 'number') && /^[0-9]{1,10}$/.test(String(value))) line[f] = String(value);
         } else if (f.endsWith('-directive')) {
             const directive = typeof value === 'string' ? value.trim().split(/[?#\s]/, 1)[0] : '';
-            if (/^[a-z][a-z0-9-]{0,63}$/i.test(directive)) line[f] = directive;
+            if (/^[a-z][a-z0-9-]{0,63}$/i.test(directive)) line[f] = directive.toLowerCase();
         } else line[f] = strip(value);
     }
     // Lines, HTTP status and URI fields alone cannot identify a policy violation.
@@ -105,7 +107,7 @@ export const POST: APIRoute = async ({ request }) => {
     const raw = request.body ? await readCapped(request.body, MAX_BODY).catch(() => new Uint8Array(0)) : new Uint8Array(0);
     if (raw === null) return new Response(null, { status: 413, headers: { 'Cache-Control': 'no-store' } });
     try {
-        const payload: unknown = JSON.parse(new TextDecoder().decode(raw));
+        const payload: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
         if (record(payload) && record(payload['csp-report'])) logViolation(payload['csp-report']);
         if (Array.isArray(payload)) {
             // A Reporting API batch still gets at most one log line per request.
@@ -114,11 +116,15 @@ export const POST: APIRoute = async ({ request }) => {
                 // An extension can report a violation on an ordinary web document.
                 if (extensionURL(report.url)) continue;
                 const body = report.body;
+                // Use the sanitized envelope when a malformed document value
+                // would otherwise hide the affected page. Never revive extension reports.
+                if (extensionURL(body.documentURL)) continue;
+                const documentURL = strip(body.documentURL) === '[invalid]' ? report.url : body.documentURL;
                 if (logViolation({
                     'effective-directive': body.effectiveDirective,
                     'blocked-uri': body.blockedURL,
                     'source-file': body.sourceFile,
-                    'document-uri': typeof body.documentURL === 'string' && body.documentURL.trim() ? body.documentURL : report.url,
+                    'document-uri': documentURL,
                     'line-number': body.lineNumber,
                     'column-number': body.columnNumber,
                     'status-code': body.statusCode,

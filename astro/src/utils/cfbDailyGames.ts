@@ -31,17 +31,28 @@ export interface Ranking { season: number; week: number; final: boolean; ids: st
 export function committeeRankings(rows: readonly RankRow[], through: number): Ranking[] {
     const byRanking = new Map<number, RankRow[]>();
     for (const r of rows) {
-        if (r.rank === null || r.season > through || r.season < FIRST_SEASON) continue;
+        if (!Number.isInteger(r.season) || r.season > through || r.season < FIRST_SEASON
+            || ![2, 3].includes(Number(r.season_type)) || !Number.isInteger(r.week) || r.week < 1 || r.week >= 100) continue;
         const at = r.season * 1000 + Number(r.season_type) * 100 + Number(r.week);
         byRanking.set(at, [...(byRanking.get(at) ?? []), r]);
     }
     const out: Ranking[] = [];
-    for (const [, list] of [...byRanking].sort(([a], [b]) => a - b)) {
-        const ids = [...list].sort((a, b) => a.rank! - b.rank!).map((r) => String(r.team_id)), { season } = list[0], last = out.at(-1);
-        if (last?.season === season && last.ids.join() === ids.join()) continue;
-        out.push({ season, week: Number(list[0].season_type) === 3 ? Infinity : Number(list[0].week), final: false, ids });
+    const polls = [...byRanking].sort(([a], [b]) => a - b);
+    for (const [i, [, list]] of polls.entries()) {
+        const { season } = list[0], last = out.at(-1);
+        const ranked = list.filter(r => r.rank !== null).sort((a, b) => a.rank! - b.rank!);
+        if (ranked.length !== RANKED || ranked.some((r, index) => r.rank !== index + 1)) continue;
+        const ids = ranked.map(r => String(r.team_id));
+        if (new Set(ids).size !== RANKED || ids.some(id => !/^[1-9]\d*$/.test(id))) continue;
+        // A damaged final poll cannot promote an earlier ranking to final.
+        const final = polls[i + 1]?.[1][0].season !== season;
+        if (last?.season === season && last.ids.join() === ids.join()) {
+            last.final = final;
+            continue;
+        }
+        out.push({ season, week: Number(list[0].season_type) === 3 ? Infinity : Number(list[0].week), final, ids });
     }
-    return out.map((r, i) => ({ ...r, final: out[i + 1]?.season !== r.season }));
+    return out;
 }
 /** The day's two rankings, from different seasons: each game walks its own shuffled list, so a ranking is a long time coming back. */
 export function rankingsOf(day: string, rows: readonly RankRow[]): { resume: Ranking; four: Ranking } | null {
@@ -61,7 +72,10 @@ export interface Resume { won: number; lost: number; rankedWon: number; rankedLo
 function played(ranking: Ranking, games: readonly GameRow[]): Map<string, [string, number, number][]> {
     const by = new Map<string, [string, number, number][]>();
     for (const g of games) {
-        if (g.season !== ranking.season || !g.completed || g.week >= ranking.week || g.home_points === null || g.away_points === null) continue;
+        if (g.season !== ranking.season || g.completed !== true || !Number.isInteger(g.week) || g.week < 1 || g.week >= ranking.week) continue;
+        if (g.home_points === null || g.away_points === null || g.home_points === g.away_points
+            || !Number.isSafeInteger(g.home_points) || !Number.isSafeInteger(g.away_points)
+            || g.home_points < 0 || g.away_points < 0 || String(g.home_id) === String(g.away_id)) continue;
         const [h, a] = [String(g.home_id), String(g.away_id)];
         by.set(h, [...(by.get(h) ?? []), [a, g.home_points, g.away_points]]);
         by.set(a, [...(by.get(a) ?? []), [h, g.away_points, g.home_points]]);

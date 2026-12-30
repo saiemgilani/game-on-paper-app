@@ -517,6 +517,40 @@ describe('render', () => {
         window.close();
     });
 
+    test('saved links recheck the displayed board before opening in this tab or another', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/nfl/leaders/teams';
+        window.localStorage.setItem(key, '?season=2024&lsort=plays_def');
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        const activate = (button = 0) => open.dispatchEvent(new window.MouseEvent(button ? 'auxclick' : 'click', {
+            button, cancelable: true, bubbles: true,
+        }));
+        window.localStorage.setItem(key, '?season=2023&lsort=team&ldir=asc');
+        expect(activate()).toBe(false);
+        expect(open.textContent).toContain('Team, ascending');
+        expect(open.textContent).toContain('2023');
+        window.localStorage.setItem(key, '?season=2022&lsort=team&ldir=desc');
+        window.dispatchEvent(new window.Event('focus'));
+        expect(open.textContent).toContain('Team, descending');
+        const read = vi.spyOn(window.Storage.prototype, 'getItem').mockImplementationOnce(() => { throw new Error('blocked'); });
+        expect(activate()).toBe(false);
+        expect(root.querySelector('[data-copy-status]')!.textContent).toContain('Device storage unavailable');
+        read.mockRestore();
+        open.focus();
+        window.localStorage.removeItem(key);
+        expect(activate(1)).toBe(false);
+        expect(open.hidden).toBe(true);
+        expect(open.hasAttribute('href')).toBe(false);
+        expect(open.querySelector('[data-saved-name]')!.textContent).toBe('');
+        expect(window.document.activeElement).toBe(root.querySelector('[data-save-board]'));
+        window.close();
+    });
+
     test('a stale tab cannot remove or replace a board updated before the storage event', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
