@@ -52,8 +52,15 @@ interface ProPart { tier: ProTier; expires: string; team?: string; contract?: st
 interface PlusPart { expires: string; sub?: string }
 interface Parts { pro: ProPart | null; plus: PlusPart | null }
 
-const t = (iso: unknown) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
-const live = (iso: unknown, now: number) => Number.isFinite(t(iso)) && t(iso) > now;
+// Date.parse normalizes impossible days into next month. Validate the written calendar day
+// before applying a timestamp's offset, so a genuine midnight offset remains valid.
+function t(iso: unknown): number {
+    if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i.test(iso)) return NaN;
+    const day = iso.slice(0, 10);
+    const date = new Date(day);
+    return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day) ? Date.parse(iso) : NaN;
+}
+const live = (iso: unknown, now: number) => t(iso) > now;
 const later = (a: string, b: string) => (t(a) >= t(b) ? a : b);
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 export const seatLabel = (s: string) => s.trim().replace(/\s+/g, ' ');
@@ -70,7 +77,7 @@ export function seatContract(tier: ProTier, v: unknown): string | undefined {
     return str(contractLabel(v).replace(/[\uD800-\uDBFF]$/, '').trimEnd());
 }
 const cleanAddons = (v: unknown): ProAddon[] =>
-    (Array.isArray(v) ? v : []).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));
+    [...new Set((Array.isArray(v) ? v : []).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a)))];
 
 /** The row's live parts at `now`; anything malformed or expired is dropped. */
 export function entitlementParts(raw: unknown, now = Date.now()): Parts {
