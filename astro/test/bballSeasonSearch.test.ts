@@ -8,7 +8,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 // time from player_season_stats. Real rows (fixtures/bball-season-search.json, captured 2026-12-12 from the Data API):
 // NBA seasons of 2,400+ points and 500+ assists, and WBB seasons of 780+ points (one athlete there has no name row).
 const fx = JSON.parse(readFileSync(new URL('./fixtures/bball-season-search.json', import.meta.url), 'utf8'));
-const st = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string>; timeoutMs?: number }[], league: 'nba', failSearch: false, failTeams: new Set<string>(), rows: null as unknown[] | null, inFlight: 0, maxInFlight: 0, delayMs: 0, lateDone: false }));
+const st = vi.hoisted(() => ({ pages: new Map<string, { count?: number; next?: string | null }>(), calls: [] as { table: string; q: Record<string, string>; timeoutMs?: number }[], league: 'nba', failSearch: false, failTeams: new Set<string>(), rows: null as unknown[] | null, inFlight: 0, maxInFlight: 0, delayMs: 0, lateDone: false }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (_source: unknown, table: string, query: Record<string, string>, _ttl: number, _cache: boolean, timeoutMs?: number, check?: (page: { data: unknown[] }) => boolean) => {
@@ -16,7 +16,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         if (table === 'player_season_box_rates') {
             if (st.failSearch) throw new Error('Data API down');
             const data = st.rows ?? fx[st.league].rows;
-            if (check && !check({ data })) throw new Error('Invalid search response');
+            if (check && !check({ data, ...st.pages.get('search') })) throw new Error('Invalid search response');
             return data;
         }
         if (table === 'player_season_stats') {
@@ -25,7 +25,9 @@ vi.mock('../src/resources/sdv', async (orig) => ({
                 if (st.delayMs) await new Promise((r) => setTimeout(r, st.delayMs));
                 if (query.team_id === '7777') st.lateDone = true;
                 if (st.failTeams.has(query.team_id)) throw new Error('timeout');
-                return fx[st.league].teams[query.team_id] ?? [];
+                const data = fx[st.league].teams[query.team_id] ?? [];
+                if (check && !check({ data, ...st.pages.get(query.team_id) })) throw new Error('Incomplete team response');
+                return data;
             } finally { st.inFlight--; }
         }
         throw new Error(`unexpected read ${table}`);
@@ -38,11 +40,32 @@ import { isPlusGatedPage } from '../src/utils/plus';
 import { CACHE_KEY_PARAMS } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
 
-beforeEach(() => { st.calls = []; st.league = 'nba'; st.failSearch = false; st.failTeams = new Set(); st.rows = null; st.inFlight = 0; st.maxInFlight = 0; st.delayMs = 0; });
+beforeEach(() => { st.pages.clear(); st.calls = []; st.league = 'nba'; st.failSearch = false; st.failTeams = new Set(); st.rows = null; st.inFlight = 0; st.maxInFlight = 0; st.delayMs = 0; });
 
 describe('the returned search contract', () => {
     const search = () => retrieveBballSeasonSearch('nba', { pts: 2400, ast: 500 });
     const [first, second] = fx.nba.rows;
+    test('a short search with missing rows fails, a full top-200 page is intentional', async () => {
+        st.pages.set('search', { count: fx.nba.rows.length + 1, next: null });
+        expect(await search()).toBeNull();
+        st.pages.set('search', { count: fx.nba.rows.length, next: 'more' });
+        expect(await search()).toBeNull();
+        expect(st.calls).toHaveLength(2);
+        st.rows = Array.from({ length: 200 }, (_, i) => ({ ...first, athlete_id: first.athlete_id + i }));
+        st.pages.set('search', { count: 200, next: 'more' });
+        expect((await search())?.rows).toHaveLength(200);
+    });
+    test('incomplete team responses degrade only names, even below the row cap', async () => {
+        // This team alone supplies the third name. The first two occur on several teams.
+        const team = String(fx.nba.rows[2].team_id);
+        for (const page of [{ next: 'more' }, { count: fx.nba.teams[team].length + 1, next: null }]) {
+            st.pages.set(team, page);
+            const found = (await search())!;
+            expect(found.degraded).toBe(true);
+            expect(found.rows[2].name).toBeNull();
+            expect(found.rows[1].name).toBe('Russell Westbrook');
+        }
+    });
     test('every threshold must hold before names are fetched', async () => {
         for (const ast of [499, null, true, '500']) {
             st.rows = [{ ...first, ast }];

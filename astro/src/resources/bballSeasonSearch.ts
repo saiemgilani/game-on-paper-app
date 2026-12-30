@@ -48,7 +48,9 @@ function validAthlete(id: unknown): boolean {
 /** An ignored filter, wrong order or duplicated season would change which players make the capped list. */
 function searchCheck(filters: Record<string, number>): TableCheck {
     const thresholds = Object.entries(filters);
-    return ({ data, next }) => {
+    return ({ data, count, next }) => {
+        // The generic table route counts this page, not all matching seasons.
+        if (count != null && count !== data.length) return false;
         if (!thresholds.length || data.length > STAT_SEARCH_LIMIT || (next != null && data.length < STAT_SEARCH_LIMIT)) return false;
         const seen = new Set<string>();
         let last = Infinity;
@@ -69,6 +71,9 @@ function searchCheck(filters: Record<string, number>): TableCheck {
         return true;
     };
 }
+
+const completeNames: TableCheck = ({ data, count, next }) =>
+    next == null && (count == null || count === data.length) && data.length < Number(TEAM_LIMIT);
 
 class NameBudgetExpired extends Error {}
 
@@ -111,8 +116,7 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
             if (expired || left <= 0) { skipped++; continue; }
             try {
                 const got = await within(retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
-                    { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, Math.min(NBA_READ_TIMEOUT_MS, left)), left);
-                if (got.length >= Number(TEAM_LIMIT)) throw new Error(`team ${team} reached the ${TEAM_LIMIT}-row cap`);
+                    { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, Math.min(NBA_READ_TIMEOUT_MS, left), completeNames), left);
                 for (const g of got) {
                     if (!validAthlete(g.athlete_id)) continue;
                     const id = String(g.athlete_id);
