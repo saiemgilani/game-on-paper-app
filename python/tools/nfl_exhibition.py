@@ -113,6 +113,20 @@ def _credits(
     return attempts, catches, spots
 
 
+def unnamed_attempts(pbp: pl.DataFrame) -> pl.DataFrame:
+    """Return candidate throws for gamebook review, without inferring a target."""
+    attempts, _, _ = _credits(pbp)
+    return pl.DataFrame([
+        {
+            "game_id": GAME, "play_id": play["id"], "order": play["game_play_number"],
+            "drive_id": play["drive.id"], "drive_team_id": play["pos_team_id"],
+            "passer": passer, "interception": play["int"],
+        }
+        for passer, throws in attempts.items() for play in throws
+        if play["receiver_player_name"] is None
+    ]).sort("order")
+
+
 def replay(pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame) -> pl.DataFrame:
     """Return the original passer comparison for callers that do not need spots."""
     return replay_with_spots(pbp, summary, passing)[0]
