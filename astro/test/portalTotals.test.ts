@@ -326,7 +326,28 @@ describe('one team', () => {
         expect(text(filtered.html)).toContain('No LS players for 2026.');
         expect(text(filtered.html)).toContain('georgia lost 2 players and added no one, all positions counted.');
         expect(filtered.html).not.toContain('id="portal-team-table"');
+        expect(filtered.html).toContain('data-position="QB"');
         expect(html).toContain('tabindex="0" role="region" aria-label="Portal totals by team"');
+    });
+    test('an outage on the fallback keeps automatic season selection and every indexed team choice', async () => {
+        reads.mockResolvedValueOnce([]);
+        const { html, astro } = await render('/preview/portal?team=48&pos=QB', new Error('down'), { preview: true });
+        expect(astro.response.status).toBe(503);
+        expect(html).toContain('value="?team=48&amp;pos=QB" selected');
+        expect(html).toContain('href="/preview/portal?season=2026&amp;team=48&amp;pos=QB"');
+        const picker = html.split('id="portal-team"')[1].split('</select>')[0];
+        const ids = [...picker.matchAll(/value="\?team=(\d+)&amp;pos=QB"/g)].map(m => Number(m[1]));
+        expect(ids.sort()).toEqual(portalTeams(2026).map(t => t.team_id).sort());
+    });
+    test('an empty source keeps the team link without claiming the team has no moves', async () => {
+        const { html } = await render('/portal?season=2027&team=48&pos=QB', [], { preview: true });
+        expect(html).toContain('href="/year/2026/team/48">View Delaware</a>');
+        expect(html).not.toContain('id="portal-team-summary"');
+    });
+    test('undated departures are accounted for even without a chart', async () => {
+        const { html } = await render('/portal?season=2026&pos=CB', ROWS);
+        expect(html).toContain('1 player without an entry date');
+        expect(html).not.toContain('id="portal-days"');
     });
     test('the indexed team remains selected across an outage without reporting zero activity', async () => {
         const { html, astro } = await render(`/portal?season=2026&team=${GEORGIA}&pos=LS`, new Error('down'), { preview: true });
