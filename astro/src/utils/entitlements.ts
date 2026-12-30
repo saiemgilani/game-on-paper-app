@@ -63,7 +63,12 @@ export const contractLabel = (s: string) => singleSpaces(s).slice(0, CONTRACT_MA
 /** One contract typed twice in different letter case or spacing is one contract. */
 export const seatKey = (s: string) => singleSpaces(s).toLowerCase();
 /** the contract a seat is under; nothing on a tier that isn't sold by the seat */
-export const seatContract = (tier: ProTier, v: unknown) => (SEAT_TIERS.includes(tier) ? str(typeof v === 'string' ? contractLabel(v) : '') : undefined);
+export function seatContract(tier: ProTier, v: unknown): string | undefined {
+    if (!SEAT_TIERS.includes(tier) || typeof v !== 'string') return undefined;
+    // The form limit is in UTF-16 units. Dropping half of a final pair
+    // leaves a value that encodeURIComponent cannot put in the save receipt.
+    return str(contractLabel(v).replace(/[\uD800-\uDBFF]$/, '').trimEnd());
+}
 const cleanAddons = (v: unknown): ProAddon[] =>
     (Array.isArray(v) ? v : []).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));
 
