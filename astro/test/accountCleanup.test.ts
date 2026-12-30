@@ -106,6 +106,57 @@ describe('the switch', () => {
 });
 
 describe('deleting', () => {
+    test('a newer subscription view on the direct read keeps the account in both modes', async () => {
+        const email = 'view@example.com';
+        await seed(email, 800);
+        const get = kv.get.bind({ ...kv }); // bulk reads retain the original snapshot
+        vi.spyOn(kv, 'get').mockImplementation(async (k, type) => {
+            if (k === 'bill:subs:' + email) return { sub_gone: { status: 'canceled', at: NOW - DAY } };
+            return get(k, type);
+        });
+        const before = left(email);
+        for (const mode of ['count', '1']) {
+            expect(await run(mode)).toMatchObject({ due: 1, kept: 1, deleted: 0 });
+            expect(left(email)).toEqual(before);
+            expect(calls).toEqual([]);
+        }
+    });
+
+    test('an ended view missing from the final read prevents cleanup', async () => {
+        const email = 'missing@example.com';
+        await seed(email, 800);
+        await kv.delete('pro:ent:' + email);
+        const get = kv.get.bind({ ...kv }); // bulk reads retain the original snapshot
+        vi.spyOn(kv, 'get').mockImplementation(async (k, type) => k === 'bill:subs:' + email ? null : get(k, type));
+        const before = left(email);
+        expect(await run()).toMatchObject({ due: 1, kept: 1, deleted: 0 });
+        expect(left(email)).toEqual(before);
+    });
+
+    test('ambiguous historical dates hold both grants and planless accounts', async () => {
+        const dates = ['2021-2-29', 'Feb 29 2021', '2021/02', 'Mon, 29 Feb 2021 00:00:00 GMT', '2021-02-28T24:00:00Z'];
+        for (const [i, date] of dates.entries()) {
+            await kv.put('pro:ent:old' + i + '@example.com', JSON.stringify({ tier: 'plus', expires: date }));
+            await kv.put('pro:noplan:mark' + i + '@example.com', JSON.stringify(date));
+        }
+        const before = everything();
+        for (const mode of ['count', '1']) {
+            expect(await run(mode)).toMatchObject({ due: 0, deleted: 0, unreadable: dates.length * 2 });
+            expect(everything()).toBe(before);
+            expect(calls).toEqual([]);
+        }
+    });
+
+    test('bad markers and unreadable sign-ins cannot age a planless account out', async () => {
+        await kv.put('pro:noplan:mark@example.com', JSON.stringify('2024-02-31'));
+        await kv.put('pro:noplan:signin@example.com', JSON.stringify(iso(NOW - 800 * DAY)));
+        await kv.put('pro:acct:signin@example.com', JSON.stringify({ providers: { email: '2024-01-01', google: '2027-02-29' } }));
+        const before = everything();
+        expect(await run()).toMatchObject({ unreadable: 2, due: 0, deleted: 0, marked: 0 });
+        expect(everything()).toBe(before);
+        expect(calls).toEqual([]);
+    });
+
     test('a stale bulk read cannot remove a newly renewed invoice plan', async () => {
         const email = 'renewed@example.com';
         await seed(email, 800);
@@ -302,6 +353,26 @@ describe('an account with no record of a plan', () => {
 
 describe('planEnd', () => {
     const view = (o: object) => ({ sub_a: { status: 'canceled', plan: null, periodEnd: null, cancelAtPeriodEnd: false, cancelAt: null, at: 1_000, ...o } });
+    test('both parts use the stored entitlement calendar and retain legacy timestamps', () => {
+        for (const invalid of ['2024-02-31', '2024', '2024-01']) {
+            expect(planEnd({ tier: 'plus', expires: invalid }, null, NOW).state).toBe('unreadable');
+            expect(planEnd({ tier: 'pro', expires: iso(5000), plusExpires: invalid }, null, NOW).state).toBe('unreadable');
+            expect(noPlanSince(invalid, null)).toBeNull();
+        }
+        for (const date of ['2024-03-01 00:00:00Z', 'Fri, 01 Mar 2024 00:00:00 GMT']) {
+            expect(planEnd({ tier: 'plus', expires: date }, null, NOW)).toEqual({ state: 'ended', at: Date.UTC(2024, 2, 1) });
+        }
+    });
+    test('bad sync times and malformed subscription ends cannot imply an early end', () => {
+        for (const patch of [{ status: ' ' }, { at: -1 }, { at: 0 }, { periodEnd: 'soon' }, { cancelAt: false }]) {
+            expect(planEnd(null, view({ status: 'active', ...patch }), NOW).state).toBe('unreadable');
+        }
+    });
+    test('uncertain provider records do not fall back to the old mark', () => {
+        for (const acct of ['bad', [], { providers: null }, { providers: { google: false } }, { providers: { email: '2021-02-29' } }]) {
+            expect(noPlanSince(iso(5000), acct)).toBeNull();
+        }
+    });
     test('the latest end any row names', () => {
         expect(planEnd({ tier: 'pro', expires: iso(5_000), plusExpires: iso(9_000) }, view({}), NOW)).toEqual({ state: 'ended', at: 9_000 });
         expect(planEnd({ tier: 'plus', expires: iso(5_000) }, view({ at: 12_000 }), NOW)).toEqual({ state: 'ended', at: 12_000 });

@@ -217,6 +217,26 @@ describe('the game page line', () => {
         expect(x).toMatchObject({ leadChanges: row.lead_changes, rank: 1, n: 285, boardHref: '/nfl/best-games?season=2025' });
         expect(geiExtrasText(x)).toBe(`Lead changes: ${row.lead_changes} | Biggest WP swing: ${Math.round(row.max_swing_pts!)}% | Season rank: 1 of 285 | `);
     });
+    test.each(['cfb', 'nfl'] as const)('%s keeps every verified rank, lead count and swing', league => {
+        const rows = fixture(league).game_excitement;
+        for (const r of rows) {
+            const extras = geiExtrasOf(r, '/best-games', SETTLED)!;
+            expect([extras.rank, extras.n, extras.leadChanges, extras.maxSwingPts]).toEqual([r.gei_rank, rows.length, r.lead_changes, r.max_swing_pts]);
+        }
+    });
+    test('invalid rank pairs have no link, but keep the independent game facts', () => {
+        for (const change of [{ gei_n: null }, { gei_n: 0 }, { gei_rank: 0 }, { gei_rank: 2.5 }, { gei_rank: 286 }, { season: 2025.5 }]) {
+            const extras = geiExtrasOf({ ...row, ...change }, '/best-games', SETTLED);
+            expect(extras).toMatchObject({ rank: null, n: null, boardHref: null, leadChanges: row.lead_changes });
+            expect(geiExtrasText(extras)).not.toContain('Season rank');
+        }
+    });
+    test('swing and lead counts fail independently and retain real zeroes', () => {
+        const shape = (lead_changes: number, max_swing_pts: number) => geiExtrasOf({ ...row, lead_changes, max_swing_pts }, '/best-games', SETTLED);
+        for (const invalid of [NaN, -1, 1.5]) expect(shape(invalid, 0)).toMatchObject({ leadChanges: null, maxSwingPts: 0, rank: 1 });
+        for (const invalid of [NaN, -1, 101]) expect(shape(0, invalid)).toMatchObject({ leadChanges: 0, maxSwingPts: null, rank: 1 });
+        expect(shape(0, 100)).toMatchObject({ leadChanges: 0, maxSwingPts: 100 });
+    });
     test('no row, or one the producer left open: nothing; an unranked swing keeps no link', () => {
         expect(geiExtrasOf(null, '/best-games', SETTLED)).toBeNull();
         expect(geiExtrasOf(undefined, '/best-games', SETTLED)).toBeNull();

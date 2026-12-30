@@ -52,29 +52,35 @@ async function addresses(kv: KVNamespace): Promise<{ emails: string[]; partial: 
 /** When each address's plan ended, from one read of its rows: a time, 'live', 'unmarked' (no plan on record, no mark yet)
  * or 'unreadable'. */
 type Since = number | 'live' | 'unmarked' | 'unreadable';
-async function sinceOf(kv: KVNamespace, emails: string[], now: number, writes?: EntitlementWrites): Promise<Map<string, { since: Since; marked: boolean }>> {
+type RetentionState = { since: Since; marked: boolean; ended: boolean };
+async function sinceOf(kv: KVNamespace, emails: string[], now: number, writes?: EntitlementWrites): Promise<Map<string, RetentionState>> {
     const families = ['pro:ent:', 'bill:subs:', 'pro:noplan:', 'pro:acct:'];
     const rows = await getMany(kv, emails.flatMap((e) => families.map((f) => f + e)));
-    return new Map(emails.map((e) => {
+    return new Map(emails.map((e): [string, RetentionState] => {
         const keys = families.map((f) => f + e);
-        if (!keys.every((k) => rows.has(k))) return [e, { since: 'unreadable' as const, marked: false }];
+        if (!keys.every((k) => rows.has(k))) return [e, { since: 'unreadable', marked: false, ended: false }];
         const [ent, views, mark, acct] = keys.map((k) => rows.get(k));
-        if (writes && JSON.stringify(ent) !== JSON.stringify(writes.read(e))) return [e, { since: 'unreadable' as const, marked: false }];
+        if (writes && JSON.stringify(ent) !== JSON.stringify(writes.read(e))) return [e, { since: 'unreadable', marked: false, ended: false }];
         const end = planEnd(ent, views, now);
         const since: Since = end.state === 'ended' ? end.at : end.state !== 'none' ? end.state
             : mark == null ? 'unmarked' : noPlanSince(mark, acct) ?? 'unreadable';
-        return [e, { since, marked: mark != null }];
+        return [e, { since, marked: mark != null, ended: end.state === 'ended' }];
     }));
 }
 
 /** Read fresh: when the plan of an address found due ended, or null to keep it (see above). Reads only. */
 async function stillDue(kv: KVNamespace, email: string, now: number, writes?: EntitlementWrites): Promise<number | null> {
-    const since = (await sinceOf(kv, [email], now, writes)).get(email)?.since;
+    const current = (await sinceOf(kv, [email], now, writes)).get(email);
+    const since = current?.since;
     if (typeof since !== 'number' || !pastKeep(since, now)) return null;
     // ask Stripe about every subscription the rows name too, whoever it names now: past its end, a plan row's own is not
     // among those liveSubscriptions looks up itself
     const [ent, views] = await Promise.all([`pro:ent:${email}`, `bill:subs:${email}`].map((k) => kv.get<Record<string, unknown>>(k, 'json')));
     if (writes && JSON.stringify(ent) !== JSON.stringify(writes.read(email))) return null;
+    // A renewal or a newly recorded end may have landed since the bulk read.
+    // The direct reads used to identify subscriptions must agree on eligibility too.
+    const latest = planEnd(ent, views, now);
+    if (current?.ended ? latest.state !== 'ended' || latest.at !== since : latest.state !== 'none') return null;
     const named = [ent?.sub, ent?.plusSub, ...Object.keys(views ?? {})].filter((s): s is string => typeof s === 'string');
     if ((await liveSubscriptions(email, ent, { cleared: named, anyOwner: true })).length) return null;
     // the last look before the removal: a checkout started in the last two days

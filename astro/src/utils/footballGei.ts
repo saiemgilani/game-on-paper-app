@@ -29,10 +29,13 @@ export function rankSettlesAt(season: number): number {
  */
 export function geiExtrasOf(row: GameExcitementRow | null | undefined, boardPath: string | null, now: number = Date.now()): GeiExtras | null {
     if (!row || row.completed !== true) return null;
-    const settled = row.season != null && now >= rankSettlesAt(row.season);
-    const ranked = settled && row.gei_rank != null && !!boardPath;
+    const settled = Number.isInteger(row.season) && row.season >= 1000 && now >= rankSettlesAt(row.season);
+    const { gei_rank: place, gei_n: size, lead_changes: changes, max_swing_pts: swing } = row;
+    const ranked = settled && !!boardPath && place != null && size != null
+        && Number.isSafeInteger(place) && Number.isSafeInteger(size) && place > 0 && place <= size;
     return {
-        leadChanges: row.lead_changes, maxSwingPts: row.max_swing_pts,
+        leadChanges: changes != null && Number.isSafeInteger(changes) && changes >= 0 ? changes : null,
+        maxSwingPts: swing != null && Number.isFinite(swing) && swing >= 0 && swing <= 100 ? swing : null,
         rank: ranked ? row.gei_rank : null, n: ranked ? row.gei_n : null,
         boardHref: ranked ? `${boardPath}?season=${row.season}` : null,
     };
