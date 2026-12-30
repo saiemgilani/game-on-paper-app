@@ -89,9 +89,9 @@
         {
             "term": "Garbage time",
             "slug": "garbage-time-basketball",
-            "definition": "A game enters garbage time at the first possession during which the margin is at least 25 with 10:00 or less left in regulation, at least 20 with 5:00 or less, or at least 15 with 2:00 or less (at least 15 in overtime), while three or fewer of the game's ten starters are on the floor, and stays there to the end. The possession that triggers it counts as garbage time, its own points included. The game page's box scores can leave it out.",
+            "definition": "A game enters garbage time at the first possession during which the margin is at least 25 with 10:00 or less left in regulation, at least 20 with 5:00 or less, or at least 15 with 2:00 or less (at least 15 in overtime), while three or fewer of the game's ten starters are on the floor, and stays there to the end. The possession that triggers it counts as garbage time, its own points included. The game page's player box can leave it out.",
             "source": "",
-            "flag": "bball-garbage-time"
+            "flag": "bball-box-splits"
         }
     ],
     "I": [

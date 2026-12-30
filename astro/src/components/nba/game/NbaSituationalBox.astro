@@ -243,6 +243,7 @@ const sitFallback = !splits && !expected && R.away && R.home ? SITUATIONAL.map((
         is everything else. Second chance: the possession had an offensive rebound. Live-ball turnovers are the ones with a steal
         credited; points off turnovers are the points scored on the possessions they started. Rim is a two under 4 feet; a corner
         three is one taken from the corner strip along the baseline. Layups and dunks cut across the zones above.
+        {!priced && expected && 'Off a turnover: the possession started on a turnover. Paint touch: the possession had a shot at the rim or in the short mid-range.'}
       </p>
       {priced ? (
       <p class="small text-muted mt-2 mb-0">

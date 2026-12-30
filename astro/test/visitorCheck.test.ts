@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaked, linkSamples, opened, soldColumns, soldEarly, unvisited, visits } from '../scripts/lib/visitor-check.mjs';
+import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits } from '../scripts/lib/visitor-check.mjs';
 
 describe('the visitor check of a promotion', () => {
     it('takes the flags the pull request turns on, not ones already on, turned off or new in preview', () => {
@@ -16,6 +16,20 @@ describe('the visitor check of a promotion', () => {
         ]);
     });
 
+    it("skips Plus's own views and looks for the free part while Plus is not on sale", () => {
+        const manifest = { 'bball-draft-board': { routes: ['/mbb/draft?view=board', '/mbb/draft?view=seasons&season=2025'] }, 'bball-impact': { routes: ['/p'], selector: '#impact-rapm' } };
+        const flags = Object.keys(manifest);
+        expect([...visits(manifest, flags, [], false)]).toEqual([['/mbb/draft?view=board', [{ flag: 'bball-draft-board', selector: '[data-flag="bball-draft-board"]' }]], ['/p', [{ flag: 'bball-impact', selector: '#impact-table #impact-bpm td:not(:empty)' }]]]);
+        expect(visits(manifest, flags).size).toBe(3);
+    });
+
+    it("finds Plus's numbers in a page's data, and not a key without one", () => {
+        const states = { 'gop-plus': 'preview' };
+        expect(soldData('/nba', 'props="{&quot;war&quot;:[0,3.2],&quot;rapm&quot;:[0,null]}" {"poe": -1.4, "bpm": 2}', states)).toEqual(['war', 'poe']);
+        expect(soldData('/mbb/pros', '{"war":3.2}', states)).toEqual([]);
+        expect(soldData('/nba', '{"war":3.2}', { 'gop-plus': 'on' })).toEqual([]);
+    });
+
     it('names a section still in preview and words about Plus before it is on sale', () => {
         expect(leaked(['a', 'b', 'b', 'not-a-flag'], { a: 'on', b: 'preview' })).toEqual(['b']);
         expect(soldEarly('Impact (Plus) with GoP Plus and GoP Plus', { 'gop-plus': 'preview' })).toEqual(['(Plus)', 'GoP Plus']);
@@ -28,7 +42,7 @@ describe('the visitor check of a promotion', () => {
         const plus = ['bball-war', 'bball-impact'];
         expect(leaked(['bball-war', 'bball-impact'], states, plus)).toEqual(['bball-war']);
         expect(leaked(['bball-war'], { ...states, 'gop-plus': 'on' }, plus)).toEqual([]);
-        expect(soldColumns('/nba', ['Player', ' WAR ', 'PTS'], states)).toEqual(['WAR']);
+        expect(soldColumns('/nba', ['Player', ' WAR ▼', 'PTS'], states)).toEqual(['WAR']);
         expect(soldColumns('/nba/players/1?season=2026', ['POE', 'EPV+', 'BPM'], states)).toEqual(['POE', 'EPV+']);
         for (const r of ['/mbb/pros?school=96', '/nba/players/stretches', '/nba/methods', '/glossary']) expect(soldColumns(r, ['WAR'], states), r).toEqual([]);
         expect(soldColumns('/nba', ['WAR'], { ...states, 'gop-plus': 'on' })).toEqual([]);

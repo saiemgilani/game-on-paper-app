@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEVICES, launchOptions, loadChromium, newThemedContext, slugger } from './lib/browser.mjs';
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
-import { leaked, linkSamples, opened, soldColumns, soldEarly, unvisited, visits } from './lib/visitor-check.mjs';
+import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits } from './lib/visitor-check.mjs';
 
 const { values: opt } = parseArgs({ options: { 'base-astro': { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, add: { type: 'string', default: '' }, links: { type: 'string', default: '400' }, count: { type: 'boolean' } } });
 if (!opt['base-astro'] || (!opt.count && (!opt.base || !opt.out))) { console.error('needs --base-astro, --base and --out'); process.exit(2); }
@@ -21,7 +21,7 @@ const flags = opened(before.FLAGS, now.FLAGS);
 // just how many, for the workflow to skip the build when there are none
 if (opt.count) { console.log(flags.length); process.exit(0); }
 if (!flags.length) { console.log('no flag is turned on: nothing to visit'); process.exit(0); }
-const pages = visits(before.FLAG_EVIDENCE, flags, opt.add.split(',').filter(Boolean));
+const pages = visits(before.FLAG_EVIDENCE, flags, opt.add.split(',').filter(Boolean), now.FLAGS['gop-plus'] === 'on');
 const missed = unvisited(before.FLAG_EVIDENCE, flags);
 mkdirSync(opt.out, { recursive: true });
 console.log(`${flags.length} flags turned on, ${pages.size} pages`);
@@ -40,23 +40,28 @@ async function visit(route, wanted, device) {
     page.on('response', (r) => { const u = new URL(r.url()); if (u.origin === opt.base && r.status() >= 400) errors.push(`${r.status()} ${u.pathname}${u.search}`); });
     try {
         const res = await page.goto(opt.base + route, { waitUntil: 'load', timeout: 90_000 });
-        await page.waitForTimeout(1500);
+        const html = await res.text();
+        // to the end and back, so the islands below the fold hydrate before anything is judged
+        await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); });
+        await page.waitForTimeout(1200);
         if (res.status() !== 200) problems.push(`HTTP ${res.status()}`);
         const seen = await page.evaluate(() => ({
             roots: [...document.querySelectorAll('[data-flag]')].map((e) => e.dataset.flag),
             heads: [...document.querySelectorAll('th')].map((e) => e.textContent ?? ''),
             text: document.body.innerText, over: document.documentElement.scrollWidth - innerWidth,
-            links: [...document.querySelectorAll('a[href]')].map((a) => a.href), title: document.title,
+            links: [...document.querySelectorAll('a[href]')].map((a) => a.href), head: `${document.title} ${document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''}`,
         }));
         for (const { flag, selector } of wanted) if (!(await page.$(selector))) problems.push(`no ${flag} section (${selector})`);
         const out = leaked(seen.roots, now.FLAGS, now.PLUS);
         if (out.length) problems.push(`not open to visitors, shown anyway: ${out.join(', ')}`);
         const sold = soldColumns(route, seen.heads, now.FLAGS);
         if (sold.length) problems.push(`Plus columns: ${sold.join(', ')}`);
-        for (const words of soldEarly(seen.text, now.FLAGS)) problems.push(`says "${words}"`);
+        const data = soldData(route, html, now.FLAGS);
+        if (data.length) problems.push(`Plus numbers in the page's data: ${data.join(', ')}`);
+        for (const words of soldEarly(`${seen.head} ${seen.text}`, now.FLAGS)) problems.push(`says "${words}"`);
         if (/\b(undefined|NaN)\b/.test(seen.text)) problems.push('prints undefined or NaN');
         if (device.name === 'mobile' && seen.over > 1) problems.push(`${seen.over}px wider than the phone`);
-        for (const l of seen.links) if (l.startsWith(opt.base + '/') && !hrefs.has(l)) hrefs.set(l.slice(opt.base.length), route);
+        for (const l of seen.links) if (l.startsWith(opt.base + '/') && !hrefs.has(l.slice(opt.base.length))) hrefs.set(l.slice(opt.base.length), route);
         await page.screenshot({ path: join(opt.out, `${slug(route)}-${device.name}.jpg`), type: 'jpeg', quality: 60, fullPage: device.name === 'mobile' });
     } catch (e) { problems.push(`did not load: ${String(e.message).split('\n')[0]}`); }
     await context.close();
@@ -75,12 +80,12 @@ for (const [route, wanted] of pages) {
 }
 await browser.close();
 
-// one link of each shape, from every page visited; redirects count as answered
+// one link of each shape, from every page visited; a redirect counts as what it lands on, unless that is another site
 const dead = [];
 const shapes = linkSamples([...hrefs.keys()].filter((h) => !/^\/(admin|account)(\/|$)/.test(h)));
 const samples = shapes.slice(0, Number(opt.links));
 for (const href of samples) {
-    const get = () => fetch(opt.base + href, { redirect: 'manual', signal: AbortSignal.timeout(90_000) }).then((r) => { r.body?.cancel(); return r.status; }, () => 0);
+    const get = () => fetch(opt.base + href, { signal: AbortSignal.timeout(90_000) }).then((r) => { r.body?.cancel(); return new URL(r.url).origin === opt.base ? r.status : 200; }, () => 0);
     let status = await get();
     if (status === 0 || status >= 400) { await wait(8000); status = await get(); }
     if (status === 0 || status >= 400) { dead.push({ href, status, from: hrefs.get(href) }); console.log(`LINK ${status} ${href} (on ${hrefs.get(href)})`); }
