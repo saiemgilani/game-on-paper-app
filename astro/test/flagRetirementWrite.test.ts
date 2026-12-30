@@ -92,3 +92,39 @@ test.each([false, true])('preserve a concurrent change at final check and restor
     expect(readFileSync(join(lock, '1.original'), 'utf8')).toBe('on');
     expect(JSON.parse(readFileSync(join(lock, 'recovery.json'), 'utf8'))).toEqual(files);
 });
+
+test.each(['original', 'next'])('stop before installing a changed staged %s', suffix => {
+    setup();
+    expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, edits,
+        () => writeFileSync(join(lock, '1.' + suffix), 'modified')))).toThrow('changes at');
+    for (const name of files) expect(readFileSync(join(parent, name), 'utf8')).toBe('on');
+});
+
+test('leave recovery instructions instead of installing a corrupt backup', () => {
+    setup();
+    expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, edits, (written?: string[]) => {
+        if (!written) return;
+        writeFileSync(join(lock, '0.original'), 'damaged');
+        throw new Error('gate changed');
+    }))).toThrow('Partial rollback');
+    expect(JSON.parse(readFileSync(join(lock, 'recovery.json'), 'utf8'))).toEqual(files);
+    expect(readFileSync(join(parent, files[0]), 'utf8')).toBe('retired');
+    expect(readFileSync(join(parent, files[1]), 'utf8')).toBe('on');
+});
+
+test('capture the intended bytes before the preflight callback', () => {
+    setup();
+    const edit = { before: 'on', after: 'retired' };
+    withRetirementLock(lock, () => writeRetirement(parent, lock, new Map([[files[0], edit]]), () => {
+        edit.after = 'stale';
+    }));
+    expect(readFileSync(join(parent, files[0]), 'utf8')).toBe('retired');
+});
+
+test('reject empty and unchanged plans without touching source', () => {
+    setup();
+    for (const plan of [new Map(), new Map([[files[0], { before: 'on', after: 'on' }]])]) {
+        expect(() => withRetirementLock(lock, () => writeRetirement(parent, lock, plan, () => {}))).toThrow();
+    }
+    expect(readFileSync(join(parent, files[0]), 'utf8')).toBe('on');
+});
