@@ -563,7 +563,7 @@ export const basketball = {
         prs: [470],
     },
     'bball-live-lineups': {
-        leagues: COLLEGE, routes: [MBB_FINAL], reads: [], sources: ["the substitutions in ESPN's play-by-play, through the processor"], requires: ['bball-latest-strip'], prs: [],
+        leagues: COLLEGE, routes: [MBB_FINAL], reads: [], sources: ["the substitutions in ESPN's play-by-play, through the processor"], requires: ['bball-latest-strip'], prs: [1225],
         selectors: { [MBB_FINAL]: 'body:not(:has([data-flag="bball-live-lineups"])) #players-panel' },
         gates: ['live-game-check'], todo: 'Open a live college game and check the ten on the floor against the broadcast. A final checks absence only.',
     },
