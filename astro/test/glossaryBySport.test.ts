@@ -117,6 +117,9 @@ describe("the sports the page is for, and the Header's and Footer's link", () =>
         const link = (html: string) => /<a href="([^"]*)" class="dropdown-item">Glossary<\/a>/.exec(html)?.[1];
         expect(link(await render(['nfl'], 'header', { league: 'nba' }))).toBe('/glossary');
         expect(link(await render(['nfl', 'nba'], 'header', { league: 'nba' }))).toBe('/glossary/#sport=basketball');
+        expect(link(await render(ALL_BB, 'header', {
+            league: 'nba', preview: true, flagOverrides: { 'bball-site-pages': true },
+        }))).toBe('/nba/glossary/#sport=basketball');
         expect(link(await render(['nfl', 'nba'], 'header', { league: 'cfb' }))).toBe('/glossary/#sport=football');
         expect(link(await render(['nfl', 'nba'], 'header', { league: 'nba' }, false))).toBe('/glossary');
         // the Footer's tags carry its scoped-style attribute (data-astro-cid-...)
