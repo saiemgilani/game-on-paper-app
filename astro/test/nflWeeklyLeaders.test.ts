@@ -16,6 +16,10 @@ const season = [
 ];
 
 describe('buildWeekRows, the NFL', () => {
+    test('an impossible rate cannot qualify more rushes than the player carried', () => {
+        const rows = buildWeekRows('rushing', schedule, [rush('Bo Nix', 2, 0.9004212472136714, 0.09)], season, [], 'nfl');
+        expect(rows[0].volume).toBe(0);
+    });
     test("a rusher's count is EPA over EPA/play: kneel-downs out, none when he only knelt; no sacks taken out", () => {
         const rows = buildWeekRows('rushing', schedule, [rush('Bo Nix', 2, 0.9004212472136714, 0.9004212472136714), rush('Jarrett Stidham', 2, 0, null)], season,
             [{ game_id: 401873103, pos_team_id: 7, passer_player_name: 'Bo Nix', Sck: 3 }], 'nfl', []);

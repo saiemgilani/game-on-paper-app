@@ -158,6 +158,27 @@ describe('the week rows, from the real week 13 reads', () => {
         expect(sec[0].name).toBe('Gunner Stockton');
         expect(sec.every((r) => r.conference === 'SEC')).toBe(true);
     });
+    test('partial game stats keep independent ranks without filling gaps with zero', async () => {
+        const { buildWeekRows, weekBoard, topPerformances } = await import('../src/resources/weeklyLeaders');
+        const first = fx.adv_passing.find((p: any) => p.passer_player_name === 'Drew Mestemaker');
+        const passing = buildWeekRows('passing', fx.schedule, [{ ...first, EPA: null, SR: null, Yds: null }], fx.passing, []);
+        expect(passing[0].line).toContain('- yds');
+        for (const metric of ['TEPA', 'EPAplay', 'success', 'yards']) expect(weekBoard(passing, 'passing', metric, {}, 2026)).toEqual([]);
+        expect(weekBoard(passing, 'passing', 'dropbacks', {}, 2026)).toHaveLength(1);
+        const rushing = buildWeekRows('rushing', fx.schedule, fx.adv_rushing, fx.rushing, fx.adv_passing).filter(r => r.name === first.passer_player_name);
+        expect(rushing).toHaveLength(1);
+        expect(topPerformances({ passing, rushing })).toEqual([]);
+        const zero = buildWeekRows('passing', fx.schedule, [{ ...first, EPA: 0, SR: 0, Yds: 0 }], fx.passing, []);
+        expect(weekBoard(zero, 'passing', 'TEPA', {}, 2026)).toHaveLength(1);
+        expect(weekBoard([...passing, ...zero], 'passing', 'dropbacks', {}, 2026)[0]).toBe(zero[0]);
+        const before = first.SR;
+        try {
+            first.SR = null;
+            const html = await board('?week=13', { preview: true });
+            expect(html).toContain('Drew Mestemaker');
+            expect(html).not.toContain('NaN%');
+        } finally { first.SR = before; }
+    });
     test('top performances: passing, rushing and receiving EPA summed per player-game', async () => {
         const { retrieveWeek, topPerformances } = await import('../src/resources/weeklyLeaders');
         const top = topPerformances(await retrieveWeek(2026, 13));

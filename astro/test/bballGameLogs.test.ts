@@ -303,6 +303,83 @@ describe('every game he played gets a row (Q20)', () => {
     });
 });
 
+describe('ambiguous game joins', () => {
+    const nets = scheduleRows(asReads(NETS_BLOCK).games, NETS_BLOCK.gameRates, NETS_ESPN);
+    const final = nets.find((g) => g.completed)!;
+    const pair = NBA_LOG.sched.find((x: any) => x.espn_game_id === final.gameId);
+    const raw = FLOW.nets.find((f: any) => f.game_id === pair.nba_game_id);
+    const nba = () => retrieveTeamGameFlow('nba', 2026, NETS, NETS_ESPN, nets);
+
+    test('retain the confirmed NBA appearance without disputed values in either crosswalk order', async () => {
+        const id = '401809933';
+        const link = NBA_LOG.sched.find((x: any) => String(x.espn_game_id) === id);
+        const baseline = playerLogRows(mpjGames(), await retrievePlayerGameLog('nba', 2026, PID), false);
+        expect(baseline).toHaveLength(52);
+        for (const conflict of [{ ...link, nba_game_id: '0099999999' }, { ...link, espn_game_id: '999999999' }]) {
+            for (const schedule of [[conflict, ...NBA_LOG.sched], [...NBA_LOG.sched, conflict]]) {
+                sdv.overrides.set('nba.schedule_crosswalk', schedule);
+                const reads = await retrievePlayerGameLog('nba', 2026, PID);
+                const rows = playerLogRows(mpjGames(), reads, false);
+                expect(reads.degraded).toBe(true);
+                expect(rows).toHaveLength(baseline.length);
+                const held = rows.find(r => r.espnGameId === id)!;
+                expect(held.game.date).toBe('2025-10-22');
+                expect(Object.values(held.values).every(v => v === null)).toBe(true);
+                expect(rows.filter(r => r.espnGameId !== id)).toEqual(baseline.filter(r => r.espnGameId !== id));
+            }
+        }
+    });
+
+    test('a disputed pro game in either direction cannot join, an identical repeat still can', async () => {
+        sdv.overrides.set('nba.schedule_crosswalk', [...NBA_LOG.sched, pair]);
+        const baseline = await nba();
+        expect(baseline.has(final.gameId)).toBe(true);
+        for (const conflict of [{ ...pair, espn_game_id: '999999999' }, { ...pair, nba_game_id: '0099999999' }]) {
+            sdv.overrides.set('nba.schedule_crosswalk', [...NBA_LOG.sched, conflict]);
+            const flow = await nba();
+            expect(flow.has(final.gameId)).toBe(false);
+            expect(flow.size).toBe(baseline.size - 1);
+        }
+    });
+
+    test('contested NCAA mappings cannot move impact or EPV to a different game', async () => {
+        const [a, b] = MBB_XW.contests;
+        sdv.overrides.set('mbb.ncaa_player_box', [...MBB_XW.contests, { ...a, espn_game_id: b.espn_game_id }]);
+        const reads = await retrievePlayerGameLog('mbb', 2026, COLLEGE_PID);
+        for (const x of [a, b]) {
+            expect(reads.impact.has(x.espn_game_id)).toBe(false);
+            expect(reads.epv.has(x.espn_game_id)).toBe(false);
+            expect(reads.box.has(x.espn_game_id)).toBe(true);
+        }
+        expect(reads.impact.size).toBe(MBB_XW.impact.length - 2);
+    });
+
+    test('pro flow requires one matching final score', async () => {
+        for (const rows of [[...FLOW.nets, raw], FLOW.nets.map((r: any) => r === raw ? { ...r, pts: r.pts + 1 } : r)]) {
+            sdv.overrides.set('nba_stats.game_flow', rows);
+            expect((await nba()).has(final.gameId)).toBe(false);
+        }
+    });
+
+    test('two identical schedule results cannot reuse the same college flow', async () => {
+        const games = scheduleRows(asReads(DUKE_BLOCK).games, DUKE_BLOCK.gameRates, DUKE);
+        const game = games.find((g) => g.completed)!;
+        const replay = { ...game, gameId: '999999999' };
+        const flow = await retrieveTeamGameFlow('mbb', 2026, DUKE, DUKE, [...games, replay]);
+        expect(flow.has(game.gameId)).toBe(false);
+        expect(flow.has(replay.gameId)).toBe(false);
+        expect(flow.size).toBe(games.filter((g) => g.completed).length - 1);
+    });
+
+    test('capped schedules and team pages cannot certify complete flow', async () => {
+        sdv.overrides.set('nba.schedule_crosswalk', Array(2500).fill(pair));
+        await expect(nba()).rejects.toThrow('truncated');
+        sdv.overrides.clear();
+        sdv.overrides.set('nba_stats.game_flow', Array(200).fill(raw));
+        await expect(nba()).rejects.toThrow('truncated');
+    });
+});
+
 describe('team flow', () => {
     test("NBA (Nets): every final maps through the crosswalk, and the flow row's score is the schedule's", async () => {
         const sched = scheduleRows(asReads(NETS_BLOCK).games, NETS_BLOCK.gameRates, NETS_ESPN);
