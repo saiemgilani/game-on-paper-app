@@ -9,7 +9,10 @@ export function bindEmbedCopy(box: HTMLDetailsElement, write: (value: string) =>
         status.textContent = '';
         button.removeAttribute('aria-disabled');
     };
-    box.addEventListener('toggle', () => { if (!box.open) reset(); });
+    box.addEventListener('toggle', event => {
+        // A rapid close and reopen can arrive as one open-to-open event.
+        if (!box.open || ('oldState' in event && event.oldState === 'open')) reset();
+    });
     button.hidden = false;
     button.onclick = async () => {
         if (!box.open || button.hasAttribute('aria-disabled')) return;

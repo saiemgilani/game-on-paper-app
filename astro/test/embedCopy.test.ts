@@ -68,3 +68,21 @@ test('a late result cannot confirm replaced code or overwrite a newer attempt', 
     expect(status.textContent).toBe('');
     expect(button.hasAttribute('aria-disabled')).toBe(false);
 });
+
+test('coalesced close and reopen invalidates a pending copy', async () => {
+    const { box, button, status, write } = setup();
+    let finish!: () => void;
+    write.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
+    const toggle = () => new Promise<void>(resolve => box.addEventListener('toggle', () => resolve(), { once: true }));
+    // Settle the initial open notification, then let the browser coalesce the next two.
+    await toggle();
+    button.click();
+    const changed = toggle();
+    box.open = false;
+    box.open = true;
+    await changed;
+    finish();
+    await Promise.resolve();
+    expect(status.textContent).toBe('');
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
+});
