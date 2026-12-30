@@ -483,6 +483,15 @@ describe('independent final inventory', () => {
         }
         const distinct = { ...duplicate, gameDate: otherDay, confirmation: { ...duplicate.confirmation, gameDate: otherDay } };
         expect([...index([book, distinct]).values()].map(entry => entry.confirmed)).toEqual([true, true]);
+        // School links can spell the same season in multiple ways. Reusing
+        // the school's numeric box score ID cannot confirm a second final.
+        const alias = book.source.replace(/\/stats\/[^/]+\//, '/stats/2026-27/');
+        const reused = { ...distinct, originalSource: alias };
+        for (const rows of [[book, reused], [reused, book]]) {
+            expect([...index(rows).values()].map(entry => entry.confirmed)).toEqual([false, false]);
+        }
+        const other = { ...distinct, originalSource: alias + '1' };
+        expect([...index([book, other]).values()].map(entry => entry.confirmed)).toEqual([true, true]);
         const copy = { ...distinct, confirmation: { ...distinct.confirmation,
             originalSource: confirmation.source + '?utm_medium=link#result' } };
         expect([...index([copy]).values()][0].confirmed).toBe(true);

@@ -203,6 +203,36 @@ describe('the NFL props view', () => {
             expect(box.away.players.find(p => p.athlete_id === HUBBARD)?.stats.rush_yds).toBe(198);
         }
     });
+    test.each(['B.Mayfield', null])('an unlinked box name (%j) cannot establish a zero in another role', alias => {
+        const game = structuredClone(games.nfl);
+        // The legacy 401772944 feed uses abbreviated names without role
+        // IDs. Reproduce one lost link while keeping the other rushers.
+        const rush = game.advBoxScore.rush.find((r: any) => r.rusher_player_name === 'Baker Mayfield');
+        rush.rusher_player_name = alias;
+        for (const p of game.plays) {
+            if (p.rusher_player_name !== 'Baker Mayfield') continue;
+            p.rusher_player_name = rush.rusher_player_name;
+            p.rusher_player_id = null;
+        }
+        const box = nflPropsBox(game, TB, CAR, true);
+        const qb = box.home.players.find(p => p.athlete_id === MAYFIELD)!;
+        expect(qb.stats.pass_yds).toBe(322);
+        expect(NFL_PROPS_OPTIONS.actual!(qb, 'rush_yds')).toBeNull();
+        expect(box.home.players.find(p => p.name === 'Bucky Irving')!.stats.rush_yds).toBe(144);
+        expect(NFL_PROPS_OPTIONS.actual!(box.away.players.find(p => p.athlete_id === YOUNG)!, 'rush_yds')).toBe(0);
+    });
+
+    test('older NFL capture cannot be graded from a disconnected summary box', () => {
+        const old = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/game-401772944-nfl.json.gz', import.meta.url))).toString());
+        const { pass, rush, receiver } = old.advBoxScore;
+        expect([...pass, ...rush, ...receiver].every(r => r.Yds === 0)).toBe(true);
+        expect(old.plays.some((p: any) => p.passer_player_id || p.rusher_player_id || p.receiver_player_id)).toBe(false);
+        const passing = old.boxscore.players.map((p: any) => p.statistics.find((s: any) => s.name === 'passing'));
+        expect(passing.map((s: any) => s.athletes[0].stats[s.labels.indexOf('YDS')])).toEqual(['143', '150']);
+        const box = nflPropsBox(old, 7, 13, true);
+        expect([...box.home.players, ...box.away.players]).toHaveLength(0);
+    });
+
     test('one-sided receiving coverage cannot establish a zero for the other team', () => {
         const game = structuredClone(games.nfl);
         game.advBoxScore.receiver = game.advBoxScore.receiver.filter((r: any) => Number(r.pos_team) === Number(TB));

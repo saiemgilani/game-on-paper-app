@@ -108,6 +108,24 @@ describe('retrieveBoxSplits', () => {
         expect(line?.label).toBe(game.home.players.find(p => String(p.athlete_id) === home.espn)!.name);
         expect(got).toEqual(original);
     });
+    test.each(['nba', 'mbb'] as const)('%s: contradictory IDs cannot move a period onto another player', async lg => {
+        const sample = FIX[lg], original = await read(lg);
+        const col = lg === 'nba' ? 'nba_player_id' : 'ncaa_player_id';
+        const played = new Set(original.filter(r => r.side === 'home' && r.seconds > 0).map(r => String(r.player_id)));
+        const home = sample.roster.home;
+        const [one, two] = home.filter((r: any) => played.has(String(r[col])) && r.espn_athlete_id);
+        expect(one.espn_athlete_id).not.toBe(two.espn_athlete_id);
+        const reload = () => retrieveBoxSplits(lg, sample.season, sample.espnGameId, sample.homeId, sample.awayId);
+        api.fix = { ...sample, roster: { ...sample.roster, home: [...home, one] } };
+        expect(await reload()).toEqual(original);
+        const conflict = { ...one, espn_athlete_id: two.espn_athlete_id };
+        for (const records of [[conflict, ...home], [...home, conflict]]) {
+            api.fix = { ...sample, roster: { ...sample.roster, home: records } };
+            const got = await reload();
+            expect(got).toEqual(original.map(r => r.side === 'home' && [one, two].some(p => String(p[col]) === String(r.player_id))
+                ? { ...r, espn: null } : r));
+        }
+    });
     test('a mapping only on the wrong roster cannot transfer a team or erase a period', async () => {
         const { nba } = FIX;
         api.fix = { ...nba, roster: { home: [], away: [...nba.roster.away, ...nba.roster.home] } };
