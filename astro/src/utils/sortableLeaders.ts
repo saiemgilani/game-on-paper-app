@@ -80,10 +80,12 @@ export function setupLeaderTable(root: HTMLElement) {
         }
         try {
             win.history.replaceState(win.history.state, '', url);
+            delete root.dataset.leaderUnsynced;
         } catch (error) {
             // Mobile browsers can throttle history during rapid typing.
             // Keep the rendered state usable and try again on the next edit.
             if (!(error instanceof win.DOMException && error.name === 'SecurityError')) throw error;
+            root.dataset.leaderUnsynced = '';
             status.textContent += ' · Address bar could not be updated.';
         }
     };
@@ -201,6 +203,13 @@ export function setupLeaderTable(root: HTMLElement) {
         search.focus();
     });
     search.addEventListener('input', () => { filter(); sync(); });
+    search.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !search.value || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        event.preventDefault();
+        search.value = '';
+        filter();
+        sync();
+    });
     conference?.addEventListener('change', () => { filter(); sync(); });
     sort();
     if (params.has('lsort')) revealColumn();
@@ -270,7 +279,11 @@ function setupMetricFilter(root: HTMLElement) {
         }
     });
     // Back can restore an input value without firing an input event.
-    root.ownerDocument.defaultView?.addEventListener('pageshow', filter);
+    root.ownerDocument.defaultView?.addEventListener('pageshow', event => {
+        filter();
+        // A native select can keep the destination chosen before Back.
+        if (event.persisted && selected && menu.contains(selected) && !selected.selected) selected.selected = true;
+    });
     filter();
 }
 
@@ -510,6 +523,18 @@ export function setupLeaderNavigation(root: HTMLElement) {
     const carry = (target: string, changeMetric: boolean) => {
         const url = new URL(target, win.location.href);
         const q = new URLSearchParams(win.location.search);
+        // Mobile history throttling leaves the URL one or more edits behind.
+        // Use the rendered state until the next successful history update.
+        if (root.querySelector('[data-leader-unsynced]')) {
+            const state = localOrder(root);
+            const group = selectElement(root, '[data-leader-conference]')?.value;
+            if (group) state.set('conference', group);
+            for (const key of ['q', 'conference', 'lsort', 'ldir']) {
+                const value = state.get(key);
+                if (value) q.set(key, value);
+                else q.delete(key);
+            }
+        }
         for (const key of ['q', 'conference', 'hide', ...(changeMetric ? [] : ['lsort', 'ldir'])]) {
             const value = q.get(key);
             if (value !== null) url.searchParams.set(key, value);
@@ -523,6 +548,12 @@ export function setupLeaderNavigation(root: HTMLElement) {
     };
     for (const select of root.getElementsByTagName('select')) {
         if (!select.hasAttribute('data-leader-view')) continue;
+        if (select.dataset.leaderView === 'season') {
+            const current = select.selectedOptions[0];
+            win.addEventListener('pageshow', event => {
+                if (event.persisted && current && !current.selected) current.selected = true;
+            });
+        }
         select.addEventListener('change', () => {
             const option = select.selectedOptions[0];
             if (option) option.value = carry(option.value, select.dataset.leaderView === 'metric');

@@ -1027,6 +1027,49 @@ describe('render', () => {
             .toMatch(/Ranks are by [^.]+\. Scroll sideways/);
     });
 
+    test('when history is throttled, links carry the visible order and filters including clears', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025&q=stale' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const link = root.querySelector<HTMLAnchorElement>('a[data-leader-view="view"]')!;
+        const read = () => {
+            link.dispatchEvent(new window.Event('contextmenu'));
+            return new URL(link.href).searchParams;
+        };
+        const blocked = vi.spyOn(window.history, 'replaceState').mockImplementation(() => { throw new window.DOMException('limit', 'SecurityError'); });
+        const search = root.querySelector<HTMLInputElement>('[data-leader-search]')!;
+        const group = root.querySelector<HTMLSelectElement>('[data-leader-conference]')!;
+        search.value = 'Seattle';
+        search.dispatchEvent(new window.Event('input'));
+        group.selectedIndex = 1;
+        group.dispatchEvent(new window.Event('change'));
+        root.querySelector<HTMLButtonElement>('[data-order="adj_def_epa"] button')!.click();
+        expect(read().get('q')).toBe('Seattle');
+        expect(read().get('conference')).toBe(group.value);
+        expect(read().get('lsort')).toBe('adj_def_epa');
+        expect(read().get('ldir')).toBe('asc');
+        search.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', isComposing: true }));
+        expect(search.value).toBe('Seattle');
+        search.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(read().has('q')).toBe(false);
+        expect(read().get('conference')).toBe(group.value);
+        root.querySelector<HTMLButtonElement>('[data-clear-leaders]')!.click();
+        expect(read().has('conference')).toBe(false);
+        blocked.mockRestore();
+        search.dispatchEvent(new window.Event('input'));
+        expect(root.querySelector('[data-leader-unsynced]')).toBeNull();
+        const selectors = [...root.querySelectorAll<HTMLSelectElement>('select[data-leader-view]')];
+        expect(selectors).toHaveLength(2);
+        const initial = selectors.map(s => s.value);
+        selectors.forEach(s => { s.selectedIndex = (s.selectedIndex + 1) % s.length; });
+        window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+        expect(selectors.map(s => s.value)).toEqual(initial);
+        window.close();
+    });
+
     test('metric search narrows only the rendered menu and restores every destination', async () => {
         const props = { rows: fx.cfb_all_time, view: { kind: 'season', season: 2025 } };
         const { window } = new JSDOM(await render('cfb', props), { url: 'https://gameonpaper.com/leader' });
