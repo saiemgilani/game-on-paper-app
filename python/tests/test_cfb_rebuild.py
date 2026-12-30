@@ -574,6 +574,13 @@ def test_scenario_requires_the_original_retained_plays():
     bowl = pl.read_parquet(FIXTURE.with_name("cfb_2026_extension.parquet"))
     trial = rehearse(baseline, pl.concat([baseline, bowl], how="vertical_relaxed"), changes)
     verified = verify(pl.concat([release, bowl], how="vertical_relaxed"))
+    assert trial["additional_scoreboards"] == verified["additional_scoreboards"]
+    assert verified["additional_scoreboards"][0]["awayScore"] == 31
+    for home in (31, 32):
+        contradicted = bowl.with_columns(pl.when(pl.col("game_play_number") == 163)
+                                         .then(home).otherwise(pl.col("homeScore")).alias("homeScore"))
+        with pytest.raises(ContractError, match="score contradicts terminal.*401874412"):
+            verify(pl.concat([release, contradicted], how="vertical_relaxed"))
     # This new loss changes Indiana's rank. Its prices can still be
     # valid when the scoreboard projection drops one side of the play.
     for field, value in (("homeScore", None), ("awayScore", -1)):
@@ -757,6 +764,12 @@ def test_independent_raw_drive_and_season_story_controls():
     wrong_start = [*events[:2], dict(events[2], awayScore=7), *events[3:]]
     with pytest.raises(ContractError, match="scoring total disagrees before 302450005052"):
         score_replay(season, season, {"scoringPlays": wrong_start})
+    # The defensive score on play 108 belongs to FAU despite UAB possession.
+    credited_to_offense = events.copy()
+    credited_to_offense[8] = dict(events[8], team=events[7]["team"])
+    for damaged in (credited_to_offense, events[:-1], events[::-1]):
+        with pytest.raises(ContractError, match="scoring sequence"):
+            score_replay(raw, season, {"scoringPlays": damaged})
     # The PAT repeats the touchdown total. A different team's event at
     # the same score or a time copied from the next quarter is not proof.
     for key in ("team", "period", "clock"):
@@ -859,6 +872,9 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     assert not any(report["coverage_matches"] or report["passed"] for report in failed)
     assert failed[0]["moment_comparison"]["candidate_ids"] == ["272580024097"]
     assert failed[0]["moment_comparison"]["served_id"] is None
+    for report, game in zip(failed, cfb_source.SEASONS, strict=True):
+        moment = fresh[str(game)]["moment"][0]
+        assert report["expected_moment"] == dict(moment, play_id=str(moment["play_id"]))
     switch = len(reads)
     reads.clear()
     with pytest.raises(ContractError, match="changed during.*game_story_summary.*272580024"):
@@ -871,4 +887,5 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     final.update(home_points=28, away_points=26)
     reads.clear()
     wrong = cfb_source.verify_refresh()[1]
+    assert wrong["expected_moment"] is None
     assert wrong["moment_matches_play"] and not wrong["schedule_matches"] and not wrong["passed"]

@@ -171,6 +171,11 @@ def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
     assert not refit.trainer_blockers(plays)
     assert not refit.trainer_blockers(plays.with_columns(pl.col("scrimmage_play", "havoc").cast(pl.Int8)))
     assert not refit.trainer_blockers(plays.with_columns(pl.col("EPA_success").cast(pl.Int8)))
+    # Real near-boundary pass (2.355) and rush (1.871) have opposite labels.
+    for play_id in (40176907684, 401769076315):
+        altered = plays.with_columns(pl.when(pl.col("id") == play_id).then(~pl.col("EPA_explosive"))
+                                     .otherwise(pl.col("EPA_explosive")).alias("EPA_explosive"))
+        assert any("EPA_explosive disagrees" in issue for issue in refit.trainer_blockers(altered))
     for altered, reason in (
         (plays.drop("drive.id"), "Missing trainer columns"),
         (plays.with_columns(pl.lit(None).alias("drive.id")), "Missing scrimmage drive IDs"),

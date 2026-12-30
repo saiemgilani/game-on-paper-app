@@ -318,6 +318,18 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
         invalid = added.filter(pl.col(field).is_null() | (pl.col(field) < 0))
         if invalid.height:
             raise ContractError(f"added play has invalid {field} at game/play {invalid.select(keys).sort(keys).row(0)}")
+    # Report the last available snap, never infer a final from a partial feed.
+    # A decisive end probability cannot award a regulation loss to the leader.
+    last = (added.sort("game_id", "game_play_number").group_by("game_id", maintain_order=True).last()
+            .select("game_id", "game_play_number", "period", "homeTeamId", "awayTeamId",
+                    "homeScore", "awayScore", "home_wp_after"))
+    conflict = last.filter(
+        (pl.col("period") >= 4) & pl.col("home_wp_after").is_in([0.0, 1.0])
+        & ((pl.col("homeScore") == pl.col("awayScore"))
+           | ((pl.col("homeScore") > pl.col("awayScore")) != (pl.col("home_wp_after") == 1.0)))
+    )
+    if conflict.height:
+        raise ContractError(f"added score contradicts terminal WP for game {conflict['game_id'][0]}")
     rankings = extremes(release, _target(release))
     crossings = {field: added.filter(pl.col(field) < rankings[field]["target"])
                  .select("game_id", "id", field).sort([field, "game_id", "id"]).to_dicts()
@@ -339,6 +351,7 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
         metric["nearest_better"] = ordered.row(start + tied, named=True) if start + tied < ordered.height else None
     return {"repair_sha256": digest, "matched_plays": actual.height,
             "additional_plays": release.height - baseline.height,
+            "additional_scoreboards": last.to_dicts(),
             "additional_games": added["game_id"].n_unique(), "additional_losses_above_target": crossings,
             "release_rankings": rankings, "passed": True}
 
@@ -352,6 +365,7 @@ def rehearse(original: pl.DataFrame, extended: pl.DataFrame, replay: pl.DataFram
     digest = hashlib.sha256(raw).hexdigest()
     checks = [_verify_repair(raw, digest, baseline, replay) for baseline in (original, extended)]
     return {"scenario_only": True, "projection_rows": projected.height,
+            "additional_scoreboards": checks[0]["additional_scoreboards"],
             "additional_games": checks[0]["additional_games"],
             "additional_losses_above_target": checks[0]["additional_losses_above_target"],
             "additional_plays": [check["additional_plays"] for check in checks],

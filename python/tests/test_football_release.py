@@ -224,6 +224,10 @@ def test_independent_2013_passing_totals_and_2007_opener():
     mapped = opener_crosswalk(espn, independent)
     assert mapped["espn_id"].null_count() == 150
     assert mapped.filter(pl.col("espn_id") == 2709060110638)["play_id"].item() == 3525
+    missing_pat = independent.with_columns(pl.when(pl.col("play_id") == 658).then(6)
+                                           .otherwise(pl.col("total_home_score")).alias("total_home_score"))
+    with pytest.raises(ContractError, match="opener scoring"):
+        opener_crosswalk(espn, missing_pat)
     with pytest.raises(ContractError, match="incomplete"):
         opener_crosswalk(espn, independent.slice(1))
     # Substituting the kickoff for the opening pass still produces
@@ -276,13 +280,17 @@ def test_independent_2013_passing_totals_and_2007_opener():
 
 def test_exhibition_reconciles_both_ends_of_each_completion():
     from tools.nfl_archive_replay import passing_projection
-    from tools.nfl_exhibition import replay, replay_with_spots
+    from tools.nfl_exhibition import replay, replay_details, replay_with_spots
     from tools.nfl_usage import ContractError
 
     plays = pl.read_parquet(FIXTURE.with_name("nfl_2013_exhibition.parquet"))
     summary = json.loads(gzip.decompress(FIXTURE.with_name("nfl_2013_exhibition.json.gz").read_bytes()))
     passing = passing_projection(capture()["passing"])
-    rows, spots = replay_with_spots(plays.reverse(), summary, passing)
+    rows, spots, targets = replay_details(plays.reverse(), summary, passing)
+    assert replay_with_spots(plays, summary, passing)[1].equals(spots)
+    assert targets.height == 20
+    assert targets["targets_without_named_play"].sum() == 10
+    assert targets.filter(pl.col("athlete_id") == 15705)["targets_without_named_play"].item() == 2
     assert replay(plays, summary, passing).equals(rows)
     assert spots.select("play_id", "next_id", "spot_gain", "archive_yards", "recap_yards").rows() == [
         (3401260350046, 3401260350047, 8, 8, None),
@@ -301,6 +309,10 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     assert rows.filter(pl.col("play_yards_before_spot_review") != pl.col("yards")).height == 1
     assert rows.filter(pl.col("athlete_id") == 2580)["attempts"].item() == 19
     receivers = summary["boxscore"]["players"][0]["statistics"][1]["athletes"]
+    # A one-target transfer still satisfies both receivers' named-play floors.
+    receivers[0]["stats"][-1], receivers[-1]["stats"][-1] = "11", "5"
+    with pytest.raises(ContractError, match="exhibition targets differ"):
+        replay(plays, summary, passing)
     # Gordon has six catches and four named incompletions. Moving
     # three targets to Fitzgerald preserves the team total.
     receivers[0]["stats"][-1], receivers[-1]["stats"][-1] = "9", "7"

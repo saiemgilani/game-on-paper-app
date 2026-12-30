@@ -399,14 +399,20 @@ to two decimals, but only one has the target's exact value.
   A repriced play can pass
   `moment_matches_play` and still fail `moment_is_leader`. A duplicate
   play ID cannot confirm either result. Equal magnitudes keep every
-  candidate. A second sweep that differs identifies the affected query.
+  candidate. When a single leader can be verified against the play
+  digests, scheduled winner and pinned SDK moment, `expected_moment`
+  shows the row to compare even if the served story is missing.
+  This local reconstruction cannot satisfy the serving checks.
+  A second sweep that differs identifies the affected query.
 - For drives run the same score replay as rows are repaired. It now
   reports just the rows still differing within the three known windows.
   An aligned pair produces an empty list. Within a scoring window a
   partial correction can shift the scoring boundary, but a score that
   rises and then drops before the touchdown fails. Compare the previous
   scoring event with the pre-window score too. Keep conversion 079 even
-  though it repeats touchdown 078's totals. Unrelated changes still fail
+  though it repeats touchdown 078's totals. Check all ten scoring events
+  against the season in order. The score increase on play 108 belongs
+  to FAU despite UAB starting on offense. Unrelated changes still fail
   and each export must independently satisfy the original digest.
 - For Indiana retain the exact digest of the proposed repair. A failed
   comparison reports incompatible game or play key types before joining
@@ -416,4 +422,8 @@ to two decimals, but only one has the target's exact value.
   In an added game each ESPN play ID must begin with the game's ID,
   as in both archived seasons. A play copied from a frozen game could
   otherwise count toward the rank twice under different composite keys.
+  Review `additional_scoreboards` against the schedule. These are last
+  available scores. In the fourth quarter or later, a home WP of zero
+  or one must agree with the team ahead on that snap. Confirm completion
+  separately before treating a score as final.
   Correct the producing data before comparing the ranks again.

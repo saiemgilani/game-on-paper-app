@@ -30,6 +30,7 @@ FIELDS = [
 SOURCE = "2d077f880d019caee9dc8efa5f365cca97aabf23ede4b94a1d518cb45be98227"
 
 
+TARGETS = "749a6c366c263194daa94bc6c9e3fd2bae00c9cc2fde3beb81f6942cded68bc2"
 ROSTER = "9e1a3038b08becc8bebc6a32617a291a5d092b22e51e24f0ef135b8d3e3fd6ac"
 
 
@@ -120,6 +121,13 @@ def replay(pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame) -> pl.DataFra
 def replay_with_spots(
     pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
+    passers, spots, _ = replay_details(pbp, summary, passing)
+    return passers, spots
+
+
+def replay_details(
+    pbp: pl.DataFrame, summary: Row, passing: pl.DataFrame
+) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
     """Propose team and yardage attribution only on the reviewed 167-play cut."""
     # Bind names to IDs for the entire box, including the zero-catch receiver.
     roster = [
@@ -141,6 +149,7 @@ def replay_with_spots(
     # this feed. Named incompletions use initial.surname on this roster.
     throws = [play for group in attempts.values() for play in group]
     named = Counter((p["pos_team_id"], p["receiver_player_name"]) for p in throws)
+    target_review = []
     available = Counter(p["pos_team_id"] for p in throws)
     lines = passing.filter(pl.col("game_id") == GAME)
     if lines["athlete_id"].n_unique() != lines.height:
@@ -199,8 +208,14 @@ def replay_with_spots(
                     if not isinstance(line.get("TGTS"), str) or not line["TGTS"].isdecimal():
                         raise ContractError(f"missing or invalid exhibition targets for {name}")
                     targets = int(line["TGTS"])
-                    if targets < named[drive, name] + named[drive, short]:
+                    identified = named[drive, name] + named[drive, short]
+                    if targets < identified:
                         raise ContractError(f"exhibition targets below named throws for {name}")
+                    target_review.append({
+                        "athlete_id": int(player["athlete"]["id"]), "name": name,
+                        "box_team_id": box, "drive_team_id": drive, "named_throws": identified,
+                        "targets": targets, "targets_without_named_play": targets - identified,
+                    })
                     available[drive] -= targets
                     if available[drive] < 0:
                         raise ContractError(f"exhibition targets exceed team attempts for {drive}")
@@ -226,4 +241,9 @@ def replay_with_spots(
                     raise ContractError("exhibition average disagrees with play credits")
     if original or attempts or catches or len(result) != 6:
         raise ContractError("incomplete exhibition roster")
-    return pl.DataFrame(result).sort("athlete_id"), pl.DataFrame(spots)
+    # Even when both named-play floors and team ceilings hold, a transfer
+    # between receivers can invent attribution for an unidentified throw.
+    review = pl.DataFrame(target_review)
+    if read_digest(review.select("athlete_id", "targets").to_dicts()) != TARGETS:
+        raise ContractError("exhibition targets differ from captured box")
+    return pl.DataFrame(result).sort("athlete_id"), pl.DataFrame(spots), review
