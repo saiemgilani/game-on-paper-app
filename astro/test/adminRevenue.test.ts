@@ -117,6 +117,7 @@ describe('MRR', () => {
     });
     test('past due is apart, trials and ended ones are out', () => {
         const month = { unit_amount: 800, recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } };
+        expect(monthlyRecurring([sub({ pause_collection: { behavior: 'void' } }, month), sub({}, month)])).toMatchObject({ paused: 1, rows: [{ active: { subscriptions: 1 } }] });
         const r = monthlyRecurring([sub({}, month), sub({ status: 'past_due' }, month), sub({ status: 'trialing' }, month), sub({ status: 'canceled' }, month), sub({ status: 'unpaid' }, month)]);
         expect(r.rows).toEqual([{ currency: 'usd', active: { subscriptions: 1, amount: 800 }, pastDue: { subscriptions: 1, amount: 800 } }]);
     });
@@ -136,6 +137,7 @@ describe('the words', () => {
         expect(amountText(123_456, 'usd')).toBe('$1,234.56');
         expect(amountText(-1000, 'usd')).toBe('-$10.00');
         expect(amountText(500, 'jpy')).toBe('¥500');
+        expect(amountText(500, 'isk')).toMatch(/^ISK\s5$/);
         expect(amountText(500, '??')).toBe('5.00 ??');
     });
     test('the month table names the month in progress, an incomplete one and what was not read', () => {
@@ -149,7 +151,7 @@ describe('the words', () => {
     });
     test('the stored check says when it ran, when it is late, short or failed', () => {
         expect(checkLine(null, NOW)).toContain('has not run yet');
-        expect(checkLine(CHECK, NOW)).toBe('Last ran Dec 30, 9:00 AM ET. 12 subscriptions paying, 1 customer with access granted by hand.');
+        expect(checkLine(CHECK, NOW)).toBe('Last ran Dec 30, 9:00 AM ET. 12 subscriptions active or trialing, 1 customer with access granted by hand.');
         expect(checkLine({ ...CHECK, at: NOW - 27 * 3_600_000 }, NOW)).toContain('missed a day');
         expect(checkLine({ ...CHECK, partial: true }, NOW)).toContain('may be short');
         expect(checkLine({ ...CHECK, error: 'stripe GET subscriptions 500' }, NOW)).toContain('It could not finish: stripe GET subscriptions 500');

@@ -271,14 +271,14 @@ const subtitle = "Operational dashboards for Game on Paper";
       </div>
       <div class="tiles mb-2" id="rev-tiles"></div>
       <p class="small admin-muted mb-1" id="rev-mrr-note"></p>
-      <h6 class="admin-label">Revenue by month · last 12 months</h6>
+      <h6 class="admin-label">Revenue by month (last 12 months)</h6>
       <div class="card twrap mb-2"><table class="table table-sm mb-0" id="t-revenue"></table></div>
       <p class="small admin-muted mb-1" id="rev-month-note"></p>
-      <p class="small admin-muted mb-2">Paid is every invoice on the Stripe account that was paid in full, by the Eastern-time month it was paid, sales tax included. Net takes off refunds and money lost to disputes, each in the month it moved, but not Stripe's fees. MRR is every active subscription at its list price before discounts, with a yearly plan counted as a twelfth. Trials are left out and past-due subscriptions are shown apart.</p>
+      <p class="small admin-muted mb-2">Paid includes sales tax, by Eastern-time month. Net takes off refunds and disputes, not Stripe's fees. MRR is list price before discounts, a yearly plan as a twelfth, without trials.</p>
       <h6 class="admin-label">Paid without access, and access without a payment</h6>
       <p class="small admin-muted mb-1" id="rev-check-note" role="status"></p>
       <div class="card twrap"><table class="table table-sm mb-0" id="t-access"></table></div>
-      <p class="small admin-muted mt-1 mb-0">From the daily check of plans bought on the site against the access each customer has. Out of step means the access is paid for but the stored row is behind, such as a missed upgrade or renewal. Reload reads the stored result again; it does not run the check. Fix access under Overview.</p>
+      <p class="small admin-muted mt-1 mb-0">Out of step: paid for, but the stored row missed an upgrade or renewal. Reload does not rerun the check. Fix access under Overview.</p>
     </section>
   )}
   {showQueries && (

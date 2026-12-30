@@ -88,7 +88,8 @@ export async function readRevenue(now = Date.now()): Promise<RevenueAnswer> {
             invoices: invoices.data,
             refunds: 'error' in refunds ? null : refunds.data,
             disputes: 'error' in disputes ? null : disputes.data,
-            cappedAt: capped.map(([, l]) => l.data.at(-1).created),
+            // an unread invoice can be paid up to PAID_LATE_S after it was made, and an unread dispute can move money in any month
+            cappedAt: capped.map(([n, l]) => (n === 'disputes' ? now / 1000 : l.data.at(-1).created + (n === 'invoices' ? PAID_LATE_S : 0))),
         };
         revenue = {
             ...monthlyRevenue(input, now),

@@ -194,7 +194,7 @@ describe('the read', () => {
 describe('which plays match (real rows)', () => {
     test.each([
         ['', 276], ['side=def', 247], ['side=both', 523], ['down=3', 51], ['down=3&dist=long', 26], ['spot=red', 46],
-        ['result=td', 12], ['result=to', 3], ['result=sack', 6], ['score=trail', 152], ['score=up9', 67],
+        ['result=td', 12], ['result=to', 3], ['result=sack', 7], ['score=trail', 152], ['score=up9', 67],
     ])('Georgia 2025, %s', async (query, count) => { expect(await find(query)).toHaveLength(count); });
     test.each([
         ['', 168], ['side=def', 163], ['side=both', 331], ['down=3', 30], ['down=3&dist=long', 14], ['spot=red', 33],
@@ -205,6 +205,12 @@ describe('which plays match (real rows)', () => {
         const tying = (found: Awaited<ReturnType<typeof find>>) => found.some(({ play, game }) => game.id === 401752705 && play.number === 177);
         expect(tying(await find('score=trail&result=td'))).toBe(true);
         expect(tying(await find('score=tied&result=td'))).toBe(false);
+    });
+
+    test('a sack that ends in a fumble is a sack, whatever its type; a penalty on one is not', async () => {
+        const sacks = await find('result=sack');
+        expect(sacks.find(({ play, game }) => game.id === 401752705 && play.number === 161)?.play.type).toBe('Fumble Recovery (Opponent)');
+        expect(sacks.some(({ play }) => /^penalty/i.test(play.type))).toBe(false);
     });
 
     test('sorts, opponent and player', async () => {

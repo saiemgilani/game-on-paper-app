@@ -33,6 +33,8 @@ export type MrrResult = {
     discounted: number;
     /** active subscriptions that were not bought on the site: the Stripe account may hold others */
     other: number;
+    /** active or past-due subscriptions whose collection is paused: Stripe keeps them active and bills nothing, so they are left out */
+    paused: number;
     /** subscriptions with a price that has no fixed amount (metered or tiered): that price is left out */
     unpriced: number;
 };
@@ -165,10 +167,11 @@ export function monthlyValue(sub: any): { amounts: Map<string, number>; unpriced
 /** MRR: every active subscription at its list price. Past-due ones are counted apart; trials are in neither. */
 export function monthlyRecurring(subs: any[]): MrrResult {
     const rows = new Map<string, Mrr>();
-    const out: MrrResult = { rows: [], ending: 0, discounted: 0, other: 0, unpriced: 0 };
+    const out: MrrResult = { rows: [], ending: 0, discounted: 0, other: 0, paused: 0, unpriced: 0 };
     for (const s of subs) {
         const kind = s?.status === 'active' ? 'active' : s?.status === 'past_due' ? 'pastDue' : null;
         if (!kind) continue;
+        if (s.pause_collection) { out.paused++; continue; }
         const v = monthlyValue(s);
         if (v.unpriced) out.unpriced++;
         if (kind === 'active' && (s.cancel_at_period_end || s.cancel_at)) out.ending++;

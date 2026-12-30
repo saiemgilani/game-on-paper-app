@@ -59,7 +59,7 @@ export const PLAY_SPOTS = [['', 'Anywhere'], ['own20', 'Own 1 to 20'], ['own', '
 export const PLAY_SCORES = [['', 'Any score'], ['lead', 'Leading'], ['tied', 'Tied'], ['trail', 'Trailing'], ['close', 'Within 8'], ['up9', 'Ahead by 9+'], ['down9', 'Behind by 9+']] as const;
 export const PLAY_TYPES = [['', 'All plays'], ['pass', 'Pass'], ['run', 'Run'], ['punt', 'Punt'], ['fg', 'Field goal'], ['kickoff', 'Kickoff'], ['penalty', 'Penalty']] as const;
 export const PLAY_RESULTS = [['', 'Any result'], ['td', 'Touchdown'], ['first', 'Gained the first down'], ['short', 'Short of the first down'], ['big', 'Gain of 20+'], ['loss', 'Loss of yards'], ['sack', 'Sack'], ['inc', 'Incomplete'], ['to', 'Interception or lost fumble']] as const;
-export const PLAY_SORTS = [['', 'Game order'], ['epa', 'Highest EPA'], ['epa-low', 'Lowest EPA'], ['wpa', 'Biggest WP swing']] as const;
+export const PLAY_SORTS = [['', 'Game order'], ['epa', 'Highest EPA'], ['epa-low', 'Lowest EPA'], ['wpa', 'Biggest WPA']] as const;
 
 type Key<T extends readonly (readonly [string, string])[]> = T[number][0];
 export interface PlayFilter {
@@ -133,9 +133,11 @@ export function playHref(path: string, filter: PlayFilter, current: number): str
 const NOT_A_PLAY = /^(official )?timeout|two-minute warning|^end (of|period)|^start of|^coin toss/i;
 export const isPlay = (play: Pick<FinderPlay, 'type'>): boolean => !NOT_A_PLAY.test(play.type);
 
+/** A try after a touchdown, as ESPN ("Two-Point Conversion", "2pt") or the processor ("Two Point Pass") names it. */
+const TRY = /two[ -]point|2pt|conversion/i;
 const isPenalty = (p: FinderPlay) => /^penalty/i.test(p.type);
 /** A pass or a run that counted, on a down (not a try after a touchdown). */
-const isSnap = (p: FinderPlay) => (p.pass || p.rush) && !isPenalty(p) && !/two-point|2pt|conversion/i.test(p.type) && p.down !== null && p.down > 0;
+const isSnap = (p: FinderPlay) => (p.pass || p.rush) && !isPenalty(p) && !TRY.test(p.type) && p.down !== null && p.down > 0;
 
 const TYPE: Record<Exclude<PlayFilter['type'], ''>, (p: FinderPlay) => boolean> = {
     pass: (p) => p.pass && !isPenalty(p),
@@ -152,7 +154,8 @@ const RESULT: Record<Exclude<PlayFilter['result'], ''>, (p: FinderPlay) => boole
     short: (p) => isSnap(p) && !p.turnover && !/touchdown/i.test(p.type) && p.yards !== null && p.distance !== null && p.yards < p.distance,
     big: (p) => isSnap(p) && !p.turnover && p.yards !== null && p.yards >= 20,
     loss: (p) => isSnap(p) && !p.turnover && p.yards !== null && p.yards < 0,
-    sack: (p) => /\bsack/i.test(p.type),
+    // a sack that ends in a fumble has the recovery's type: only its text says sacked
+    sack: (p) => /\bsack/i.test(p.type) || (p.pass && !isPenalty(p) && /\bsacked\b/i.test(p.text ?? '')),
     inc: (p) => /incompletion/i.test(p.type),
     to: (p) => p.turnover,
 };
@@ -183,7 +186,7 @@ const SCORE: Record<Exclude<PlayFilter['score'], ''>, (lead: number) => boolean>
 export const foldName = (name: string): string => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** A down, a distance or a spot is a scrimmage play's: a kickoff's row says 1st and 10 and a try's says nothing real. */
-const isScrimmage = (p: FinderPlay) => p.down !== null && p.down > 0 && !/kickoff|conversion|extra point/i.test(p.type);
+const isScrimmage = (p: FinderPlay) => p.down !== null && p.down > 0 && !TRY.test(p.type) && !/kickoff|extra point/i.test(p.type);
 
 export const opponentOf = (game: FinderGame, team: number): FinderSide => (game.home.id === team ? game.away : game.home);
 

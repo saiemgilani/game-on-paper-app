@@ -9,7 +9,9 @@ import { easternMonth, type MonthRow } from './revenue';
 export function amountText(amount: number, currency: string): string {
     try {
         const f = new Intl.NumberFormat('en-US', { style: 'currency', currency });
-        return f.format(amount / 10 ** (f.resolvedOptions().maximumFractionDigits ?? 2));
+        // Stripe sends these two with two decimals though they have none
+        const places = /^(isk|ugx)$/i.test(currency) ? 2 : f.resolvedOptions().maximumFractionDigits ?? 2;
+        return f.format(amount / 10 ** places);
     } catch { return `${(amount / 100).toFixed(2)} ${currency.toUpperCase()}`; }  // a code Intl does not know
 }
 
@@ -49,6 +51,7 @@ export function mrrNotes(m: Good<RevenueAnswer['mrr']>): string[] {
     if (m.other) out.push(`${count(m.other, 'active subscription was', 'active subscriptions were')} not bought on the site.`);
     if (m.ending) out.push(`${count(m.ending, 'active subscription is', 'active subscriptions are')} set to end and still counted.`);
     if (m.discounted) out.push(`${count(m.discounted, 'active subscription has', 'active subscriptions have')} a discount that is not taken off.`);
+    if (m.paused) out.push(`${count(m.paused, 'subscription is', 'subscriptions are')} paused in Stripe and left out.`);
     if (m.unpriced) out.push(`${count(m.unpriced, 'subscription has', 'subscriptions have')} a price with no fixed amount, which is left out.`);
     return out;
 }
@@ -63,7 +66,7 @@ export function checkLine(c: RevenueAnswer['check'], now: number): string {
     // an hour or two late is a slow cron, not a missed day
     const old = now - c.at > DAY + 2 * 3_600_000 ? ' It has missed a day: it should run every day at 09:00 UTC.' : '';
     if (c.error) return `${ran}${old} It could not finish: ${c.error}`;
-    return `${ran}${old} ${count(c.paying, 'subscription')} paying, ${count(c.handMade, 'customer')} with access granted by hand.${c.partial ? ' It could not read everything, so this list may be short.' : ''}`;
+    return `${ran}${old} ${count(c.paying, 'subscription')} active or trialing, ${count(c.handMade, 'customer')} with access granted by hand.${c.partial ? ' It could not read everything, so this list may be short.' : ''}`;
 }
 
 /** The check's findings, worst first, each with the subscription to open. */
@@ -114,7 +117,7 @@ function render(d: RevenueAnswer) {
         const many = m.rows.length > 1;
         for (const x of m.rows) {
             tiles.push(tile(many ? `MRR ${x.currency.toUpperCase()}` : 'MRR', amountText(x.active.amount, x.currency)), tile(many ? `Active ${x.currency.toUpperCase()}` : 'Active subscriptions', String(x.active.subscriptions)));
-            if (x.pastDue.subscriptions) tiles.push(tile(`Past due a month · ${count(x.pastDue.subscriptions, 'subscription')}`, amountText(x.pastDue.amount, x.currency)));
+            if (x.pastDue.subscriptions) tiles.push(tile(`Past due MRR (${count(x.pastDue.subscriptions, 'subscription')})`, amountText(x.pastDue.amount, x.currency)));
         }
         if (!m.rows.length) tiles.push(tile('MRR', 'none yet'));
     }

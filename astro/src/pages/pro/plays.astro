@@ -74,7 +74,7 @@ const percent = (value: number | null) => (value === null ? '—' : `${roundNumb
 const logos = [...new Set((result?.rows ?? []).map((row) => cells(row).offense.id))];
 ---
 <GenericPage title="Play Finder | Game on Paper Pro" subtitle="Search every play of a team's season" slug="/pro/plays"
-    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Play Finder', active: true }]} heading="Play Finder">
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Play Finder', active: true }]}>
     <ProNav active="plays" />
     <div class="container" data-flag="play-finder">
         <h1 class="fs-3">Play Finder</h1>
@@ -195,7 +195,7 @@ const logos = [...new Set((result?.rows ?? []).map((row) => cells(row).offense.i
         )}
 
         <p class="small text-muted mt-3" id="play-finder-method">
-            How this works: one team's finished games in one season, regular season and postseason. Score is the team's lead before the play.
+            How this works: finished games only, postseason included. The Score filter is the team's lead before the play.
             EPA, WP% (before the play) and WPA are the offense's; on a kickoff the offense is the team receiving it. Yellow is a penalty, red a turnover and green a score.
         </p>
     </div>
