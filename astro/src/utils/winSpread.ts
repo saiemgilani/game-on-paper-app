@@ -33,9 +33,12 @@ const scaled = (weights: readonly number[], from: number): Chance[] => {
 /** The chance of each win total still possible; null without a simulation, and one sure total once the games are played. */
 export function winSpread(day: SimDay): Chance[] | null {
     const wins = num(day.wins), left = num(day.games_remaining), mean = num(day.proj_wins), sd = num(day.proj_wins_sd);
-    if (wins !== null && left !== null && left <= 0) return [{ at: wins, p: 1 }];
-    if (wins === null || left === null || mean === null || sd === null) return null;
-    if (sd <= 0) return [{ at: Math.round(mean), p: 1 }];
+    // Only NBA and WNBA regular seasons feed this chart. Bound the array before allocating it.
+    if (wins === null || left === null || !Number.isInteger(wins) || !Number.isInteger(left)
+        || wins < 0 || left < 0 || wins + left > 82) return null;
+    if (left === 0) return [{ at: wins, p: 1 }];
+    if (mean === null || mean < wins || mean > wins + left || sd === null || sd < 0) return null;
+    if (sd === 0) return [{ at: Math.round(mean), p: 1 }];
     const share = (mean - wins) / left, coin = left * share * (1 - share);
     // a spread no wider than coin flips of one chance: lopsided games near the end of a season, where the normal curve fits
     const rho = coin > 0 && left > 1 ? ((sd * sd) / coin - 1) / (left - 1) : 0;
@@ -59,7 +62,9 @@ const PLACES = 15;
 /** The chance of each place in the conference (the NBA) or the league (the WNBA's playoff seeding); null when the day has none. */
 export function places(day: SimDay): Chance[] | null {
     const all = Array.from({ length: PLACES }, (_, i) => ({ at: i + 1, p: num(day[`p_seed_${i + 1}`]) })).flatMap((c) => (c.p === null ? [] : [{ at: c.at, p: c.p }]));
-    return all.some((c) => c.p > 0) ? all : null;
+    if (all.some(c => c.p < 0 || c.p > 1)) return null;
+    // Missing zero-probability seeds are harmless, missing probability mass is not.
+    return Math.abs(all.reduce((sum, c) => sum + c.p, 0) - 1) < 1e-6 ? all : null;
 }
 
 /** The columns the two charts read; college publishes no spread of its win totals. */

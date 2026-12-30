@@ -156,6 +156,9 @@ test('one lagging producer has one follow-up across dependent preview flags', ()
     const broken = { ...rows[1], checks: { ...rows[1].checks, E1: { status: 'fail', reads: [failed] } } };
     const index = { commit: '19e8bb7b7', method: 'production-preview', generated_at: '2026-12-22T13:15:39Z' };
     expect(reviewSummary(index, queue)).toContain('2026-10-12T03:54:43.996Z');
+    for (const ingested_at of ['2026-02-29T03:00:00Z', '2026-01-01T24:00:00Z']) {
+        expect(reviewSummary(index, { ...queue, sources: [{ ...queue.sources[0], ingested_at }] })).toContain('ingested unknown');
+    }
     for (const cards of [[rows[0], broken], [broken, rows[0]]]) {
         const grouped = reviewQueue(cards, {});
         expect(grouped.sources).toEqual([{ ...failed, flags: cards.map(c => c.flag), followUp: expect.stringContaining('endpoint') }]);
@@ -339,4 +342,27 @@ test('owner tasks preserve independent source and access gaps without exposing r
     } })).toContain('live game');
     expect(verificationNeeds({ flag: 'nba-team-cap-sheet',
         checks: { E1: { status: 'pass' }, E2: { loads: [{ ok: true, http: 200 }] } } })).toEqual([]);
+});
+
+test('an interrupted or repeated route keeps every failure without borrowing adjacent timings', () => {
+    const route = '/nba/game/401909088';
+    const card = (flag: string, routes: object[], loads: object[] = []) => ({
+        flag, manifest: { ...FLAG_EVIDENCE[flag], routes: [route] }, automated_state: 'incomplete',
+        checks: { E1: { status: 'pass' }, E4: { status: 'pass' }, E2: { loads }, E3: { routes } },
+    });
+    const slow = { route, status: 'fail', runs: 3, lcp_ms: 4968, cls: 0, failed_runs: 2 };
+    const shift = { ...slow, lcp_ms: 2200, cls: 0.276 };
+    const pass = { ...slow, status: 'pass', failed_runs: 0, lcp_ms: 2300 };
+    const aborted = { route, status: 'fail', runs: 0 };
+    for (const samples of [[slow, pass], [pass, slow]]) {
+        const row = reviewQueue([card('bball-lines', samples)], {}).routes[0];
+        expect(row).toMatchObject({ failures: ['bball-lines'], unmeasured: ['bball-lines'], lcp_ms: 4968 });
+    }
+    const a = card('bball-lines', [slow, aborted], [{ route, ok: false, http: 503 }]);
+    const b = card('bball-props', [shift]);
+    for (const cards of [[a, b], [b, a]]) {
+        expect(reviewQueue(cards, {}).routes[0]).toMatchObject({
+            lcp_ms: 2200, cls: 0.276, noTrialFailures: ['bball-lines'], httpErrors: [503],
+        });
+    }
 });

@@ -62,12 +62,20 @@ const ordinal = (n: number) => {
 export function nextStop(draft: DraftRow | null): string | null {
     if (!draft) return null;
     const { draft_year: year, draft_round: round, draft_pick: pick, draft_team: team, rookie_season: rookie } = draft;
-    if (year && round && pick) return `Drafted in the ${ordinal(round)} round of the ${year} NFL Draft, ${ordinal(pick)} overall${team ? `, by ${team}` : ''}.`;
-    return rookie ? `Undrafted. His first NFL season was ${rookie}.` : null;
+    if ([year, round, pick].some(v => v != null) || team) {
+        if (!year || !round || !pick || ![year, round, pick].every(v => Number.isSafeInteger(v) && v > 0)) return null;
+        return `Drafted in the ${ordinal(round)} round of the ${year} NFL Draft, ${ordinal(pick)} overall${team ? `, by ${team}` : ''}.`;
+    }
+    return rookie && Number.isSafeInteger(rookie) && rookie > 0 ? `Undrafted. His first NFL season was ${rookie}.` : null;
 }
 
 const most = <T>(rows: T[], use: (r: T) => number) => rows.reduce<T | null>((best, r) => (best === null || use(r) > use(best) ? r : best), null);
-const isSchool = (id: unknown) => !ALL_STAR_TEAM_IDS.includes(Number(id));
+const isSchool = (id: unknown) => /^[1-9]\d*$/.test(String(id)) && Number.isSafeInteger(Number(id)) && !ALL_STAR_TEAM_IDS.includes(Number(id));
+const seasonYear = (year: unknown) => /^[1-9]\d{3}$/.test(String(year));
+const gamesPlayed = (n: unknown) => {
+    const games = numberOrNull(n);
+    return games !== null && Number.isSafeInteger(games) && games > 0 ? games : 0;
+};
 
 /**
  * One row a season, oldest first. A player has one school a season: a second team's row is a play or two the text credited to
@@ -76,12 +84,12 @@ const isSchool = (id: unknown) => !ALL_STAR_TEAM_IDS.includes(Number(id));
  */
 export function playerCareer(rows: CareerRows, seasonRows: SeasonRow[], position: string | null): Career | null {
     const passing = new Map<number, SeasonRow>();
-    const passRows = seasonRows.filter((r) => r.category === 'passing' && isSchool(r.team_id));
+    const passRows = seasonRows.filter((r) => r.category === 'passing' && seasonYear(r.season) && isSchool(r.team_id));
     for (const y of new Set(passRows.map((r) => Number(r.season)))) {
         passing.set(y, most(passRows.filter((r) => Number(r.season) === y), (r) => numberOrNull(r.dropbacks) ?? 0)!);
     }
     const usage = new Map<number, CareerUsageRow>();
-    const schoolRows = rows.usage.filter((r) => isSchool(r.pos_team_id));
+    const schoolRows = rows.usage.filter((r) => seasonYear(r.season) && isSchool(r.pos_team_id));
     for (const y of new Set(schoolRows.map((r) => Number(r.season)))) {
         usage.set(y, most(schoolRows.filter((r) => Number(r.season) === y), (r) => r.opportunities ?? 0)!);
     }
@@ -93,18 +101,23 @@ export function playerCareer(rows: CareerRows, seasonRows: SeasonRow[], position
     const seasons = [...new Set([...usage.keys(), ...(kind === 'QB' ? passing.keys() : [])])].sort((a, b) => a - b);
     const out: CareerSeason[] = [];
     for (const season of seasons) {
-        const u = usage.get(season), p = kind === 'QB' ? passing.get(season) : undefined;
+        const p = kind === 'QB' ? passing.get(season) : undefined;
+        const candidate = usage.get(season);
+        // Never attach another school's carries or games to the passing line.
+        const u = p && String(p.team_id) !== String(candidate?.pos_team_id) ? undefined : candidate;
         const teamId = String(p?.team_id ?? u?.pos_team_id ?? '');
-        const games = Math.max(numberOrNull(p?.games) ?? 0, u?.games ?? 0) || null;
+        const games = Math.max(gamesPlayed(p?.games), gamesPlayed(u?.games)) || null;
         const thinTargets = kind === 'WR' && (LOW_ATTRIBUTION_SEASONS.cfb ?? []).includes(season);
         const dropbacks = numberOrNull(p?.dropbacks), passEpa = numberOrNull(p?.TEPA);
-        const rushEpa = u?.rushes ? u.rush_epa : null;
+        const rushEpa = u?.rushes ? numberOrNull(u.rush_epa) : null;
+        // A combined total needs both units, including explicit evidence of no carries.
+        const rushing = u?.rushes === 0 ? 0 : rushEpa;
         out.push({
             season, teamId, team: String(p?.pos_team ?? u?.pos_team ?? ''), games, thinTargets,
             moved: out.length > 0 && out[out.length - 1].teamId !== teamId,
             values: {
                 games, dropbacks, dropbacksGame: dropbacks !== null && games ? dropbacks / games : null, epaDropback: numberOrNull(p?.EPAplay),
-                epa: passEpa === null ? null : passEpa + (rushEpa ?? 0),
+                epa: passEpa === null || rushing === null ? null : passEpa + rushing,
                 rushes: u?.rushes ?? null, epaRush: u?.rushes ? u.epa_per_rush : null, rushEpa,
                 receptions: u?.receptions ?? null, targets: u?.targets ?? null, touchShare: u?.touch_share ?? null, targetShare: u?.target_share ?? null,
                 firstDowns: u?.first_down_share ?? null, epaTarget: thinTargets ? null : u?.epa_per_target ?? null, targetEpa: thinTargets ? null : u?.target_epa ?? null,

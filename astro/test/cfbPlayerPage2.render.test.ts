@@ -96,6 +96,39 @@ describe('careers', () => {
         expect(c.next).toBe('Drafted in the 1st round of the 2024 NFL Draft, 12th overall, by DEN.');
         expect(c.seasons.at(-1)!.values.dropbacks).toBe(447);
     });
+    test('a partial draft record is not evidence of an undrafted player', () => {
+        const draft = rowsOf('4426338').draft!;
+        for (const change of [{ draft_pick: null }, { draft_round: -1 }, { draft_pick: 12.5 }, { draft_year: null }]) {
+            expect(nextStop({ ...draft, ...change })).toBeNull();
+        }
+    });
+    test('invalid school or season keys cannot add a transfer', () => {
+        const rows = rowsOf('4426338'), passing = careers['4426338'].seasonRows;
+        const expected = playerCareer(rows, passing, 'QB');
+        const usage = [...rows.usage, { ...rows.usage[0], season: 2024, pos_team_id: '' }, { ...rows.usage[0], season: NaN }];
+        expect(playerCareer({ ...rows, usage }, [...passing, { ...passing[0], season: 2024, team_id: 0 }], 'QB')).toEqual(expected);
+    });
+    test('a transfer cannot combine passing and rushing from different schools', () => {
+        const rows = structuredClone(rowsOf('4426338'));
+        rows.usage[0].pos_team_id = rows.usage.at(-1)!.pos_team_id;
+        const season = playerCareer(rows, careers['4426338'].seasonRows, 'QB')!.seasons[0];
+        expect(season).toMatchObject({ teamId: '2', games: 12, values: { dropbacks: 370, rushes: null, epa: null } });
+    });
+    test('unknown rush EPA leaves combined EPA blank, zero carries preserves passing EPA', () => {
+        const rows = structuredClone(rowsOf('4426338')), passing = careers['4426338'].seasonRows;
+        rows.usage[0].rush_epa = null;
+        const first = () => playerCareer(rows, passing, 'QB')!.seasons[0].values;
+        expect(first().epa).toBeNull();
+        rows.usage[0].rushes = 0;
+        expect(first().epa).toBe(passing[0].TEPA);
+    });
+    test('a malformed game count cannot change dropbacks per game', () => {
+        const rows = structuredClone(rowsOf('4426338'));
+        rows.usage[0].games = 13.5;
+        const first = playerCareer(rows, careers['4426338'].seasonRows, 'QB')!.seasons[0];
+        expect(first.games).toBe(12);
+        expect(first.values.dropbacksGame).toBeCloseTo(370 / 12);
+    });
     test('three schools and no draft row', () => {
         const c = career('5044387', 'QB');
         expect(c.schools).toBe(3);

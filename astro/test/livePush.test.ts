@@ -224,6 +224,7 @@ describe('an open page', () => {
 describe('the connection', () => {
     class Fake {
         static made: Fake[] = [];
+        onerror: (() => void) | null = null;
         onclose: (() => void) | null = null; onmessage: ((e: { data: string }) => void) | null = null;
         readyState = 1; sent: string[] = []; closed = false;
         constructor(public url: string) { Fake.made.push(this); }
@@ -372,6 +373,31 @@ describe('the connection', () => {
         expect(blocked).toHaveBeenCalledTimes(count);
     });
 
+    test('an error starts one retry even when the old close and score arrive later', () => {
+        const { got, stop } = start();
+        const [first] = Fake.made;
+        const lateClose = first.onclose!;
+        const lateMessage = first.onmessage!;
+        first.onerror!();
+        vi.advanceTimersByTime(3100);
+        expect(Fake.made).toHaveLength(2);
+        lateClose();
+        lateMessage({ data: JSON.stringify(line(POSTS[0])) });
+        expect(got).toEqual([]);
+        expect(Fake.made[1].closed).toBe(false);
+        stop();
+    });
+
+    test('a recent closing socket is replaced even when its close method throws', () => {
+        const { stop } = start();
+        Fake.made[0].readyState = 2;
+        Fake.made[0].close = () => { throw new Error('already gone'); };
+        stop.check();
+        stop.check();
+        expect(Fake.made).toHaveLength(2);
+        stop();
+    });
+
     test('a stop is final', () => {
         const { stop } = start();
         stop();
@@ -507,6 +533,29 @@ describe('the page\'s script, with a broadcast delay', () => {
         push(3);
         vi.advanceTimersByTime(15_000);
         expect(header()).toContain('B 7');
+        stop();
+    });
+
+    test('a missing stream path does not open a stray socket', () => {
+        const { doc, stop } = start(null);
+        stop();
+        doc.getElementById('live-push')!.removeAttribute('data-path');
+        const previous = Quiet.last;
+        startLivePush(doc, () => doc.defaultView!.localStorage, Quiet as unknown as typeof WebSocket)();
+        expect(Quiet.last).toBe(previous);
+    });
+
+    test.each(['resume', 'pageshow'])('a missed suspension checks the old connection on %s', event => {
+        const { doc, stop } = start(null);
+        const view = doc.defaultView!;
+        const target = event === 'resume' ? doc : view;
+        const first = Quiet.last;
+        vi.setSystemTime(Date.now() + 90_000);
+        target.dispatchEvent(new view.Event(event));
+        const next = Quiet.last;
+        expect(next).not.toBe(first);
+        target.dispatchEvent(new view.Event(event));
+        expect(Quiet.last).toBe(next);
         stop();
     });
 

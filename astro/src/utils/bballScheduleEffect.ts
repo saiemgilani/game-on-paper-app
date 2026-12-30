@@ -68,9 +68,17 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const near = (a: number, b: number) => Math.abs(a - b) <= SUM_TOLERANCE;
 const mean = (rows: readonly BbLedgerGame[], k: 'raw' | 'schedule' | 'court') => rows.reduce((s, r) => s + r[k], 0) / rows.length;
 
+function validGame(row: BbLedgerRow): boolean {
+    if (typeof row.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)
+        || !Number.isFinite(Date.parse(row.date)) || !new Date(row.date).toISOString().startsWith(row.date)) return false;
+    if (typeof row.is_home !== 'boolean' || typeof row.neutral_site !== 'boolean') return false;
+    if (row.neutral_site && row.home_term !== 0) return false;
+    return [row.game_id, row.opp_team_id].every(id => /^[1-9]\d*$/.test(String(id)) && Number.isSafeInteger(Number(id)));
+}
+
 /** The team-season's split, or null when the rows are not one whole, consistent team-season (a reload in progress, a cut read). */
 export function bballScheduleEffect(rows: readonly BbLedgerRow[]): BbScheduleEffect | null {
-    if (rows.length === 0) return null;
+    if (rows.length === 0 || !rows.every(validGame) || new Set(rows.map(r => String(r.game_id))).size !== rows.length) return null;
     if (!rows.every((r) => [r.off_eff, r.def_eff, r.home_term, r.opp_adj_em, r.game_adj_em, r.adj_em].every(finite))) return null;
     if (!rows.every((r) => r.games === rows.length && near(r.adj_em, rows[0].adj_em))) return null;
     const games = rows
