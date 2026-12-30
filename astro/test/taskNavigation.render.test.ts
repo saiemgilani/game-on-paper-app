@@ -578,13 +578,18 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     }
     doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
     const input = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
-    for (const [phrase, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving'], ['QBs', 'passing'], ['RBs', 'rushing'], ['WRs', 'receiving'], ['wide receiver', 'receiving'], ['wideout', 'receiving'], ['halfback', 'rushing'], ['tailback', 'rushing'], ['signal caller', 'passing']]) {
+    for (const [phrase, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving'], ['QBs', 'passing'], ['RBs', 'rushing'], ['WRs', 'receiving'], ['wide receiver', 'receiving'], ['wideout', 'receiving'], ['halfback', 'rushing'], ['tailback', 'rushing'], ['signal caller', 'passing'],
+        ['T.E.', 'receiving'], ['tight end', 'receiving'], ['TEs', 'receiving'], ['stats TE', 'receiving'],
+        ['FB', 'rushing'], ['HB', 'rushing'], ['fullback', 'rushing'], ['RB carries', 'rushing'],
+        ['Q.B. completions', 'passing'], ['WR catches', 'receiving'], ['receptions TE', 'receiving']]) {
         input.value = league + ' ' + phrase;
         input.dispatchEvent(new doc.defaultView!.Event('input'));
         const matches = [...doc.querySelectorAll('#task-sections a:not([hidden])')];
         expect(matches.map(link => link.getAttribute('href'))).toEqual([season + '/players/' + route]);
         expect(toolSearch(doc, input.value)[0]?.href).toBe(season + '/players/' + route);
     }
+    expect(toolSearch(doc, 'stats te').map(h => h.href)).toEqual([season + '/players/receiving']);
+    expect(toolSearch(doc, 'QB catches')).toEqual([]);
     expect(toolSearch(doc, 'qu')).toEqual([]);
     expect(toolSearch(doc, 'stats quarterb')[0]?.href).toBe(season + '/players/passing');
     expect(toolSearch(doc, league + ' EPA rush')[0]?.href).toBe(season + '/teams/offensive');
@@ -606,7 +611,7 @@ test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s basketball search respects
     expect(toolSearch(doc, league + ' lineup finder')[0]?.href).toBe('/' + league + '/lineups/find');
     expect(toolSearch(doc, 'build lineup').length).toBe(league === 'nba' ? 1 : 0);
     expect(toolSearch(doc, '4th downs')).toEqual([]);
-    for (const abbr of ['QB', 'RB', 'WR']) expect(toolSearch(doc, abbr)).toEqual([]);
+    for (const abbr of ['QB', 'RB', 'WR', 'TE', 'FB', 'HB']) expect(toolSearch(doc, abbr)).toEqual([]);
 });
 
 test('disabled boards cannot be surfaced by an alias or cross-league link', async () => {

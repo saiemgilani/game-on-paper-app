@@ -67,7 +67,9 @@
     const title = directory.querySelector('#task-title');
     // Work only with the links already granted by the Header. Filtering
     // never sends search text or changes the destination order.
-    const normalize = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const normalize = text => text.toLowerCase()
+        .replace(/\b(q\.b|r\.b|w\.r|t\.e|h\.b|f\.b)\b/g, code => code.replace('.', ''))
+        .replace(/[^a-z0-9]+/g, ' ').trim();
     const entries = groups.map(group => ({
         group, links: [...group.querySelectorAll('a')].map(link => ({
             link, text: normalize([group.dataset.task, link.textContent, link.dataset.keywords].join(' ')),
@@ -121,7 +123,7 @@
             let shown = 0;
             for (const { link, text } of links) {
                 // "rb" is a substring of "quarterback". Match position codes as words.
-                link.hidden = words.some(word => /^(qb|rb|wr)$/.test(word)
+                link.hidden = words.some(word => /^(fb|(?:qb|rb|wr|hb|te)s?)$/.test(word)
                     ? !text.split(' ').includes(word) : !text.includes(word));
                 if (!link.hidden) shown++;
             }

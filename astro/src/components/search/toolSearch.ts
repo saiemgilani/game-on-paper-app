@@ -1,8 +1,8 @@
 // Shared with the header's directory filter, which runs without the search bundle.
 export const positionKeywords = {
-    '/players/passing': 'quarterbacks quarterback qb qbs stats passers signal callers',
-    '/players/rushing': 'running backs running back rb rbs stats rushers halfbacks tailbacks',
-    '/players/receiving': 'wide receivers receiver wr wrs stats targets wideouts',
+    '/players/passing': 'quarterbacks quarterback qb qbs stats passers signal callers completions attempts',
+    '/players/rushing': 'running backs running back rb rbs stats rushers halfbacks tailbacks fullbacks hb hbs fb carries',
+    '/players/receiving': 'wide receivers receiver wr wrs stats targets wideouts tight ends tight end te tes catches receptions',
 };
 
 // Use the league's rendered directory as the allow-list. Never construct a
@@ -40,7 +40,10 @@ const aliases: Record<string, string> = {
     '#my-teams': 'saved teams favorite teams',
 };
 
-const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const positionCode = /^(fb|(?:qb|rb|wr|hb|te)s?)$/;
+const normalize = (text: string) => text.toLowerCase()
+    .replace(/\b(q\.b|r\.b|w\.r|t\.e|h\.b|f\.b)\b/g, code => code.replace('.', ''))
+    .replace(/[^a-z0-9]+/g, ' ').trim();
 
 export type ToolHit = { type: 'tool'; id: string; href: string; label: string; sublabel: string };
 
@@ -56,9 +59,10 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
     const query = termsOnly.join(' ');
     // The site search accepts two letters. Keep this exception to exact
     // position abbreviations, never arbitrary two-letter prefixes.
-    const position = /^(qb|rb|wr)$/.test(query);
+    const position = positionCode.test(query);
     if (query.length < 3 && !position) return [];
     const tokens = [...new Set(termsOnly)];
+    const codes = tokens.filter(token => positionCode.test(token));
     const last = termsOnly.at(-1);
 
     const found = new Map<string, ToolHit>();
@@ -80,8 +84,9 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
         const extra = aliases[link.hash || key] ?? '';
         // People also type “EPA rushing” or “stats quarterbacks”. Allow
         // reordered whole words, but keep exact phrases ahead of them.
-        const direct = position ? extra.split(' ').includes(query)
-            : [words, extra].some(text => (' ' + text).includes(' ' + query));
+        // "stats te" must not match the start of "stats team".
+        if (codes.some(code => !extra.split(' ').includes(code))) continue;
+        const direct = position || [words, extra].some(text => (' ' + text).includes(' ' + query));
         if (!direct) {
             if (tokens.length < 2) continue;
             const terms = (words + ' ' + extra).split(' ');
