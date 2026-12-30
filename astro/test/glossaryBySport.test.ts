@@ -1,4 +1,5 @@
 // astro/test/glossaryBySport.test.ts
+import { selectElement } from '../src/utils/selectElement';
 import { jumpToSection } from '../src/utils/sectionJump';
 // One glossary for six leagues: each term carries its sport (football or basketball) and the leagues whose pages show
 // it; the request-rendered page carries a term once one of those leagues is public, and is for a sport once one of that
@@ -317,7 +318,7 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
 
     test('phone section jumps are repeatable and follow the current filter', async () => {
         const { dom, d } = await browse(await page(ALL_BB));
-        const picker = d.querySelector<HTMLSelectElement>('#glossary-section-picker')!;
+        const picker = selectElement(d, '#glossary-section-picker')!;
         const input = d.querySelector<HTMLInputElement>('#glossary-search')!;
         const target = d.getElementById('glossary-section-H')!;
         target.scrollIntoView = vi.fn();
