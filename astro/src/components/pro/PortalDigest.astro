@@ -3,21 +3,26 @@ import { describeFilters, type BoardFilters } from '../../utils/pro';
 
 interface Props {
     here: string;
+    deliveryEnabled: boolean;
     savedFilters: BoardFilters | 'invalid' | null;
     // With no board or outside a delivery window only Stop is available.
     filters?: BoardFilters;
 }
-const { here, savedFilters, filters } = Astro.props;
+const { here, savedFilters, filters, deliveryEnabled } = Astro.props;
 const f = filters ?? {};
 ---
-{(filters || savedFilters) && <form method="post" action="/pro/board" class="d-flex flex-wrap align-items-center gap-2 mt-2" id="pro-digest-filters">
+{(filters || savedFilters) && <form method="post" action="/pro/board" class="d-flex flex-wrap align-items-center gap-2 mt-2" id="pro-digest-filters" aria-label="Portal morning email" tabindex="-1">
     <input type="hidden" name="back" value={here} />
     {f.pos && <input type="hidden" name="pos" value={f.pos} />}
     {f.metric && <input type="hidden" name="metric" value={f.metric} />}
     {f.min !== undefined && <input type="hidden" name="min" value={String(f.min)} />}
-    <span class="text-muted text-small">
+    <span class="text-muted text-small w-100" id="pro-digest-state">
         Morning email: {savedFilters === 'invalid' ? 'paused because your saved filters are no longer valid' : savedFilters ? describeFilters(savedFilters) : 'off'}
+        {!deliveryEnabled && savedFilters && ' Delivery is paused between windows. Stop emails to remove your saved filters.'}
     </span>
-    {filters && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="filters">Email me new entrants matching these filters</button>}
-    {savedFilters && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="clear-filters">Stop emails</button>}
+    {filters && <span class="text-small w-100" id="pro-digest-preview">
+        {savedFilters ? 'Replace your saved filters with' : 'Use these filters for email'}: {describeFilters(f)}
+    </span>}
+    {filters && <button aria-describedby="pro-digest-preview" style="min-height: 44px" class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="filters">Email me new entrants matching these filters</button>}
+    {savedFilters && <button aria-describedby="pro-digest-state" style="min-height: 44px" class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="clear-filters">Stop emails</button>}
 </form>}
