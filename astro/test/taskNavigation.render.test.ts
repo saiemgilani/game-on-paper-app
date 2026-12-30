@@ -166,6 +166,27 @@ test('resizing the open directory keeps the same focused link visible below the 
     expect(doc.activeElement).toBe(link);
 });
 
+test('closing after narrowing returns focus to More when the desktop opener disappeared', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    const win = doc.defaultView!;
+    const opener = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Players"]')!;
+    const more = doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!;
+    const dialog = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    let wide = true;
+    Object.defineProperty(opener, 'getClientRects', { value: () => wide ? [{}] : [] });
+    opener.focus();
+    opener.click();
+    wide = false;
+    win.dispatchEvent(new win.Event('resize'));
+    expect(dialog.open).toBe(true);
+    dialog.open = false;
+    dialog.dispatchEvent(new win.Event('close'));
+    expect(doc.activeElement).toBe(more);
+    expect(more.getAttribute('aria-controls')).toBe(dialog.id);
+    expect(more.getAttribute('aria-haspopup')).toBe('dialog');
+});
+
 test('resizing the closed directory recovers focus from a hidden strip button only', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();

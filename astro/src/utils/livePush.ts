@@ -223,7 +223,9 @@ export function startLivePush(doc: Document, getStore: () => Pick<Storage, 'getI
             disconnect = undefined;
         } else if (!disconnect) {
             disconnect = listen(url, receive, Socket);
-        } else if (event.type === 'visibilitychange') {
+        } else if (event.type === 'visibilitychange' || event.type === 'online') {
+            // A phone may only report the return of connectivity. Check
+            // for a missed heartbeat before trusting the prior connection.
             disconnect.check();
         }
     };

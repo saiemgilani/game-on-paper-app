@@ -298,20 +298,24 @@ function setupBoardCopy(root: HTMLElement, win: Window) {
             return true;
         };
         let storageFailed = false;
+        const reportConflict = () => {
+            storageFailed = false;
+            status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
+                : 'Saved board changed in another tab. Review it before trying again.';
+        };
         const update = (action?: 'save' | 'remove') => {
             try {
                 // A resumed tab can accept a click before a queued storage
                 // event. Refresh the displayed board before replacing it.
                 const hadBoard = !open.hidden;
-                if (action && showSaved() && (hadBoard || !open.hidden)) {
-                    storageFailed = false;
-                    status.textContent = open.hidden ? 'Saved board removed in another tab. Save again to keep this view.'
-                        : 'Saved board changed in another tab. Review it before trying again.';
-                    return;
-                }
-                if (action === 'save') win.localStorage.setItem(key, boardUrl().search);
-                if (action === 'remove') win.localStorage.removeItem(key);
+                if (action && showSaved() && (hadBoard || !open.hidden)) return reportConflict();
+                const intended = action === 'save' ? boardUrl().search : null;
+                if (intended !== null) win.localStorage.setItem(key, intended);
+                else if (action === 'remove') win.localStorage.removeItem(key);
                 const changed = showSaved();
+                // Another tab may already have superseded this write. Only
+                // confirm the action if the board we just displayed agrees.
+                if (action && previous !== intended) return reportConflict();
                 if (action) status.textContent = action === 'save' ? 'Board saved on this device' : 'Saved board removed';
                 // A change in another tab supersedes our save confirmation.
                 // Don't dismiss a selected copy link while the user still needs it.

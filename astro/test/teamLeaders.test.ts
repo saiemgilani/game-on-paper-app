@@ -512,6 +512,33 @@ describe('render', () => {
         window.close();
     });
 
+    test.each(['save', 'remove'])('does not confirm a %s superseded before reading the board back', async action => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/nfl/leaders/teams?season=2025' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/nfl/leaders/teams';
+        window.localStorage.setItem(key, '?season=2024&lsort=plays_def');
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const read = window.localStorage.getItem.bind(window.localStorage);
+        const readBack = vi.spyOn(window.Storage.prototype, 'getItem');
+        const replacement = '?season=2023&lsort=plays_def';
+        try {
+            readBack.mockImplementationOnce(read).mockImplementationOnce(k => {
+                window.localStorage.setItem(key, replacement);
+                return read(k);
+            });
+            root.querySelector<HTMLButtonElement>('[data-' + action + '-board]')!.click();
+            expect(read(key)).toBe(replacement);
+            expect(root.querySelector('[data-open-board]')!.textContent).toContain('2023');
+            expect(root.querySelector('[data-copy-status]')!.textContent).toContain('another tab');
+        } finally {
+            readBack.mockRestore();
+            window.close();
+        }
+    });
+
     test('returning to a saved board retries storage even if its contents are unchanged', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });
