@@ -866,7 +866,7 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 | Team rating to wins (`/nba/teams/trade`), nba | `astro/src/static/team-wins-model.json` (wins per rating point, held-out record, input sizes and sha256) | `sportsdataverse-data` `nba_current_impact` and `nba_stats_player_game_logs` | train 2015-2021; holdout 2022-2026 (150 team seasons, 2,266 forecasts), which an earlier look with a close variant had already seen | `python/tools/fit_team_wins.py` | typical miss on the wins left vs every team average mean+2se <= 0, clustered by team season (8.07 per 82 vs 11.62, -3.54 ± 0.56; the record so far misses by 8.51), slope within 0.2 of 1 (0.995). When players moved (303 teams, 2015-2026), a point of projected change went with 1.06 ± 0.20 real points | 2026-12-26 | after each season's last regular-season ratings |
 
 Retrain runbook: after each season's final pbp republish, from `python/`:
-`uv run python tools/fit_paper_index.py --league <lg>` (NFL: add `--pbp-dir`),
+`uv run python tools/fit_paper_index.py --league <lg>` (NFL: on hold, below),
 then paste the printed `WEIGHTS[<lg>]` / `LEAGUE_PTS_PER_OPP[<lg>]` / `IMPORTANCE[<lg>]`
 into `paper_index.py` (a test holds `IMPORTANCE` to the oracle's printout), copy `WEIGHTS` and `IMPORTANCE` to
 `astro/src/utils/paperIndex.ts` (`paperIndexRescore.test.ts` holds the two equal), and commit the regenerated oracle fixture.
