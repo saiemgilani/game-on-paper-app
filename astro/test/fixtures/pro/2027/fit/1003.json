@@ -1,0 +1,63 @@
+{
+ "season": 2027,
+ "rendered": "2026-12-30",
+ "data": "2026-12-29",
+ "player": {
+  "espn_id": 1003,
+  "name": "Fixture Tackle",
+  "position": "OT",
+  "group": "OL",
+  "team_id": 9004,
+  "team": "Fixture Old",
+  "level": "Power conference",
+  "home": null,
+  "plays": null,
+  "share": null,
+  "unit": null
+ },
+ "schools": [
+  {
+   "rank": 1,
+   "team_id": 9001,
+   "team": "Fixture State",
+   "conference": "Fixture East",
+   "chance": 0.21,
+   "rating": 8.4,
+   "home_miles": 40,
+   "taken_group": 2.33,
+   "reasons": [
+    "In his home state",
+    "Takes many WR transfers"
+   ]
+  },
+  {
+   "rank": 2,
+   "team_id": 9002,
+   "team": "Fixture Tech",
+   "conference": "Fixture West",
+   "chance": 0.104,
+   "rating": -3.1,
+   "home_miles": 310,
+   "taken_group": 1.0,
+   "reasons": [
+    "3 transfers from Fixture Old in three years"
+   ]
+  },
+  {
+   "rank": 3,
+   "team_id": 9003,
+   "team": "Fixture College",
+   "conference": null,
+   "chance": 0.0625,
+   "rating": null,
+   "home_miles": null,
+   "taken_group": 0.33,
+   "reasons": []
+  }
+ ],
+ "top10_chance": 0.3765,
+ "limits": [
+  "A list of likely schools, not advice on the best one, and not a sign of any contact.",
+  "No pay figures. It uses public rosters, box scores and team ratings only."
+ ]
+}

@@ -33,6 +33,7 @@ const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks 
     ['/pro/compare', 'Compare', 'compare'],
     ['/pro/portal', 'Portal Board', 'portal'],
     ['/pro/portal/match', 'Portal Match', 'match'],
+    ['/pro/fit', 'Transfer Fit', 'fit'],
     ['/pro/teams', 'Scout Pack', 'teams'],
     ['/pro/rosters', 'Rosters', 'rosters'],
     ['/pro/budget', 'Budget', 'budget'],
@@ -47,10 +48,11 @@ const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks 
     .filter(([href]) => href !== '/pro/mbb/classes' || isFeatureEnabled('pro-mbb-portal-views', Astro.locals))
     .filter(([href]) => href !== '/pro/budget' || isFeatureEnabled('pro-budget', Astro.locals))
     .filter(([href]) => href !== '/pro/portal/match' || isFeatureEnabled('pro-portal-match', Astro.locals))
+    .filter(([href]) => href !== '/pro/fit' || isFeatureEnabled('pro-football-fit', Astro.locals))
     .filter(([href]) => !viewer || proAllows(viewer, href));
 // the league switch ('pro-mbb') keeps the section where the other league has it too
 const mbbOn = isFeatureEnabled('pro-mbb', Astro.locals);
-const twin = active === 'portal' || active === 'rosters' ? `/${active}` : '';
+const twin = active === 'portal' || active === 'rosters' || (active === 'fit' && isFeatureEnabled('pro-football-fit', Astro.locals)) ? `/${active}` : '';
 const opens = (l: 'mbb' | 'wbb') => staffOn(l, Astro.locals) && (!viewer || proAllows(viewer, STAFF_PAGES[l].path));
 const wbbOn = league === 'wbb' || opens('wbb');
 const mbbHref = league === 'wbb' && opens('mbb') ? STAFF_PAGES.mbb.path : `/pro/mbb${twin}`;

@@ -1,0 +1,121 @@
+---
+/**
+ * One football player's transfer fit report ('pro-football-fit', ACC-2026-0482), a page that prints on one sheet: the ten
+ * schools the player is most likely to pick, the reasons, and what the player could expect to play there. From gop-pro
+ * fit.py's `pro/<season>/fit/<id>.json`. How often past lists were right is private (utils/proFit.ts). No script.
+ */
+import GenericPage from '../../../layouts/GenericPage.astro';
+import PrintExport from '../../../components/PrintExport.astro';
+import ProNav from '../../../components/pro/ProNav.astro';
+import DarkModeLogos from '../../../components/DarkModeLogos.astro';
+import { carryAdminParams } from '../../../utils/adminView';
+import { cleanTextForTeam, generateMarginalString, roundNumber } from '../../../utils/misc';
+import { teamLogoUrl } from '../../../utils/league';
+import { isFeatureEnabled } from '../../../utils/features';
+import { proAllows } from '../../../utils/pro';
+import { matchHref, sharePct } from '../../../utils/proPortalMatch';
+import { fitReport } from '../../../resources/pro';
+
+const id = Astro.params.id ?? '';
+// the middleware has already asked both; the page asks again so it is safe alone
+if (!isFeatureEnabled('pro-football-fit', Astro.locals)) return Astro.rewrite('/404');
+const viewer = Astro.locals.pro;
+if (!viewer || !proAllows(viewer, `/pro/fit/${id}`)) return Astro.redirect('/pricing', 302);
+const report = await fitReport(id);
+if (!report) return Astro.rewrite('/404');
+
+const { player, schools } = report;
+const name = cleanTextForTeam(player.name, player.team_id);
+const school = cleanTextForTeam(player.team, player.team_id);
+const last = report.season - 1;
+const chances = schools.every((s) => s.chance !== null);
+const counted = schools.every((s) => s.plays != null);
+/** columns the reasons' own row spans under a school */
+const width = 5 + (chances ? 1 : 0) + (counted ? 2 : 0);
+const matches = isFeatureEnabled('pro-portal-match', Astro.locals);
+const num = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-US'));
+const tiles: [string, string, string][] = [
+    [`In ${last}`, num(player.plays), !player.unit ? 'plays are not counted at this position' : player.plays === null ? `${player.unit} not fully recorded` : player.unit],
+    ['Share', player.share === null ? '—' : sharePct(player.share), player.share === null ? '' : `of ${school}'s ${player.group} plays`],
+    ['These ten', report.top10_chance === null ? '—' : sharePct(report.top10_chance), 'chance it is one of them, if the move is to an FBS school'],
+];
+---
+<GenericPage title={`${name} Transfer Fit | Game on Paper Pro`} subtitle={`${report.season} transfer fit`} slug={`/pro/fit/${id}`}
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Transfer Fit', url: '/pro/fit', active: false }, { title: name, active: true }]}
+    heading={`${name} ${report.season} transfer fit`}>
+    <ProNav active="fit" />
+    <PrintExport />
+    <div class="container" data-flag="pro-football-fit">
+        <DarkModeLogos teamIds={[player.team_id]} league="cfb" />
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <img class={`img img-fluid team-logo-${player.team_id}`} width="50" src={teamLogoUrl('cfb', player.team_id, false)} alt={`${school} logo`} />
+            <div>
+                <h1 class="fs-3 mb-0">{name}</h1>
+                <p class="mb-0 text-muted">{[player.position ?? player.group, `${school} (${player.level})`, player.home && `from ${player.home}`].filter(Boolean).join(', ')}</p>
+            </div>
+        </div>
+        <div class="row g-2 mb-3" id="pro-kpis">
+            {tiles.map(([title, val, note]) => (
+                <div class="col-4">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted text-small text-uppercase">{title}</div>
+                        <div class="fs-5 fw-bold numeral">{val}</div>
+                        <div class="text-muted text-small">{note}</div>
+                    </div>
+                </div>
+            ))}
+        </div>
+
+        <h2 class="fs-5">{`Likeliest schools for ${report.season}`}</h2>
+        <div class="table-responsive">
+            <table class="table table-sm mb-2" id="pro-fit">
+                <thead>
+                    <tr>
+                        <th class="text-center" colspan="1">#</th>
+                        <th class="text-left" colspan="1">School</th>
+                        {chances && <th class="text-center" colspan="1" title="Chance the player picks this school, if the move is to an FBS school">Chance</th>}
+                        {counted && <th class="text-center" colspan="1" title={`${player.unit} in a full season there`}>Expected</th>}
+                        {counted && <th class="text-center" colspan="1" title="The range that held 80% of past transfers">Range</th>}
+                        <th class="text-center d-none d-sm-table-cell" colspan="1" title={`Points a game against an average FBS team in ${last}`}>Rating</th>
+                        <th class="text-center d-none d-sm-table-cell" colspan="1" title="Miles from the player's hometown">Miles</th>
+                        <th class="text-center d-none d-md-table-cell" colspan="1" title={`${player.group} transfers the school took a year, over three years`}>{`${player.group} a year`}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {schools.map((s) => {
+                        const team = cleanTextForTeam(s.team, s.team_id);
+                        const why = s.reasons.length > 0;
+                        return (
+                        <Fragment>
+                        <tr data-team={s.team_id}>
+                            <td class:list={['text-center numeral text-muted', { 'border-bottom-0': why }]} colspan="1">{s.rank}</td>
+                            <td class:list={['text-left', { 'border-bottom-0': why }]} colspan="1">
+                                {matches ? <a href={carryAdminParams(matchHref(s.team_id), Astro.url.search)}>{team}</a> : team}
+                                {s.conference && <span class="text-muted text-small ms-1 d-none d-md-inline">{s.conference}</span>}
+                            </td>
+                            {chances && <td class:list={['text-center numeral', { 'border-bottom-0': why }]} colspan="1"><strong>{`${roundNumber(s.chance! * 100, 1, 1)}%`}</strong></td>}
+                            {counted && <td class:list={['text-center numeral', { 'border-bottom-0': why }]} colspan="1">{num(s.plays)}</td>}
+                            {counted && <td class:list={['text-center numeral text-nowrap', { 'border-bottom-0': why }]} colspan="1">{`${num(s.plays_lo)} to ${num(s.plays_hi)}`}</td>}
+                            <td class:list={['text-center numeral d-none d-sm-table-cell', { 'border-bottom-0': why }]} colspan="1">{s.rating === null ? '—' : generateMarginalString(s.rating, 1, 1)}</td>
+                            <td class:list={['text-center numeral d-none d-sm-table-cell', { 'border-bottom-0': why }]} colspan="1">{num(s.home_miles)}</td>
+                            <td class:list={['text-center numeral d-none d-md-table-cell', { 'border-bottom-0': why }]} colspan="1">{roundNumber(s.taken_group, 1, 1)}</td>
+                        </tr>
+                        {why && (
+                        <tr data-why={s.team_id}>
+                            <td colspan="1"></td>
+                            <td class="text-left text-muted text-small" colspan={width - 1}>{`${s.reasons.join('. ')}.`}</td>
+                        </tr>
+                        )}
+                        </Fragment>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+        <div class="alert alert-warning text-small p-2 mb-2" id="pro-caveats">
+            <p class="fw-bold mb-1">Before you use this</p>
+            <ul class="mb-0 ps-3">{report.limits.map((l) => <li>{l}</li>)}</ul>
+        </div>
+        <p class="text-muted text-small mb-0" id="pro-provenance">{`Data read ${report.data}, report made ${report.rendered}. How every number is made: `}<a href="/pro/methodology#transfer-fit">methodology</a>.</p>
+    </div>
+</GenericPage>

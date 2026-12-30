@@ -1,0 +1,73 @@
+{
+ "season": 2027,
+ "rendered": "2026-12-30",
+ "data": "2026-12-29",
+ "player": {
+  "espn_id": 2,
+  "name": "Fixture Receiver",
+  "position": "WR",
+  "group": "WR",
+  "team_id": 9004,
+  "team": "Fixture Old",
+  "level": "FBS",
+  "home": "Fixtureville, TX",
+  "plays": 61,
+  "share": 0.241,
+  "unit": "runs and catches"
+ },
+ "schools": [
+  {
+   "rank": 1,
+   "team_id": 9001,
+   "team": "Fixture State",
+   "conference": "Fixture East",
+   "chance": 0.21,
+   "rating": 8.4,
+   "home_miles": 40,
+   "taken_group": 2.33,
+   "reasons": [
+    "In his home state",
+    "Takes many WR transfers"
+   ],
+   "plays": 34,
+   "plays_lo": 4,
+   "plays_hi": 71
+  },
+  {
+   "rank": 2,
+   "team_id": 9002,
+   "team": "Fixture Tech",
+   "conference": "Fixture West",
+   "chance": 0.104,
+   "rating": -3.1,
+   "home_miles": 310,
+   "taken_group": 1.0,
+   "reasons": [
+    "3 transfers from Fixture Old in three years"
+   ],
+   "plays": 41,
+   "plays_lo": 6,
+   "plays_hi": 88
+  },
+  {
+   "rank": 3,
+   "team_id": 9003,
+   "team": "Fixture College",
+   "conference": null,
+   "chance": 0.0625,
+   "rating": null,
+   "home_miles": null,
+   "taken_group": 0.33,
+   "reasons": [],
+   "plays": 29,
+   "plays_lo": 0,
+   "plays_hi": 60
+  }
+ ],
+ "top10_chance": 0.3765,
+ "limits": [
+  "Expected runs and catches are for a full season.",
+  "A list of likely schools, not advice on the best one, and not a sign of any contact.",
+  "No pay figures. It uses public rosters, box scores and team ratings only."
+ ]
+}
