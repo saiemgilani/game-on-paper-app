@@ -3,6 +3,7 @@
 // reaches the DOM as text (textContent), never markup: an address or a Stripe message is a stranger's text.
 
 import type { SubscriptionView } from './account';
+import { PRO_ADDONS } from './entitlements';
 import { seatNote, type Seat } from './seatRecord';
 
 export const CUSTOMER_PAGE_SIZE = 50;
@@ -229,9 +230,16 @@ export async function refreshCustomers(force = false): Promise<void> {
     const prev = byId<HTMLButtonElement>('cust-prev'), next = byId<HTMLButtonElement>('cust-next');
     if (prev) prev.disabled = d.page <= 1;
     if (next) next.disabled = d.page >= d.pages;
-    const seats = byId('seat-note');
-    if (seats) seats.textContent = seatsNote(d);
-    fill(byId('t-seats'), SEAT_HEAD, d.seats.map(seatCells), 'No Program or Agency seats yet.', d.seats.map((s) => s.email));
+    // Older listings can carry duplicate, retired or unsorted add-ons.
+    // Keep unknown distinct from none and compare exactly what we display.
+    const seats = d.seats.map(s => ({
+        ...s,
+        addons: !s.live ? [] : Array.isArray(s.addons)
+            ? PRO_ADDONS.filter(addon => s.addons?.includes(addon)) : undefined,
+    }));
+    const seatSummary = byId('seat-note');
+    if (seatSummary) seatSummary.textContent = seatsNote({ ...d, seats });
+    fill(byId('t-seats'), SEAT_HEAD, seats.map(seatCells), 'No Program or Agency seats yet.', seats.map(s => s.email));
     const log = byId('cust-log-note');
     if (log) log.textContent = signInNote(d.signin);
     fill(byId('t-signins'), SIGNIN_HEAD, (d.signin?.recent ?? []).map((s) => signInCells(s, true, d.capped)), 'No sign-in attempts recorded yet.');

@@ -41,6 +41,9 @@ function overBudget(ip: string, now = Date.now()): boolean {
  * its scheme only (blob:, data:); a keyword (inline, eval) as is. */
 function strip(v: unknown): string {
     if (typeof v !== 'string' && typeof v !== 'number') return '[invalid]';
+    // Reject embedded controls before URL normalization can join separate
+    // parts of a relative path into a misleading page or authority.
+    if (typeof v === 'string' && v.trimStart().startsWith('/') && /\p{Cc}/u.test(v.split(/[?#]/, 1)[0])) return '[invalid]';
     const s = String(v).trim();
     try {
         const u = new URL(s);
