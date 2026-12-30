@@ -513,6 +513,10 @@ export const basketball = {
     // +/- with its clock, score and possessions on hover (sdv-db's game_stints, BB-D32); `?shift_on=<ESPN ids>` highlights a
     // unit and its shared minutes (BB-G37's link). Off: no read and the game page is today's.
     'bball-shift-chart': 'preview',
+    // Live college lineups (ACC-2026-0293), on a live men's or women's college game's page: who is on the floor now with each player's stint
+    // and margin (in the Latest strip, so it needs 'bball-latest-strip'), and the shift chart so far, both worked out from the substitutions in
+    // ESPN's play-by-play. A finished game's chart is 'bball-shift-chart'. Off: the page is today's, byte for byte.
+    'bball-live-lineups': 'preview',
     // BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the
     // last five plays newest first with their WP change, beside a half court drawing the last few located shots with
     // the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to

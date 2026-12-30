@@ -13,10 +13,12 @@ import { dash, isSettle } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { cleanAbbreviation, pickBasketballGameColors } from '../../../utils/misc';
 import { isFeatureEnabled } from '../../../utils/features';
+import type { LiveLineups } from '../../../basketball/liveLineups';
+import NbaOnFloor from './NbaOnFloor.astro';
 import BroadcastDelayPicker from '../../BroadcastDelayPicker.astro';
 
-interface Props { game: NbaGame; latest: Latest }
-const { game, latest } = Astro.props;
+interface Props { game: NbaGame; latest: Latest; /** ACC-2026-0293, 'bball-live-lineups' and a live college game only */ floor?: LiveLineups['floor'] }
+const { game, latest, floor } = Astro.props;
 const league = basketball(Astro.locals.league).league;
 const court = courtFor(league, game.season);
 const home = cleanAbbreviation(game.home.team);
@@ -68,7 +70,7 @@ const withDelay = isFeatureEnabled('bball-broadcast-delay', Astro.locals);
       </svg>
       <figcaption class="small text-muted">{desc} Dots are makes, crosses misses, in each team's colour (<span style="color: var(--latest-away)">&#9679;</span> {away}, <span style="color: var(--latest-home)">&#9679;</span> {home}); older shots fade. Free throws and other events have no location.</figcaption>
     </figure>
-  </div>
+  </div>{floor && <NbaOnFloor game={game} floor={floor} />}
 </div>
 <script>
     // #445: refetch this page every 30 s (a full render: every viewer of this preview strip is uncacheable) and swap the strip in; at the final the stale strip goes and it stops
