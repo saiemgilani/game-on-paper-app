@@ -64,15 +64,28 @@ describe('the NGS boards (pure)', () => {
         const page = (rows: Record<string, unknown>[], week: number) => ({
             data: rows.map(row => ({ ...row, season: 2025, week })), next: null, count: rows.length,
         });
-        const free = ngsBoardCheck(2025, null);
-        for (const board of NGS_BOARDS) expect(free(page(fx[board.slug], 0))).toBe(true);
+        for (const board of NGS_BOARDS) {
+            const check = ngsBoardCheck(board, 2025, null);
+            expect(check(page(fx[board.slug], 0))).toBe(true);
+            const other = NGS_BOARDS.find(b => b.slug !== board.slug)!;
+            expect(check(page(fx[other.slug], 0))).toBe(false);
+        }
+        const receiving = ngsBoard('receiving')!;
+        const free = ngsBoardCheck(receiving, 2025, null);
         const season = page(fx.receiving, 0);
         const weekly = page(fx.receiving_week3, 3);
-        const week = ngsBoardCheck(2025, 3);
+        const week = ngsBoardCheck(receiving, 2025, 3);
         expect(week(weekly)).toBe(true);
         const reg = fx.receiving_week3.find((r: { season_type: string }) => r.season_type === 'REG');
         expect(week(page([...fx.receiving_week3, reg], 3))).toBe(false);
         expect(week(page([{ ...reg, player_gsis_id: ' ' }], 3))).toBe(false);
+        expect(week(page([{ ...reg, player_gsis_id: reg.player_gsis_id.slice(3) }], 3))).toBe(false);
+        // The feed can report a null metric. A missing or malformed column means
+        // this row cannot be sorted alongside the rest of the published board.
+        const { avg_separation, ...short } = reg;
+        expect(week(page([short], 3))).toBe(false);
+        expect(week(page([{ ...short, avg_separation: String(avg_separation) }], 3))).toBe(false);
+        expect(week(page([{ ...short, avg_separation: null }], 3))).toBe(true);
         const padded = fx.receiving_week3.find((r: { season_type: string; team_id: string }) =>
             r.season_type === 'REG' && r.team_id.startsWith('0'));
         const numeric = { ...padded, team_id: Number(padded.team_id) };
@@ -80,11 +93,11 @@ describe('the NGS boards (pure)', () => {
         expect(week(page([padded, numeric], 3))).toBe(false);
         expect(week(page([{ ...reg, team_id: null }], 3))).toBe(false);
         const pre = fx.receiving_week3.filter((r: { season_type: string }) => r.season_type === 'PRE');
-        expect(ngsBoardCheck(2025, 19)(page(pre, 19))).toBe(false);
+        expect(ngsBoardCheck(receiving, 2025, 19)(page(pre, 19))).toBe(false);
         expect(free(weekly)).toBe(false);
         expect(week(season)).toBe(false);
-        expect(ngsBoardCheck(2025, 2)(weekly)).toBe(false);
-        expect(ngsBoardCheck(2024, null)(season)).toBe(false);
+        expect(ngsBoardCheck(receiving, 2025, 2)(weekly)).toBe(false);
+        expect(ngsBoardCheck(receiving, 2024, null)(season)).toBe(false);
         expect(free({ ...season, next: 'more' })).toBe(false);
         expect(free({ ...season, count: season.count + 1 })).toBe(false);
         expect(free({ ...season, data: [...season.data.slice(1), weekly.data.at(-1)!] })).toBe(false);

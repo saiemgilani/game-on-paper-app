@@ -5,6 +5,7 @@
  * so that more is better on both sides of the ball. The model's record is static/nfl-coordinators-model.json.
  */
 import MODEL from '../static/nfl-coordinators-model.json';
+import { nflRegularSeasonWeeks } from './league';
 
 export { COORDINATOR_COLUMNS } from '../resources/sdv/footballChecks';
 export type Side = 'offense' | 'defense';
@@ -35,6 +36,25 @@ const OPEN_WEEKS = new Map([
     ['2023/3/defense', { assignments: [['1-2', 'alan-williams']], share: 2 / 17, note: 'No coordinator listed after week 2' }],
 ]);
 
+// Dated changes can straddle a bye. Check for double credit without
+// inferring games played or an assignment for a week the source omitted.
+function validWeekRanges(rows: readonly CoordinatorRow[]): boolean {
+    if (rows.length === 1 && rows[0].weeks === null) return true;
+    if (rows.length > 1 && rows.every(row => row.weeks === 'shared')) return true;
+    const credited = new Set<number>();
+    for (const row of rows) {
+        const range = typeof row.weeks === 'string' && /^([1-9]\d?)(?:-([1-9]\d?))?$/.exec(row.weeks);
+        if (!range) return false;
+        const start = Number(range[1]), end = Number(range[2] ?? range[1]);
+        if (end < start || end > nflRegularSeasonWeeks(row.season)) return false;
+        for (let week = start; week <= end; week++) {
+            if (credited.has(week)) return false;
+            credited.add(week);
+        }
+    }
+    return true;
+}
+
 export function completeUnitCredit(unit: string, rows: readonly CoordinatorRow[]): boolean {
     const gap = OPEN_WEEKS.get(unit);
     if (rows.length === 1 && rows[0].coach_name === null)
@@ -44,7 +64,7 @@ export function completeUnitCredit(unit: string, rows: readonly CoordinatorRow[]
     // assign all sixteen games to the wrong people if their IDs switch.
     if (gap) return rows.length === gap.assignments.length && gap.assignments.every(([weeks, coach]) =>
         rows.some(row => row.weeks === weeks && row.coach_id === coach && Math.abs(row.share! - gap.share) < 1e-9));
-    return Math.abs(rows.reduce((sum, row) => sum + row.share!, 0) - 1) < 1e-9;
+    return validWeekRanges(rows) && Math.abs(rows.reduce((sum, row) => sum + row.share!, 0) - 1) < 1e-9;
 }
 
 export function unitCreditNote(people: readonly CoordinatorRow[]): string | undefined {

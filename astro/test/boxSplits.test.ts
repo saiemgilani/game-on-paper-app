@@ -257,6 +257,22 @@ describe('prepareBasketballGame', () => {
             pick: null, periods: (league === 'nba' ? [1, 2, 3, 4] : [1, 2, 3]).filter(p => p !== period), garbageMinutes: null,
         });
     });
+    test.each([
+        { league: 'nba', period: 1, seconds: 720, clock: nbaClock },
+        { league: 'mbb', period: 3, seconds: 300, clock: mbbClock },
+    ] as const)('a $league player cannot use the same period clock twice across teams', async ({ league, period, seconds, clock }) => {
+        const splits: BoxSplitRow[] = FIX[league].splits;
+        const full = splits.find(r => r.period === period && r.seconds === seconds)!;
+        const opponent = splits.find(r => r.period === period && r.team_id !== full.team_id && r.seconds > 0)!;
+        // Change only the identity, keeping every row and both team clocks intact.
+        const id = typeof full.player_id === 'string' ? Number(full.player_id) : String(full.player_id);
+        api.splits = splits.map(r => r === opponent ? { ...r, player_id: id } : r);
+        const rows = await read(league);
+        expect(api.calls.find(c => c.table === 'game_player_box_splits')).toMatchObject({ ttl: 60 });
+        expect(boxSplitView(rows, players(gameOf(league)), period, clock)).toMatchObject({
+            pick: null, periods: league === 'nba' ? [2, 3, 4] : [1, 2], garbageMinutes: null,
+        });
+    });
     test('one-sided periods retry without hiding complete quarters or offering a partial split', async () => {
         const home = FIX.nba.crosswalk[0].nba_home_team_id;
         api.splits = FIX.nba.splits.filter((r: any) => r.period !== 2 || String(r.team_id) === String(home));

@@ -68,17 +68,21 @@ export function splitClock(league: BasketballLeague, season: number | null, regu
 }
 
 /** A period may publish for one team first. Keep the other periods usable during the retry. */
-export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'family' | 'period' | 'seconds'>[], clock: ReturnType<typeof splitClock>) {
+export function splitCoverage(rows: readonly Pick<BoxSplitRow, 'team_id' | 'player_id' | 'family' | 'period' | 'seconds'>[], clock: ReturnType<typeof splitClock>) {
     // One dropped player can leave both teams represented. The published
     // stints use the same game clock on each side, including overtime.
     const length = (period: number) => 60 * (period <= clock.regulation ? clock.periodMinutes : clock.overtimeMinutes);
     const overrun = new Set<number>();
+    const playerSeconds = new Map<string, number>();
     const teams = new Map<number, Map<string, number>>();
     for (const row of rows) {
         if (row.family !== 'period' || row.period == null) continue;
-        // A misattributed stint can leave both team totals intact but
-        // give one player more time than elapsed in the period.
-        if (row.seconds - length(row.period) >= 1) overrun.add(row.period);
+        // The producer keys rows by team as well as player. A player
+        // credited on both sides still has only one period's worth of time.
+        const player = row.period + '/' + row.player_id;
+        const elapsed = (playerSeconds.get(player) ?? 0) + row.seconds;
+        playerSeconds.set(player, elapsed);
+        if (elapsed - length(row.period) >= 1) overrun.add(row.period);
         const seconds = teams.get(row.period) ?? new Map<string, number>();
         const id = String(row.team_id);
         seconds.set(id, (seconds.get(id) ?? 0) + row.seconds);
