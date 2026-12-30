@@ -1,5 +1,6 @@
 // NCAA tournament history ('bball-ncaa-history', ACC-2026-0536) on real tournaments: the men's 1985, 2021 and 2026 brackets, the women's
 // 1984 (32 teams), 1987 (40) and 2026, and every title game (fixtures/README.md: ncaa-tournament-games.json.gz).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

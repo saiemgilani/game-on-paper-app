@@ -3,6 +3,7 @@
  * (fixtures/nba/game_401766458_processor.json, ATL @ ORL, and the same game's Data API rows, _api.json); the export
  * route and its game loader read through mocked Data API / ESPN / processor calls; nothing reaches a network.
  */
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 

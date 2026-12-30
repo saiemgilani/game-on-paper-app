@@ -12,6 +12,7 @@ import PredictionLog from '../nba/PredictionLog.astro';
 import { BASKETBALL } from '../../basketball/config';
 import { leaguePath, LEAGUES, smallTeamLogo } from '../../utils/league';
 import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { isFeatureEnabled } from '../../utils/features';
 import { filterGames } from '../../utils/predictionFilter';
 import { keepPreviewSurface } from '../../utils/preview';
 import { retrieveAllTeams } from '../../utils/teams';
@@ -90,7 +91,7 @@ const leagueName = LEAGUES[league].name;
 <GenericPage title={`Prediction Tracker | ${leagueName} | Game on Paper`} subtitle={`How the pregame projections did, ${seasonLabel(season)}`} slug={leaguePath(league, '/predictions')}
     heading="Prediction tracker"
     breadcrumbs={[{ title: leagueName, url: leaguePath(league, '/'), active: false }, { title: 'Prediction tracker', active: true }]}>
-    <div class="container mb-4" id="prediction-tracker" data-flag="prediction-tracker">
+    <div class="container mb-4" id="prediction-tracker" data-flag={isFeatureEnabled('prediction-tracker', Astro.locals) ? 'prediction-tracker' : undefined}>
         <div class="d-flex align-items-end flex-wrap gap-2 mb-2">
             <h1 class="fs-3 mb-0 me-auto">Prediction tracker</h1>
             <form method="get" action={path} class="d-flex align-items-end gap-2 mb-0">{adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}

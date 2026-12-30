@@ -2,6 +2,7 @@
 // 2025-26 rows (fixtures/mbb/dashboards/college_impact_2026_sec.json.gz: the SEC's ncaa_player_crosswalk pairs and their
 // ncaa_rapm rows, and every team_strength row; see fixtures/README.md). The Data API read itself is mocked at
 // retrieveRowsFrom, so the real join (resources/scatterViews.ts) runs.
+import '../helpers/basketballPreview';
 import { renderLocals } from '../helpers/renderLocals';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

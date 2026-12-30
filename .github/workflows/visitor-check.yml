@@ -1,0 +1,106 @@
+name: visitor-check
+
+# What a visitor gets once a pull request that turns flags on is live. pr-evidence and flag-evidence both force the preview
+# flags on, so neither shows the public page. This serves the merge commit's production build as it ships, opens every page
+# the opened flags' evidence entries name, and follows a link of each shape (scripts/visitor-check.mjs). A pull request that
+# turns nothing on ends after the install.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'astro/src/features/flags/states/**'
+
+concurrency:
+  group: visitor-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  visitor:
+    # a fork PR gets no secrets, so its Data API pages could not render. Drafts run too: a launch waits as one.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2   # the merge commit and the base tip it merged onto (HEAD^1)
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+
+      - name: Install
+        # both registries load through Vite, so the packages come first
+        working-directory: astro
+        run: |
+          npm ci --no-audit --no-fund
+          npm i -g --no-audit --no-fund playwright-core@1
+
+      - name: Flags turned on
+        id: flags
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive HEAD^1 astro | tar -xf - -C "$RUNNER_TEMP/base"
+          ln -s "$PWD/astro/node_modules" "$RUNNER_TEMP/base/astro/node_modules"
+          n="$(node astro/scripts/visitor-check.mjs --base-astro "$RUNNER_TEMP/base/astro" --count)"
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "$n flags turned on" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.flags.outputs.count != '0'
+        with:
+          enable-cache: true
+          cache-dependency-glob: python/uv.lock
+
+      - name: Visit as a visitor
+        if: steps.flags.outputs.count != '0'
+        working-directory: astro
+        env:
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+          VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
+          VISUAL_CHECK_NO_SANDBOX: '1'
+        # the same build and serve as flag-evidence's local build, minus the preview cookie and the seeded stores
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          pids=()
+          cleanup() { for p in "${pids[@]}"; do kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null; done; rm -f .dev.vars; }
+          trap cleanup EXIT
+          PYTHON_HTTP_TOKEN="$(openssl rand -hex 24)"; echo "::add-mask::$PYTHON_HTTP_TOKEN"; export PYTHON_HTTP_TOKEN
+          ( umask 077
+            printf 'PYTHON_HTTP_TOKEN=%s\nSDV_AUTH_TOKEN=%s\nADMIN_USER=%s\nADMIN_PASS=%s\nGOP_INGEST_KEY=%s\n' \
+              "$PYTHON_HTTP_TOKEN" "$SDV_AUTH_TOKEN" "$(openssl rand -hex 8)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > .dev.vars )
+          ( cd ../python && uv lock --upgrade-package sportsdataverse && uv sync --locked --quiet )
+          setsid bash -c 'cd ../python && exec uv run gunicorn app:app -c gunicorn.conf.py -b 127.0.0.1:5177' > "$RUNNER_TEMP/processor.log" 2>&1 &
+          pids+=($!)
+          node node_modules/astro/bin/astro.mjs build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          node --input-type=module -e '
+            import { configurePreview } from "./scripts/lib/worker-output.mjs";
+            configurePreview(".", "http://127.0.0.1:5177");'
+          rm -f .astro/preview.json
+          setsid node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/preview.log" 2>&1 &
+          pids+=($!)
+          up() { for _ in $(seq 1 "$2"); do curl -s -o /dev/null --max-time 10 "$1" && return 0; sleep 2; done; return 1; }
+          up http://127.0.0.1:5177/ 300 || { tail -40 "$RUNNER_TEMP/processor.log"; exit 1; }
+          up http://127.0.0.1:4321/robots.txt 90 || { tail -40 "$RUNNER_TEMP/preview.log"; exit 1; }
+          node scripts/visitor-check.mjs --base-astro "$RUNNER_TEMP/base/astro" --base http://127.0.0.1:4321 --out "$RUNNER_TEMP/visitor-check"
+
+      - name: Summary and secrets
+        if: always()
+        run: |
+          find "$GITHUB_WORKSPACE" -name '.dev.vars' -type f -print -delete 2>/dev/null || true
+          if [ -f "$RUNNER_TEMP/visitor-check/summary.md" ]; then cat "$RUNNER_TEMP/visitor-check/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Keep the pictures and results
+        if: always() && steps.flags.outputs.count != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visitor-check-${{ github.event.pull_request.number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/visitor-check
+          retention-days: 14
+          if-no-files-found: ignore

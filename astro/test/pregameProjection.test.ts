@@ -3,6 +3,7 @@
 // in the team_strength closed form's place); the site computes nothing. The rows are
 // real Data API reads (fixtures/README.md: pregame-projection.json.gz). The read (one season- and game-filtered row), the
 // route gates and the template. Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

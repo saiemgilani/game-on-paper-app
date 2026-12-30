@@ -431,8 +431,11 @@ export const basketball = {
     // roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded
     // player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
-    // Off: no read, no section.
+    // The pros' pages; a college page also needs 'bball-depth-ladder-college', next. Off: no read, no section.
     'bball-depth-ladder': 'preview',
+    // The same ladder on /mbb and /wbb /team/[id], inside 'bball-depth-ladder' (owner 2026-12-05, "NBA only for now"): the current
+    // season's roster_tiers leave most of Division I without one. Promote it once they cover every team. Off: no read, no section.
+    'bball-depth-ladder-college': 'preview',
     // B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college
     // basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's
     // line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's

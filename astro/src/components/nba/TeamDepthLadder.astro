@@ -8,6 +8,7 @@
 // roster has one (`pages`: the roster's ids, ESPN's in college like roster_tiers'). `data` null: a failed read, and the
 // section says so.
 import { SELECT_NAV } from '../../utils/adminView';
+import { isNcaaDashboards } from '../../basketball/dashboards';
 import type { DepthLadderReads } from '../../resources/depthLadder';
 import { fmtDec, fmtInt } from '../../nba/format';
 import { playerHref, withParams } from '../../nba/links';
@@ -29,7 +30,7 @@ const href = (id: string) => (pages.has(id) ? playerHref(Number(id), seasonQuery
 const viewHref = (v: TierView) => `${withParams(basePath, { season: String(season), tiers: v }, { season: String(current), tiers: 'd1' })}#depth-ladder`;
 const whose = scope === 'conference' ? 'conference' : view ? 'Division I' : 'league';
 ---
-<section id="depth-ladder" aria-label="Depth ladder" class="mb-4" data-flag="bball-depth-ladder">
+<section id="depth-ladder" aria-label="Depth ladder" class="mb-4" data-flag={isNcaaDashboards(league) ? 'bball-depth-ladder-college' : 'bball-depth-ladder'}>
   <h2 class="h5">Depth ladder</h2>
   {view && (
     <div class="mb-2">

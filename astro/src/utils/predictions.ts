@@ -13,7 +13,7 @@
 import type { ESPNScheduleEvent } from '../resources/espn';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../resources/sdv';
 import { CURRENT_YEAR, METRIC_YEAR } from './constants';
-import type { FeatureState } from './features';
+import { isFeatureEnabled, isFeaturePublic, type FeatureState } from './features';
 import { LEAGUES, leaguePath } from './league';
 import { cleanAbbreviation } from './misc';
 import {
@@ -33,6 +33,17 @@ export function pregameShown(league: PredictionLeague, flags: Record<string, Fea
     const f = PREGAME_FLAG[league];
     return f === null || (flags[f] ?? 'off') !== 'off';
 }
+/**
+ * The flags that open a league's tracker page. Basketball's also opens with its own log ('bball-prediction-log'), so the
+ * basketball sections do not wait for football's page; every league's needs its pregame number shown (PREGAME_FLAG).
+ */
+function trackerOpen(league: PredictionLeague, on: (flag: string) => boolean): boolean {
+    const pregame = PREGAME_FLAG[league];
+    return (on('prediction-tracker') || (!isFootballTracker(league) && on('bball-prediction-log'))) && (pregame === null || on(pregame));
+}
+export const predictionTrackerEnabled = (league: PredictionLeague, locals: Parameters<typeof isFeatureEnabled>[1]): boolean => trackerOpen(league, (f) => isFeatureEnabled(f, locals));
+/** Public, or an admin's override: what the Header lists outside college football. */
+export const predictionTrackerPublic = (league: PredictionLeague, locals: Parameters<typeof isFeaturePublic>[1]): boolean => trackerOpen(league, (f) => isFeaturePublic(f, locals));
 /** Every 30 minutes: a game's projection is kept fresh up to kickoff and its final is picked up within half an hour. */
 const SNAPSHOT_EVERY_MIN = 30;
 

@@ -65,8 +65,28 @@ export function isPlusLaunched(locals: { flagOverrides?: Record<string, boolean>
 }
 
 /**
+ * Before 'gop-plus' launches, an ordinary visitor: the basketball sections can open first (owner 2026-12-29), and then what
+ * Plus will sell is left out of their pages, with no Plus card and no link to it. A preview viewer, an admin and a Plus
+ * viewer keep it. Once Plus launches this is false for everyone and the gates in utils/plus.ts take over.
+ * WITHHOLD_PLUS is false only in the PR evidence build (scripts/lighthouse-compare.mjs rewrites it in its own worktrees),
+ * so a pull request that changes a Plus section is still photographed with it.
+ */
+const WITHHOLD_PLUS: boolean = true;
+export function isPlusWithheld(
+    locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined,
+): boolean {
+    return WITHHOLD_PLUS && !isPlusLaunched(locals) && locals?.preview !== true && !hasPlusView(locals);
+}
+
+/** Whether the basketball Plus layer is closed to this viewer: withheld before the launch, or launched and not theirs. */
+export function isPlusClosed(locals: Parameters<typeof isPlusWithheld>[0]): boolean {
+    return isPlusLaunched(locals) ? !hasPlusView(locals) : isPlusWithheld(locals);
+}
+
+/**
  * Whether a feature renders for this viewer: its flag is live, a Pro-only flag (BBALL_PRO_FLAGS) has a Pro viewer or a
- * signed-in admin, and a Plus-only flag (BBALL_PLUS_FLAGS) has a Plus viewer once Plus launched.
+ * signed-in admin, and a Plus-only flag (BBALL_PLUS_FLAGS) has a Plus viewer once Plus launched. Before that an 'on'
+ * Plus-only flag is withheld from an ordinary visitor (isPlusWithheld); an admin's ?flags= override still shows it.
  */
 export function isFeatureEnabled(
     name: string,
@@ -76,7 +96,8 @@ export function isFeatureEnabled(
     // A signed-in admin counts as Pro for these flags alone (owner 2026-12-11 23:05 ET), so the admin flag toggle shows them;
     // an admin's render is no-store and skips Workers Caching already (middleware.ts withPreviewCacheGuard, cacheKey.ts skipsCache).
     if (BBALL_PRO_FLAGS.has(name) || NFL_PRO_FLAGS.has(name)) return !!locals?.pro || locals?.adminAuthed === true;
-    return !BBALL_PLUS_FLAGS.has(name) || !isPlusLaunched(locals) || hasPlusView(locals);
+    if (!BBALL_PLUS_FLAGS.has(name)) return true;
+    return isPlusLaunched(locals) ? hasPlusView(locals) : locals?.flagOverrides?.[name] === true || !isPlusWithheld(locals);
 }
 
 /** A Plus viewer, or a signed-in admin outside ?admin_view=live (middleware.ts sets locals.adminPlus). */

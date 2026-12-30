@@ -3,6 +3,7 @@
 // page-side step (the flag, the one season read, the per-player Impact and Value reads, the add control's team and roster,
 // the cache decision), the pages and the player page's Compare button (off: byte for byte the page without it). On real
 // Data API reads (fixtures/README.md: player-compare.json.gz, player-impact.json.gz, player-war.json.gz). Every read is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

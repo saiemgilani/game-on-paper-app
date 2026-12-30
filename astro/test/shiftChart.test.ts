@@ -2,6 +2,7 @@
 // game-stints-*.json.gz, captured with resources/gameStints.ts's own queries), the chart on the real college finals those
 // stints belong to (fixtures/<league>/game_*_api.json), the highlight hook BB-G37 links to, the route's gate and the page in
 // all four leagues. Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

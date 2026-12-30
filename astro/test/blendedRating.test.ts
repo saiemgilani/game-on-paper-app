@@ -1,5 +1,6 @@
 // The blended player rating ('bball-blended-rating', ACC-2026-0497) on the shipped files: the ratings of sportsdataverse-py's
 // tools/models/cbb_blended_rating for 2025-26 and 2026-27 through December 23, 2026 (python/tools/build_blended_rating.py).
+import './helpers/basketballPreview';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

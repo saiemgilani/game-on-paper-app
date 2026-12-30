@@ -2,6 +2,7 @@
 // leaderboards-v2-2026.json.gz (the 2025-26 MBB Teams, Impact and Lineups boards), the season's conference rows
 // (mbb/dashboards conferences_2026) and the SEC's ncaa_player_crosswalk pairs (college_impact_2026_sec.json.gz), which
 // carry the ESPN team id the Impact board's rows lack.
+import '../helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

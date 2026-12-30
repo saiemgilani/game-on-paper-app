@@ -15,6 +15,6 @@ describe('sitemap.xml with the wnba flag on', () => {
         for (const p of ['/wnba', '/wnba/scoreboard', '/wnba/players', '/wnba/teams', '/wnba/scatter', '/wnba/leaders']) expect(xml).toContain(`<loc>https://gameonpaper.com${p}</loc>`);
         expect(new Set([...xml.matchAll(/gameonpaper\.com\/wnba\/team\/(\d+)</g)].map((m) => m[1])).size).toBe(15);
         expect(xml).not.toContain('/wnba/</loc>');
-        expect(xml).not.toContain('/wnba/players/'); // the sitemap makes no network calls, so no player ids
+        expect(xml).not.toMatch(/\/wnba\/players\/\d/); // the sitemap makes no network calls, so no player ids
     });
 });

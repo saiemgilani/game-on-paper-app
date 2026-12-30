@@ -1,6 +1,7 @@
 // ACC-2026-0374 ('bball-scatter-conference-medians') and ACC-2026-0383 ('bball-scatter-full-logos'): the college team
 // view of one conference, on the real 2025-26 rows of collegeImpactScatter.test.ts (every team_strength row, the SEC's
 // conference rows). The Data API read is mocked at retrieveRowsFrom, so the route's own team points and filter run.
+import '../helpers/basketballPreview';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';

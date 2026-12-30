@@ -1,5 +1,6 @@
 // ACC-2026-0227: the player box for the minutes the reader picks ('bball-minutes-box'), on five real finals: the games are
 // the committed Data API captures, their stints the public releases' (fixtures/README.md, minutes-box-stints).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

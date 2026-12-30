@@ -1,6 +1,7 @@
 // ACC-2026-0227: the game page's player box by period and with garbage time left out, behind 'bball-box-splits'. The rows
 // (fixtures/README.md: box-splits.json.gz) are sportsdataverse-py's own `game_player_box_splits` rows for the two finals
 // whose page payloads are committed; the reads, the sums against the same games' box scores, the route's gate and the page.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

@@ -19,7 +19,7 @@ import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric, isPlusTeamMetric } from './chartBuilder';
-import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
+import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched, isPlusWithheld } from './features';
 import { isAllTimePath } from './players';
 import { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S } from './plusNext';
 import { GAME_WATCH_FLAG } from './gameWatchFlag';
@@ -309,6 +309,20 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
+/** A path as a link carries it, split into the path and its query. */
+function splitHref(href: string): [string, URLSearchParams] {
+    const q = href.indexOf('?');
+    return q < 0 ? [href, new URLSearchParams()] : [href.slice(0, q), new URLSearchParams(href.slice(q + 1))];
+}
+
+/**
+ * Whether `href` is a basketball Plus page (isBasketballPlusPage) this viewer cannot have yet, because Plus has not launched
+ * (features.ts isPlusWithheld): the middleware answers the site's 404, and menus, tabs and selects leave the link out.
+ */
+export function isPlusPageWithheld(href: string, locals?: Parameters<typeof isPlusWithheld>[0]): boolean {
+    return isPlusWithheld(locals) && isBasketballPlusPage(...splitHref(href), (flag) => isFlagLive(flag, locals));
+}
+
 /** The marker a link to a Plus page carries (the chart builder's metric and Players options use the same words). */
 export const PLUS_MARK = ' (Plus)';
 
@@ -321,8 +335,7 @@ export const PLUS_MARK = ' (Plus)';
  */
 export function plusMark(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): string {
     // a link's query decides some pages (the basketball boards' ?board=value / poe / lineups): it reaches isPlusGatedPage
-    const q = path.indexOf('?');
-    const [p, query] = q < 0 ? [path, new URLSearchParams()] : [path.slice(0, q), new URLSearchParams(path.slice(q + 1))];
+    const [p, query] = splitHref(path);
     return isPlusLaunched(locals) && isPlusGatedPage(p, locals, query) ? PLUS_MARK : '';
 }
 

@@ -7,7 +7,7 @@ import { followUps, liveGame, reviewBatches, reviewQueue, reviewSummary, routeOr
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 test('new manifest routes lead shared routes and no page is dropped or repeated', () => {
-    const entries = Object.fromEntries(['nfl-disagreed-results', 'bball-latest-strip', 'bball-lines'].map(f => [f, FLAG_EVIDENCE[f]]));
+    const entries = Object.fromEntries(['nfl-disagreed-results', 'bball-props', 'bball-lines'].map(f => [f, FLAG_EVIDENCE[f]]));
     const changed = entries['nfl-disagreed-results'].routes;
     const routes = routeOrder(entries, ['nfl-disagreed-results']);
     expect(routes.slice(0, changed.length)).toEqual(changed);
@@ -80,7 +80,7 @@ test('incomplete flags have a single follow-up each, including uncategorized che
             problems: ['not measured: preview redirects to admin login by design; private detail'] }] },
             E5: { complete: false, shots: [{ error: 'private visual review' }] } } },
         { flag: 'admin-accounts', checks: { ...checks, E2: { loads: [] } } },
-    ].map(row => ({ ...row, automated_state: 'incomplete', manifest: FLAG_EVIDENCE[row.flag] }));
+    ].map(row => ({ ...row, automated_state: 'incomplete', manifest: FLAG_EVIDENCE[row.flag] ?? { leagues: ['nba'], routes: ['/nba/game/401909088'], reads: [] } }));
     const summary = reviewSummary({ generated_at: '2026-12-27T05:36:17Z', commit: '36666d61e', method: 'production-preview' },
         reviewQueue(cards, {}));
     expect(summary).toContain('Incomplete (1) — live game — bball-latest-strip');
@@ -144,9 +144,9 @@ test('season gaps, rejected story columns and missing tables have distinct safe 
 });
 
 test('one lagging producer has one follow-up across dependent preview flags', () => {
-    // The Dec 22 Data API sweep reported the same WBB RAPM release on all three routes.
+    // The Dec 22 Data API sweep reported the same WBB RAPM release on three routes (the flags here stand in for that day's).
     const rapm = { read: 'wbb/ncaa_rapm', newest_season: 2026, ingested_at: '2026-10-12T03:54:43.996102+00:00', status: 'warn' };
-    const flags = ['bball-impact', 'bball-leaderboards-v2', 'bball-college-impact-scatter'];
+    const flags = ['bball-situational', 'bball-war-boards', 'bball-college-impact-scatter'];
     const rows = flags.map(flag => ({ flag, manifest: FLAG_EVIDENCE[flag], automated_state: 'incomplete',
         checks: { E1: { status: 'warn', reads: [rapm] }, E4: { status: 'pass' }, E2: { loads: [] }, E3: { routes: [] } } }));
     const queue = reviewQueue(rows, {});

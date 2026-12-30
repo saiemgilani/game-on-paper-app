@@ -26,8 +26,8 @@ import { dotLabels } from '../../nba/scatterMetrics';
 import { formatRank, generateColorRampValue, generateMarginalString, tiedRanks, type Ties } from '../../utils/misc';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
-import { isFeatureEnabled } from '../../utils/features';
-import { plusMark } from '../../utils/plus';
+import { isFeatureEnabled, isPlusWithheld } from '../../utils/features';
+import { isPlusPageWithheld, plusMark } from '../../utils/plus';
 import { snapshotDay } from '../../utils/bracketology';
 import { sumNote } from '../../utils/lineupSum';
 import { termPageHref } from '../../utils/glossaryTerms';
@@ -51,7 +51,9 @@ const path = lp('/leaderboards');
 const label = seasonLabelFor(league, season);
 const boardTitle = board === 'teams' ? `Teams: ${TEAM_GROUP_LABEL[group]}` : board === 'lineups' ? `${unit}-man lineups` : vsCurrent ? 'Players: Season vs Current impact' : boardLabel(board, pro, bpmOnly);
 const title = `${lname} leaderboards: ${boardTitle}, ${label}`;
-const description = `${lname} ${label} leaderboards: player impact (RAPM, SPM, BPM, WAR), team ratings, four factors, strength and game flow, and lineups, with league ranks and percentiles.`;
+// before Plus launches a visitor's boards are BPM (the pros') and the team boards
+const covers = isPlusWithheld(Astro.locals) ? `${pro ? 'box plus-minus, ' : ''}team ratings, four factors, strength and game flow` : 'player impact (RAPM, SPM, BPM, WAR), team ratings, four factors, strength and game flow, and lineups';
+const description = `${lname} ${label} leaderboards: ${covers}, with league ranks and percentiles.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: lname, url: lp('/'), active: false }, { title: 'Leaderboards', active: true }];
 
 // every select keeps the other parameters; a default leaves its parameter out (the canonical URL). A new board or group
@@ -70,7 +72,7 @@ const boardDefault = defaultBoard(league, bpmOnly) === 'impact' ? 'impact' : '';
 const defaults: Record<string, string> = { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures', basis: spec.defaultBasis, view: 'values', qualified: 'yes', sort: spec.defaultSort, class: '', conference: '' };
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
 const fresh = (p: Record<string, string>) => withParams(path, { season: String(season), ...(playerClass && p.board in CLASS_ID_COL ? { class: playerClass } : {}), ...(confSlug ? { conference: confSlug } : {}), ...p }, { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures' });
-const impactViews = impactViewsFor(league, isFeatureEnabled('wnba-current-impact', Astro.locals));
+const impactViews = impactViewsFor(league, isFeatureEnabled('wnba-current-impact', Astro.locals)).filter((v) => !isPlusPageWithheld(lp(`/leaderboards?board=impact&impact=${v}`), Astro.locals));
 // stay on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface), as on /nba/cup
 const NAV = SELECT_NAV;
 // a basis the board ships but this season has no values for (not backfilled yet) is hidden, and a link to it says so
@@ -275,7 +277,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
       <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>{classMissing ? `There is no class listing for ${label} yet, so this board cannot be filtered by class. ` : `No ${CLASS_NOUN[playerClass]} on this board meets its filters yet. `}<a href={url({ class: '' })}>Show every class</a>.</Fragment>) : confLabel ? (<Fragment>No {confLabel} row on this board meets its filters yet. <a href={url({ conference: '' })}>Show every conference</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
     ) : (
       <Fragment>
-        <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? (board === 'lineups' ? 'Unshaded: too few units have played enough together for percentiles.' : 'Unshaded: the producer publishes no percentiles for this board yet.') : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && (<Fragment><span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href={sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals)} data-plus-return>GoP Plus</a>.</span><PlusReturn /></Fragment>)}</p>{luck && <p class="small text-muted mb-2" id="lb-luck-note">{luck}</p>}{stars && <StarredPlayers bar />}
+        <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? (board === 'lineups' ? 'Unshaded: too few units have played enough together for percentiles.' : 'Unshaded: the producer publishes no percentiles for this board yet.') : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && !isPlusWithheld(Astro.locals) && (<Fragment><span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href={sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals)} data-plus-return>GoP Plus</a>.</span><PlusReturn /></Fragment>)}</p>{luck && <p class="small text-muted mb-2" id="lb-luck-note">{luck}</p>}{stars && <StarredPlayers bar />}
         {spread && <SpreadStrip spread={spread} label={labelFor(sortedCol, basis)} noun={board === 'teams' ? 'team' : board === 'lineups' ? 'lineup' : 'player'} format={(v) => fmtValue(sortedCol, v)} shaded={pctAvailable && !sortedCol.noShade} percentiles={view === 'percentiles'} />}<ColumnPicker board={`leaderboards/${board}`} /><div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col" id="lb-table" data-board={board} data-basis={basis} data-view={view} data-sort={sort}>
             <thead>

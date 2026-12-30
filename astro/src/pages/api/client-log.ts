@@ -29,6 +29,8 @@ export const POST: APIRoute = async (context) => {
     const body = await capped?.json().catch(() => null);
     const cookie = context.request.headers.get('cookie');
     const isFeature = typeof body === 'object' && body !== null && 'type' in body && body.type === 'feature';
+    // the browser's own notice that a chart was resized twice in a frame; it draws again on the next one, and nothing broke
+    if (typeof body === 'object' && body !== null && 'name' in body && String(body.name).startsWith('ResizeObserver loop')) return json({ ok: true }, 200);
     // the evidence job's loads and a crawler's are not a reader's
     if (isFeature && isJobRequest(cookie, context.request.headers.get('user-agent') ?? '')) return json({ ok: true }, 200);
     const event = validateClientEvent(body ?? {}, context.request.headers.get('user-agent') ?? '',

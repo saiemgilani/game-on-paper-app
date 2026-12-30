@@ -11,6 +11,7 @@ const FIX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/draft-board.j
 const sdv = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a) }));
 import { BOARD_SIZE, boardStore, boardText, draftClass, draftHeld, draftPool, moveTo, nameWords, packPlayers, RATED_MINUTES, readBoard, seasonsByPlayer, typedPlayer, unpackPlayers, writeBoard, type BoardPlayer, type DraftLeague, type DraftRow, type ValueRow } from '../src/utils/draftBoard';
+import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -188,6 +189,16 @@ describe("the page, 'bball-draft-board'", () => {
         expect(html).toContain('2026 WNBA draft');
         expect(text(html)).toContain('1 Azzi Fudd');
         expect(withoutRoot(html)).not.toMatch(/\bNaN\b|\bundefined\b|>null</);
+    });
+    test('the College seasons tab: a page Plus will sell, so a visitor has no tab for it until Plus launches', async () => {
+        const tabs = (html: string) => [...html.matchAll(/<a [^>]*href="[^"]*\/draft[^"]*"[^>]*>(Class|My board|College seasons[^<]*)</g)].map((m) => m[1]);
+        expect(tabs((await get('/mbb/draft?season=2025')).html)).toEqual(['Class', 'My board', 'College seasons']);
+        const was = [FLAGS.mbb, FLAGS['bball-draft-board']];
+        FLAGS.mbb = FLAGS['bball-draft-board'] = 'on';
+        try {
+            expect(tabs((await get('/mbb/draft?season=2025', { flagOverrides: bballOnly('bball-draft-board') })).html)).toEqual(['Class', 'My board']);
+            expect(tabs((await get('/mbb/draft?season=2025', { flagOverrides: { ...bballOnly('bball-draft-board'), 'gop-plus': true } })).html)).toEqual(['Class', 'My board', 'College seasons (Plus)']);
+        } finally { [FLAGS.mbb, FLAGS['bball-draft-board']] = was; }
     });
     test('college seasons: every rated season of a pick, newest first, and the change', async () => {
         const { html } = await get('/mbb/draft?view=seasons&season=2019');

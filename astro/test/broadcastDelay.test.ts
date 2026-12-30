@@ -1,5 +1,6 @@
 // ACC-2026-0495 'bball-broadcast-delay': a live basketball game page runs the reader's chosen seconds behind. Real processor
 // payloads cut part-way through, as test/latestStrip.test.ts does. No network.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';

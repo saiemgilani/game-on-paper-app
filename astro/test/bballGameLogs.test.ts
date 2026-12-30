@@ -2,6 +2,7 @@
 // game-set-*.json.gz). The joins are checked against the data itself: each game's box agrees with his per-game shot rows,
 // and TS% recomputed from the box agrees with the producer's game_player_rates, so a wrong ESPN <-> stats game mapping
 // fails. Every read is mocked and fetch throws.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -303,6 +304,24 @@ const render = (C: any, props: Record<string, unknown>, league: string, path: st
     container.renderToString(C, { props, request: new Request(`https://gameonpaper.com${path}`), locals: { league } as App.Locals });
 
 describe('the logs', () => {
+    test('a pro game the stats feed never had (the All-Star Game) is left out; the newest game keeps its row without numbers', async () => {
+        const reads = await retrievePlayerGameLog('nba', 2026, PID);
+        const before = playerLogRows(mpjGames(), reads, false);
+        const played = [...before.map((r) => ({ game_id: r.gameId, espn_game_id: r.espnGameId ?? r.gameId, date: r.game.date, home_away: 'home' as 'home' | 'away', opponent_id: 1, opponent: r.game.opponent, win: true }))];
+        const blank = (id: string, date: string) => ({ game_id: id, espn_game_id: id, date, home_away: 'away' as 'home' | 'away', opponent_id: 99, opponent: 'COOP', win: true });
+        const ids = (xs: typeof played, college = false) => playerLogRows([], { ...reads, played: xs }, college).map((r) => r.gameId);
+        const mid = [...played.slice(0, 5), blank('allstar', played[4].date), ...played.slice(5)];
+        expect(ids(mid)).toEqual(played.map((p) => p.game_id));
+        expect(ids([...played, blank('tonight', '2026-12-29')])).toEqual([...played.map((p) => p.game_id), 'tonight']);
+        expect(ids(mid, true)).toContain('allstar');
+    });
+    test("without Plus's parts: neither the POE nor the EPV+ column, everything else kept", async () => {
+        const reads = await retrievePlayerGameLog('nba', 2026, PID, { poe: false, epv: false });
+        expect([reads.poe.size, reads.epv.size, reads.degraded]).toEqual([0, 0, false]);
+        const html = await render(BbPlayerGameLog, { games: mpjGames(), reads }, 'nba', `/nba/players/${PID}`);
+        for (const h of ['TS%', 'USG%', 'ORtg', 'DRtg']) expect(html).toContain(h);
+        expect(html).not.toMatch(/POE|EPV/);
+    });
     test('player, NBA: every column, shaded cells, the consistency line; last 5 shows five games still shaded against the season', async () => {
         const reads = await retrievePlayerGameLog('nba', 2026, PID);
         const html = await render(BbPlayerGameLog, { games: mpjGames(), reads }, 'nba', `/nba/players/${PID}`);

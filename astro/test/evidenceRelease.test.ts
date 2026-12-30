@@ -49,7 +49,14 @@ const live = {
     completed: measured, index: { ...captured, lastFullProduction: { generated_at: captured.generated_at } },
 };
 const names = ['nba', 'bball-nba-cup', 'agent-demo', 'slate-sorts', 'gop-plus'];
-const registry = { FLAG_EVIDENCE, flagGroups, FLAGS: Object.fromEntries(names.map(name => [name, 'preview'])) };
+// the league and one page inside it as they were in preview, so the dependency rule is tested after they open too
+const LEAGUE_ENTRIES = {
+    nba: { leagues: ['nba'], routes: ['/nba'], reads: ['nba/schedule'], gates: ['design-owner-signoff'] },
+    'bball-nba-cup': { leagues: ['nba'], routes: ['/nba/cup'], reads: ['nba/cup_standings'], requires: ['nba'] },
+};
+const registry = { FLAG_EVIDENCE: { ...LEAGUE_ENTRIES, ...FLAG_EVIDENCE },
+    flagGroups: { ...flagGroups, basketball: { ...flagGroups.basketball, nba: 'preview', 'bball-nba-cup': 'preview' } },
+    FLAGS: Object.fromEntries(names.map(name => [name, 'preview'])) };
 
 test('batch proposals keep owner decisions blank and hold even passing flags for preview dependencies and manual gates', () => {
     const report = releaseReview(live, registry, measured, []);

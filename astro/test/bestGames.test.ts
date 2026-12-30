@@ -2,6 +2,7 @@
 // template and the flag, on real Data API rows: `fixtures/best-games-wnba-2025.json.gz` is the board's own two reads of
 // the 2025 WNBA season (wnba.game_excitement and wnba.schedule), which match sdv-py season_game_excitement on that
 // season's release cell for cell (see fixtures/README.md).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

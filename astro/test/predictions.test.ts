@@ -4,6 +4,7 @@
  * snapshot and scored once the game is final. Nothing is ever recorded for a game that has started: no backfill from
  * after-the-fact data. In-memory KV with metadata; the scoreboard and team summaries are stubbed; no network.
  */
+import './helpers/basketballPreview';
 import capturedFinals from './fixtures/college-neutral-finals.json';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';

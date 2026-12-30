@@ -1,3 +1,4 @@
+import './helpers/basketballPreview';
 import { replayGuestScoring } from '../scripts/lib/guest-scoring';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';

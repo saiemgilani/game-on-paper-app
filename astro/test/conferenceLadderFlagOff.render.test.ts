@@ -6,6 +6,7 @@
  * menu entry to) and the sitemap. Only the random astro-island uid is normalized. A later, intentional change to one
  * of these refreshes them with `vitest -u`.
  */
+import './helpers/basketballPreview';
 import { FOOTBALL_DEC22_OFF, withFootballDec22Preview } from './helpers/footballOff';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';

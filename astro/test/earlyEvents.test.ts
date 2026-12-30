@@ -1,5 +1,6 @@
 // Early-season tournaments ('bball-early-events', ACC-2026-0526) on ESPN's real schedules: every noted game before January 10 of the
 // men's 2025-26 and 2026-27 and the women's 2026-27 seasons, with an answer key worked out apart from the site (fixtures/README.md).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

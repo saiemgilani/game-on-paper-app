@@ -1,6 +1,7 @@
 // ACC-2026-0390: from the NFL, Tools > Data & Sources and Changelog opened the college pages, under the college header.
 // The NFL now has its own copy of each (pages/nfl/data-sources.astro, pages/nfl/changelog/**); every other league keeps
 // the site's. The data-sources page itself is tested in dataStatus.render.test.ts.
+import './helpers/basketballPreview';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';

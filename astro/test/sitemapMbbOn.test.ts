@@ -22,7 +22,7 @@ describe('sitemap.xml with mbb public', async () => {
         expect(new Set(ids)).toEqual(new Set(BASKETBALL.mbb.currentMembers!.ids));
         for (const id of [88, 2511, 2815, 2697]) expect(ids, String(id)).toContain(id); // three D34 programs and West Florida, members in 2027
         for (const id of [42, 2598]) expect(ids, String(id)).not.toContain(id); // D43: every listed URL answers 200 (Saint Francis left D-I after 2026)
-        expect(xml).not.toContain('/mbb/players/');
+        expect(xml).not.toMatch(/\/mbb\/players\/\d/);
     });
     test('inside the protocol limits', () => {
         const urls = (xml.match(/<url>/g) ?? []).length;

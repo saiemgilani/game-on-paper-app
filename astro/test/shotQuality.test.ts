@@ -2,6 +2,7 @@
 // page-side steps (the flag gates each read; the NBA/WNBA game read is the game's day in the scoreboard zone, college's the
 // ESPN game id; a failed read keeps the page and is never cached) and the three templates, on real Data API reads
 // (fixtures/README.md: shot-quality.json.gz, the reads resources/shotQuality.ts makes). Every read is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

@@ -21,7 +21,9 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^adj_(net|off|def)$/, 'Adjusted net rating (Adj. net, Adj. EM)'],
     [/^so[sv]$/, 'Strength of schedule (SOS) and strength of victory (SOV)'],
     [/^(current|season)(_[od])?$/, 'Season impact and current impact'],
-    [/^(adj_rapm|[od]_rapm|rapm|[od]?spm|[od]?bpm|boban|impact_war)$/, 'Impact ratings (RAPM, SPM, BPM, BOBAN)'],
+    [/^(adj_rapm|[od]_rapm|rapm|[od]?spm|boban|impact_war)$/, 'Impact ratings (RAPM, SPM, BPM, BOBAN)'],
+    // on its own: BPM is the free number, and the entry above is about the rest of the panel
+    [/^[od]?bpm$/, 'Box plus-minus (BPM)'],
     [/^(war(_[a-z]+)?|vorp|rating)$/, 'Wins above replacement (WAR)'],
     [/^(poe(_per_shot|_se)?|xpts|xpps|fg_pct_oe)$/, 'Points over expected (POE)'],
     [/^off$/, 'Offensive rating (ORtg)'],

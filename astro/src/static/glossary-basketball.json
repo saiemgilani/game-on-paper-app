@@ -14,6 +14,15 @@
             }
         }
     ],
+    "B": [
+        {
+            "term": "Box plus-minus (BPM)",
+            "slug": "box-plus-minus-bpm",
+            "definition": "A player's box score turned into points per 100 possessions better or worse than an average player, for offense, defense and in total. 0 is average, positive is better at both ends. It knows only what the box score counts, so defense away from the ball is mostly missed. Shown on player pages and on the NBA and WNBA impact leaderboards.",
+            "source": "",
+            "flag": "bball-leaderboards-v2"
+        }
+    ],
     "D": [
         {
             "term": "Defensive rating (DRtg)",
@@ -24,8 +33,13 @@
         {
             "term": "Depth ladder",
             "slug": "depth-ladder",
-            "definition": "A team page's players on five tiers by their WAR percentile among the league-season's players who were on the floor for at least a tenth of a team's possessions: Star (95 and up, about the top 5%), Starter (80 to under 95), Rotation (50 to under 80), Bench (20 to under 50) and Fringe (under 20). A player under that possession floor is not placed: WAR counts playing time, so a call-up who barely played would otherwise sit in the middle. Beside each tier, the league median: the median number of players per team in it, a team with nobody there counting 0. A player traded during the season is on every team they played for, with their full-season tier, and counts in each team's median. College team pages also offer conference tiers: the same ladder among the players of the team's conference, beside the conference median.",
-            "source": ""
+            "definition": "A team page's players on five tiers by their WAR percentile among the league-season's players who were on the floor for at least a tenth of a team's possessions: Star (95 and up, about the top 5%), Starter (80 to under 95), Rotation (50 to under 80), Bench (20 to under 50) and Fringe (under 20). A player under that possession floor is not placed: WAR counts playing time, so a call-up who barely played would otherwise sit in the middle. Beside each tier, the league median: the median number of players per team in it, a team with nobody there counting 0. A player traded during the season is on every team they played for, with their full-season tier, and counts in each team's median.",
+            "source": "",
+            "flag": "bball-depth-ladder",
+            "leagues": [
+                "nba",
+                "wnba"
+            ]
         }
     ],
     "E": [
@@ -75,9 +89,9 @@
         {
             "term": "Garbage time",
             "slug": "garbage-time-basketball",
-            "definition": "A game enters garbage time at the first possession during which the margin is at least 25 with 10:00 or less left in regulation, at least 20 with 5:00 or less, or at least 15 with 2:00 or less (at least 15 in overtime), while three or fewer of the game's ten starters are on the floor, and stays there to the end. The possession that triggers it counts as garbage time, its own points included. The Situations sections offer Garbage time out, every possession outside it.",
+            "definition": "A game enters garbage time at the first possession during which the margin is at least 25 with 10:00 or less left in regulation, at least 20 with 5:00 or less, or at least 15 with 2:00 or less (at least 15 in overtime), while three or fewer of the game's ten starters are on the floor, and stays there to the end. The possession that triggers it counts as garbage time, its own points included. The game page's player box can leave it out.",
             "source": "",
-            "flag": "bball-situational"
+            "flag": "bball-box-splits"
         }
     ],
     "I": [

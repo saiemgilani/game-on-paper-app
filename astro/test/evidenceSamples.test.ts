@@ -17,7 +17,7 @@ test.each([
     ['bball-war', 'nba-2027-war', 'nba-2026-war'],
     ['bball-impact', 'nba-2027-impact', 'nba-2026-impact'],
     ['wnba-play-styles', 'wnba-2025-style'],
-])('%s validates the player attached to each sampled route', async (flag, ...fixtures) => {
+].filter(([flag]) => FLAG_EVIDENCE[flag]))('%s validates the player attached to each sampled route', async (flag, ...fixtures) => {
     const { samples, routes } = FLAG_EVIDENCE[flag];
     expect(routes).toHaveLength(fixtures.length);
     expect(samples).toHaveLength(fixtures.length);

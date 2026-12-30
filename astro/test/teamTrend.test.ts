@@ -2,6 +2,7 @@
 // Data API reads (fixtures/README.md: team-trend-*.json.gz, team-split-nba-2026.json.gz). The board's totals are checked
 // against the league's own arithmetic (every game is between two league teams), the curve against the producer's
 // exp_wins, the split's ratings against a hand sum of the fixture rows. Every read is mocked and fetch throws.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

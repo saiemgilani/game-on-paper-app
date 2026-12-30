@@ -1,3 +1,4 @@
+import './helpers/basketballPreview';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';

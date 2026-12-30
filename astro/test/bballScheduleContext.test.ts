@@ -3,6 +3,7 @@
 // margin is the schedule's final score, the producer's ATS result agrees with the team's margin plus its spread (so a home /
 // away flip fails), every opponent maps to a strength row, and each game's box minutes add up to five players for the game.
 // Every read is mocked and fetch throws.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

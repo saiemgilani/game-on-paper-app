@@ -46,7 +46,7 @@ const releases: ReadonlySet<string> = new Set<FlagName>([
     'about-page', 'ball-spot-strip', 'bball-best-games', 'bball-best-stretches', 'bball-betting-record',
     'bball-blended-rating', 'bball-box-splits', 'bball-bracket-picker', 'bball-broadcast-delay', 'bball-career-chart',
     'bball-coach-staff', 'bball-coaches', 'bball-college-coaches', 'bball-college-pros', 'bball-college-ranks', 'bball-compare',
-    'bball-conferences', 'bball-depth-ladder', 'bball-early-events', 'bball-factor-points', 'bball-game-flow',
+    'bball-conferences', 'bball-depth-ladder', 'bball-depth-ladder-college', 'bball-early-events', 'bball-factor-points', 'bball-game-flow',
     'bball-game-info', 'bball-game-leaders', 'bball-game-logs', 'bball-game-set', 'bball-game-shooting',
     'bball-garbage-time', 'bball-gei', 'bball-hub', 'bball-hub-dashboards', 'bball-hub-tonight', 'bball-hub-trending',
     'bball-impact-factors', 'bball-inside-the-game', 'bball-latest-strip', 'bball-leaderboards-conference',

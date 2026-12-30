@@ -1,6 +1,7 @@
 // ACC-2026-0227: a season's players ranked in each box score stat, behind 'bball-player-rank-table'. The rows
 // (fixtures/README.md: player-ranks.json.gz) are every qualified player of the 2025-26 NBA and men's college seasons as
 // sportsdataverse-py's `player_season_ranks` ranks them. Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

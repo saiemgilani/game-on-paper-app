@@ -1,6 +1,7 @@
 // BB-G12 ('bball-rank-neighbors'): football's nearby-rank lists on the basketball team pages, on real Data API reads
 // (fixtures/README.md, "BB-G12 nearby ranks"): every 2025-26 NBA team_strength row and Duke's D-I top 12 by net rating,
 // twelve measures each. Player lists are held (no producer-ranked player table with a minimum yet): no read, no section.
+import './helpers/basketballPreview';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

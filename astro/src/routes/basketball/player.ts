@@ -290,7 +290,8 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     let gameLog: PlayerLogReads | null | undefined;
     if (games && isFeatureEnabled('bball-game-logs', Astro.locals)) {
         try {
-            gameLog = await retrievePlayerGameLog(league, season, personId);
+            // POE and EPV added are Plus's numbers: without them the log has neither column
+            gameLog = await retrievePlayerGameLog(league, season, personId, { poe: isFeatureEnabled('bball-poe', Astro.locals), epv: isFeatureEnabled('bball-epv', Astro.locals) });
             if (gameLog.degraded) degraded = true;
         } catch (e) {
             gameLog = null;

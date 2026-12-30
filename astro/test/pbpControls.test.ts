@@ -2,6 +2,7 @@
 // filters, a "big WP swings only" switch, the points and WPA columns beside home WP, and the `?order=` sort (newest first
 // while live, oldest first otherwise). Real processor and Data API fixtures from all four leagues; flag off is the
 // byte-identity snapshots' business (test/nba/byteIdentity.render.test.ts) plus the `?order=`-ignored check here.
+import './helpers/basketballPreview';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

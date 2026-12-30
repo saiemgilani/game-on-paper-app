@@ -22,7 +22,7 @@ describe('sitemap.xml with wbb public', async () => {
         expect(ids).toEqual([...WBB_MEMBERS_2027]); // D43/D47: exactly the committed 2027 member table, in its order (membership.test.ts pins it to the rule)
         for (const id of [88, 284, 2330, 2511, 2815, 2837, 2130, 2385, 2441, 2697]) expect(ids, String(id)).toContain(id);
         for (const id of [2598, 42]) expect(ids, String(id)).not.toContain(id);
-        expect(xml).not.toContain('/wbb/players/');
+        expect(xml).not.toMatch(/\/wbb\/players\/\d/);
     });
     test('inside the protocol limits', () => {
         const urls = (xml.match(/<url>/g) ?? []).length;

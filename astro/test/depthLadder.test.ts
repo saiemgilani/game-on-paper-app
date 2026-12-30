@@ -2,6 +2,7 @@
 // depth-ladder-2025.json.gz): the 2024-25 Brooklyn Nets' and Duke's roster_tiers rows (a traded player on every team he
 // played for) and each league's roster_tier_shape (Duke's: Division I and its conference). The page reads the two tables
 // and lays them out; every tier, band and median is the producer's.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

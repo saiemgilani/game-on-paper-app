@@ -3,6 +3,7 @@
 // cache, and the page: panel shown, hidden, and the flag-off page byte for byte. Fixtures: the four leagues' ingested
 // finals (fixtures/<lg>/game_*_api.json) with their assisters and season averages captured from the Data API
 // (fixtures/README.md: game-leaders-*.json.gz). Every Data API read here is mocked.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

@@ -1,6 +1,7 @@
 // BB-G5: the team season block behind 'bball-team-season'. The pure steps (split order, the schedule joined to each
 // game's rates), the page-side step (the flag gates the read; a failed read keeps the page and is never cached) and the
 // template, on real Data API reads (fixtures/README.md: team-season-*.json.gz, the five reads resources/teamSeason.ts makes).
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

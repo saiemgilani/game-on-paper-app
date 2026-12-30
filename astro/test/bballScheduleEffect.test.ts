@@ -2,6 +2,7 @@
 // ledger (fixtures/README.md, team-adjustment-ledger-college.json.gz): Duke (150) and South Carolina (2579) 2024-25, men and women,
 // and Texas (251) men 2025-26 for the page, beside the real dashboard captures (mbb/dashboardFixtures.ts).
 // The section only averages the producer's rows, so its figures are checked against the ledger's own adj_em.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

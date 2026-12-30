@@ -45,6 +45,11 @@ const ent = (tier: string, days: number) => JSON.stringify({ tier, expires: new 
 beforeEach(() => kv.m.clear());
 afterEach(() => vi.restoreAllMocks());
 
+test("a script error is logged; the browser's harmless resize notice is not", async () => {
+    expect((await log({ type: 'js_error', name: 'TypeError: x is undefined', value: 'at y', path: '/nba' })).row).not.toBeNull();
+    expect(await log({ type: 'js_error', name: 'ResizeObserver loop completed with undelivered notifications.', value: '', path: '/nba/game/1' })).toEqual({ status: 200, row: null });
+});
+
 describe('POST /api/client-log, a feature event', () => {
     test('no session: counted as free, with no ip or user agent', async () => {
         expect(await log({ type: 'feature', name: 'Paywall Seen', path: '/year/2025/teams/turnover-luck' })).toEqual({

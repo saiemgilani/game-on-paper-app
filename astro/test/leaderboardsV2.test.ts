@@ -4,6 +4,7 @@
 //   2. sorting uses a different value than the one shown;
 //   3. percentiles are computed on a different basis than the one shown.
 // Plus: the reads' exact queries, the flag, failed / empty reads, impact without percentiles, the qualified filter.
+import './helpers/basketballPreview';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';

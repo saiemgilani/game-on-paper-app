@@ -13,6 +13,7 @@ import { IMPACT_FLOOR } from '../../src/resources/leaderboards';
 import { gamesBetween, movers, signed2 } from '../../src/utils/bballDaily';
 import { bballOnly } from '../helpers/flags';
 import { withoutRoot } from '../helpers/astroRoot';
+import { FLAGS } from '../../src/utils/features';
 import NotFound from '../../src/pages/404.astro';
 
 const fetched: string[] = [];
@@ -227,6 +228,19 @@ describe('the page', () => {
 });
 
 describe('who sees it', () => {
+    test('a visitor before Plus launches: the same ratings as preview, with their flag still closed everywhere else', async () => {
+        for (const lg of ['nba', 'wnba'] as const) {
+            serve(lg);
+            const seen = await page(lg), was = FLAGS['bball-daily'];
+            FLAGS['bball-daily'] = 'on';
+            try {
+                const { html, res } = await page(lg, { preview: false });
+                expect(res.status, lg).toBe(200);
+                for (const id of ['daily-up', 'daily-down']) expect(tableRows(html, id), lg).toEqual(tableRows(seen.html, id));
+                expect(html.slice(html.indexOf('id="daily"')), lg).not.toMatch(/plus-teaser|GoP Plus/);
+            } finally { FLAGS['bball-daily'] = was; }
+        }
+    });
     test("'bball-daily' off: the site's 404, no read", async () => {
         serve('nba');
         for (const lg of ['nba', 'wnba'] as const) {

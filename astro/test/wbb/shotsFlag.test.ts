@@ -1,4 +1,5 @@
 // The shooting pages sit behind the same 'wbb' flag as the scoreboard: plan #4's middleware loop gates the whole prefix.
+import '../helpers/basketballPreview';
 import { describe, expect, test, vi } from 'vitest';
 
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => (k === 'ADMIN_PASS' ? 'test-secret' : undefined) }));

@@ -20,7 +20,7 @@ import { isNcaaDashboards } from '../../basketball/dashboards';
 import { playerHref, seasonQuery } from '../../nba/links';
 import { compareHref } from '../../utils/compare';
 import { impactRows, shootingRows, valueRows, type CompareRow } from '../../utils/basketballCompare';
-import { isFeatureEnabled } from '../../utils/features';
+import { isFeatureEnabled, isPlusWithheld } from '../../utils/features';
 import { LEAGUES, leaguePath, playerPhotoSrc } from '../../utils/league';
 import { formatRank, generateColorRampValue, ordinal } from '../../utils/misc';
 
@@ -51,7 +51,7 @@ const cards = entries.map((e) => {
         href: playerHref(e.player.person_id, seasonQuery(e.season, current), league),
         sections: [
             // an Impact with no rows (college with nothing to show) is left out, not an empty table; a failed read keeps its note
-            ...(e.impact !== undefined ? [{ id: 'impact', title: 'Impact', rows: impactRows(e.impact, college, relabelWar, bpmOnly), failed: e.impact === null, plusNote: bpmOnly }].filter((s) => s.failed || s.rows.length) : []),
+            ...(e.impact !== undefined ? [{ id: 'impact', title: 'Impact', rows: impactRows(e.impact, college, relabelWar, bpmOnly), failed: e.impact === null, plusNote: bpmOnly && !isPlusWithheld(Astro.locals) }].filter((s) => s.failed || s.rows.length) : []),
             ...(e.war !== undefined ? [{ id: 'value', title: 'Value', rows: valueRows(e.war), failed: e.war === null }] : []),
             { id: 'shooting', title: 'Shooting', rows: shootingRows(e.player, e.row), failed: false },
         ],
