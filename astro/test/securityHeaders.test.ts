@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FLAGS } from '../src/utils/features';
 import { playerPhotoSrc } from '../src/utils/league';
-import { CSP_POLICY, cspHeader, SECURITY_HEADERS, withPreviewCsp, withSecurityHeaders } from '../src/utils/securityHeaders';
+import { CSP_POLICY, cspHeader, EMBED_CSP_POLICY, SECURITY_HEADERS, withPreviewCsp, withSecurityHeaders } from '../src/utils/securityHeaders';
 import { POST as cspReport } from '../src/pages/api/csp-report';
 
 // Lane G12 (ACC-2026-0183): every Worker response carries the security headers, cache HITs included, and the
@@ -187,6 +187,31 @@ describe('POST /api/csp-report', () => {
                 'line-number': '1', 'effective-directive': 'script-src-elem', 'blocked-uri': 'inline',
                 page: event['document-uri'].split('?')[0],
             });
+        } finally { warn.mockRestore(); }
+    });
+    test("says whether the report's policy is the one we send now, and never logs the policy", async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const event = JSON.parse(readFileSync(new URL('./fixtures/csp-chromium-report.json', import.meta.url), 'utf8'))['csp-report'];
+            const labels = async (policy: unknown) => {
+                await post(JSON.stringify({ 'csp-report': { ...event, 'original-policy': policy } }), '192.0.2.5');
+                await post(JSON.stringify([{ type: 'csp-violation', url: event['document-uri'],
+                    body: { effectiveDirective: 'img-src', blockedURL: 'inline', originalPolicy: policy } }]), '192.0.2.5');
+                const lines = warn.mock.calls.splice(0).map(([l]) => l as string);
+                expect(lines).toHaveLength(2);
+                for (const l of lines) expect(l).not.toMatch(/original|plausible|report-uri|default-src/);
+                return lines.map((l) => JSON.parse(l.slice('csp-report '.length)).policy);
+            };
+            expect(await labels(CSP_POLICY)).toEqual(['current', 'current']);
+            expect(await labels(EMBED_CSP_POLICY)).toEqual(['current', 'current']);
+            // the same policy written back another way: directives and sources reordered, a full report-uri
+            const rewritten = CSP_POLICY.replace('report-uri /', 'report-uri https://gameonpaper.com/').split('; ').reverse()
+                .map((d) => { const [k, ...v] = d.split(' '); return [k, ...v.reverse()].join(' '); }).join(';  ') + ';';
+            expect(await labels(rewritten)).toEqual(['current', 'current']);
+            // a policy with one source fewer (Cloudflare's script, added in PR 989), and the fixture's own
+            expect(await labels(CSP_POLICY.replace(' https://static.cloudflareinsights.com', ''))).toEqual(['other', 'other']);
+            expect(await labels(event['original-policy'])).toEqual(['other', 'other']);
+            for (const none of [undefined, null, '', '  ', { a: 1 }]) expect(await labels(none)).toEqual([undefined, undefined]);
         } finally { warn.mockRestore(); }
     });
     test('logs the directive and the page path, never the query string', async () => {
