@@ -68,7 +68,7 @@ async function page(league: 'cfb' | 'nfl', espnId: string, seasonRows: any[], us
 /** a profile row's cells, the metric label first, tags stripped */
 const row = (html: string, key: string) => {
     const tr = html.match(new RegExp(`<tr[^>]*data-profile-row="${key}"[^>]*>([\\s\\S]*?)</tr>`))![1];
-    return [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+    return [...tr.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
 };
 
 describe("'player-profile-tiles'", () => {
@@ -79,6 +79,12 @@ describe("'player-profile-tiles'", () => {
         expect(html).toContain('data-flag="player-profile-tiles"');
         expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="player-profile-tiles"'));
         expect(html).toContain('id="player-profile-rushing"');
+        expect(html).toContain('aria-labelledby="player-profile-rushing-caption" tabindex="0"');
+        expect(html).toContain('Rushing profile · 2025');
+        expect(html).toContain('Targets and share of team · 2025');
+        expect(html).toMatch(/aria-label="[^"]+, 2025" href="\/year\/2025\/team\/142"/);
+        expect(html).toMatch(/data-profile-row="first-down-share"[^>]*>\s*<th scope="row"/);
+        expect(html).toContain('align-self-center text-small text-body-secondary');
         expect(row(html, 'carries')).toEqual(['Carries', '243']);
         expect(row(html, 'line')).toEqual(['4 or fewer yards', '58.8%']);
         expect(row(html, 'second')).toEqual(['Second level (5-10)', '25.9%']);

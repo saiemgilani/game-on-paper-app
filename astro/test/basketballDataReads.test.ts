@@ -53,6 +53,21 @@ test('WAR belongs to exactly the requested player-season, including text college
     }
 });
 
+test('a traded player retains own-event value when the EPV sample and rank are invalid', async () => {
+    const { season, player_id, season_row: [row] } = players.epvProof.find((p: { season_row: Row[] }) => p.season_row[0].teams === 2);
+    reply([{ ...row, games: 0.5, own_actions: -1, epv_own_rank: 0 }]);
+    const [result] = await retrievePlayerEpv('nba', season, Number(player_id));
+    expect(result).toMatchObject({ games: null, own_actions: null, epv_own_rank: null, epv_own_pct: null, epv_own: row.epv_own });
+});
+
+test('a contradictory on-court EPV is withheld without replacing the producer value', async () => {
+    for (const { league, season, player_id, season_row: [row] } of players.epvProof) {
+        reply([{ ...row, epv_on: row.epv_on + 1 }]);
+        const [result] = await retrievePlayerEpv(league, season, Number(player_id));
+        expect(result).toMatchObject({ epv_on: null, epv_own: row.epv_own, games: row.games });
+    }
+});
+
 test('EPV accepts a traded player once and rejects repeated or mismatched season summaries', async () => {
     for (const { league, season, player_id, season_row } of players.epvProof) {
         await checkPlayer(() => retrievePlayerEpv(league, season, Number(player_id)), season_row[0], 'epv_own');

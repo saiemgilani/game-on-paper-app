@@ -58,14 +58,15 @@ const thinTargets = college && !qb && passN > 0 && season >= 2021 && season <= 2
         ) : locked ? (
             <PlusTeaser inPanel id="player-value-plus" rest={`his ${season} wins above replacement`} />
         ) : (
-            <div class="table-responsive" id="player-value-table">
+            <div class="table-responsive" id="player-value-table" role="region" aria-labelledby="player-value-caption" tabindex="0">
                 <table class="table table-sm">
+                    <caption class="caption-top fw-bold text-body" id="player-value-caption">{name} · {season} regular season WAR</caption>
                     <thead>
                         <tr>
-                            <th class="text-left" colspan="1"><span class="visually-hidden">Component</span></th>
-                            <th class="text-center" colspan="1"><abbr title="Wins above replacement">WAR</abbr></th>
-                            <th class="text-center" colspan="1"><abbr title="Model estimate of the win probability he adds per play, against the league average">iWPA/Play</abbr></th>
-                            <th class="text-center" colspan="1">Plays</th>
+                            <th scope="col" class="text-left" colspan="1"><span class="visually-hidden">Component</span></th>
+                            <th scope="col" class="text-center" colspan="1"><abbr title="Wins above replacement">WAR</abbr></th>
+                            <th scope="col" class="text-center" colspan="1"><abbr title="Model estimate of the win probability he adds per play, against the league average">iWPA/Play</abbr></th>
+                            <th scope="col" class="text-center" colspan="1">Plays</th>
                         </tr>
                     </thead>
                     <tbody>

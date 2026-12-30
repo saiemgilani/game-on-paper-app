@@ -33,11 +33,9 @@ const { keys, letterSports } = Astro.props;
     </div>
 </div>
 <script>
-    document.getElementById("glossary-section-picker")?.addEventListener("change", (e: Event) => {
-        // every option is an in-page anchor
-        const href = (e.target as HTMLSelectElement).value;
-        if (href && href.startsWith("#")) {
-            document.getElementById(href.replace("#", ""))?.scrollIntoView({ behavior: "smooth"})
-        }
-    })
+    import { jumpToSection } from '../../utils/sectionJump';
+    import { selectElement } from '../../utils/selectElement';
+
+    const picker = selectElement(document, '#glossary-section-picker');
+    picker?.addEventListener('change', () => jumpToSection(picker, window));
 </script>

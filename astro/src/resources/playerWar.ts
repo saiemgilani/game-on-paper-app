@@ -10,6 +10,7 @@
  * Every number is the producer's (rule B6): the panel reads and formats. Reads are strict and bounded by the game page's
  * read timeout, so an outage or a stall is the panel's "unavailable" line, never "no rows".
  */
+import { playerStanding } from '../utils/playerWar';
 import { seasonRow } from './sdv/footballChecks';
 import { retrieveRowsFrom, SDVRequestError, PLAYER_READ_TIMEOUT_MS } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
@@ -90,8 +91,22 @@ export function retrievePlayerWar(league: BasketballLeague, season: number, pers
 }
 
 /** His `epv_player_seasons` row (one, or none before the season's build). Call only when hasEpv. */
-export function retrievePlayerEpv(league: BasketballLeague, season: number, personId: number): Promise<EpvPlayerSeasonRow[]> {
-    return read<EpvPlayerSeasonRow>(league, 'epv_player_seasons', season, personId);
+export async function retrievePlayerEpv(league: BasketballLeague, season: number, personId: number): Promise<EpvPlayerSeasonRow[]> {
+    const rows = await read<EpvPlayerSeasonRow>(league, 'epv_player_seasons', season, personId);
+    return rows.map(row => {
+        const { games, own_actions: actions, off_epv_on: offense, def_epv_on: defense, epv_on: net } = row;
+        const standing = playerStanding(row.epv_own, row.epv_own_rank, row.epv_own_pct);
+        // Keep the producer's own-event value when just the on-court split disagrees.
+        const disagrees = offense != null && defense != null && net != null && (offense - defense).toFixed(1) !== net.toFixed(1);
+        return {
+            ...row,
+            games: games != null && Number.isSafeInteger(games) && games > 0 ? games : null,
+            own_actions: actions != null && Number.isSafeInteger(actions) && actions >= 0 ? actions : null,
+            epv_own_rank: standing.rank,
+            epv_own_pct: standing.pct,
+            epv_on: disagrees ? null : net,
+        };
+    });
 }
 
 /**

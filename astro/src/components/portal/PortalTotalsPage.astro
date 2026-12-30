@@ -33,8 +33,10 @@ const teamView = isFeatureEnabled('cfb-portal-team', Astro.locals);
 // available without treating unavailable counts as zero.
 const teamOptions = teamView ? totals?.teams ?? portalTeams(season).map(t => ({ id: t.team_id, name: t.name })) : [];
 const requestedTeam = Astro.url.searchParams.get('team');
-const outageTeam = totals === null ? teamOptions.find(t => String(t.id) === requestedTeam) : undefined;
-const selectedTeam = team?.id ?? outageTeam?.id;
+const linkedTeam = !team ? teamOptions.find(t => String(t.id) === requestedTeam) : undefined;
+const selectedTeam = team?.id ?? linkedTeam?.id;
+const positions = (team?.totals ?? totals)?.positions ?? [];
+const hasMoves = !!totals && totals.total.losses + totals.total.gains > 0;
 const running = portalRunning(season, today);
 const stamp = totals ? freshnessStamp(await sdvIngestStamp('cfb', 'portal_entries')) : null;
 
@@ -123,9 +125,8 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                 </div>
             </div>
         </div>
-        {totals === null && <p class="text-muted" id="portal-unavailable">The portal totals are temporarily unavailable. Please try again shortly.
-            {outageTeam && <> <a href={teamHref(outageTeam.id)}>View {cleanTextForTeam(outageTeam.name, outageTeam.id)}</a></>}
-        </p>}
+        {totals === null && <p class="text-muted" id="portal-unavailable">The portal totals are temporarily unavailable. Please try again shortly.</p>}
+        {linkedTeam && <p><a href={teamHref(linkedTeam.id)}>View {cleanTextForTeam(linkedTeam.name, linkedTeam.id)}</a></p>}
         {totals && totals.total.losses + totals.total.gains === 0 && <p class="text-muted" id="portal-empty">No {noun}players{running ? ' yet' : ''} for {season}.{totals.withdrawn > 0 && ` ${count(totals.withdrawn)} withdrew.`}</p>}
         {totals && totals.total.losses + totals.total.gains > 0 && (
             <p id="portal-summary">
@@ -144,8 +145,9 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
             {team.totals.withdrawn > 0 && ` Another ${count(team.totals.withdrawn)} withdrew and stayed.`}
         </p>
         )}
-        {totals && totals.total.losses + totals.total.gains > 0 && (
+        {totals && (hasMoves || positions.length > 0) && (
         <Fragment>
+            {totals.undated > 0 && !totals.days.length && <p class="text-muted">No daily breakdown is available. The source lists {players(totals.undated)} without an entry date.</p>}
             {chart && chart.days.length > 0 && busiest && (
             <div class="row mb-3">
                 <div class="col-12">
@@ -160,7 +162,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
             </div>
             )}
             <div class="row">
-                <div class="col-12 col-lg-5 mb-3">
+                {positions.length > 0 && <div class="col-12 col-lg-5 mb-3">
                     <Panel id="portal-positions" title={team ? `By Position: ${cleanTextForTeam(team.name, team.id)}` : 'By Position'} show={true}>
                         <div slot="panel-body" class="table-responsive" tabindex="0" role="region" aria-label="Portal totals by position">
                             <table class="table table-sm mb-0" id="portal-position-table">
@@ -169,7 +171,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                                     {COLUMNS.map((c) => <th class="text-center"><abbr title={c.hover}>{c.label}</abbr></th>)}
                                 </tr></thead>
                                 <tbody>
-                                    {(team?.totals ?? totals).positions.map((p) => (
+                                    {positions.map((p) => (
                                         <tr data-position={p.position} class:list={{ 'table-active': p.position === position }}>
                                             <td class="text-left text-nowrap">{p.position}</td>
                                             {COLUMNS.map((c) => <td class="text-center numeral">{cell(p, c.key)}</td>)}
@@ -179,8 +181,8 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                             </table>
                         </div>
                     </Panel>
-                </div>
-                <div class="col-12 col-lg-7 mb-3">
+                </div>}
+                {hasMoves && <div class="col-12 col-lg-7 mb-3">
                     <Panel id="portal-teams" title={position ? `By Team (${position})` : 'By Team'} show={true}>
                         <div slot="panel-body" class="table-responsive" tabindex="0" role="region" aria-label="Portal totals by team">
                             <table class="table table-sm table-fix-first-col mb-0" id="portal-team-table">
@@ -204,7 +206,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                             </table>
                         </div>
                     </Panel>
-                </div>
+                </div>}
             </div>
         </Fragment>
         )}

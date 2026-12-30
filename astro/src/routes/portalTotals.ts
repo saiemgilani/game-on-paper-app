@@ -52,10 +52,11 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
     const tomorrow = nextDay(today);
     const turns = () => portalSeasonOn(tomorrow) !== latest || portalWindowText(season, today) !== portalWindowText(season, tomorrow)
         || portalRunning(season, today) !== portalRunning(season, tomorrow);
+    let fallback = false;
     try {
         let rows = await retrievePortalRows(season);
         // November, before the new season's first entry: open on the last one
-        const fallback = rows.length === 0 && asked === undefined && latest > PORTAL_FIRST_SEASON;
+        fallback = rows.length === 0 && asked === undefined && latest > PORTAL_FIRST_SEASON;
         if (fallback) rows = await retrievePortalRows(--season);
         // The newest season's empty response retries after one minute. Do not
         // mask its first publication behind hours of stale fallback HTML.
@@ -65,7 +66,7 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
         if (rows.length > 0) setCache(Astro, { ...policy, tags: ['season'] });
         else uncacheable(Astro);
         const totals = portalTotals(rows, season, easternDay, position);
-        const picked: PortalTeamCount | undefined = isFeatureEnabled('cfb-portal-team', Astro.locals) ? totals.teams.find((t) => String(t.id) === params.get('team')) : undefined;
+        const picked: PortalTeamCount | undefined = rows.length > 0 && isFeatureEnabled('cfb-portal-team', Astro.locals) ? totals.teams.find((t) => String(t.id) === params.get('team')) : undefined;
         return { ...view, season, fallback, totals, team: picked ? { id: picked.id, name: picked.name, totals: portalTotals(rows, season, easternDay, null, picked.id) } : null };
     } catch (e) {
         // the API's answer by its status alone: its text is never copied into the log, since the table is a paid one
@@ -74,6 +75,6 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
         // an outage is a 503 monitoring can see; the page still renders its controls
         Astro.response.status = 503;
         Astro.response.headers.set('Retry-After', '60');
-        return { ...view, season, totals: null, team: null };
+        return { ...view, season, fallback, totals: null, team: null };
     }
 }

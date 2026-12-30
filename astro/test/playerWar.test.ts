@@ -153,6 +153,21 @@ describe('warPanel', () => {
         expect([p.rating, p.poss, p.min, p.teams, p.ranked]).toEqual([NBA.rating, NBA.poss, NBA.min, 1, true]);
         expect(p.sources).toEqual([{ label: 'BPM', war: NBA.war_bpm }, { label: 'RAPM', war: NBA.war_rapm }, { label: 'BOBAN', war: NBA.war_boban }]);
     });
+    test('a missing WAR cannot carry a rank, shade or interval while VORP remains available', () => {
+        const p = warPanel([{ ...NBA, war: null }])!;
+        expect(p.war).toEqual({ value: null, rank: null, pct: null, lo: null, hi: null });
+        expect(p.vorp.value).toBe(NBA.vorp);
+    });
+    test('qualified ties remain visible, unlike invalid or orphaned percentiles', () => {
+        const p = warPanel([{ ...NBA, war_rank: 0, vorp_rank: 1.5, vorp_pct: 101 }])!;
+        expect(p.war).toMatchObject({ value: NBA.war, rank: null, pct: null });
+        expect(p.vorp).toMatchObject({ value: NBA.vorp, rank: 1.5, pct: null });
+    });
+    test('keep fractional possessions but omit impossible team counts and playing time', () => {
+        const p = warPanel([{ ...WNBA, teams: 1.5, min: -1 }])!;
+        expect(p).toMatchObject({ teams: null, min: null, poss: WNBA.poss });
+        expect(warPanel([{ ...NBA, poss: -1 }])!.poss).toBeNull();
+    });
     test('college: no sources; no row, no panel; no rank without the producer rank', () => {
         expect(warPanel([PW.mbbTeam[0]])!.sources).toEqual([]);
         expect(warPanel([])).toBeNull();
