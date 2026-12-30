@@ -596,6 +596,37 @@ describe('render', () => {
         window.close();
     });
 
+    test('a replacement over quota keeps the old board and still allows copying the new view', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/leaders/teams' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/leaders/teams';
+        const original = '?season=2023&lsort=plays_def';
+        window.localStorage.setItem(key, original);
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        const previous = open.href;
+        const write = vi.spyOn(window.Storage.prototype, 'setItem').mockImplementationOnce(() => {
+            throw new window.DOMException('full', 'QuotaExceededError');
+        });
+        try {
+            root.querySelector<HTMLButtonElement>('[data-save-board]')!.click();
+            expect(root.querySelector('[data-copy-status]')!.textContent).toContain('Device storage unavailable');
+            expect(window.localStorage.getItem(key)).toBe(original);
+            expect(open.href).toBe(previous);
+            expect(open.textContent).toContain('2023');
+            root.querySelector<HTMLButtonElement>('[data-copy-board]')!.click();
+            const field = root.querySelector<HTMLInputElement>('[data-board-link]')!;
+            expect(field.hidden).toBe(false);
+            expect(field.selectionEnd).toBe(field.value.length);
+            expect(new URL(field.value).searchParams.has('season')).toBe(false);
+        } finally {
+            write.mockRestore();
+            window.close();
+        }
+    });
+
     test('hiding every chart comparison labels the default until a companion returns', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const html = await render('nfl', { rows, view: { kind: 'season', season: 2025 } });

@@ -115,7 +115,7 @@ export const POST: APIRoute = async ({ request }) => {
                     'effective-directive': body.effectiveDirective,
                     'blocked-uri': body.blockedURL,
                     'source-file': body.sourceFile,
-                    'document-uri': body.documentURL ?? report.url,
+                    'document-uri': typeof body.documentURL === 'string' && body.documentURL.trim() ? body.documentURL : report.url,
                     'line-number': body.lineNumber,
                     'column-number': body.columnNumber,
                     'status-code': body.statusCode,

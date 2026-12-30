@@ -27,6 +27,28 @@ test('restores pins changed by another tab without overwriting newer stored game
     expect(JSON.parse(local().getItem(key)!)).toEqual(['401866418', '401677093']);
 });
 
+test('a batch removal moves focus to the last surviving pin only when a pin had focus', () => {
+    document.querySelector('.game-compact-list')!.insertAdjacentHTML('beforeend', game('/game/401866475'));
+    const all = '["401858528","401866418","401866475"]';
+    local().setItem(key, all);
+    initGamePins(document, local);
+    const kept = links()[1];
+    (links()[2] as HTMLAnchorElement).focus();
+    const sync = (value: string) => {
+        local().setItem(key, value);
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+    };
+    sync('["401866418"]');
+    expect(links()).toHaveLength(1);
+    expect(links()[0]).toBe(kept);
+    expect(document.activeElement).toBe(kept);
+    const outside = document.querySelector<HTMLAnchorElement>('.game-banner')!;
+    outside.focus();
+    sync(all);
+    sync('["401866475"]');
+    expect(document.activeElement).toBe(outside);
+});
+
 test('keeps one local link per game in slate order without moving cards', () => {
     const slate = document.querySelector('.game-compact-list')!;
     const before = slate.innerHTML;

@@ -233,6 +233,26 @@ describe('the connection', () => {
     const start = () => { Fake.made = []; vi.useFakeTimers(); const got: LiveLine[] = []; return { got, stop: listen('ws://x/1', (l) => got.push(l), Fake as unknown as typeof WebSocket) }; };
     afterEach(() => { vi.useRealTimers(); });
 
+    test('a clock correction cannot hide a silent socket or invalidate a fresh score', () => {
+        const { got, stop } = start();
+        const [first] = Fake.made;
+        vi.advanceTimersByTime(44_000);
+        const snapshot = line(POSTS[0]);
+        first.onmessage!({ data: JSON.stringify(snapshot) });
+        vi.setSystemTime(Date.now() - 3_600_000);
+        vi.advanceTimersByTime(1000);
+        stop.check();
+        expect(Fake.made).toHaveLength(1);
+        vi.advanceTimersByTime(44_000);
+        stop.check();
+        expect(first.closed).toBe(true);
+        expect(Fake.made).toHaveLength(2);
+        stop.check();
+        expect(Fake.made).toHaveLength(2);
+        expect(got).toEqual([snapshot]);
+        stop();
+    });
+
     test('hands over each line, asks for a pong, and starts again when none comes', () => {
         const { got, stop } = start();
         const [ws] = Fake.made;

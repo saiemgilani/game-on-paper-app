@@ -131,7 +131,11 @@ function receivedLine(data: unknown): LiveLine | null {
 /** Keeps a connection to `url` and hands over each line. Answers a stop. */
 export function listen(url: string, got: (line: LiveLine) => void, Socket: typeof WebSocket = WebSocket) {
     let ws: WebSocket | undefined, timer: ReturnType<typeof setTimeout>, beat: ReturnType<typeof setInterval>;
-    let tries = 0, heard = false, lastContact = 0;
+    let tries = 0, heard = false, lastContact = 0, lastTick = 0;
+    const contact = () => {
+        lastContact = Date.now();
+        lastTick = performance.now();
+    };
     const drop = () => {
         clearInterval(beat);
         clearTimeout(timer);
@@ -149,13 +153,13 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         // Browsers can refuse a connection synchronously. Page refresh
         // must keep working and the regular reconnect backoff still applies.
         try { ws = new Socket(url); } catch { again(); return; }
-        lastContact = Date.now();
+        contact();
         ws.onclose = again;
         ws.onmessage = ({ data }) => {
             const line = data === 'pong' ? null : receivedLine(data);
             if (!line && data !== 'pong') return;
             heard = true;
-            lastContact = Date.now();
+            contact();
             tries = 0;
             if (line) got(line);
         };
@@ -174,7 +178,10 @@ export function listen(url: string, got: (line: LiveLine) => void, Socket: typeo
         // wait two more beats to replace a silent socket on return. Leave
         // active reconnect backoff or a recently heard socket alone.
         check() {
-            if (ws && Date.now() - lastContact >= PING_MS) {
+            // Wall time keeps advancing on phones that pause the monotonic
+            // clock during sleep. A backwards wall-clock adjustment, on the
+            // other hand, must not mask a full beat of elapsed running time.
+            if (ws && Math.max(Date.now() - lastContact, performance.now() - lastTick) >= PING_MS) {
                 drop();
                 open();
             }

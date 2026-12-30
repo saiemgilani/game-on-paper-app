@@ -34,8 +34,10 @@
     function recall(where) {
         try {
             var raw = win[where].getItem(STORE);
-            return raw === null ? null : read(JSON.parse(raw));
-        } catch { return null; }
+            if (raw === null) return null;
+            var parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? read(parsed) : null;
+        } catch { kept = false; return null; }
     }
     // false when the browser blocks storage: the link is then the only record, so it is always followed
     function remember(where, keys) {
@@ -50,11 +52,18 @@
         var v = new win.URL(win.location.href).searchParams.get(PARAM);
         return v === null ? null : read(v.split('.'));
     }
-    var kept = remember('sessionStorage', recall('sessionStorage')) && remember('localStorage', recall('localStorage'));
+    // Opening a shared board is read-only for the browser's saved columns.
+    // Never probe writes by replacing or deleting another tab's record.
+    var kept = true;
+    var explicitClear = false;
     function choice() {
-        var sent = handled() ? null : linked();
-        if (sent) remember('sessionStorage', sent);
-        return new Set(sent || recall('sessionStorage') || recall('localStorage') || []);
+        var session = recall('sessionStorage');
+        var saved = recall('localStorage');
+        var sent = kept && handled() ? null : linked();
+        if (sent && !remember('sessionStorage', sent)) kept = false;
+        // Keep ?hide= across reloads when the link is the only record of Show all.
+        explicitClear = !kept && sent !== null && sent.length === 0;
+        return new Set(sent || session || saved || []);
     }
     var hidden = choice();
 
@@ -222,12 +231,18 @@
         var url = new win.URL(win.location.href);
         var here = items.map(function (it) { return it.key; });
         var keys = here.filter(function (k) { return hidden.has(k); }).concat(Array.from(hidden).filter(function (k) { return !here.includes(k); }));
-        if (keys.length) url.searchParams.set(PARAM, keys.join('.'));
+        if (keys.length || explicitClear) url.searchParams.set(PARAM, keys.join('.'));
         else url.searchParams.delete(PARAM);
-        if (url.href === win.location.href && (handled() || !kept)) return;
+        if (url.href === win.location.href && handled() === kept) return;
         var state = Object.assign({}, win.history.state);
         if (kept) state[STORE] = true;
-        win.history.replaceState(state, '', url.href);
+        else delete state[STORE];
+        try {
+            win.history.replaceState(state, '', url.href);
+        } catch (error) {
+            // A browser may throttle URL updates. Keep focus and the table usable.
+            if (error.name !== 'SecurityError') throw error;
+        }
     }
     // the reader changed something: what is hidden now is the browser's own choice, with any it kept that this board lacks
     function save() {
@@ -236,8 +251,11 @@
         store();
     }
     function store() {
-        remember('sessionStorage', null);
-        remember('localStorage', hidden.size ? Array.from(hidden) : null);
+        var cleared = remember('sessionStorage', null);
+        var saved = remember('localStorage', hidden.size ? Array.from(hidden) : null);
+        kept = cleared && saved;
+        // A failed clear must override an older selection even after reload.
+        explicitClear = !kept && hidden.size === 0;
         apply();
         link();
     }

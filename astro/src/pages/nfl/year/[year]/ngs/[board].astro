@@ -4,7 +4,9 @@
 // season NGS does not cover: the site's 404.
 import GenericPage, { type PageBreadcrumb } from "../../../../../layouts/GenericPage.astro";
 import ColumnPicker from "../../../../../components/leaderboards/ColumnPicker.astro";
-import PlayerLink from "../../../../../components/player/PlayerLink.astro";
+import { playerHref } from "../../../../../utils/players";
+import { carryAdminParams } from "../../../../../utils/adminView";
+import { keepPreviewSurface } from "../../../../../utils/preview";
 import { isFeatureEnabled } from "../../../../../utils/features";
 import { NGS_BOARDS, formatNgs, ngsBoardPath, ngsLive, ngsRows, ngsSeasons, ngsWeek, ngsWeekLabel, type NgsRow } from "../../../../../utils/ngs";
 import { retrieveNgsRows, retrieveNgsTeams, retrieveNgsWeeks } from "../../../../../resources/ngs";
@@ -22,7 +24,8 @@ const { board, season } = at;
 const groupCounts = isFeatureEnabled('football-count-grouping', Astro.locals);
 const week = ngsWeek(Astro.url.searchParams, season);
 const sortParam = Astro.url.searchParams.get("sort");
-const sort = sortParam && board.columns.some((c) => c.key === sortParam) ? sortParam : board.sort;
+const selectedSort = sortParam && board.columns.some((c) => c.key === sortParam) ? sortParam : null;
+const sort = selectedSort ?? board.sort;
 const plusLabel = isFeatureEnabled('gop-plus', Astro.locals);
 
 let rows: NgsRow[] = [];
@@ -41,7 +44,11 @@ try {
     rows = ngsRows(raw, teams ?? new Map(), board, sort);
     weeks = w ?? [];
     missingIndex = w === null;
-    if (missingIndex || missingTeams) uncacheable(Astro);
+    // A board can publish before its week index. Retain the available
+    // links and the way back to the season while the index catches up.
+    const lagging = week !== null && !weeks.includes(week);
+    if (w && lagging && rows.length) weeks = [...weeks, week].sort((a, b) => a - b);
+    if (missingIndex || missingTeams || lagging) uncacheable(Astro);
 } catch {
     console.error(`ERROR while loading NGS ${board.slug} ${season} week ${week}`);
     failed = true;
@@ -53,18 +60,22 @@ const lowFirst = board.columns.find((c) => c.key === sort)?.lowFirst === true;
 const ranks = allTimeRanks(rows.map((r) => r.values[sort] ?? NaN));
 
 const base = `/nfl/year/${season}/ngs/${board.slug}`;
-const href = (params: Record<string, string | number | null>) => {
+const keep = (target: string) => keepPreviewSurface(
+    Astro.locals.adminAuthed ? carryAdminParams(target, Astro.url.search) : target,
+    Astro.originPathname ?? Astro.url.pathname,
+);
+const href = (params: Record<string, string | number | null>, path = base) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined) q.set(k, String(v));
     const s = q.toString();
-    return s ? `${base}?${s}` : base;
+    return keep(s ? path + '?' + s : path);
 };
 const when = week === null ? `${season} regular season` : `${season}, ${ngsWeekLabel(week, season)}`;
 const title = `${when} NFL Next Gen Stats ${board.title} | Game on Paper`;
 const heading = `${season} NFL Next Gen Stats: ${board.title}${week === null ? '' : `, ${ngsWeekLabel(week, season)}`}`;
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Seasons", active: false },
-    { title: `${season}`, url: `/nfl/year/${season}`, active: false },
+    { title: `${season}`, url: `/nfl/year/${season}`, navigationUrl: keep("/nfl/year/" + season), active: false },
     { title: `Next Gen Stats ${board.title}`, url: base, active: true },
 ];
 ---
@@ -76,13 +87,13 @@ const breadcrumbs: PageBreadcrumb[] = [
             <div class="col-12">
                 <h1 class="h3 board-title">{heading}</h1>
                 <p class="m-0 text-muted text-small">
-                    {NGS_BOARDS.map((b, i) => <>{i > 0 && ' · '}{b.slug === board.slug ? <strong>{b.title}</strong> : <a href={`/nfl/year/${season}/ngs/${b.slug}${week === null ? '' : `?week=${week}`}`}>{b.title}</a>}</>)}
+                    {NGS_BOARDS.map((b, i) => <>{i > 0 && ' · '}{b.slug === board.slug ? <strong>{b.title}</strong> : <a href={href({ week }, '/nfl/year/' + season + '/ngs/' + b.slug)}>{b.title}</a>}</>)}
                 </p>
-                <p class="m-0 text-muted text-small"><strong>Seasons:</strong> {ngsSeasons().map((s, i) => <>{i > 0 && ' '}{s === season ? <strong>{s}</strong> : <a href={`/nfl/year/${s}/ngs/${board.slug}`}>{s}</a>}</>)}</p>
+                <p class="m-0 text-muted text-small"><strong>Seasons:</strong> {ngsSeasons().map((s, i) => <>{i > 0 && ' '}{s === season ? <strong>{s}</strong> : <a href={href({ sort: selectedSort }, '/nfl/year/' + s + '/ngs/' + board.slug)}>{s}</a>}</>)}</p>
                 {missingTeams && <p class="m-0 text-muted text-small">Team links are unavailable.</p>}
-                {missingIndex && <p class="m-0 text-muted text-small">Weekly links are unavailable.{week !== null && <> <a href={href({ sort: sortParam })}>Season</a></>}</p>}
-                {weeks.length > 0 && (
-                <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: sortParam })}>Season</a>}{weeks.map((w) => { const t = w > nflRegularSeasonWeeks(season) ? ngsWeekLabel(w, season) : String(w); return <>{' '}{w === week ? <strong>{t}</strong> : <a href={href({ week: w, sort: sortParam })}>{t}</a>}</>; })}</p>
+                {missingIndex && <p class="m-0 text-muted text-small">Weekly links are unavailable.{week !== null && <> <a href={href({ sort: selectedSort })}>Season</a></>}</p>}
+                {(weeks.length > 0 || (!missingIndex && week !== null)) && (
+                <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: selectedSort })}>Season</a>}{weeks.map((w) => { const t = w > nflRegularSeasonWeeks(season) ? ngsWeekLabel(w, season) : String(w); return <>{' '}{w === week ? <strong>{t}</strong> : <a href={href({ week: w, sort: selectedSort })}>{t}</a>}</>; })}</p>
                 )}
                 <p class="m-0 mb-2 text-muted text-small">Data: NFL Next Gen Stats, collected by <a href="https://www.sportsdataverse.org">Sportsdataverse</a>. {week === null ? "The NFL's qualified players for the regular season (its own minimum attempts, targets or carries)." : 'Every player NGS lists for the week, postseason weeks included.'}</p>
             </div>
@@ -92,25 +103,28 @@ const breadcrumbs: PageBreadcrumb[] = [
         ) : rows.length === 0 ? (
         <p class="text-muted">No Next Gen Stats {board.title.toLowerCase()} rows for {when}.</p>
         ) : (
-        <ColumnPicker board={`ngs/${board.slug}`} /><div class="table-responsive">
+        <ColumnPicker board={`ngs/${board.slug}`} /><div class="table-responsive" tabindex="0" role="region" aria-label={heading}>
             <table class="table table-sm">
                 <thead>
                     <tr>
                         <th class="text-right">Rk</th>
                         <th class="text-left">Player</th>
                         <th class="text-left">Team</th>
-                        {board.columns.map((c) => <th class="text-center"><a href={href({ week, sort: c.key })} title={c.help}>{c.label}</a>{c.key === sort && <Fragment>{" "}<i class={`bi bi-arrow-${lowFirst ? "up" : "down"}`}></i></Fragment>}</th>)}
+                        {board.columns.map((c) => <th class="text-center" aria-sort={c.key === sort ? (lowFirst ? 'ascending' : 'descending') : undefined}><a href={href({ week, sort: c.key })} title={c.help}>{c.label}</a>{c.key === sort && <Fragment>{" "}<i class={`bi bi-arrow-${lowFirst ? "up" : "down"}`}></i></Fragment>}</th>)}
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map((r, i) => (
-                    <tr>
-                        <td class="text-right text-nowrap">{r.values[sort] === null ? '' : ranks[i]}</td>
-                        <td class="text-left text-nowrap"><PlayerLink id={r.gsis} season={season}><strong>{r.name}</strong></PlayerLink> <span class="text-muted text-small">{r.position}</span></td>
-                        <td class="text-left">{r.team ? <a href={`/nfl/year/${season}/team/${r.team.espnId}`}>{r.team.abbr}</a> : ''}</td>
-                        {board.columns.map((c) => <td class="text-center">{formatNgs(r.values[c.key], c, groupCounts)}</td>)}
-                    </tr>
-                    ))}
+                    {rows.map((r, i) => {
+                        const player = playerHref(r.gsis, Astro.locals, season);
+                        return (
+                            <tr>
+                                <td class="text-right text-nowrap">{r.values[sort] === null ? '' : ranks[i]}</td>
+                                <td class="text-left text-nowrap">{player ? <a href={keep(player)}><strong>{r.name}</strong></a> : <strong>{r.name}</strong>} <span class="text-muted text-small">{r.position}</span></td>
+                                <td class="text-left">{r.team ? <a href={keep('/nfl/year/' + season + '/team/' + r.team.espnId)}>{r.team.abbr}</a> : ''}</td>
+                                {board.columns.map((c) => <td class="text-center">{formatNgs(r.values[c.key], c, groupCounts)}</td>)}
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
         </div>

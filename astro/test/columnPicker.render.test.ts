@@ -250,6 +250,71 @@ describe('a player board', () => {
         expect(other.heads()).not.toContain('EPA/DB');
     });
 
+    test('opening a board never rewrites an unreadable or newer saved column format', async () => {
+        for (const raw of ['not json', '{"v":2}', '[ "team" ]']) {
+            const p = await open(html, { stored: { [KEY]: raw } });
+            expect(p.dom.window.localStorage.getItem(KEY)).toBe(raw);
+            p.dom.window.close();
+        }
+    });
+
+    test('an unknown session record does not override the saved columns', async () => {
+        const p = await open(html, { stored: { [KEY]: ['team'] }, session: { [KEY]: { version: 2 } } });
+        expect(p.heads()).not.toContain('Team');
+        expect(p.stored('sessionStorage')).toEqual({ [KEY]: { version: 2 } });
+    });
+
+    test('Back honors the shared URL when storage has since become inaccessible', async () => {
+        const p = await open(html, { url: URL_ + '?hide=team', state: { [KEY]: true }, blocked: true });
+        expect(p.heads()).not.toContain('Team');
+    });
+
+    test('failed storage writes leave a shareable address for Back', async () => {
+        const p = await open(html, { state: { other: 42 } });
+        const w = p.dom.window;
+        w.Storage.prototype.setItem = () => { throw new w.DOMException('full', 'QuotaExceededError'); };
+        p.toggle('Team');
+        expect(p.hide()).toBe('team');
+        expect(w.history.state).toEqual({ other: 42 });
+        w.dispatchEvent(new w.PageTransitionEvent('pageshow', { persisted: true }));
+        expect(p.heads()).not.toContain('Team');
+    });
+
+    test('failed Show all overrides an older saved choice on reload', async () => {
+        const p = await open(html, { stored: { [KEY]: ['team'] } });
+        const w = p.dom.window;
+        w.Storage.prototype.removeItem = () => { throw new w.DOMException('blocked', 'SecurityError'); };
+        p.press('all');
+        expect(p.hide()).toBe('');
+        const again = await open(html, { url: w.location.href, ...p.next() });
+        expect(again.heads()).toContain('Team');
+    });
+
+    test('Show all survives repeated reloads while storage stays readable but refuses writes', async () => {
+        let p = await open(html, { stored: { [KEY]: ['team'] }, readOnlyStorage: true });
+        expect(p.heads()).not.toContain('Team');
+        p.press('all');
+        for (let reload = 0; reload < 2; reload++) {
+            const w = p.dom.window;
+            const options = { url: w.location.href, state: w.history.state, ...p.next() };
+            w.close();
+            p = await open(html, { ...options, readOnlyStorage: true });
+            expect(p.heads()).toContain('Team');
+            expect(p.stored()).toEqual({ [KEY]: ['team'] });
+        }
+        expect(p.hide()).toBe('');
+        p.dom.window.close();
+    });
+
+    test('history throttling does not drop keyboard focus after Show all', async () => {
+        const p = await open(html, { url: URL_ + '?hide=team' });
+        const w = p.dom.window;
+        w.history.replaceState = () => { throw new w.DOMException('blocked', 'SecurityError'); };
+        p.press('all');
+        expect(p.heads()).toContain('Team');
+        expect(w.document.activeElement).toBe(p.root.querySelector('[data-columns-none]'));
+    });
+
     test('junk in the link or the store hides nothing and breaks nothing', async () => {
         for (const stored of ['not json', { a: 1 }, [1, null, '} body{display:none']]) {
             const p = await open(html, { url: `${URL_}?hide=${encodeURIComponent('nope.<img>.')}`, stored: { 'gop-hidden-columns:nfl/players/passing': stored } });

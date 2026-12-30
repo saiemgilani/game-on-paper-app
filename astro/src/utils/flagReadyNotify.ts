@@ -266,6 +266,10 @@ export function hasCurrentVote(votes: unknown[], digest: string, now: number, ov
     });
 }
 
+// The mail quotes the route as plain text. URL parsing can erase control
+// characters or rewrite a backslash, breaking the link to the named image.
+const unsafePreviewText = (route: string) => /[\\\p{Cc}]/u.test(route);
+
 /**
  * A site route on the preview surface, /preview/<path> (utils/preview.ts): every preview flag on, the route's own
  * query kept (/nba/cup?view=odds), and never cached. A plain URL with ?admin_view=preview would not do: only an admin
@@ -273,7 +277,7 @@ export function hasCurrentVote(votes: unknown[], digest: string, now: number, ov
  * not signed in as an admin gets the cached public page. null for anything that is not a path on the site (the routes come from published JSON).
  */
 export function previewUrl(origin: string, route: unknown): string | null {
-    if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//') || route.includes('\\')) return null;
+    if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//') || unsafePreviewText(route)) return null;
     let u: URL;
     try { u = new URL(route, origin); } catch { return null; }
     if (u.origin !== new URL(origin).origin) return null;
@@ -301,7 +305,7 @@ export interface EvidenceShot { route: string; surface: string; device: string; 
 // A run can append a short hash when two routes share a file stem.
 // Never label an unrelated or public screenshot as a preview of this page.
 async function matchingShot(s: EvidenceShot): Promise<boolean> {
-    if (s.surface !== 'preview' || (s.device !== 'mobile' && s.device !== 'desktop')) return false;
+    if (s.surface !== 'preview' || unsafePreviewText(s.route) || (s.device !== 'mobile' && s.device !== 'desktop')) return false;
     const parts = /^shots\/([\w-]+)\/preview-(mobile|desktop)(-local)?\.jpg$/.exec(s.path);
     if (!parts || parts[2] !== s.device) return false;
     if (!s.route.startsWith('/') || s.route.startsWith('//')) return false;
