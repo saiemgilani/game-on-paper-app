@@ -467,3 +467,31 @@ describe('roster and depth', () => {
         expect(await prepareTeamDepth(fakeAstro('/team/1/roster', { id: '1' }).astro)).toEqual({ notFound: true });
     });
 });
+
+describe('historical schedule integrity', () => {
+    const game = SCHEDULE.find(r => r.game_id === 323360061)!;
+    test('zero and lossy numeric identifiers cannot become game or opponent links', () => {
+        for (const key of ['game_id', 'home_id', 'away_id']) {
+            for (const value of [0, '9007199254740993']) expect(finals([{ ...game, [key]: value }])).toEqual([]);
+        }
+    });
+    test('a padded ID cannot turn one school into two opponents', () => {
+        expect(finals([{ ...game, away_id: '0' + game.home_id }])).toEqual([]);
+    });
+    test('one game ID cannot credit two different matchups across seasons', () => {
+        const other = { ...SCHEDULE[0], game_id: String(game.game_id) };
+        expect(finals([game, other])).toEqual([]);
+        expect(finals([other, game, game])).toEqual([]);
+        expect(finals([game, { ...game, game_id: String(game.game_id) }])).toEqual([game]);
+    });
+    test('a negative or fractional margin cannot enter one-score history', () => {
+        for (const home_points of [-1, 0.5, Number.POSITIVE_INFINITY]) {
+            expect(finals([{ ...game, home_points }])).toEqual([]);
+        }
+    });
+    test('a zero poll rank or fractional seed is unknown without losing the game', () => {
+        const played = teamGames([{ ...game, away_rank: 0, home_rank: 1.5 }], UGA);
+        expect(played).toHaveLength(1);
+        expect(recordLines(played, 'cfb').some(line => line.label.includes('Ranked'))).toBe(false);
+    });
+});

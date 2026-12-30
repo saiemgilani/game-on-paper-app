@@ -68,6 +68,8 @@ const ESPN_ID_FLOOR = 1_000_000;
 const DAY_MS = 86_400_000;
 /** ESPN's season type for exhibition games, which count toward no record. */
 const PRESEASON = 1;
+const scheduleId = (id: unknown) => /^[1-9]\d*$/.test(String(id)) && Number.isSafeInteger(Number(id));
+const pollRank = (rank: number | null | undefined) => rank != null && Number.isSafeInteger(rank) && rank > 0 ? rank : null;
 
 /**
  * The finals among `rows`, one row a game, oldest first. The college table holds a few dozen games twice, under two ids and
@@ -79,11 +81,23 @@ export function finals(rows: readonly ScheduleRow[]): ScheduleRow[] {
     const time = (r: ScheduleRow) => Date.parse(r.start_date ?? '');
     const espn = (r: ScheduleRow) => Number(r.game_id) >= ESPN_ID_FLOOR;
     const played = rows.filter((r) => r.completed === true && r.season_type_id !== PRESEASON && r.home_id != null && r.away_id != null && r.home_points != null && r.away_points != null
-        && r.home_points + r.away_points > 0 && Number.isFinite(time(r)) && [r.game_id, r.home_id, r.away_id].every((id) => /^\d+$/.test(String(id))))
+        && Number.isSafeInteger(r.home_points) && Number.isSafeInteger(r.away_points)
+        && r.home_points >= 0 && r.away_points >= 0 && r.home_points + r.away_points > 0 && Number.isFinite(time(r))
+        && [r.game_id, r.home_id, r.away_id].every(scheduleId) && Number(r.home_id) !== Number(r.away_id))
         .toSorted((a, b) => Number(espn(b)) - Number(espn(a)) || Number(a.game_id) - Number(b.game_id));
+    // A reused game ID is a different failure from a schedule twin.
+    // Decide which IDs are reliable before choosing the preferred copy.
+    const resultKey = (r: ScheduleRow) => `${r.season}|${[`${r.home_id}:${r.home_points}`, `${r.away_id}:${r.away_points}`].sort().join('|')}`;
+    const results = new Map<number, string | null>();
+    for (const row of played) {
+        const id = Number(row.game_id), key = resultKey(row), previous = results.get(id);
+        results.set(id, previous === undefined || previous === key ? key : null);
+    }
     const seen = new Map<string, number[]>();
     const kept = played.filter((r) => {
-        const key = `${r.season}|${[`${r.home_id}:${r.home_points}`, `${r.away_id}:${r.away_points}`].sort().join('|')}`;
+        const key = results.get(Number(r.game_id));
+        if (!key) return false;
+        results.delete(Number(r.game_id));
         const times = seen.get(key) ?? [];
         if (times.some((t) => Math.abs(t - time(r)) <= DAY_MS)) return false;
         seen.set(key, [...times, time(r)]);
@@ -106,9 +120,9 @@ export function teamGames(rows: readonly ScheduleRow[], teamId: string | number)
             postseason: r.season_type_id === 3,
             site: r.neutral_site ? 'neutral' : home ? 'home' : 'away',
             opponent: home
-                ? { id: String(r.away_id), name: r.away_team ?? '', abbr: r.away_abbreviation ?? r.away_team ?? '', rank: r.away_rank ?? null }
-                : { id: String(r.home_id), name: r.home_team ?? '', abbr: r.home_abbreviation ?? r.home_team ?? '', rank: r.home_rank ?? null },
-            rank: (home ? r.home_rank : r.away_rank) ?? null,
+                ? { id: String(r.away_id), name: r.away_team ?? '', abbr: r.away_abbreviation ?? r.away_team ?? '', rank: pollRank(r.away_rank) }
+                : { id: String(r.home_id), name: r.home_team ?? '', abbr: r.home_abbreviation ?? r.home_team ?? '', rank: pollRank(r.home_rank) },
+            rank: pollRank(home ? r.home_rank : r.away_rank),
             pf, pa,
             result: pf > pa ? 'W' : pf < pa ? 'L' : 'T',
             note: r.season_type_id === 3 ? cleanNote(r.notes) : null,
