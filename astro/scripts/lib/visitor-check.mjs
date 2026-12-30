@@ -12,6 +12,10 @@ const BEFORE_PLUS = {
     'bball-impact': { selector: '#impact-table #impact-bpm td:not(:empty)' },
     'bball-draft-board': { skip: ['/mbb/draft?view=seasons&season=2025'] },
     'bball-starred-players': { skip: ['/mbb/leaderboards?season=2027&board=poe'] },
+    // on a game page the views sit on the shot filters' bar, which is Plus's
+    'bball-shot-views': { skip: ['/nba/game/401909088'] },
+    // the log lists saved projections, and a local build's store has none for basketball: the tracker page is what can be checked
+    'bball-prediction-log': { selector: '#prediction-tracker' },
 };
 
 /**
