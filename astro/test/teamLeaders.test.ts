@@ -985,6 +985,33 @@ describe('render', () => {
         for (const key of ['havoc_off', 'havoc_def', 'play_stuffed_off_rush']) expect(free).toContain('sort=' + key);
     });
 
+    test('a failed read after removal recovers focus on the next successful sync', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time });
+        const { window } = new JSDOM(html, { url: 'https://gameonpaper.com/leaders/teams' });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/leaders/teams';
+        window.localStorage.setItem(key, '?season=2023&lsort=plays_def');
+        setupLeaderNavigation(root);
+        const remove = root.querySelector<HTMLButtonElement>('[data-remove-board]')!;
+        const status = root.querySelector('[data-copy-status]')!;
+        const get = window.localStorage.getItem.bind(window.localStorage);
+        const read = vi.spyOn(window.Storage.prototype, 'getItem');
+        try {
+            read.mockImplementationOnce(get).mockImplementationOnce(() => { throw new Error('read unavailable'); });
+            remove.focus();
+            remove.click();
+            expect(get(key)).toBeNull();
+            expect(status.textContent).toContain('Device storage unavailable');
+            window.dispatchEvent(new window.StorageEvent('storage', { key }));
+            expect(status.textContent).toBe('');
+            expect(remove.hidden).toBe(true);
+            expect(window.document.activeElement).toBe(root.querySelector('[data-save-board]'));
+        } finally {
+            read.mockRestore();
+            window.close();
+        }
+    });
+
     test('a failed read says so, and an empty one is not a failure', async () => {
         expect(await render('nfl', { rows: null })).toContain('id="team-leaders-unavailable"');
         const empty = await render('nfl', { rows: [] });

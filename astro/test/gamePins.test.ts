@@ -127,6 +127,36 @@ test('other tabs can add and remove pins without losing keyboard position', () =
     expect(links()).toHaveLength(0);
 });
 
+test('a read denied at lock grant preserves the prior selection and the new local edit', async () => {
+    let denied = false;
+    const write = vi.fn();
+    const locks = { request: vi.fn(async (...args: unknown[]) => {
+        await Promise.resolve();
+        const grant = args.at(-1) as () => void;
+        grant();
+    }) };
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    try {
+        local().setItem(key, '["401866418"]');
+        initGamePins(document, () => ({
+            getItem: k => {
+                if (denied) throw new Error('storage blocked');
+                return local().getItem(k);
+            },
+            setItem: write,
+        }));
+        first().click();
+        denied = true;
+        await Promise.resolve();
+        expect(links()).toHaveLength(2);
+        expect(write).not.toHaveBeenCalled();
+        expect(local().getItem(key)).toBe('["401866418"]');
+        expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
+    } finally {
+        Reflect.deleteProperty(navigator, 'locks');
+    }
+});
+
 test('a public page never reads pin storage', () => {
     document.querySelector('section')!.remove();
     let reads = 0;

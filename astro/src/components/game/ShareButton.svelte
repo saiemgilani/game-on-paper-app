@@ -1,4 +1,6 @@
 <script>
+    import { onDestroy, tick } from 'svelte';
+    import { shareLink } from '../../utils/shareLink';
     import { track } from "../../utils/track";
     // 'share-card' (preview): share the game's link, or the ?spoilers=off link
     // whose preview leaves the score out. The Web Share sheet where the browser
@@ -9,44 +11,67 @@
     const { url, spoilerFreeUrl, label = false } = $props();
     let open = $state(false);
     let toast = $state('');
-    let root;
-    let timer;
+    let manual = $state('');
+    let pending = $state(false);
+    let root, trigger, timer;
+    let field = $state();
+    let request;
+
+    onDestroy(() => {
+        request?.abort();
+        clearTimeout(timer);
+    });
+
+    function dismiss(restoreFocus = true) {
+        request?.abort();
+        open = false;
+        manual = '';
+        if (restoreFocus) trigger?.focus();
+    }
 
     async function share(href) {
-        open = false;
+        if (pending) return;
+        dismiss();
+        clearTimeout(timer);
+        toast = '';
+        pending = true;
         track('Share Card');
-        if (navigator.share) {
-            try {
-                await navigator.share({ url: href });
-                return;
-            } catch (e) {
-                if (e?.name === 'AbortError') return;
+        request = new AbortController();
+        const result = await shareLink(href, navigator, request.signal);
+        pending = false;
+        if (request.signal.aborted) return;
+        if (result === 'copied') {
+            toast = 'Link copied';
+            timer = setTimeout(() => (toast = ''), 3000);
+        } else if (result === 'manual') {
+            manual = href;
+            await tick();
+            if (field && document.activeElement === trigger) {
+                field.focus();
+                field.select();
             }
         }
-        try {
-            await navigator.clipboard.writeText(href);
-            toast = 'Link copied';
-        } catch {
-            toast = href; // no clipboard: show the link to copy by hand
-        }
-        clearTimeout(timer);
-        timer = setTimeout(() => (toast = ''), 3000);
     }
 </script>
 
 <svelte:window
-    onclick={(e) => { if (open && !root.contains(e.target)) open = false; }}
-    onkeydown={(e) => { if (e.key === 'Escape') open = false; }}
+    onclick={(e) => { if (!root.contains(e.target)) dismiss(false); }}
+    onkeydown={(e) => { if (e.key === 'Escape' && (open || manual || pending) && root.contains(e.target)) dismiss(); }}
 />
 <div class="dropdown" bind:this={root}>
-    <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" aria-haspopup={spoilerFreeUrl ? 'true' : undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => (spoilerFreeUrl ? (open = !open) : share(url))}>
+    <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" bind:this={trigger} aria-haspopup={spoilerFreeUrl ? 'true' : undefined} aria-disabled={pending || undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => {
+        if (pending) return;
+        manual = '';
+        if (spoilerFreeUrl) open = !open;
+        else share(url);
+    }}>
         <!-- Bootstrap Icons' share.svg inline, not <i class="bi-share">: Fanboy's
              Social list (in Safari/uBlock/AdGuard annoyance blockers) hides `.bi-share`,
              which left an empty button. Keep the bi-share class off this element. -->
         <svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="vertical-align: -.125em"><path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/></svg>{label ? ' Share' : ''}
     </button>
     {#if spoilerFreeUrl}
-    <ul class="dropdown-menu dropdown-menu-end" class:show={open} data-bs-popper="static">
+    <ul class={['dropdown-menu dropdown-menu-end', { show: open }]} data-bs-popper="static">
         <li><button class="dropdown-item" type="button" onclick={() => share(url)}><i class="bi-link-45deg me-2"></i>Share link</button></li>
         <li>
             <button class="dropdown-item" type="button" onclick={() => share(spoilerFreeUrl)}>
@@ -56,7 +81,14 @@
         </li>
     </ul>
     {/if}
-    {#if toast}
+    {#if manual}
+        <div class="dropdown-menu dropdown-menu-end show p-2" data-bs-popper="static">
+            <label class="form-label">Copy this link
+                <input class="form-control" bind:this={field} readonly value={manual} onclick={() => field.select()} />
+            </label>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick={() => dismiss()}>Close</button>
+        </div>
+    {:else if toast}
         <div class="toast show position-fixed bottom-0 end-0 m-3" role="status" aria-live="polite"><div class="toast-body">{toast}</div></div>
     {/if}
 </div>
