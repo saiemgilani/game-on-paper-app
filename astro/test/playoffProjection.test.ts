@@ -62,6 +62,25 @@ describe('buildBracket', () => {
         expect(champion.seed).toBe(8);
     });
 
+    // python/playoff_projection.py's real answer for the 2026-12-06 inputs relabelled 2027 (its test_a_real_season_projects_24_teams)
+    test('the 24-team bracket: 1 meets 16/17 and 8 meets 9/24 at home, 1/8 and 4/5 share a semifinal', () => {
+        const p: PlayoffProjection = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/playoff-projection-2027-rules.json.gz', import.meta.url))).toString());
+        const homes: boolean[] = [];
+        const beats = beatsFrom(p);
+        const { rounds, champion } = buildBracket(p.field, (a, b, home) => { homes.push(home); return beats(a, b, home); });
+        expect(rounds.map((r) => `${r.name} ${r.games.length}`)).toEqual(['First Round 8', 'Second Round 8', 'Quarterfinals 4', 'Semifinals 2', 'National Championship 1']);
+        expect(rounds[0].games.map((g) => g.map((s) => s.seed))).toEqual([[16, 17], [9, 24], [13, 20], [12, 21], [15, 18], [10, 23], [14, 19], [11, 22]]);
+        expect(rounds[1].games.map((g) => g[0].seed)).toEqual([1, 8, 4, 5, 2, 7, 3, 6]);
+        expect(homes).toEqual([...Array(16).fill(true), ...Array(7).fill(false)]);
+        const f = new Map(p.field.map((s) => [s.seed, s]));
+        for (const [i, [hi]] of rounds[0].games.entries()) expect(hi.pct, String(i)).toBeCloseTo(f.get(hi.seed)!.reach.second!, 6);
+        for (let r = 1; r < rounds.length; r++) {
+            const winners = rounds[r - 1].games.map(([a, b]) => (b.pct > a.pct ? b.seed : a.seed));
+            for (const s of rounds[r].games.flat()) expect([...winners, ...(r === 1 ? [1, 2, 3, 4, 5, 6, 7, 8] : [])]).toContain(s.seed);
+        }
+        expect(champion.pct).toBe(f.get(champion.seed)!.reach.champion);
+    });
+
     test('pct keeps the tails honest', () => {
         expect(pct(1)).toBe('100%');
         expect(pct(0.996)).toBe('>99%');
@@ -264,6 +283,12 @@ describe('retrievePlayoffProjection', () => {
         await retrievePlayoffProjection(2026);
         expect(posts[0].body.seeds).toEqual(ids);
         expect(JSON.parse(kv.get('playoff-committee:v3:2026')!).ranking.seeds).toEqual(ids);
+    });
+
+    test('from 2027 the announced seeds are 24, not 12', () => {
+        const poll = (n: number, year: number) => ({ type: 'tournament', season: { year }, ranks: Array.from({ length: n }, (_, i) => ({ current: i + 1, team: { id: String(100 + i) } })) });
+        const read = (n: number, year: number) => committeeRanking({ rankings: [{ ...CFP, season: { year } }, poll(n, year)] } as any, year)?.seeds?.length;
+        expect([read(12, 2026), read(24, 2026), read(12, 2027), read(24, 2027)]).toEqual([12, undefined, undefined, 24]);
     });
 
     test('the announced seeds are exactly seeds 1-12 of this season, or nothing', async () => {

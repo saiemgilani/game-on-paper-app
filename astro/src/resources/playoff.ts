@@ -2,7 +2,7 @@ import { getSecret } from "astro:env/server";
 import { env } from "cloudflare:workers";
 import { retrieveRows, sdvIngestStamp, SDV_RATINGS_PREDICTION_CONFIG } from "./sdv";
 import { retrieveRankings } from "./espn";
-import { committeeRanking, type CommitteeRanking } from "../utils/playoff";
+import { cfpFieldSize, committeeRanking, type CommitteeRanking } from "../utils/playoff";
 import { PROCESSOR_VERSION } from "./python";
 import { safeCachePut } from "../utils/misc";
 import { apiHeaders, wrappedFetch } from "../utils/telemetry";
@@ -32,10 +32,10 @@ type PlayoffRound = 'quarterfinal' | 'semifinal' | 'final' | 'champion';
 export interface PlayoffSeed {
     seed: number
     team_id: string
-    /** a P4 champion, the G6 bid, or Notre Dame inside the top 12 */
+    /** a P4 champion, the G6 bid, or (through 2026) Notre Dame inside the top 12 */
     auto: boolean
     /** the chance this seed reaches each round of the fixed bracket */
-    reach: Record<PlayoffRound, number>
+    reach: Record<PlayoffRound, number> & { /** 24-team fields only */ second?: number }
 }
 
 interface PlayoffTeam {
@@ -151,7 +151,7 @@ function digest(s: string): string {
 /**
  * The season's CFP projection from the API (python/playoff_projection.py): it simulates the rest
  * of the season with sportsdataverse-py's sims and cfbseedR tiebreakers, priced by the same pregame
- * model as the game page, and applies the 2026 selection rules and fixed bracket. null when any
+ * model as the game page, and applies the season's selection rules and fixed bracket. null when any
  * input or the API fails; a failure is never cached.
  */
 export async function retrievePlayoffProjection(season: number): Promise<PlayoffProjection | null> {
@@ -194,7 +194,7 @@ export async function retrievePlayoffProjection(season: number): Promise<Playoff
         if (!req.ok) throw new Error(`HTTP ${req.status}`);
         const projection = await req.json() as PlayoffProjection;
         if (projection.committee && committee) Object.assign(projection.committee, { date: committee.date, ranks: committee.ranks });
-        if (!Array.isArray(projection?.field) || projection.field.length !== 12) throw new Error('no 12-team field in the answer');
+        if (!Array.isArray(projection?.field) || projection.field.length !== cfpFieldSize(season)) throw new Error(`no ${cfpFieldSize(season)}-team field in the answer`);
         if (committee?.seeds && !projection.official) console.warn(`playoff ${season}: seeds posted, no announced bracket in the answer`);
         await safeCachePut(env.SDV_API_CACHE, key, JSON.stringify(projection), PROJECTION_TTL);
         return projection;

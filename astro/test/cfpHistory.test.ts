@@ -102,6 +102,32 @@ describe('a season still being played', () => {
     });
 });
 
+describe('the 24-team field, from 2027', () => {
+    // 2026's own rows under 2027's rules: its four quarterfinals become second-round games, and seeds reach 24
+    const rows = ROWS.filter((r) => /Playoff/.test(r.notes)).map((r) => ({ ...r, season: 2027, notes: r.notes.replace('Quarterfinal', 'Second Round') }));
+    const first = rows.find((r) => /First Round/.test(r.notes))!;
+    test('a second round is read, with seeds past 12', () => {
+        const games = scheduleGames([{ ...first, home_rank: 9, away_rank: 24 }, ...rows.filter((r) => /Second Round/.test(r.notes))] as any);
+        expect(games.map((g) => g.round)).toEqual(['first', 'second', 'second', 'second', 'second']);
+        expect(games[0].teams.map((t) => t.seed)).toEqual([9, 24]);
+        // the same row before 2027 has no such seed
+        expect(scheduleGames([{ ...first, season: 2026, home_rank: 9, away_rank: 24 }] as any)).toEqual([]);
+    });
+    test('each open slot names who can reach it, and a bye is won or lost in the second round', () => {
+        const [game] = scheduleGames([{ ...first, home_rank: 9, away_rank: 24 }] as any);
+        const b = historyBracket([game], 2027)!;
+        expect(b.rounds.map((r) => `${r.name} ${r.games.length}`)).toEqual(['First Round 8', 'Second Round 8', 'Quarterfinals 4', 'Semifinals 2', 'National Championship 1']);
+        const slot = (r: number, g: number) => (b.rounds[r].games[g] as any[]).map((s) => s.label ?? s.seed);
+        expect(slot(0, 0)).toEqual(['Seed 16', 'Seed 17']);
+        const through = game.teams[0].points! > game.teams[1].points! ? 9 : 24;
+        expect(slot(1, 1)).toEqual(['Seed 8', through]);
+        expect(slot(1, 0)).toEqual(['Seed 1', 'Seed 16 or 17']);
+        const second = { ...game, round: 'second' as const, teams: [{ ...game.teams[0], seed: 8, points: 30 }, { ...game.teams[1], seed: 24, points: 20 }] };
+        expect(cfpRecords([game, second]).byes).toEqual({ wins: 1, losses: 0 });
+        expect(cfpRecords([{ ...second, round: 'quarterfinal' }]).byes).toEqual({ wins: 0, losses: 0 });
+    });
+});
+
 describe('the brackets', () => {
     test('every finished game sits in its place, its winner carried on', () => {
         for (let s = 2014; s <= 2025; s++) {
@@ -154,7 +180,7 @@ describe('the page', () => {
         const h = await html(props, '/playoff/history');
         const text = shown(h);
         expect(h).toContain('data-flag="cfb-playoff-history"');
-        expect(text).toContain('Teams that skipped the first round are 1-7 in the quarterfinals.');
+        expect(text).toContain('Teams that skipped the first round are 1-7 in their first game.');
         expect(text).toContain('still being played');
         expect(text).toContain('Seed 1 or 8');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
