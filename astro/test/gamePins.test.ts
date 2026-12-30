@@ -17,6 +17,42 @@ beforeEach(() => {
         game('/nfl/game/401873094') + game('//example.org/game/123') + game('/game/401866418') + '</div>';
 });
 
+test('outdated picker markup leaves the ordinary slate alone', () => {
+    document.querySelector('[data-notice]')!.remove();
+    const storage = vi.fn(local);
+    initGamePins(document, storage);
+    expect(storage).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-ready]')).toBeNull();
+});
+
+test('a matchup in either order supports keyboard review without changing pins', () => {
+    const root = document.querySelector('section')!;
+    root.id = 'game-pins';
+    initGamePins(document, local);
+    const input = root.querySelector<HTMLInputElement>('[type=search]')!;
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('[type=checkbox]')];
+    const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    input.focus();
+    input.value = 'BYU   IU';
+    input.dispatchEvent(new Event('input'));
+    const status = root.querySelector('[role=status]')!;
+    expect(status.textContent).toBe('2 of 2 games');
+    const initial = status.firstChild;
+    document.dispatchEvent(new Event('resume'));
+    expect(status.firstChild).toBe(initial);
+    press('Enter');
+    expect(document.activeElement).toBe(boxes[0]);
+    press('ArrowDown');
+    expect(document.activeElement).toBe(boxes[1]);
+    press('Escape');
+    expect(document.activeElement).toBe(input);
+    press('Escape');
+    expect(input.value).toBe('');
+    press('Escape');
+    expect(document.activeElement).toBe(root.querySelector('summary'));
+    expect(local().getItem(key)).toBeNull();
+});
+
 test('a refused history update keeps the linked picker usable without an uncaught error', () => {
     document.querySelector('section')!.id = 'game-pins';
     window.history.replaceState({ kept: true }, '', '/?season=2026#game-pins');
