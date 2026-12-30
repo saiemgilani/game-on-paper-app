@@ -54,7 +54,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
         <h1 class="fs-3 m-0">{title}</h1>
         <p data-intro class="m-0 mb-2 text-muted text-small">Regular-season games between FBS teams, from the games and ratings before each one.</p>
         {/* no data-intro: Compact view must not hide that the list is cut */}
-        {board && !locked && cut > 0 && <p class="m-0 mb-2 text-muted text-small" id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.label.toLowerCase()}.`}</p>}
+        {board && !locked && cut > 0 && <p class="m-0 mb-2 text-muted text-small" id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.players ? view.label.toLowerCase() : who}.`}</p>}
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="yards-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

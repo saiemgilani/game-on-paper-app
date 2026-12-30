@@ -118,6 +118,8 @@ sha256 for its copy.
   (NCSU -6.5), not neutral. The OT final.
 - `mbb_summary_401744223.json.gz`: same endpoint, `event=401744223`, captured 2026-10-18: 2025-03-07, Old Dominion (295) vs Texas State
   (326, home) at Pensacola Bay Center (Sun Belt tournament), 64-61, `neutralSite` true, no pickcenter, 485 plays. The neutral prior (D13).
+- `mbb_summary_401926140_live.json.gz`: same endpoint, `event=401926140`, San Diego State at UCLA read on 2026-12-29 (ET) while it was played, with
+  5:39 left; the news, videos, broadcasts, standings and odds blocks are left out. The live lineups' tests (`liveStints`).
 - `mbb_summary_401829457.json.gz`: same endpoint, `event=401829457`, captured 2026-10-18: 2025-11-23, Coastal Carolina (324) vs North Dakota
   (155, home) at Western Hall, 75-58 to CCU, neutral, no pickcenter, 538 plays; every ESPN play row carries the away team's score in
   `homeScore` (plan #1's neutral-site swap). The processor's repaired score.
