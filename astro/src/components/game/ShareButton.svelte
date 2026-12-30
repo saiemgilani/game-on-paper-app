@@ -1,4 +1,6 @@
 <script>
+    import { onDestroy, tick } from 'svelte';
+    import { shareLink } from '../../utils/shareLink';
     import { track } from "../../utils/track";
     // 'share-card' (preview): share the game's link, or the ?spoilers=off link
     // whose preview leaves the score out. The Web Share sheet where the browser
@@ -9,37 +11,57 @@
     const { url, spoilerFreeUrl, label = false } = $props();
     let open = $state(false);
     let toast = $state('');
-    let root;
-    let timer;
+    let manual = $state('');
+    let pending = $state(false);
+    let root, trigger, field, timer;
+    let mounted = true;
+
+    onDestroy(() => {
+        mounted = false;
+        clearTimeout(timer);
+    });
+
+    function dismiss() {
+        open = false;
+        manual = '';
+        trigger?.focus();
+    }
 
     async function share(href) {
-        open = false;
+        if (pending) return;
+        dismiss();
+        clearTimeout(timer);
+        toast = '';
+        pending = true;
         track('Share Card');
-        if (navigator.share) {
-            try {
-                await navigator.share({ url: href });
-                return;
-            } catch (e) {
-                if (e?.name === 'AbortError') return;
+        const result = await shareLink(href, navigator);
+        if (!mounted) return;
+        pending = false;
+        if (result === 'copied') {
+            toast = 'Link copied';
+            timer = setTimeout(() => (toast = ''), 3000);
+        } else if (result === 'manual') {
+            manual = href;
+            await tick();
+            if (field && document.activeElement === trigger) {
+                field.focus();
+                field.select();
             }
         }
-        try {
-            await navigator.clipboard.writeText(href);
-            toast = 'Link copied';
-        } catch {
-            toast = href; // no clipboard: show the link to copy by hand
-        }
-        clearTimeout(timer);
-        timer = setTimeout(() => (toast = ''), 3000);
     }
 </script>
 
 <svelte:window
-    onclick={(e) => { if (open && !root.contains(e.target)) open = false; }}
-    onkeydown={(e) => { if (e.key === 'Escape') open = false; }}
+    onclick={(e) => { if (!root.contains(e.target)) { open = false; manual = ''; } }}
+    onkeydown={(e) => { if (e.key === 'Escape' && (open || manual) && root.contains(e.target)) dismiss(); }}
 />
 <div class="dropdown" bind:this={root}>
-    <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" aria-haspopup={spoilerFreeUrl ? 'true' : undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => (spoilerFreeUrl ? (open = !open) : share(url))}>
+    <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" bind:this={trigger} aria-disabled={pending || undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => {
+        if (pending) return;
+        manual = '';
+        if (spoilerFreeUrl) open = !open;
+        else share(url);
+    }}>
         <!-- Bootstrap Icons' share.svg inline, not <i class="bi-share">: Fanboy's
              Social list (in Safari/uBlock/AdGuard annoyance blockers) hides `.bi-share`,
              which left an empty button. Keep the bi-share class off this element. -->
@@ -55,6 +77,14 @@
             </button>
         </li>
     </ul>
+    {/if}
+    {#if manual}
+        <div class="dropdown-menu dropdown-menu-end show p-2" data-bs-popper="static">
+            <label class="form-label">Copy this link
+                <input class="form-control" bind:this={field} readonly value={manual} onclick={() => field.select()} />
+            </label>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick={dismiss}>Close</button>
+        </div>
     {/if}
     {#if toast}
         <div class="toast show position-fixed bottom-0 end-0 m-3" role="status" aria-live="polite"><div class="toast-body">{toast}</div></div>
