@@ -117,7 +117,12 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
     """Explain the 2010 conflict only when ESPN confirms the next scoring play."""
     if not drive_check(season)["passed"]:
         raise ContractError("unexpected season drive export")
-    events = {int(p["id"]): p for p in summary["scoringPlays"]}
+    events = {}
+    for event in summary["scoringPlays"]:
+        play_id = event.get("id")
+        if not re.fullmatch(r"[1-9][0-9]{11}", str(play_id)):
+            raise ContractError("invalid 2010 scoring play ID")
+        events[int(play_id)] = event
     if len(events) != len(summary["scoringPlays"]):
         raise ContractError("duplicate scoring play")
     windows = []

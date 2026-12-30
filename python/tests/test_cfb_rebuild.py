@@ -67,6 +67,18 @@ def test_partial_and_full_story_controls_match_the_schedule():
     assert not result["passed"] and result["failed_controls"] == [summary[0]["game_id"]]
 
 
+def test_decided_story_rejects_a_tie_even_when_winner_fields_agree():
+    from tools.cfb_rebuild import story_final_matches
+
+    rows = capture()
+    game = rows["schedule"][0]
+    story = next(s for s in rows["summary"] if s["game_id"] == game["game_id"])
+    tied = dict(game, away_points=game["home_points"])
+    wrong = dict(story, away_score=game["home_points"], margin=0,
+                 winner_team_id=game["away_id"], loser_team_id=game["home_id"])
+    assert not story_final_matches(game["game_id"], tied, wrong)
+
+
 def test_matching_markers_cannot_hide_incorrect_stories_or_periods():
     rows = capture()
     schedule, periods = rows["schedule"], rows["periods"]
@@ -759,6 +771,10 @@ def test_independent_raw_drive_and_season_story_controls():
     with pytest.raises(ContractError, match="unexpected scoring"):
         score_replay(raw, season, {"scoringPlays": scoring["scoringPlays"][:3]})
     events = scoring["scoringPlays"]
+    damaged = events.copy()
+    damaged[8] = dict(events[8], id=int(events[8]["id"]) + 0.5)
+    with pytest.raises(ContractError, match="scoring play ID"):
+        score_replay(raw, season, {"scoringPlays": damaged})
     with pytest.raises(ContractError, match="unexpected scoring play before 302450005094"):
         score_replay(raw, season, {"scoringPlays": events[:5] + events[6:]})
     wrong_start = [*events[:2], dict(events[2], awayScore=7), *events[3:]]
@@ -921,6 +937,11 @@ def test_proposed_scoreboard_matches_independent_espn_schedule():
         return schedule_parity(plays.reverse(), raw, hashlib.sha256(raw).hexdigest())
 
     assert check(row)["matched_finals"] == 1
+    # A mismatched early play is invisible in the last scoreboard.
+    changed = bowl.with_columns(pl.when(pl.col("period") == 1).then(pl.col("awayTeamId"))
+                                .otherwise(pl.col("homeTeamId")).alias("homeTeamId"))
+    with pytest.raises(ContractError, match="team identity"):
+        check(row, plays=changed)
     # Losing an entire quarter can leave the last score unchanged.
     for period in range(1, 5):
         with pytest.raises(ContractError, match="regulation"):
