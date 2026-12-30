@@ -83,11 +83,29 @@ export function similarSeasons(rows: readonly SimilarRow[], group: SimilarGroup,
     const floor = SIMILAR_FLOOR[group];
     // two rows for one player-season are one player whose plays were split between teams by the text: the bigger row is his season
     const bySeason = new Map<string, SimilarRow>();
+    const disputed = new Set<string>();
+    const validId = (v: unknown) => /^[1-9]\d*$/.test(String(v)) && Number.isSafeInteger(Number(v));
     for (const r of rows) {
         const size = numberOrNull(r[floor.column]) ?? 0, k = `${r.player_id}:${r.season}`;
-        if (size >= floor.min && Number(r.player_id) > 0 && size > (numberOrNull(bySeason.get(k)?.[floor.column]) ?? 0)) bySeason.set(k, r);
+        if (!validId(r.player_id) || !validId(r.pos_team_id) || !/^\d{4}$/.test(String(r.season))
+            || Number(r.season) < SIMILAR_FIRST_SEASON || !Number.isSafeInteger(size) || size < floor.min) continue;
+        const prior = bySeason.get(k), previous = numberOrNull(prior?.[floor.column]) ?? 0;
+        if (!prior || size > previous) {
+            bySeason.set(k, r);
+            disputed.delete(k);
+        } else if (size === previous && (String(prior.pos_team_id) !== String(r.pos_team_id)
+            || measures.some(m => m.of(r) !== m.of(prior)))) {
+            disputed.add(k);
+        }
     }
-    const all = [...bySeason.values()].map((row) => ({ row, v: measures.map((m) => m.of(row)) })).filter((x) => x.v.every((v) => v !== null)) as { row: SimilarRow; v: number[] }[];
+    const all = [...bySeason].flatMap(([k, row]) => {
+        const games = numberOrNull(row.games);
+        if (disputed.has(k) || games === null || !Number.isSafeInteger(games) || games <= 0) return [];
+        const v = measures.map(m => m.of(row));
+        const complete = v.every((n, i): n is number => n !== null && Number.isFinite(n)
+            && (measures[i].format !== 'percent' || (n >= 0 && n <= 1)));
+        return complete ? [{ row, v }] : [];
+    });
     const cohorts = new Map<number, { row: SimilarRow; v: number[] }[]>();
     for (const x of all) {
         const y = Number(x.row.season);
