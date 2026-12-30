@@ -33,23 +33,23 @@ let weeks: number[] = [];
 let failed = false;
 let missingIndex = false;
 let missingTeams = false;
-try {
-    // Neither navigation lookup changes the validated player ranks.
-    const [raw, teams, w] = await Promise.all([
-        retrieveNgsRows(board, season, week),
-        retrieveNgsTeams().catch(() => null),
-        retrieveNgsWeeks(board, season).catch(() => null),
-    ]);
-    missingTeams = teams === null;
+// Keep published weeks navigable even when the selected board is down.
+const [raw, teams, w] = await Promise.all([
+    retrieveNgsRows(board, season, week).catch(() => null),
+    retrieveNgsTeams().catch(() => null),
+    retrieveNgsWeeks(board, season).catch(() => null),
+]);
+weeks = w ?? [];
+missingIndex = w === null;
+if (raw !== null) {
     rows = ngsRows(raw, teams ?? new Map(), board, sort);
-    weeks = w ?? [];
-    missingIndex = w === null;
+    missingTeams = rows.some(row => !row.team);
     // A board can publish before its week index. Retain the available
     // links and the way back to the season while the index catches up.
     const lagging = week !== null && !weeks.includes(week);
     if (w && lagging && rows.length) weeks = [...weeks, week].sort((a, b) => a - b);
     if (missingIndex || missingTeams || lagging) uncacheable(Astro);
-} catch {
+} else {
     console.error(`ERROR while loading NGS ${board.slug} ${season} week ${week}`);
     failed = true;
     uncacheable(Astro);
@@ -90,7 +90,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     {NGS_BOARDS.map((b, i) => <>{i > 0 && ' · '}{b.slug === board.slug ? <strong>{b.title}</strong> : <a href={href({ week }, '/nfl/year/' + season + '/ngs/' + b.slug)}>{b.title}</a>}</>)}
                 </p>
                 <p class="m-0 text-muted text-small"><strong>Seasons:</strong> {ngsSeasons().map((s, i) => <>{i > 0 && ' '}{s === season ? <strong>{s}</strong> : <a href={href({ sort: selectedSort }, '/nfl/year/' + s + '/ngs/' + board.slug)}>{s}</a>}</>)}</p>
-                {missingTeams && <p class="m-0 text-muted text-small">Team links are unavailable.</p>}
+                {missingTeams && <p class="m-0 text-muted text-small">{rows.some(row => row.team) ? 'Some team links are unavailable.' : 'Team links are unavailable.'}</p>}
                 {missingIndex && <p class="m-0 text-muted text-small">Weekly links are unavailable.{week !== null && <> <a href={href({ sort: selectedSort })}>Season</a></>}</p>}
                 {(weeks.length > 0 || (!missingIndex && week !== null)) && (
                 <p class="m-0 text-muted text-small" data-ngs-weeks><strong>Weekly boards{plusLabel && ' (Plus)'}:</strong> {week === null ? <strong>Season</strong> : <a href={href({ sort: selectedSort })}>Season</a>}{weeks.map((w) => { const t = w > nflRegularSeasonWeeks(season) ? ngsWeekLabel(w, season) : String(w); return <>{' '}{w === week ? <strong>{t}</strong> : <a href={href({ week: w, sort: selectedSort })}>{t}</a>}</>; })}</p>
@@ -103,6 +103,11 @@ const breadcrumbs: PageBreadcrumb[] = [
         ) : rows.length === 0 ? (
         <p class="text-muted">No Next Gen Stats {board.title.toLowerCase()} rows for {when}.</p>
         ) : (
+        <p class="mb-2 text-muted text-small">
+            Ranks use unrounded values.
+            {board.slug === 'passing' && ' CPOE is measured in percentage points.'}
+            {board.slug === 'rushing' && ' NGS reports RYOE per attempt using carries with an estimate. That count can differ from total attempts.'}
+        </p>
         <ColumnPicker board={`ngs/${board.slug}`} /><div class="table-responsive" tabindex="0" role="region" aria-label={heading}>
             <table class="table table-sm">
                 <thead>
