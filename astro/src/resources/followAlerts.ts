@@ -58,7 +58,7 @@ async function statusPass(lg: AlertLeague, state: AlertState, today: string): Pr
         select: 'as_of_date,athlete_id,athlete_display_name,team_id,status,detail_type',
     }, INJURY_LIMIT);
     const latest = latestSnapshot(rows);
-    if (!latest || latest === seen) return {};
+    if (!latest || latest > today || (seen && latest <= seen)) return {};
     const before = rows.filter((r) => r.as_of_date === seen);
     if (!before.length) { state.reports[lg] = latest; return {}; }
     // ESPN's athlete id to the player page's: the same id in the NFL, the league's own in the pros' basketball
@@ -66,7 +66,13 @@ async function statusPass(lg: AlertLeague, state: AlertState, today: string): Pr
     if (lg === 'nba' || lg === 'wnba') {
         const col = `${lg}_player_id`;
         const ids = await readAll<Record<string, unknown>>(lg, gamesSource(lg), 'player_crosswalk', { season: String(currentSeason(lg)), select: `espn_athlete_id,${col}` }, PLAYER_LIMIT);
-        const map = new Map(ids.filter((r) => r.espn_athlete_id != null && r[col] != null).map((r) => [String(r.espn_athlete_id), String(r[col])]));
+        // A traded player can have several rows. Repeated links are fine, disputed ones cannot target a player.
+        const map = new Map<string, string | null>();
+        for (const row of ids) {
+            const espn = String(row.espn_athlete_id ?? '').trim(), player = String(row[col] ?? '').trim();
+            if (!/^[1-9]\d*$/.test(espn) || !/^[1-9]\d*$/.test(player)) continue;
+            map.set(espn, map.has(espn) && map.get(espn) !== player ? null : player);
+        }
         page = (id) => map.get(id) ?? null;
     }
     const events = statusEvents(lg, before, rows.filter((r) => r.as_of_date === latest), page);

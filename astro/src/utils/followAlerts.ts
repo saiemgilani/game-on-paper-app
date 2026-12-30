@@ -73,13 +73,15 @@ export function parseFollow(raw: unknown): Follow | null {
     const r = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
     const kind = r.kind === 'team' || r.kind === 'player' ? r.kind : null;
     const id = String(r.id ?? '');
-    if (!kind || !/^\d{1,12}$/.test(id)) return null;
+    if (!kind || (typeof r.id !== 'string' && typeof r.id !== 'number') || !/^[1-9]\d{0,11}$/.test(id)) return null;
     const offered = alertTypes(r.league, kind);
     if (!offered.length || !Array.isArray(r.on)) return null;
     // the name is only ever shown back to this account; control characters and length are cut all the same
     const name = typeof r.name === 'string' ? r.name.replace(/[\p{C}<>]/gu, '').trim().slice(0, 60) : '';
     if (!name) return null;
-    return { league: r.league as AlertLeague, kind, id, name, on: offered.filter((t) => (r.on as unknown[]).includes(t)) };
+    const on = offered.filter((t) => (r.on as unknown[]).includes(t));
+    // Only an explicitly empty selection is an instruction to unfollow.
+    return r.on.length && !on.length ? null : { league: r.league as AlertLeague, kind, id, name, on };
 }
 
 /** Any stored value to a clean record. */
@@ -136,8 +138,8 @@ const listed = (r: InjuryRow | undefined) => (r?.status && !/^active$/i.test(r.s
  * the player page's; a player without one still counts for their team.
  */
 export function statusEvents(league: AlertLeague, before: InjuryRow[], after: InjuryRow[], playerId: (espn: string) => string | null): AlertEvents | null {
-    if (after.length < before.length / 2) return null;
     const was = new Map(before.map((r) => [String(r.athlete_id), r])), now = new Map(after.map((r) => [String(r.athlete_id), r]));
+    if (now.size < was.size / 2) return null;
     const out: AlertEvents = {};
     const teams = new Map<string, string[]>();
     for (const id of new Set([...was.keys(), ...now.keys()])) {
@@ -186,6 +188,10 @@ export function seasonHighs(league: AlertLeague, season: number, rows: Record<st
         const box = (r.box && typeof r.box === 'object' ? r.box : r) as Record<string, unknown>;
         const stats = highStats(league).map((s) => {
             const raw = s.columns.map((c) => box[c]).find((v) => v != null && v !== '');
+            if (league !== 'cfb' && league !== 'nfl') {
+                if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return [s.key, NaN] as const;
+                if (!Number.isSafeInteger(Number(raw)) || Number(raw) < 0) return [s.key, NaN] as const;
+            }
             return [s.key, raw === undefined ? NaN : Number(raw)] as const;
         }).filter(([, v]) => Number.isFinite(v));
         if (!stats.length || r.game_id == null) continue;

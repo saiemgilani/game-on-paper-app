@@ -39,6 +39,11 @@ describe('the record', () => {
             expect(parseFollow({ ...follow(), ...bad }), JSON.stringify(bad)).toBeNull();
         expect(parseFollow(null)).toBeNull();
     });
+    test('a malformed target or unknown option cannot silently remove a saved follow', () => {
+        for (const id of [0, '0', [1629008]]) expect(parseFollow({ ...follow(), id })).toBeNull();
+        expect(parseFollow({ ...follow(), on: ['unknown'] })).toBeNull();
+        expect(parseFollow({ ...follow(), on: [] })?.on).toEqual([]);
+    });
     test('unticking everything removes it, changing it keeps its place, and a full list refuses a new one', () => {
         let doc: AlertDoc = { follows: [], devices: [] };
         for (let i = 1; i <= MAX_ALERT_FOLLOWS; i++) doc = withFollow(doc, follow({ id: String(i) }))!;
@@ -106,6 +111,21 @@ describe('what changed, on real data', () => {
         expect(ratingEvents('cfb', (real.cfb as RankRow[]).map((r) => ({ ...r, week: r.week - 5 })))).toEqual({});
         expect(ratingEvents('cfb', (real.cfb as RankRow[]).filter((r) => r.week === 9))).toEqual({});
     });
+    test('duplicated injury rows cannot make a truncated report look complete', () => {
+        for (const league of ['nba', 'wnba'] as const) {
+            const [a, b] = days(league);
+            expect(statusEvents(league, a, Array(a.length).fill(b[0]), id => id)).toBeNull();
+        }
+    });
+    test('a broken points count preserves the other season highs', () => {
+        const game = gz('game-logs-player-nba-2026').box[0];
+        for (const points of [true, ' ', -1, 32.5, [55]]) {
+            const high = seasonHighs('nba', 2026, [{ ...game, points }]);
+            expect(high.games).toBe(1);
+            expect(high.best.pts).toBeUndefined();
+            expect(high.best).toEqual(seasonHighs('nba', 2026, [{ ...game, points: null }]).best);
+        }
+    });
     test('season highs walk a real NBA season: every game that beats the earlier ones, and only those', () => {
         const games = (gz('game-logs-player-nba-2026').box as any[]);
         let was = seasonHighs('nba', 2026, []), best = { points: 0, rebounds_total: 0, assists: 0 } as Record<string, number>;
@@ -134,6 +154,25 @@ describe('the hourly look', () => {
     const now = Date.parse('2026-12-25T18:37:00Z');
     const nba = (types: Follow['on'] = ['status']): Follow[] => [follow({ on: types })];
     beforeEach(() => { rows.read = async () => []; rows.ratings = async () => []; });
+    test('a stale injury pull cannot replay a previously processed day', async () => {
+        const state = emptyState();
+        state.reports.nba = '2026-12-25';
+        rows.read = async () => days('nba')[0];
+        expect(await detectEvents(state, nba(), now)).toEqual({});
+        expect(state.reports.nba).toBe('2026-12-25');
+    });
+    test('disputed player crosswalks retain team notices without targeting the wrong player', async () => {
+        const pair = { espn_athlete_id: 3945274, nba_player_id: 1629029 };
+        const other = { ...pair, nba_player_id: 1629008 };
+        for (const ids of [[pair, other, pair], [other, pair]]) {
+            const state = emptyState();
+            state.reports.nba = '2026-12-24';
+            rows.read = async table => table === 'espn_injuries' ? real.nba : ids;
+            const found = await detectEvents(state, nba(), now);
+            expect(Object.keys(found).some(k => k.startsWith('nba:team:'))).toBe(true);
+            expect(Object.keys(found).some(k => k.startsWith('nba:player:'))).toBe(false);
+        }
+    });
     test('the first look only records the day, the next report is compared, and a day is compared once', async () => {
         const state = emptyState();
         const xwalk = [{ espn_athlete_id: 3945274, nba_player_id: 1629029 }];
