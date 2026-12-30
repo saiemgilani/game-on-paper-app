@@ -87,6 +87,9 @@ describe('PlayerValue', () => {
     test('a QB: total WAR and its three parts, WPA per play, passes and rushes with sacks', async () => {
         const html = await block([BRADY_2015]);
         expect(html).toContain('data-flag="nfl-player-war"');
+        expect(html).toContain('Tom Brady · 2015 regular season WAR');
+        expect(html).toContain('aria-labelledby="player-value-caption" tabindex="0"');
+        expect(html.match(/scope="col"/g)).toHaveLength(4);
         expect(html).toContain('A wins-above-replacement model built on the SportsDataverse NFL play-by-play');
         expect(cells(html, 'player-value-war')).toEqual(['Total', '0.98', '—', '—']);
         expect(cells(html, 'player-value-air')).toEqual(['Air yards', '-0.01', '0.0001', '619 passes']);
