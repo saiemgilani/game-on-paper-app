@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { HOLD_ID, HOLD_SCRIPT, skipNextHold } from '../src/basketball/broadcastDelay';
 import { applyRender, everyMinute, keepPlace, LIVE_DEADLINE_MS, LIVE_EVERY_MS, LIVE_ID, needsReload, patchLive, SNAPSHOT_SCRIPT, type LivePair } from '../src/utils/liveRefresh';
+import { wirePlayFilters } from '../src/utils/playFilters';
 import { wireDriveFilters } from '../src/utils/driveFilters';
 import { FLAGS } from '../src/utils/features';
 import { selectElement } from '../src/utils/selectElement';
@@ -107,6 +108,37 @@ describe('a render taken in place', () => {
         const now = [...doc.querySelectorAll('[data-plays-body="all"] > tr')];
         expect(now.length).toBeGreaterThan(rows.length);
         expect(now.indexOf(rows[0])).toBe(now.length - rows.length);
+    });
+
+    test('play focus follows restored selections and recovers from an incomplete refresh', async () => {
+        const { doc } = open(await page('nfl', 30));
+        const win = doc.defaultView!;
+        const bar = doc.querySelector<HTMLElement>('[data-play-focus="all"]')!;
+        const output = bar.querySelector('[data-focus-count]')!;
+        const select = selectElement(bar, 'select')!;
+        const hidden = () => [...doc.querySelectorAll<HTMLElement>('[data-plays-body="all"] > tr')].filter(r => r.style.display === 'none');
+        select.selectedIndex = select.options.length - 2;
+        wirePlayFilters(doc);
+        expect(hidden().length).toBeGreaterThan(0);
+        const count = output.firstChild;
+        win.dispatchEvent(new win.PageTransitionEvent('pageshow', { persisted: true }));
+        expect(output.firstChild).toBe(count);
+        const original = bar.dataset.index;
+        bar.dataset.index = 'null';
+        doc.dispatchEvent(new win.Event('gop:refreshed'));
+        expect(hidden()).toHaveLength(0);
+        expect(output.textContent).toContain('unavailable');
+        bar.dataset.index = original;
+        doc.dispatchEvent(new win.Event('gop:refreshed'));
+        expect(hidden().length).toBeGreaterThan(0);
+        select.value = '';
+        doc.dispatchEvent(new win.Event('gop:refreshed'));
+        expect(hidden()).toHaveLength(0);
+        expect(output.textContent).toBe('');
+        select.selectedIndex = select.options.length - 2;
+        win.dispatchEvent(new win.PageTransitionEvent('pageshow', { persisted: true }));
+        expect(hidden().length).toBeGreaterThan(0);
+        win.close();
     });
 
     test('a picked player and a picked period still mean the same after new ones join the menus', async () => {
