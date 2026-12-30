@@ -117,7 +117,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         </tbody>
                     </table>
                 </div>
-                <p class="text-muted text-small" id="coach-compare-note">{`Games as head coach of an FBS team since ${COACH_FIRST_SEASON}: a coach already on the job then starts from ${COACH_FIRST_SEASON}, so that is year 1 here. ${by === 'year' ? 'Seasons only as an interim are left out of the years. ' : ''}${wins ? 'The number beside a record is the wins above expected. ' : ''}The best number in a row is bold where more or less is better.${styles ? '' : ' Style and fourth downs are temporarily unavailable.'}`}</p>
+                <p class="text-muted text-small" id="coach-compare-note">{`Games as head coach of an FBS team since ${COACH_FIRST_SEASON}: a coach already on the job then starts from ${COACH_FIRST_SEASON}, so that is year 1 here. ${by === 'year' ? 'Seasons only as an interim are left out of the years. ' : ''}${wins ? 'The number beside a record is the wins above expected. ' : ''}The best number in a row is bold where more or less is better.${styles ? ' Style and fourth downs go to one coach a season, so a season with a coaching change counts all its games for one of them.' : ' Style and fourth downs are temporarily unavailable.'}`}</p>
             </Fragment>
         )}
     </div>
