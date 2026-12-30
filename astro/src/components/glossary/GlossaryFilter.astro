@@ -68,7 +68,7 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
         const options = [...document.querySelectorAll('option[data-glossary-letter]')];
         const count = document.getElementById('glossary-count');
         const none = document.getElementById('glossary-none');
-        const normalize = (value) => value.trim().toLowerCase().replace(/\s+/g, ' ');
+        const normalize = (value) => value.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/[‐‑–—]/g, '-').replace(/\s+/g, ' ');
         const text = new Map(entries.map((e) => {
             const c = e.cloneNode(true);
             c.querySelectorAll('.glossary-sport-badge').forEach((b) => b.remove());
@@ -104,6 +104,11 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
             }
             if (count) count.textContent = q || sport ? shown + ' of ' + entries.length + ' terms' : '';
             if (none) none.hidden = shown > 0;
+            const picker = document.getElementById('glossary-section-picker');
+            if (picker) {
+                picker.disabled = shown === 0;
+                if (picker.selectedOptions?.[0]?.disabled) picker.selectedIndex = 0;
+            }
         };
         for (const c of chips) {
             c.addEventListener('click', () => {
@@ -117,6 +122,7 @@ const LABEL: Record<GlossarySport, string> = { football: 'Football', basketball:
             });
         }
         input.addEventListener('input', apply);
+        input.addEventListener('search', apply);
         input.addEventListener('keydown', (ev) => {
             if (ev.key !== 'Escape' || !input.value || ev.defaultPrevented || ev.isComposing ||
                 ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;

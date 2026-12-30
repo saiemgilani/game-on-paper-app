@@ -1,4 +1,5 @@
 // astro/test/glossaryBySport.test.ts
+import { jumpToSection } from '../src/utils/sectionJump';
 // One glossary for six leagues: each term carries its sport (football or basketball) and the leagues whose pages show
 // it; the request-rendered page carries a term once one of those leagues is public, and is for a sport once one of that
 // sport's leagues is. For two sports it gains a sport filter, a sport (or league) badge on each term and a two-sport
@@ -312,6 +313,45 @@ describe('the filter, run on the rendered page', { timeout: 30_000 }, () => {
             expect(visible()).toHaveLength(ctrlKey ? 0 : total);
         }
         expect(d.activeElement).toBe(input);
+    });
+
+    test('phone section jumps are repeatable and follow the current filter', async () => {
+        const { dom, d } = await browse(await page(ALL_BB));
+        const picker = d.querySelector<HTMLSelectElement>('#glossary-section-picker')!;
+        const input = d.querySelector<HTMLInputElement>('#glossary-search')!;
+        const target = d.getElementById('glossary-section-H')!;
+        target.scrollIntoView = vi.fn();
+        for (const matches of [true, false]) {
+            picker.focus();
+            picker.value = '#' + target.id;
+            jumpToSection(picker, { matchMedia: vi.fn().mockReturnValue({ matches }) });
+            expect(picker.selectedIndex).toBe(0);
+            expect(d.activeElement).toBe(target);
+            expect(target.scrollIntoView).toHaveBeenLastCalledWith({ behavior: matches ? 'instant' : 'smooth' });
+        }
+        input.focus();
+        expect(target.hasAttribute('tabindex')).toBe(false);
+        picker.value = '#' + target.id;
+        input.value = 'no such term';
+        input.dispatchEvent(new dom.window.Event('input'));
+        expect(picker.disabled).toBe(true);
+        expect(picker.selectedIndex).toBe(0);
+        input.value = '';
+        input.dispatchEvent(new dom.window.Event('search'));
+        expect(picker.disabled).toBe(false);
+    });
+
+    test('typographic hyphens match a copied glossary term', async () => {
+        const { dom, d, visible } = await browse(await page(ALL_BB));
+        const input = d.querySelector<HTMLInputElement>('#glossary-search')!;
+        const name = [...d.querySelectorAll('.glossary-entry')].map(e => e.textContent!.match(/[a-z]+-[a-z]+/i)?.[0]).find(Boolean)!;
+        input.value = name;
+        input.dispatchEvent(new dom.window.Event('input'));
+        const before = visible();
+        expect(before.length).toBeGreaterThan(0);
+        input.value = name.replace('-', '‑');
+        input.dispatchEvent(new dom.window.Event('input'));
+        expect(visible()).toEqual(before);
     });
 
     test('Back preserves text entered after following an older definition link', async () => {
