@@ -3,6 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, expect, test, vi } from 'vitest';
+import { renderLocals } from './helpers/renderLocals';
 import type { NgsBoard } from '../src/utils/ngs';
 import Page from '../src/pages/nfl/year/[year]/ngs/[board].astro';
 
@@ -24,7 +25,7 @@ async function render(query: string, adminAuthed = false, board = 'receiving') {
     const res = await container.renderToResponse(Page, {
         params: { year: '2025', board },
         request: new Request('https://gameonpaper.com' + path + '?' + query),
-        locals: { preview: true, adminAuthed, flagOverrides: { 'nfl-ngs': true } } as App.Locals,
+        locals: renderLocals({ preview: true, adminAuthed, flagOverrides: { 'nfl-ngs': true } }),
     });
     return { html: (await res.text()).split('data-flag="nfl-ngs"')[1].replaceAll('&amp;', '&'), cache: res.headers.get('Cache-Control') };
 }
