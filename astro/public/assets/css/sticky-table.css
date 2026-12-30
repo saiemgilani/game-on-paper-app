@@ -46,7 +46,6 @@
     #poe-players tbody th:first-child {
         min-width: 7rem;
         max-width: 9rem;
-        white-space: normal !important;
         overflow-wrap: anywhere;
     }
 }

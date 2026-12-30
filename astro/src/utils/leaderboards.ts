@@ -179,7 +179,6 @@ const POE: readonly Col[] = [
     C('poe', 'POE', 'Points over expected: PTS minus xPTS', 'poe', 'signed1', { group: 'Points' }),
     C('poe_se', 'Typical swing (pts)', 'Typical shooting variation in total points from makes and misses alone', 'poe_se', 'dec1', { group: 'Points', noShade: true, poeScale: 'spread' }),
     C('xpps', 'xPTS/FGA', 'Expected points per shot: shot quality', 'xpps', 'dec2', { group: 'Per shot' }),
-    C('poe_per_shot', 'POE/FGA', 'Points over expected per shot', 'poe_per_shot', 'signed2', { group: 'Per shot' }),
     C('fg_pct_oe', 'FG% OE', 'Field-goal percentage over expected: shot making', 'fg_pct_oe', 'ppts', { group: 'Per shot' }),
 ];
 /** BB-G27's POE gate: about 4 FGA a game over a season (WAR's is impact's possessions gate, IMPACT_QUALIFIED_POSS). */
@@ -381,7 +380,10 @@ export function parseControls(sp: URLSearchParams, league: BasketballLeague, pct
     const basisFallback = asked == null || asked === basis ? null : (BASES as readonly string[]).includes(asked) ? (asked as Basis) : 'unknown';
     const wantPct = sp.get('view') === 'percentiles';
     const view: View = wantPct && pctAvailable(spec, basis) ? 'percentiles' : 'values';
-    const sort = spec.cols.find((c) => c.key === sp.get('sort'))?.key ?? spec.defaultSort;
+    // Legacy POE/FGA links describe the same order as the per-100 column.
+    const requested = sp.get('sort');
+    const sortKey = board === 'poe' && requested === 'poe_per_shot' ? 'poe_per_100' : requested;
+    const sort = spec.cols.find((c) => c.key === sortKey)?.key ?? spec.defaultSort;
     return { board, group, unit, impact, bases, basis, view, qualified: sp.get('qualified') !== 'all', sort, basisFallback, viewFallback: wantPct && view === 'values' };
 }
 

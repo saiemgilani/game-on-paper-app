@@ -102,18 +102,18 @@ const sections = [...(card ? [['#report-card', 'Report card']] : []), ...(impact
 <GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <div class="container">
     <div class="row mb-3 align-items-start">
-      <div class="col-auto"><NbaHeadshot src={portrait} name={player.player_name} size={portraitWidth} decorative /></div>
+      <div class="col-auto"><NbaHeadshot src={portrait} name={player.player_name} size={portraitWidth} decorative priority={Boolean(poe?.length)} /></div>
       <div class="col">
         <h1 class="h3 mb-1">{player.player_name}</h1>
         <p class="text-muted mb-1">{teams.join(', ')} &middot; {label} {scope.noun}</p>
-        <p class="numeral mb-1" id="nba-line">{fmtInt(line.makes)}/{fmtInt(line.attempts)} FG &middot; {fmtPct(line.fgPct)} FG% &middot; {fmtPct(line.efgPct)} eFG% &middot; {fmtPct(line.fg3Pct)} 3P% ({fmtInt(line.fg3m)}/{fmtInt(line.fg3a)})</p>{poe !== undefined && <PlayerShotQuality rows={poe} />}
+        <p class="numeral mb-1" id="nba-line">{fmtInt(line.makes)}/{fmtInt(line.attempts)} FG &middot; {fmtPct(line.fgPct)} FG% &middot; {fmtPct(line.efgPct)} eFG% &middot; {fmtPct(line.fg3Pct)} 3P% ({fmtInt(line.fg3m)}/{fmtInt(line.fg3a)})</p>
         {stats && (<>{cfg.hidePie ? (<p class="small text-muted numeral mb-2">{fmtInt(stats.gp)} GP &middot; {fmtDec(stats.min)} MIN &middot; {fmtPct(stats.usg_pct)} USG% &middot; {fmtPct(stats.ts_pct)} TS%</p>) : (<p class="small text-muted numeral mb-2">{fmtInt(stats.gp)} GP &middot; {fmtDec(stats.min)} MIN &middot; {fmtPct(stats.usg_pct)} USG% &middot; {fmtPct(stats.ts_pct)} TS% &middot; {fmtPct(stats.pie)} PIE</p>)}{usageNote && (<p class="small text-muted mb-2">{usageNote}</p>)}</>)}{coverage && (<p class="small text-muted mb-2" id="nba-coverage">{coverage}</p>)}{playStyles !== undefined && <PlayStyleChips chips={playStyles} />}
         <div class="d-flex flex-wrap align-items-center gap-3">
           <NbaSeasonSelect seasons={options} season={season} current={current} basePath={lp(`/players/${player.person_id}`)} />
           {teamPath && (<a href={teamPath}>{player.team_tricode} team page &rarr;</a>)}{isFeatureEnabled('bball-compare', Astro.locals) && (<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" data-flag="bball-compare" href={compareHref(league, [String(player.person_id)], season === current ? null : season)}>Compare</a>)}{isFeatureEnabled('bball-starred-players', Astro.locals) && (<Fragment><StarButton id={player.person_id} name={player.player_name} text /><StarredPlayers /></Fragment>)}{shareCard && (<ShareButton client:load label url={`https://gameonpaper.com${playerHref(player.person_id, q, league)}`} />)}{graphics.length > 0 && (<ShareGraphicBuilder client:load templates={graphics} filename={`${league}-player-${player.person_id}-${season}`} />)}
         </div><FollowAlerts follow={{ league, kind: 'player', id: player.person_id, name: player.player_name }} />
       </div>
-    </div>
+    </div>{poe !== undefined && <PlayerShotQuality rows={poe} />}
     <nav aria-label="On this page" class="small mb-3">
       <span class="text-muted">On this page:</span>
       {sections.map(([href, text]) => (<a href={href} class="ms-2">{text}</a>))}

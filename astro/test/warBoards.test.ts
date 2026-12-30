@@ -212,6 +212,10 @@ describe('the points over expected board', () => {
         expect(data.rows!.length).toBe(WB.nbaPoe.filter((r) => r.attempts >= POE_QUALIFIED_FGA.nba).length);
         const rates = data.rows!.map(r => 100 * Number(r.poe) / Number(r.attempts));
         expect(data.controls.sort).toBe('poe_per_100');
+        expect(html).not.toContain('data-col="poe_per_shot"');
+        const legacy = await board('nba', '?season=2026&board=poe&sort=poe_per_shot');
+        expect(legacy.data.controls.sort).toBe('poe_per_100');
+        expect(legacy.data.rows).toEqual(data.rows);
         expect(rates).toEqual([...rates].sort((a, b) => b - a));
         expect(data.pctAvailable).toBe(false);
         expect(html).not.toContain('hulk-bg-level');

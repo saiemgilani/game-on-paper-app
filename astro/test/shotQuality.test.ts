@@ -334,6 +334,22 @@ describe('the player page', () => {
         expect(ok(await prepareNbaPlayer(b.astro)).poe).toBeNull();
         expect(b.cache.at(-1)).toBe(false);
     });
+    test('the player portrait loads eagerly with a full-width shooting section, without changing other portraits', async () => {
+        const { default: Page } = await import('../src/components/routes/NbaPlayerRoute.astro');
+        const { astro } = fakeAstro('/nba/players', String(PID), ON);
+        const data = ok(await prepareNbaPlayer(astro));
+        const render = (withPoe: boolean) => container.renderToString(Page, {
+            props: { data: withPoe ? data : { ...data, poe: undefined } },
+            request: new Request(astro.url), params: astro.params,
+            locals: { ...ON, league: 'nba' } as App.Locals,
+        });
+        const html = await render(true);
+        expect(html).toMatch(/<img [^>]*loading="eager" fetchpriority="high"[^>]*nba-headshot/);
+        expect(html).toMatch(/<\/div>\s*<\/div>\s*<div id="nba-poe"/);
+        const off = await render(false);
+        expect(off).not.toContain('id="nba-poe"');
+        expect(off).toMatch(/<img [^>]*loading="lazy"[^>]*nba-headshot/);
+    });
     test('the line: his typical variation, shot quality and shot making', async () => {
         const [row] = SQ.nbaPlayer;
         const html = await container.renderToString(PlayerShotQuality, { props: { rows: SQ.nbaPlayer } });
