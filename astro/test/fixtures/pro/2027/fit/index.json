@@ -1,0 +1,22 @@
+{
+ "season": 2027,
+ "rendered": "2026-12-30",
+ "players": [
+  {
+   "espn_id": 2,
+   "name": "Fixture Receiver",
+   "position": "WR",
+   "group": "WR",
+   "team_id": 9004,
+   "team": "Fixture Old"
+  },
+  {
+   "espn_id": 1003,
+   "name": "Fixture Tackle",
+   "position": "OT",
+   "group": "OL",
+   "team_id": 9004,
+   "team": "Fixture Old"
+  }
+ ]
+}

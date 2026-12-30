@@ -54,7 +54,9 @@ export function proRequirement(path: string): { tiers?: readonly ProTier[]; addo
     // the PFF report: the one file with raw PFF grades and charting stats (owner NQ1, 2026-12-07)
     if (path.startsWith('/pro/file/') && path.endsWith('.pff.pdf'))
         return isPffReportKey(path.slice('/pro/file/'.length)) ? { tiers: [...PFF_REPORT_TIERS] } : CLOSED;
-    if (/^\/pro\/(portal|board)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
+    // the football transfer fit files have no download
+    if (/^\/pro\/file\/pro\/\d{4}\/fit\//.test(path)) return CLOSED;
+    if (/^\/pro\/(portal|board|fit)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
     if (/^\/pro\/teams(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/teams\//.test(path)) return { tiers: ['pro', 'program'] };
     if (/^\/pro\/file\/pro\/coaches\//.test(path)) return { addon: 'dossier' };
     // Plans split by side of the deal (pricing): Pro and Program are the program side, Analyst and

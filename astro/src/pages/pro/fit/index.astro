@@ -1,0 +1,71 @@
+---
+/**
+ * Transfer Fit, the player search ('pro-football-fit', ACC-2026-0482): everyone with a one-player report, from gop-pro
+ * fit.py's `pro/<season>/fit/index.json`. ?q= is a name or a school. No script; the form is a GET.
+ */
+import GenericPage from '../../../layouts/GenericPage.astro';
+import ProNav from '../../../components/pro/ProNav.astro';
+import { adminParams, carryAdminParams } from '../../../utils/adminView';
+import { cleanTextForTeam } from '../../../utils/misc';
+import { isFeatureEnabled } from '../../../utils/features';
+import { proAllows } from '../../../utils/pro';
+import { searchFit } from '../../../utils/proFit';
+import { fitIndex } from '../../../resources/pro';
+
+// the middleware has already asked both; the page asks again so it is safe alone
+if (!isFeatureEnabled('pro-football-fit', Astro.locals)) return Astro.rewrite('/404');
+const viewer = Astro.locals.pro;
+if (!viewer || !proAllows(viewer, '/pro/fit')) return Astro.redirect('/pricing', 302);
+
+const LIMIT = 50;
+const index = await fitIndex();
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
+const hits = index ? searchFit(index, q) : [];
+---
+<GenericPage title="Transfer Fit | Game on Paper Pro" subtitle="The schools a player is most likely to pick" slug="/pro/fit"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: 'Transfer Fit', active: true }]} heading="Transfer fit">
+    <ProNav active="fit" />
+    <div class="container" data-flag="pro-football-fit">
+        <h1 class="fs-3 mb-0">Transfer fit</h1>
+        {!index
+            ? <p class="text-muted" id="pro-fit-unavailable">Transfer fit is unavailable right now.</p>
+            : (
+            <Fragment>
+                <p class="mb-3 text-muted">{`The ten schools a player is most likely to pick for the ${index.season} season, and why`}</p>
+                <p>Having a report doesn't mean a player is in the transfer portal.</p>
+                <form method="get" action="/pro/fit" class="d-flex gap-2 mb-3" role="search" id="pro-fit-search">
+                    {adminParams(Astro.url.search).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+                    <label class="visually-hidden" for="fit-q">Player or school</label>
+                    <input class="form-control" type="search" id="fit-q" name="q" value={q} placeholder="Player or school" />
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+                </form>
+                {hits.length === 0
+                    ? <p class="text-muted" id="pro-no-hits">{q ? `No report matches "${q}".` : 'No reports yet.'}</p>
+                    : (
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-2" id="pro-fit-players">
+                            <thead>
+                                <tr>
+                                    <th class="text-left" colspan="1">Player</th>
+                                    <th class="text-center" colspan="1">Pos</th>
+                                    <th class="text-left" colspan="1">School</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {hits.slice(0, LIMIT).map((p) => (
+                                    <tr>
+                                        <td class="text-left" colspan="1"><a href={carryAdminParams(`/pro/fit/${p.espn_id}`, Astro.url.search)}><strong>{cleanTextForTeam(p.name, p.team_id)}</strong></a></td>
+                                        <td class="text-center" colspan="1">{p.position ?? p.group}</td>
+                                        <td class="text-left" colspan="1">{cleanTextForTeam(p.team, p.team_id)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    )}
+                {hits.length > LIMIT && <p class="text-muted text-small">{`The first ${LIMIT} of ${hits.length}. Search for more.`}</p>}
+                <p class="text-muted text-small mb-0" id="pro-provenance">{`Updated ${index.rendered}. How every number is made: `}<a href="/pro/methodology#transfer-fit">methodology</a>.</p>
+            </Fragment>
+            )}
+    </div>
+</GenericPage>
