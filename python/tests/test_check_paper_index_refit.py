@@ -176,6 +176,12 @@ def test_refit_requires_the_trainer_features_even_with_identical_play_ids():
         (plays.with_columns(pl.lit(" ").alias("drive.id")), "Missing scrimmage drive IDs"),
         (plays.with_columns(pl.lit(None).alias("drive.isScore")), "Invalid scrimmage drive flag"),
         (plays.with_columns(pl.col("scoring_opp").cast(pl.Int8)), "Invalid scrimmage drive flag"),
+        (plays.with_columns(pl.when(pl.col("scrimmage_play").cum_sum() == 1)
+                            .then(~pl.col("drive.isScore")).otherwise(pl.col("drive.isScore")).alias("drive.isScore")),
+         "Conflicting drive.isScore in 1 drives, first game/drive (401769076, '4017690762')"),
+        (plays.with_columns(pl.when(pl.col("pos_score_pts") != 7).then(pl.col("pos_score_pts")).alias("pos_score_pts")),
+         "Invalid scoring opportunity points"),
+        (plays.with_columns(pl.lit(float("nan")).alias("pos_score_pts")), "Invalid scoring opportunity points"),
         (plays.with_columns(pl.lit(None).alias("start.yardsToEndzone")), "Invalid scrimmage drive starting"),
         (plays.reverse(), "Out-of-order drive starts in games: [401769076]"),
         (plays.with_columns(pl.lit(None).cast(pl.Boolean).alias("EPA_success")), "Invalid scrimmage indicators"),

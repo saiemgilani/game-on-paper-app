@@ -240,6 +240,23 @@ describe('prepareBasketballGame', () => {
             pick: null, periods: league === 'nba' ? [2, 3, 4] : [1, 2], garbageMinutes: null,
         });
     });
+    test.each([
+        { league: 'nba', period: 1, seconds: 720, clock: nbaClock },
+        { league: 'mbb', period: 2, seconds: 1200, clock: mbbClock },
+        { league: 'mbb', period: 3, seconds: 300, clock: mbbClock },
+    ] as const)('one player cannot exceed the $league period $period clock even with balanced team totals', async ({ league, period, seconds, clock }) => {
+        const splits = FIX[league].splits;
+        const full = splits.find((r: BoxSplitRow) => r.period === period && r.seconds === seconds);
+        const teammate = splits.find((r: BoxSplitRow) => r.period === period && r.team_id === full.team_id && r !== full && r.seconds > 1);
+        expect(teammate).toBeDefined();
+        api.splits = splits.map((r: BoxSplitRow) => r === full ? { ...r, seconds: seconds + 1 }
+            : r === teammate ? { ...r, seconds: r.seconds - 1 } : r);
+        const rows = await read(league);
+        expect(api.calls.find(c => c.table === 'game_player_box_splits')).toMatchObject({ ttl: 60 });
+        expect(boxSplitView(rows, players(gameOf(league)), period, clock)).toMatchObject({
+            pick: null, periods: (league === 'nba' ? [1, 2, 3, 4] : [1, 2, 3]).filter(p => p !== period), garbageMinutes: null,
+        });
+    });
     test('one-sided periods retry without hiding complete quarters or offering a partial split', async () => {
         const home = FIX.nba.crosswalk[0].nba_home_team_id;
         api.splits = FIX.nba.splits.filter((r: any) => r.period !== 2 || String(r.team_id) === String(home));

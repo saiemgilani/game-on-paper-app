@@ -559,6 +559,13 @@ def test_scenario_requires_the_original_retained_plays():
     }])
     expanded = pl.concat([release, extra], how="vertical_relaxed")
     assert verify(expanded)["additional_plays"] == 1
+    # Copy a retained play ID into an added game. The pair is still unique.
+    moved = extra.with_columns(pl.lit(401874295199).alias("id"))
+    with pytest.raises(ContractError, match="added play ID.*401874412, 401874295199"):
+        verify(pl.concat([release, moved], how="vertical_relaxed"))
+    truncated = release.filter(pl.col("id") == 401866418733).with_columns(pl.lit(40186641).alias("game_id"))
+    with pytest.raises(ContractError, match="added play ID.*40186641, 401866418733"):
+        verify(pl.concat([release, truncated], how="vertical_relaxed"))
     with pytest.raises(ContractError, match="invalid game play order"):
         verify(expanded.with_columns(pl.when(pl.col("game_id") == 401874412)
                                      .then(None).otherwise(pl.col("game_play_number")).alias("game_play_number")))
@@ -733,6 +740,12 @@ def test_independent_raw_drive_and_season_story_controls():
         score_replay(raw.slice(1), season, scoring)
     with pytest.raises(ContractError, match="unexpected scoring"):
         score_replay(raw, season, {"scoringPlays": scoring["scoringPlays"][:3]})
+    events = scoring["scoringPlays"]
+    with pytest.raises(ContractError, match="unexpected scoring play before 302450005094"):
+        score_replay(raw, season, {"scoringPlays": events[:5] + events[6:]})
+    wrong_start = [*events[:2], dict(events[2], awayScore=7), *events[3:]]
+    with pytest.raises(ContractError, match="scoring total disagrees before 302450005052"):
+        score_replay(season, season, {"scoringPlays": wrong_start})
     scoring["scoringPlays"][3]["clock"] = scoring["scoringPlays"][2]["clock"]
     with pytest.raises(ContractError, match="scoring team or clock"):
         score_replay(raw, season, scoring)
@@ -744,6 +757,14 @@ def test_independent_raw_drive_and_season_story_controls():
         assert served_check(int(game), frames, rows)["passed"]
         assert not served_check(int(game), frames, rows[1:])["play_revision_matches"]
         moment = frames["moment"][0]
+        # UAB led when the feed stopped but lost the game. Preserve the
+        # correct home value and corrupt only the winner's perspective.
+        if game == "302450005":
+            assert moment["winner_wpa"] == -moment["wpa"]
+        flipped = dict(frames, moment=[dict(moment, winner_wpa=-moment["winner_wpa"])])
+        wrong = served_check(int(game), flipped, rows)
+        assert wrong["moment_matches_play"] and wrong["moment_is_leader"]
+        assert not wrong["moment_matches_winner"] and not wrong["passed"]
         play = next(p for p in rows if str(p["id"]) == str(moment["play_id"]))
         side = "homeTeamId" if play["pos_team_id"] == play["homeTeamId"] else "awayTeamId"
         other = "awayTeamId" if side == "homeTeamId" else "homeTeamId"
@@ -770,9 +791,12 @@ def test_independent_raw_drive_and_season_story_controls():
     actual = plays.filter(pl.col("game_id") == 401628333).to_dicts()
     report = served_check(401628333, frames, actual)
     assert report["play_revision_matches"] and not report["moment_matches_play"]
-    repriced = dict(frames, moment=[dict(stale[0], wpa=report["moment_comparison"]["play_home_wpa"])])
+    comparison = report["moment_comparison"]
+    repriced = dict(frames, moment=[dict(stale[0], wpa=comparison["play_home_wpa"],
+                                         winner_wpa=comparison["play_winner_wpa"])])
     checked = served_check(401628333, repriced, actual)
-    assert checked["moment_matches_play"] and not checked["moment_is_leader"] and not checked["passed"]
+    assert checked["moment_matches_play"] and checked["moment_matches_winner"]
+    assert not checked["moment_is_leader"] and not checked["passed"]
     duplicate = next(p for p in actual if str(p["id"]) == str(stale[0]["play_id"]))
     ambiguous = served_check(401628333, repriced, [*actual, dict(duplicate, wpa=None)])
     assert not ambiguous["moment_matches_play"]
@@ -780,6 +804,7 @@ def test_independent_raw_drive_and_season_story_controls():
         "served_id": "401628333104957801", "served_home_wpa": -0.28762805461883545,
         "play_home_wpa": -0.2833290100097656, "largest_abs_wpa": 0.2872188985347748,
         "candidate_ids": ["401628333104999901"],
+        "served_winner_wpa": -0.28762805461883545, "play_winner_wpa": -0.2833290100097656,
     }
 
 

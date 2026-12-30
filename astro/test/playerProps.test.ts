@@ -171,6 +171,16 @@ describe('propsView on real lines and the same games\' box scores', () => {
             expect(propsView([{ ...row, team_id: null }], ambiguous)).toBeNull();
         }
     });
+    test('decimal strings from the box identify the same athlete as a numeric prop or duplicate row', () => {
+        const game = nbaGame();
+        const row = NBA.find(r => game.away.players.some(p => !p.did_not_play && p.athlete_id === r.athlete_id))!;
+        const player = game.away.players.find(p => p.athlete_id === row.athlete_id)!;
+        const fromWire = { ...player, athlete_id: String(player.athlete_id) };
+        const view = (players: (typeof player | typeof fromWire)[]) => propsView<typeof player | typeof fromWire>([row], { ...game, away: { ...game.away, players } });
+        expect(view([fromWire])).toEqual(view([player]));
+        expect(view([fromWire, player])).toBeNull();
+        expect(view([player, fromWire])).toBeNull();
+    });
     test('no matched line: no view; an unmatched name is left out', () => {
         expect(propsView([], nbaGame())).toBeNull();
         expect(propsView([{ ...NBA[0], athlete_id: null, team_id: null }], nbaGame())).toBeNull();

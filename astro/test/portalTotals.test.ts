@@ -328,6 +328,16 @@ describe('one team', () => {
         expect(filtered.html).not.toContain('id="portal-team-table"');
         expect(html).toContain('tabindex="0" role="region" aria-label="Portal totals by team"');
     });
+    test('the indexed team remains selected across an outage without reporting zero activity', async () => {
+        const { html, astro } = await render(`/portal?season=2026&team=${GEORGIA}&pos=LS`, new Error('down'), { preview: true });
+        expect(astro.response.status).toBe(503);
+        expect(html).toContain(`value="?season=2026&amp;team=${GEORGIA}&amp;pos=LS" selected`);
+        expect(html).toContain(`value="?season=2026&amp;team=${GEORGIA}&amp;pos=QB"`);
+        expect(html).toContain('id="portal-team"');
+        expect(html).not.toContain('id="portal-team-summary"');
+        expect((await render('/portal?season=2026&team=149', new Error('down'), { preview: true })).html).not.toContain('team=149');
+        expect((await render(`/portal?season=2026&team=${GEORGIA}`, new Error('down'))).html).not.toContain('id="portal-team"');
+    });
     test('a team it does not know shows every team, and with the flag off the page has no picker and ignores ?team=', async () => {
         expect((await render('/portal?season=2026&team=149', ROWS, { preview: true })).props.team).toBeNull();
         const off = await render(`/portal?season=2026&team=${GEORGIA}`, ROWS), plain = await render('/portal?season=2026', ROWS);

@@ -43,7 +43,14 @@ function failures(value, allowLocal = false) {
     if (count === undefined && !split) return {};
     if (!Number.isInteger(count) || count < 0 || count > RUNS) throw new Error('Invalid Lighthouse failure count');
     // A trial can fail both metrics, but the union must agree with the total.
-    if (!split) return { breaches: count };
+    if (!split) {
+        // With three paired visits a failing median needs at least two
+        // breaches. If both medians pass or warn, at most one visit per
+        // metric failed. Their union can still contain two different visits.
+        const failed = gradeVitals(value.cls, value.lcp) === 'fail';
+        if (failed ? count < 2 : count === RUNS) throw new Error('Lighthouse median contradicts failure count');
+        return { breaches: count };
+    }
     // Local summaries grade CLS alone. Production shards must still supply both counts.
     if (allowLocal && lcpBreaches === null && clsBreaches === count) {
         return { breaches: count, clsBreaches, lcpBreaches };

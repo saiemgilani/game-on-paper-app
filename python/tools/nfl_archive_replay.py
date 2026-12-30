@@ -252,6 +252,18 @@ def model_ledger(opener: pl.DataFrame, model: pl.DataFrame) -> pl.DataFrame:
         or flagged.filter(pl.col("play_id") == 3370).select("posteam", "play_type").row(0) != ("NO", "pass")
     ):
         raise ContractError("unexpected opener timeout credits")
+    # Stand-alone timeouts are absent from the model. Check their
+    # placement and scoreboard before the comparison drops them.
+    state = ["qtr", "total_home_score", "total_away_score"]
+    boundaries = opener.with_columns(
+        pl.col("play_id").shift(1).alias("previous"),
+        pl.col("play_id").shift(-1).alias("following"),
+        pl.all_horizontal(pl.col(k) == pl.col(k).shift(1) for k in state).alias("unchanged"),
+    ).filter(timeout)
+    if boundaries.select("previous", "following").rows() != [
+        (1391, 1430), (1687, 1728), (1772, 1811), (1879, 1920), (3404, 3447), (4064, 4105)
+    ] or not boundaries["unchanged"].fill_null(False).all():
+        raise ContractError("opener timeout position or scoreboard disagrees")
     retained = opener.filter(~timeout.fill_null(False))
     game = model.filter(pl.col("game_id") == "2007_01_NO_IND")
     fields = ["play_id", "qtr", "total_home_score", "total_away_score"]

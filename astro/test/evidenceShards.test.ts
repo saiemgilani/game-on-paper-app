@@ -67,6 +67,17 @@ test('an unmeasured path explicitly returns to the serial pass, never borrowing 
     expect(sample(duke, { error: 'internal details' }, 0)).toEqual({ path: duke, retry: true });
 });
 
+test('legacy combined counts still need a possible three-visit outcome', () => {
+    const reports = parts();
+    const row = reports[0].samples[0];
+    Object.assign(row, { breaches: 3 });
+    expect(() => combineShards(plan, key, reports, 10)).toThrow('median contradicts');
+    Object.assign(row, { breaches: 2 });
+    expect(combineShards(plan, key, reports, 10).measured.get(duke)?.breaches).toBe(2);
+    Object.assign(row, { lcp: 4001, breaches: 1 });
+    expect(() => combineShards(plan, key, reports, 10)).toThrow('median contradicts');
+});
+
 test('zero paint retries at collection and fails validation in a submitted shard', () => {
     expect(sample(duke, { ...captured[duke], lcp: 0 }, 32000)).toEqual({ path: duke, retry: true });
     const reports = parts();

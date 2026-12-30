@@ -75,11 +75,14 @@ import sys
 
 folder, kind, game, expected = sys.argv[1:]
 root = pathlib.Path(folder)
-body = json.loads((root / "body").read_bytes())
+raw = (root / "body").read_bytes()
 if kind == "busy":
-    # app.py _busy rejects a request before processing. Other 503s
-    # include failed fetches which the SDK has already retried.
-    sys.exit(0 if body.get("status") == "busy" else 1)
+    # Only app.py _busy establishes that processing never began. Do not
+    # let a second status mask an error or accept a mixed result payload.
+    pairs = json.loads(raw, object_pairs_hook=tuple)
+    refusal = {"status": "busy", "message": "Processor busy, retry shortly."}
+    sys.exit(0 if isinstance(pairs, tuple) and len(pairs) == len(refusal) and dict(pairs) == refusal else 1)
+body = json.loads(raw)
 if kind == "final":
     header = body["header"]
     event = header["competitions"][0]

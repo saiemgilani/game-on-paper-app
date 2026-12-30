@@ -61,6 +61,10 @@ The check compares the bytes with GitHub's SHA-256, verifies WPA and EPA and
 reconciles each released game's final teams and score with the schedule. For
 2026 it also checks both shootouts, the declined offside on UCLA's reception
 and the entire Stanford at California scoring sequence.
+Reconcile inconsistent `drive.isScore` values within each team's drive.
+A single true flag makes the trainer count the entire drive as scored.
+On scrimmage snaps with a scoring opportunity, retain signed points
+and resolve any missing values before the fit can count them as zero.
 It requires all completed games with an FBS participant and the
 championship. Reconcile any missing games and repeat after schedule ingestion.
 The preflight rechecks the schedule before reporting success. For an approved
@@ -172,7 +176,9 @@ Add --opener-model model_pbp/model_pbp_2007.parquet from the same cut
 to compare the 172 model rows by play, quarter, score and priced team.
 The timeout flags must cover the six standalone timeouts and the
 New Orleans pass on play 3370. Only the six standalone rows, each
-with zero EPA, are excluded from the 178 rows.
+with zero EPA, are excluded from the 178 rows. Before dropping each one,
+check its two neighboring play IDs and confirm the quarter and both
+scores match the preceding play.
 Two end markers are unpriced and play 1 has zero EPA without possession.
 The model-only file sums all priced team rows, including special teams.
 The two input files each supply running home and away EPA totals for

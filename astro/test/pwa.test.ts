@@ -405,6 +405,24 @@ describe('public/sw.js', () => {
         expect(w.stores.get('gop-pages-v1')!.size).toBe(0);
     });
 
+    test('a ready image or font wins before a suspended cache lookup resumes', async () => {
+        vi.useFakeTimers();
+        try {
+            const w = await worker();
+            const open = w.api.open;
+            w.api.open = async name => ({ ...await open(name), match: () => new Promise<Response>(() => undefined) });
+            for (const path of ['/assets/img/logo.svg', '/assets/fonts/site.woff2']) {
+                const response = vi.fn();
+                const request = w.respond(path)!.then(response);
+                await vi.advanceTimersByTimeAsync(0);
+                expect(response).toHaveBeenCalledOnce();
+                await request;
+            }
+            await vi.advanceTimersByTimeAsync(3000);
+            await w.settle();
+        } finally { vi.useRealTimers(); }
+    });
+
     test('a hung storage read still lets styles, images and the validated shell icon load', async () => {
         vi.useFakeTimers();
         try {

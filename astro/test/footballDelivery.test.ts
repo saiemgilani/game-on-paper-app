@@ -8,7 +8,7 @@ describe('anonymous delivery evidence', () => {
     it('rejects failed fonts after loading ends but permits unused faces', () => {
         const face = { status: 'unloaded' };
         const fonts = Object.assign([face], { status: 'loaded' });
-        vi.stubGlobal('document', { fonts, images: [] });
+        vi.stubGlobal('document', { fonts, images: [], querySelectorAll: () => [] });
         try {
             expect(firstScreenReady()).toBe(true);
             fonts.status = 'loading';
@@ -21,19 +21,39 @@ describe('anonymous delivery evidence', () => {
         }
     });
 
+    it('withholds an unstyled paint without requiring print or disabled stylesheets', () => {
+        const link = { href: '/style.css', relList: { contains: () => false }, media: 'screen', disabled: false, sheet: null as object | null };
+        const links = [link, { ...link, media: 'print' }, { ...link, disabled: true },
+            { ...link, relList: { contains: (name: string) => name === 'alternate' } }];
+        vi.stubGlobal('document', {
+            fonts: Object.assign([], { status: 'loaded' }), images: [],
+            querySelectorAll: () => links,
+        });
+        const resource = { responseStatus: 404 };
+        vi.stubGlobal('performance', { getEntriesByName: () => [resource] });
+        vi.stubGlobal('matchMedia', (media: string) => ({ matches: media === 'screen' }));
+        try {
+            expect(firstScreenReady(true)).toMatchObject({ visualReady: false, missingStyles: 1 });
+            link.sheet = {};
+            expect(firstScreenReady()).toBe(false);
+            resource.responseStatus = 200;
+            expect(firstScreenReady()).toBe(true);
+        } finally { vi.unstubAllGlobals(); }
+    });
+
     it('reports failed and pending first-screen resources without identifying them', () => {
         const fonts = Object.assign([{ status: 'error' }], { status: 'loaded' });
         const image = (complete: boolean, top: number) => ({
             complete, naturalWidth: 0, src: 'private',
             getBoundingClientRect: () => ({ width: 32, height: 32, top, bottom: top + 32, left: 0, right: 32 }),
         });
-        vi.stubGlobal('document', { fonts, images: [image(true, 5), image(false, 35), image(true, 844)] });
+        vi.stubGlobal('document', { fonts, querySelectorAll: () => [], images: [image(true, 5), image(false, 35), image(true, 844)] });
         vi.stubGlobal('innerWidth', 390);
         vi.stubGlobal('innerHeight', 844);
         vi.stubGlobal('getComputedStyle', () => ({ visibility: 'visible' }));
         try {
             expect(firstScreenReady(true)).toEqual({
-                visualReady: false, failedFonts: 1, fontsLoading: false, pendingImages: 1, brokenImages: 1,
+                visualReady: false, failedFonts: 1, fontsLoading: false, pendingImages: 1, brokenImages: 1, missingStyles: 0,
             });
         } finally {
             vi.unstubAllGlobals();
@@ -111,6 +131,15 @@ describe('anonymous delivery evidence', () => {
         for (const bad of [null, {}, { ...batch, recovered: 4 }, { ...batch, consumerBuild: null },
             { ...batch, retrying: -1 }, { ...batch, acknowledged: 0, recovered: 0 }]) {
             expect(consumerState(bad, build)).toBe('unverified');
+        }
+    });
+
+    it('stale visits cannot qualify a timing median even without a purge receipt', () => {
+        for (const cache of ['STALE', 'updating']) {
+            const rows = Array(3).fill({ ...sample, cache, cls: 0 });
+            expect(mobileSummary(rows, build)).toMatchObject({ complete: false, staleVisits: [1, 2, 3] });
+            expect(mobileSummary(rows, build)).not.toHaveProperty('medianLcpMs');
+            expect(mobileSummary([sample, rows[0], sample], build)).toMatchObject({ staleVisits: [2] });
         }
     });
 

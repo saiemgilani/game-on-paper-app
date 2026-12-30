@@ -92,6 +92,7 @@ def _drive_blockers(scrimmage: pl.DataFrame) -> list[str]:
         first=pl.col("game_play_number").first(),
         earliest=pl.col("game_play_number").min(),
         yards=pl.col("start.yardsToEndzone").first(),
+        outcomes=pl.col("drive.isScore").n_unique(),
     )
     blockers = []
     # The extended trainer uses .any() on Boolean drive flags, not a
@@ -99,6 +100,12 @@ def _drive_blockers(scrimmage: pl.DataFrame) -> list[str]:
     for name in ("scoring_opp", "drive.isScore"):
         if scrimmage[name].dtype != pl.Boolean or scrimmage[name].null_count():
             blockers.append(f"Invalid scrimmage drive flag: {name}")
+    # A single flipped snap changes .any() on an otherwise scoreless
+    # drive. Unlike scoring_opp, the drive outcome is repeated throughout.
+    conflicts = starts.filter(pl.col("outcomes") > 1)
+    if conflicts.height:
+        first = conflicts.sort("game_id", "earliest").select("game_id", "drive.id").row(0)
+        blockers.append(f"Conflicting drive.isScore in {conflicts.height} drives, first game/drive {first}")
     if not starts["yards"].dtype.is_numeric() or not starts["yards"].is_between(0, 100).fill_null(False).all():
         blockers.append("Invalid scrimmage drive starting field position")
     # Reordering entire drives is harmless. Reordering snaps can change
@@ -145,6 +152,12 @@ def trainer_blockers(plays: pl.DataFrame, *, exclusions: list[dict] | None = Non
     if bad_flags:
         blockers.append(f"Invalid scrimmage indicators: {bad_flags}")
     blockers.extend(_drive_blockers(scrimmage))
+    # The CFB trainer sums these snaps after filling null points with 0.
+    # Negative values occur in both real cuts and must remain signed.
+    if scrimmage["scoring_opp"].dtype == pl.Boolean:
+        points = scrimmage.filter(pl.col("scoring_opp"))["pos_score_pts"]
+        if not points.dtype.is_numeric() or points.null_count() or not points.is_finite().all():
+            blockers.append("Invalid scoring opportunity points")
     return blockers
 
 

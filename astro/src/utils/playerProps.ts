@@ -84,7 +84,7 @@ export function propResult(actual: number | null, line: number, final: boolean):
 }
 
 /** A box player a props view reads: the ESPN athlete id, the box score's name and whether they never checked in. */
-export interface PropsBoxPlayer { athlete_id: number | null; name: string; did_not_play?: boolean }
+export interface PropsBoxPlayer { athlete_id: number | string | null; name: string; did_not_play?: boolean }
 /** What a props view reads of a game: its status and each side's team id and box score players (NbaGame is one). */
 export interface PropsBox<P extends PropsBoxPlayer> {
     status: { completed: boolean }
@@ -128,8 +128,12 @@ export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: Props
     const roster = new Map<number, { side: 'home' | 'away'; player: P } | null>();
     for (const side of ['home', 'away'] as const) {
         for (const player of game[side].players) {
-            const id = player.athlete_id;
-            if (id != null) roster.set(id, roster.has(id) ? null : { side, player });
+            // The box and lines can encode the same ESPN id as decimal text or a number.
+            const raw = player.athlete_id;
+            const id = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : raw;
+            if (typeof id === 'number' && Number.isSafeInteger(id) && id > 0) {
+                roster.set(id, roster.has(id) ? null : { side, player });
+            }
         }
     }
     const home = num(game.home.team.id), away = num(game.away.team.id);

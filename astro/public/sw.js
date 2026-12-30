@@ -214,13 +214,16 @@ async function refreshIcon(event) {
 }
 
 async function refreshBehind(req, event) {
-    const kept = await fallbackRead(lookup(STATIC_CACHE, req));
-    const fresh = fetch(req).then((res) => {
-        if (reusableAsset(res)) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
-        return res;
-    });
-    if (reusableAsset(kept)) { event.waitUntil(fresh.catch(() => undefined)); return kept; }
-    return fresh;
+    // Images and fonts always revalidate. Start that request immediately:
+    // a stalled storage read must not cost an online reader the full timeout.
+    const kept = fallbackRead(lookup(STATIC_CACHE, req));
+    const fresh = fetch(req);
+    event.waitUntil(fresh.then(res => {
+        if (reusableAsset(res)) return keep(STATIC_CACHE, req, res.clone(), MAX_STATIC);
+    }).catch(() => undefined));
+    // An offline failure or challenge must still wait for a usable copy.
+    const first = await Promise.race([kept, fresh.then(res => reusableAsset(res) ? res : kept, () => kept)]);
+    return reusableAsset(first) ? first : fresh;
 }
 
 // 'web-push' (src/utils/webPush.ts): a final-score alert. The payload is { title, body, url, tag } from the cron; the tag

@@ -125,6 +125,10 @@ describe('a season', () => {
         expect(ttl(ROWS.filter(r => r !== colts))).toBe(60);
         expect(ttl(ROWS.map(r => r === colts ? { ...r, share: 0.5 } : r))).toBe(60);
         expect(ttl(ROWS.map(r => r === colts ? { ...r, weeks: '10-18' } : r))).toBe(60);
+        const interim = ROWS.find(r => r.season === 2022 && r.team === 'IND' && r.weeks === '10-18')!;
+        const swapped = ROWS.map(r => r === colts ? { ...r, weeks: interim.weeks } : r === interim ? { ...r, weeks: colts.weeks } : r);
+        expect(ttl(swapped)).toBe(60);
+        expect(ttl([...ROWS].reverse())).toBe(86400);
         expect(ttl(ROWS.map(r => r === full ? { ...r, share: 0.5 } : r))).toBe(60);
     });
     test('season rows distinguish known open weeks from incomplete publication', async () => {

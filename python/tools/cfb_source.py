@@ -121,14 +121,23 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
     # These three early changes already include the later TD's entire credit.
     # The September FAU scoring summary independently fixes the scoring
     # team, quarter, clock and score after each conversion attempt.
-    for field, start, end, team, quarter, clock, score in (
-        ("awayScore", 302450005052, 302450005068, "2226", 2, "3:36", (14, 12)),
-        ("homeScore", 302450005077, 302450005078, "5", 2, "0:46", (21, 12)),
-        ("homeScore", 302450005094, 302450005095, "5", 3, "11:50", (28, 12)),
+    for field, prior, start, end, team, quarter, clock, score in (
+        ("awayScore", 302450005049, 302450005052, 302450005068, "2226", 2, "3:36", (14, 12)),
+        ("homeScore", 302450005068, 302450005077, 302450005078, "5", 2, "0:46", (21, 12)),
+        ("homeScore", 302450005079, 302450005094, 302450005095, "5", 3, "11:50", (28, 12)),
     ):
         if min((i for i in events if i >= start), default=None) != end:
             raise ContractError("unexpected scoring play")
-        before = season.filter(pl.col("id") == start - 1)[field].item()
+        # Confirm both endpoints independently. The conversion at 079
+        # repeats 078's totals, but is a separate event in the summary.
+        if max((i for i in events if i < start), default=None) != prior:
+            raise ContractError(f"unexpected scoring play before {start}")
+        previous = season.filter(pl.col("id") == start - 1)
+        if (events[prior]["homeScore"], events[prior]["awayScore"]) != previous.select(
+            "homeScore", "awayScore"
+        ).row(0):
+            raise ContractError(f"scoring total disagrees before {start}")
+        before = previous[field].item()
         after = season.filter(pl.col("id") == end)[field].item()
         totals = (
             season.filter(pl.col("id") == end).select("homeScore", "awayScore").row(0)
@@ -246,6 +255,13 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
     ):
         home_wpa = play["wpa"] if offense == home else -play["wpa"]
     report["moment_matches_play"] = finite(moment.get("wpa")) and home_wpa == moment["wpa"]
+    # A partial feed can end with the eventual loser ahead. Use the
+    # result in the summary, checked against the final in verify_refresh.
+    winner = summary.get("winner_team_id")
+    winner_wpa = None
+    if home_wpa is not None and winner in (home, away):
+        winner_wpa = home_wpa if winner == home else -home_wpa
+    report["moment_matches_winner"] = finite(moment.get("winner_wpa")) and winner_wpa == moment["winner_wpa"]
     # A missing bundle can still have a valid source play. Keep the
     # play IDs lossless in JSON, and never break a tie by response order.
     priced = [p for p in plays if p.get("game_id") == game and finite(p.get("wpa"))]
@@ -257,6 +273,8 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
         "served_id": served_id,
         "served_home_wpa": moment.get("wpa"),
         "play_home_wpa": home_wpa,
+        "served_winner_wpa": moment.get("winner_wpa"),
+        "play_winner_wpa": winner_wpa,
         "largest_abs_wpa": peak,
         "candidate_ids": sorted(str(p["id"]) for p in priced if abs(p["wpa"]) == peak),
     }
@@ -266,6 +284,7 @@ def served_check(game: int, frames: dict[str, list[Row]], plays: list[Row]) -> R
         and report["play_revision_matches"]
         and report["play_context_matches"]
         and report["moment_matches_play"]
+        and report["moment_matches_winner"]
         and report["moment_is_leader"]
     )
     return report

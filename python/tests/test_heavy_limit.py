@@ -26,7 +26,8 @@ def test_second_heavy_request_is_busy(app_mod, path):
         r = app_mod.app.test_client().get(path, headers=_auth())
         assert r.status_code == 503
         assert r.headers["Retry-After"] == "5"
-        assert r.get_json()["status"] == "busy"
+        # The recovery probe retries only this refusal, before processing.
+        assert r.get_json() == {"status": "busy", "message": "Processor busy, retry shortly."}
         assert "X-GOP-No-Retry" not in r.headers  # busy is exactly what the Worker should retry
         # the light routes never take the slot (this in-process client cannot show a gunicorn thread stays free)
         assert app_mod.app.test_client().get("/healthcheck").status_code == 200

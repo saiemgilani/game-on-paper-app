@@ -1,6 +1,7 @@
 """Reconcile the 2013 NFL exhibition separately from the weekly passer archive."""
 
 from collections import defaultdict
+from decimal import ROUND_HALF_UP, Decimal
 
 import polars as pl
 
@@ -199,10 +200,16 @@ def replay_with_spots(
                     for p in rows
                 ):
                     raise ContractError("exhibition team attribution disagrees")
-                if sum(p["yds_receiving"] for p in rows) != int(line["YDS"]) or sum(
+                yards = sum(p["yds_receiving"] for p in rows)
+                if yards != int(line["YDS"]) or sum(
                     p["pass_td"] for p in rows
                 ) != int(line["TD"]):
                     raise ContractError("exhibition yards or touchdowns disagree")
+                # AVG is per attempt for passers and per catch for receivers.
+                # The box rounds 69 yards on four catches up to 17.3.
+                average = Decimal(yards) / len(rows) if rows else Decimal(0)
+                if line.get("AVG") != str(average.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)):
+                    raise ContractError("exhibition average disagrees with play credits")
     if original or attempts or catches or len(result) != 6:
         raise ContractError("incomplete exhibition roster")
     return pl.DataFrame(result).sort("athlete_id"), pl.DataFrame(spots)

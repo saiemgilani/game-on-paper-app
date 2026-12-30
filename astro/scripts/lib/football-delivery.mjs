@@ -100,9 +100,15 @@ export function firstScreenReady(diagnose = false) {
         if (!image.complete) pendingImages++;
         else if (!image.naturalWidth) brokenImages++;
     }
-    const visualReady = !fontsLoading && !failedFonts && !pendingImages && !brokenImages;
+    // A blocked layout stylesheet can make an unstyled document look fast.
+    // Reading link.sheet does not require access to cross-origin CSS rules.
+    const missingStyles = [...document.querySelectorAll('link[rel~="stylesheet" i][href]')].filter(link =>
+        !link.disabled && !link.relList.contains('alternate') && (!link.media || matchMedia(link.media).matches)
+        // Chromium can expose an empty CSSStyleSheet even after HTTP 404.
+        && (!link.sheet || performance.getEntriesByName(link.href, 'resource').at(-1)?.responseStatus >= 400)).length;
+    const visualReady = !fontsLoading && !failedFonts && !pendingImages && !brokenImages && !missingStyles;
     // Keep only counts. A failed visit must not disclose a font name or image URL.
-    return diagnose ? { visualReady, fontsLoading, failedFonts, pendingImages, brokenImages } : visualReady;
+    return diagnose ? { visualReady, fontsLoading, failedFonts, pendingImages, brokenImages, missingStyles } : visualReady;
 }
 
 // A queue acknowledgement cannot tell us which document the next reader gets.
@@ -116,6 +122,13 @@ export function deliveryState(sample, expected) {
     return sample.overflow > 0 ? 'overflow' : 'matched';
 }
 
+// Stale pages can retain the current footer through a revalidation.
+// Keep the visit numbers for diagnosis, never their raw cache headers.
+function staleVisitsOf(samples) {
+    return samples.flatMap((row, i) =>
+        ['STALE', 'UPDATING'].includes(cacheState(row?.cache)) ? [i + 1] : []);
+}
+
 // Compare every visit independently. A stale consumer can serve the same
 // revision as a stale page, so neither comparison substitutes for the other.
 export function receiptEvidence(batch, samples, expected) {
@@ -124,10 +137,7 @@ export function receiptEvidence(batch, samples, expected) {
     const visits = samples.map(sample => deliveryState(sample, batch.consumerBuild));
     // Agreement alone includes old builds and non-rendering pages. Keep it
     // distinct from a current acknowledgement with three usable page reads.
-    // A stale response or background revalidation can still carry the
-    // expected footer. Keep timing measurements separate from purge evidence.
-    const staleVisits = samples.flatMap((row, i) =>
-        ['STALE', 'UPDATING'].includes(cacheState(row?.cache)) ? [i + 1] : []);
+    const staleVisits = staleVisitsOf(samples);
     const currentPair = consumer.state === 'acknowledged' && visits.length === 3
         && visits.every(state => state === 'matched') && !staleVisits.length
         && samples.every(row => cacheState(row.cache) !== 'UNKNOWN');
@@ -139,6 +149,8 @@ export function mobileSummary(samples, expected) {
     if (samples.length !== 3 || states.some(s => s !== 'matched')) return { states, complete: false };
     // Pooling cold and warm responses hides whether the origin or the
     // renderer is slow. Keep each raw visit but withhold a mixed median.
+    const staleVisits = staleVisitsOf(samples);
+    if (staleVisits.length) return { states, complete: false, staleVisits };
     const caches = new Set(samples.map(row => cacheState(row.cache)));
     if (caches.has('UNKNOWN')) return { states, complete: false, unknownCache: true };
     if (caches.size > 1) return { states, complete: false, mixedCache: true };

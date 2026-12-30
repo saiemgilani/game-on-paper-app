@@ -298,6 +298,18 @@ def _verify_repair(raw: bytes, digest: str, baseline: pl.DataFrame, corrected: p
     unchanged = release.join(retained.select(["game_id"]).unique(), on="game_id", how="semi")
     _require_unchanged(retained, unchanged, "repair changed a frozen game outside the replay controls")
     added = release.join(baseline.select("game_id").unique(), on="game_id", how="anti")
+    # Both frozen ESPN cuts encode the game ID at the start of the play
+    # ID. A copied play under a new game passes a composite-key anti-join
+    # and can count the same loss twice. Keep the full integer precision.
+    game_prefix = pl.col("game_id").cast(pl.String)
+    play_id = pl.col("id").cast(pl.String)
+    # These 2026 game IDs have nine digits. A truncated ID would
+    # otherwise also match the prefix of a retained game's play.
+    misplaced = added.filter(
+        ~game_prefix.str.contains(r"^[1-9][0-9]{8}$") | ~play_id.str.starts_with(game_prefix) | (play_id == game_prefix)
+    )
+    if misplaced.height:
+        raise ContractError(f"added play ID does not belong to game/play {misplaced.select(keys).sort(keys).row(0)}")
     rankings = extremes(release, _target(release))
     crossings = {field: added.filter(pl.col(field) < rankings[field]["target"])
                  .select("game_id", "id", field).sort([field, "game_id", "id"]).to_dicts()

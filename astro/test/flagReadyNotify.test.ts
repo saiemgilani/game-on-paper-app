@@ -897,6 +897,19 @@ describe('the hourly run', () => {
         expect(box.sent).toEqual([]);
     });
 
+    test('local review mail never substitutes a different set of pages for an indexed route list', async () => {
+        const box = mailbox();
+        const kv = fakeKv();
+        const routes = CARD.manifest.routes;
+        const run = (paths: string[]) => runFlagReadyNotify(deps({
+            kv: asKv(kv), send: box.send, fetchFn: fakeFetch(indexOf({ 'slate-sorts': { routes: paths } })),
+        }));
+        expect((await run(routes.slice(1))).sent).toBe(0);
+        expect((await run([...routes].reverse())).sent).toBe(0);
+        expect(box.sent).toEqual([]);
+        expect((await run(routes)).sent).toBe(3);
+    });
+
     test('production mail requires observations for the same deployment on every route', async () => {
         const kv = fakeKv();
         const box = mailbox();
