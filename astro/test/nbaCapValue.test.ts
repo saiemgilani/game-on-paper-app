@@ -83,6 +83,20 @@ describe('the reads', () => {
     beforeEach(() => { reads.rows.mockReset(); });
     const serve = (war: Record<string, WarRow[]>) => reads.rows.mockImplementation(async (_src: unknown, table: string, q: Record<string, string>) =>
         (table === 'player_war' ? war[q.season] : [{ espn_athlete_id: 1, nba_player_id: 2 }]));
+    test('conflicting ids within one season cannot fall back to an older or last match', async () => {
+        const player = { espn_athlete_id: 9000001, nba_player_id: SGA };
+        const other = { ...player, espn_athlete_id: 9000002 };
+        const conflict = { ...player, nba_player_id: 1 };
+        for (const ids of [[player, conflict, player], [player, conflict], [conflict, player]]) {
+            reads.rows.mockImplementation(async (_src: unknown, table: string, q: Record<string, string>) => {
+                if (table === 'player_war') return q.season === '2027' ? [] : WAR_2026;
+                return q.season === '2027' ? [...ids, other, other] : [player];
+            });
+            const v = capValue(nets(), await retrieveCapValue(2027))!;
+            expect(v.byAthlete.has(9000001)).toBe(false);
+            expect(v.total).toEqual(v.byAthlete.get(9000002));
+        }
+    });
     test('strict reads of this season; the last one only while this one is young', async () => {
         serve({ 2027: WAR_2026 });
         expect((await retrieveCapValue(2027)).priorWar).toBeNull();

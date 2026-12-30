@@ -14,7 +14,7 @@ import { listUiAccountsIn } from '../utils/adminAccounts';
 import type { FeatureState } from '../utils/features';
 import {
     BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, backingOff, downKey, FAILED_KEPT_S, failedAt, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
-    NO_REVIEWERS, notifyKey, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, overrideKeyPrefix, replyInstruction, reusablePending, voteKeyPrefix,
+    NO_REVIEWERS, notifyKey, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, reviewShots, readyFlags, readyIdempotencyKey, overrideKeyPrefix, replyInstruction, reusablePending, voteKeyPrefix,
     type EvidenceIndex, type PendingMail,
 } from '../utils/flagReadyNotify';
 
@@ -125,7 +125,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         if (backingOff(value, now)) down.add(user);
     }
     const backedOff = down.size;
-    type Job = { flag: string; digest: string; about: Parameters<typeof composeReadyEmail>[0]['entry']; shots: Awaited<ReturnType<typeof previewShots>> };
+    type Job = { flag: string; digest: string; about: Parameters<typeof composeReadyEmail>[0]['entry']; shots: Parameters<typeof composeReadyEmail>[0]['shots'] };
     type Reviewer = (typeof reviewers)[number];
     const retries: { reviewer: Reviewer; at: number; job: Job; before: string[] }[] = [];
 
@@ -194,8 +194,10 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
                 continue;
             }
             if (card.automated_state !== 'passing') { console.info(`flag-ready ${flag}: the card is ${String(card.automated_state)}, not passing; next run`); continue; }
+            const shots = await reviewShots(card);
+            if (!shots) { console.info(`flag-ready ${flag}: incomplete preview screenshots; next run`); continue; }
             const job: Job = {
-                flag, digest, shots: await previewShots(card),
+                flag, digest, shots,
                 about: {
                     ...entry,
                     summary: entry.summary ?? (typeof card.summary === 'string' ? card.summary : null),

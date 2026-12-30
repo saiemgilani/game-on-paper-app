@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => ({ GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'https://api.test' } as Record<string, string>)[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
+import { CONTRACT_MAX } from '../src/utils/entitlements';
 import { SESSION } from './helpers/memKV';
 import { HOLD_READS, POST, READ_CAP } from '../src/pages/admin/api/customers';
 import { markEvent } from '../src/resources/billing';
@@ -165,6 +166,33 @@ describe('the list', () => {
         expect(await note()).toContain('Check active seats');
     });
 
+    test('legacy rows group by the effective entitlement contract, including an ended seat', async () => {
+        const contract = 'A'.repeat(CONTRACT_MAX);
+        for (const [name, days] of [['ann', 3], ['bo', 3], ['cee', -2]] as const) {
+            await SESSION.put('pro:ent:' + name + '@x.org', JSON.stringify({
+                tier: 'program', expires: iso(days), team: name === 'ann' ? 'State' : 'South', contract: contract + name,
+            }));
+        }
+        const { body } = await list('?q=absent');
+        expect(body.seats.map(s => s.contract)).toEqual([contract, contract, contract]);
+        expect(seatsNote(body)).toContain(contract + ' (2)');
+        expect(seatsNote(body)).toContain('different tiers or organizations');
+    });
+
+    test('legacy spacing cannot hide a scope conflict at the contract length limit', async () => {
+        const prefix = 'x'.repeat(CONTRACT_MAX - 2);
+        const contract = prefix + ' Y';
+        for (const [name, label] of [['ann', contract], ['bo', ' ' + contract], ['cee', prefix + '   Y']]) {
+            await SESSION.put('pro:ent:' + name + '@x.org', JSON.stringify({
+                tier: 'program', expires: iso(3), team: name === 'ann' ? 'State' : 'South', contract: label,
+            }));
+        }
+        const { body } = await list('?q=absent');
+        expect(body.seats.map(s => s.contract)).toEqual([contract, contract, contract]);
+        expect(seatsNote(body)).toContain(contract + ' (3)');
+        expect(seatsNote(body)).toContain('different tiers or organizations');
+    });
+
     test('contract review compares effective add-ons across all live seats, ignoring order and duplicates', async () => {
         const seat = (name: string, addons: string[], days = 5) => SESSION.put('pro:ent:' + name + '@x.org',
             JSON.stringify({ tier: 'program', team: 'State', expires: iso(days), contract: 'State 2027', addons }));
@@ -191,8 +219,8 @@ describe('the list', () => {
         const { body } = await list('?q=ann');
         expect(body.rows.map((r) => r.email)).toEqual(['ann@x.org']);
         expect(body.seats.map((s) => [s.contract, s.email, s.live])).toEqual([
-            ['Agency 1', 'gus@agency.com', false], ['state  2027', 'abe@state.edu', true], ['State 2027', 'dee@state.edu', true], ['', 'hal@agency.com', true]]);
-        expect(seatsNote(body)).toBe('3 seats held now, 1 ended. By contract: Agency 1 (0), state  2027 (2). 1 has no contract recorded: save the seat again under Overview with one, and with its team and add-ons.');
+            ['Agency 1', 'gus@agency.com', false], ['state 2027', 'abe@state.edu', true], ['State 2027', 'dee@state.edu', true], ['', 'hal@agency.com', true]]);
+        expect(seatsNote(body)).toBe('3 seats held now, 1 ended. By contract: Agency 1 (0), state 2027 (2). 1 has no contract recorded: save the seat again under Overview with one, and with its team and add-ons.');
         expect(seatsNote({ seats: [], seatsUnread: 2, capped: true })).toBe('2 stored rows could not be read, so a seat may be missing here. The list is capped, so a seat past it is not shown.');
         for (const s of body.seats) expect(seatCells(s)).toHaveLength(SEAT_HEAD.length);
         expect(seatCells(body.seats[3])[1]).toEqual([{ label: 'none recorded', cls: 'warn' }]);

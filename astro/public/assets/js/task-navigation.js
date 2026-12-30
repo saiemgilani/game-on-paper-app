@@ -93,8 +93,15 @@
         const group = section(button.dataset.jump);
         const first = group?.querySelector('a');
         button.hidden = !first;
+        if (!first) continue;
+        // A shortcut focuses the first link, skipping the heading. Give
+        // assistive technology the same task context as the visible title.
+        group.id = 'task-group-' + button.dataset.jump;
+        const heading = group.querySelector('h3');
+        heading.id = group.id + '-title';
+        group.setAttribute('aria-labelledby', heading.id);
+        button.setAttribute('aria-controls', group.id);
         button.addEventListener('click', () => {
-            if (!first) return;
             previousJump = button;
             back.hidden = false;
             first.focus({ preventScroll: true });

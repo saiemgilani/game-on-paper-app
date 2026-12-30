@@ -173,12 +173,20 @@ test('guest policy compares matching examples and separates missing coverage fro
 test('a final score cannot validate a miscredited score or an unmarked basket', () => {
     const read = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/' + name + '.json.gz', import.meta.url))).toString());
     const game = read('game-401729745');
+    const score = game.scoringPlays[0];
+    const originalId = score.id;
+    score.id = game.scoringPlays[1].id;
+    expect(() => replayGuestScoring('cfb', '401729745', JSON.stringify(game))).toThrow('duplicate play');
+    score.id = originalId;
     game.scoringPlays[0].team.id = game.scoringPlays[1].team.id;
     expect(() => replayGuestScoring('cfb', '401729745', JSON.stringify(game))).toThrow('scoring team');
     const hoops = read('game-flow-mbb-401823353');
     const made = hoops.pbp.find((r: { scoring_play: boolean }) => r.scoring_play);
     const replay = () => replayGuestScoring('mbb', '401823353', JSON.stringify(hoops));
     const original = { ...made };
+    made.id = Number('401812873' + String(made.id).slice(9));
+    expect(replay).toThrow('play identity');
+    made.id = original.id;
     made.scoring_play = false;
     expect(replay).toThrow('scoring marker');
     Object.assign(made, original, { score_value: 0 });

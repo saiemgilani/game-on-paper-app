@@ -25,7 +25,16 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
     let home = 0, away = 0, leader = 0, changes = 0, scores = 0;
     let homeLead = 0, awayLead = 0, ties = 0, period = 0, sequence = 0;
     const periods: { home: number; away: number }[] = [];
+    const footballIds = new Set<string>();
     for (const play of football ? capture.scoringPlays : capture.pbp) {
+        // ESPN prefixes the play ID with the game. College basketball
+        // repeats IDs, so its own play order remains authoritative there.
+        const playId = String(play.id);
+        check(playId.startsWith(id) && /^[0-9]+$/.test(playId.slice(id.length)), 'play identity');
+        if (football) {
+            check(!footballIds.has(playId), 'duplicate play');
+            footballIds.add(playId);
+        }
         const current = football ? play.period.number : play.period_number;
         check(Number.isInteger(current) && current > 0 && current >= period, 'period order');
         period = current;

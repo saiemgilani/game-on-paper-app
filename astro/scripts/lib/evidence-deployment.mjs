@@ -1,4 +1,4 @@
-import { validIndexedVerdict } from './evidence-verdict.mjs';
+import { evidenceTime, validIndexedVerdict } from './evidence-verdict.mjs';
 import { matchesEvidenceRoutes } from './evidence-route-match.mjs';
 import { ownerRoute } from './flag-evidence-checks.mjs';
 import { servesBuild } from './evidence-coverage.mjs';
@@ -63,7 +63,10 @@ export function publicationProblems(index, build, expected) {
 
 // One card can require more than one repair. Keep the local flag names in
 // each group, never copy arbitrary keys or URLs from the published index.
-export function publicationAudit(index, build, expected) {
+export function publicationAudit(index, build, expected, completed = 0, now = Date.now()) {
+    // A failure can be valid evidence. Keep it separate from the problems
+    // that prevent matching the cards to the serving deployment.
+    const failures = { measured: [], unverified: [] };
     const commit = build.split('-')[0];
     const problems = [];
     if (index.commit !== commit || index.method !== 'production-preview') problems.push('index');
@@ -83,10 +86,15 @@ export function publicationAudit(index, build, expected) {
         if (!matchesEvidenceRoutes(name, card.routes, manifest.routes)) invalid.push('routes');
         if (!validIndexedVerdict(card)) invalid.push('invalidVerdict');
         if (!servesBuild(card, build)) invalid.push('servedBuild');
+        if (card.automated_state === 'failing') {
+            const time = evidenceTime(card.generated_at);
+            const measured = !invalid.length && completed > 0 && time >= completed && time <= now;
+            failures[measured ? 'measured' : 'unverified'].push(name);
+        }
         for (const reason of invalid) groups[reason].push(name);
         if (invalid.length) problems.push(name);
     }
     const unexpected = Object.keys(flags).filter(name => !Object.hasOwn(expected, name)).length;
     if (unexpected) problems.push('unexpected cards: ' + unexpected);
-    return { problems, groups, unexpected };
+    return { problems, groups, unexpected, failures };
 }

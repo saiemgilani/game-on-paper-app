@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -8,7 +9,8 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 // 'all-time-leaderboards' flag -- off: 404, no header entry, no sitemap entry.
 const seen: string[] = [];
 const signals: (AbortSignal | undefined)[] = [];
-const ok = () => new Response(JSON.stringify({ data: [{ season: 2018 }] }), { status: 200 });
+const rushing = JSON.parse(readFileSync(new URL('./fixtures/nfl-player-consistency-2025.json', import.meta.url), 'utf8')).rushing[0];
+const ok = () => Response.json({ data: [rushing] });
 let respond: () => Response = ok;
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -53,7 +55,7 @@ describe('the all-time read', () => {
 
     test('reads the league table once, per-league base', async () => {
         const rows = await retrieveAllTimePlayerSeasons({ category: SummaryType.RUSHING, metric: 'TEPA', league: 'nfl' });
-        expect(rows).toEqual([{ season: 2018 }]);
+        expect(rows).toEqual([rushing]);
         expect(seen).toHaveLength(1);
         const u = new URL(seen[0]);
         expect(u.origin + u.pathname).toBe('https://data.sportsdataverse.org/v1/nfl/rushing');
@@ -148,10 +150,37 @@ describe('the all-time route', () => {
         expect(headers.get('Cache-Control')).toBe('no-store');
     });
 
+    test('a partial or repeated player-season response cannot be cached as a complete board', async () => {
+        const { nfl_passing: data } = JSON.parse(readFileSync(new URL('./fixtures/all-time-passing.json', import.meta.url), 'utf8'));
+        // The same QB appears for two different seasons in these rows.
+        for (const body of [{ data, next: 'more' }, { data, count: data.length + 1 },
+            { data: [...data, data[0]] }, { data: [] }, { data: [{ ...data[0], player_id: ' ' }] },
+            { data: [{ ...data[0], season: 2001 }] }, { data: [{ ...data[0], TEPA: null }] }]) {
+            respond = () => Response.json(body);
+            const { a, cacheSets, headers } = page('passing');
+            const result = await loadAllTime(a, 'nfl');
+            expect('rows' in result && result.rows).toBeNull();
+            expect(cacheSets).toEqual([false]);
+            expect(headers.get('Cache-Control')).toBe('no-store');
+        }
+        respond = () => Response.json({ data, count: data.length, next: null });
+        const result = await loadAllTime(page('passing').a, 'nfl');
+        expect('rows' in result && result.rows).toEqual(data);
+    });
+
+    test('a full top 100 can stop even when there are more qualifiers', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/neighbors-ranked-rows.json', import.meta.url), 'utf8')).cfb_passing_2024;
+        const data = rows.toSorted((a: { TEPA: number }, b: { TEPA: number }) => b.TEPA - a.TEPA).slice(0, 100);
+        expect(data).toHaveLength(100);
+        respond = () => Response.json({ data, count: 100, next: 'more' });
+        const result = await loadAllTime(page('passing').a, 'cfb');
+        expect('rows' in result && result.rows).toEqual(data);
+    });
+
     test('a good board is cached like the season boards', async () => {
         const { a, cacheSets, headers } = page('rushing');
         const r = await loadAllTime(a, 'nfl');
-        expect('rows' in r && r.rows).toEqual([{ season: 2018 }]);
+        expect('rows' in r && r.rows).toEqual([rushing]);
         expect(cacheSets).toEqual([ALL_TIME_CACHE]);
         expect(ALL_TIME_CACHE).toEqual({ maxAge: 60 * 60 * 24 * 3, tags: ['season'] });
         expect(headers.get('Cache-Control')).toBeNull();

@@ -65,6 +65,20 @@ test('the publication verifier loads without application source files', () => {
 });
 
 describe('published production evidence', () => {
+    test('distinguishes failing cards measured for this attempt from retained failures', () => {
+        const completed = Date.parse('2026-12-27T10:00:00Z');
+        const failure = { ...card, automated_state: 'failing', statuses: { ...statuses, E1: 'fail' },
+            generated_at: new Date(completed + 1000).toISOString() };
+        const audit = (patch: object) => publicationAudit({ ...index, flags: { [name]: { ...failure, ...patch } } },
+            build, expected, completed, completed + 2000);
+        expect(audit({}).failures).toEqual({ measured: [name], unverified: [] });
+        for (const change of [{ generated_at: undefined }, { generated_at: new Date(completed + 3000).toISOString() },
+            { generated_at: new Date(completed - 1).toISOString() },
+            { method: 'local-build' }, { manifestDigest: '' }, { servedVersions: {} }]) {
+            expect(audit(change).failures).toEqual({ measured: [], unverified: [name] });
+        }
+    });
+
     test('groups overlapping repairs by local flag and redacts unexpected remote names', () => {
         const changed = { ...card, manifestDigest: '', commit: 'old', routes: [...routes, null] };
         const flags = { [name]: changed, 'unexpected/private': card };
