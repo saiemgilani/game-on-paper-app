@@ -25,22 +25,24 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
     let home = 0, away = 0, leader = 0, changes = 0, scores = 0;
     let homeLead = 0, awayLead = 0, ties = 0, period = 0, sequence = 0;
     const periods: { home: number; away: number }[] = [];
-    const footballIds = new Set<string>();
+    const college = scope === 'mbb' || scope === 'wbb';
+    const playIds = new Set<string>();
     for (const play of football ? capture.scoringPlays : capture.pbp) {
         // ESPN prefixes the play ID with the game. College basketball
         // repeats IDs, so its own play order remains authoritative there.
         const playId = String(play.id);
         check(playId.startsWith(id) && /^[0-9]+$/.test(playId.slice(id.length)), 'play identity');
-        if (football) {
-            check(!footballIds.has(playId), 'duplicate play');
-            footballIds.add(playId);
+        if (!college) {
+            check(!playIds.has(playId), 'duplicate play');
+            playIds.add(playId);
         }
         const current = football ? play.period.number : play.period_number;
         check(Number.isInteger(current) && current > 0 && current >= period, 'period order');
         period = current;
         if (!football) {
-            check(Number.isInteger(play.game_play_number) && play.game_play_number > sequence, 'play order');
-            sequence = play.game_play_number;
+            // A missing rebound or timeout can leave every scoring total unchanged.
+            sequence++;
+            check(play.game_play_number === sequence, 'play order');
         }
         const h = football ? play.homeScore : play.home_score;
         const a = football ? play.awayScore : play.away_score;
@@ -85,7 +87,6 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
         // Pro game and team IDs use a different namespace from ESPN.
         // Resolve from the captured mapping, preserving leading zeroes.
         const [mapping] = capture.resolve;
-        const college = scope === 'mbb' || scope === 'wbb';
         const gameId = college ? mapping.contest_id : mapping[scope + '_game_id'];
         check(capture.resolve.length === 1 && mapping.espn_game_id === id && gameId &&
             capture.season === final.season && capture.flow.length === 2, 'game mapping');

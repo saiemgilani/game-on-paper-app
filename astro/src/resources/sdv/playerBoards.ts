@@ -8,6 +8,13 @@ import { requestTable, retrieveRowsFrom, type SdvPin } from './transport';
 import type { SDVPlayerSummary } from './summaries';
 import type { SummaryType } from './seasonSummaries';
 
+// Apply the same qualification rules to the request and the response.
+function allTimeQualification(category: string, metric: string) {
+    const rank = (playerBoardSort(category, metric, false, true).ranked ? metric : 'TEPA') + '_rank';
+    const floor = playerMetricsFor(category, false, true)?.[metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
+    return { rank, floor };
+}
+
 /**
  * The query behind the all-time player boards: one read of a season player table
  * with NO season filter, the top 100 rows by `metric`, each qualified in its own
@@ -21,26 +28,34 @@ import type { SummaryType } from './seasonSummaries';
  * The box-score metrics are always known here: the route offers one only with 'player-box-columns' on (prepareAllTime).
  */
 export function allTimePlayerQuery(category: string, metric: string, league: League = 'cfb'): URLSearchParams {
-    const qualifier = playerBoardSort(category, metric, false, true).ranked ? metric : 'TEPA';
-    const q = new URLSearchParams({ order: `-${metric}`, [`${qualifier}_rank__gte`]: '1', season__gte: String(LEAGUES[league].seasons[0]), limit: String(ALL_TIME_PLAYER_LIMIT) });
-    const floor = ALL_TIME_MIN_SAMPLE[category];
-    if (floor && playerMetricsFor(category, false, true)?.[metric]?.rate) q.set(`${floor.column}__gte`, String(floor.min));
+    const { rank, floor } = allTimeQualification(category, metric);
+    const q = new URLSearchParams({ order: `-${metric}`, [`${rank}__gte`]: '1', season__gte: String(LEAGUES[league].seasons[0]), limit: String(ALL_TIME_PLAYER_LIMIT) });
+    if (floor) q.set(`${floor.column}__gte`, String(floor.min));
     return q;
 }
 
 // A full top-100 page can have a continuation. A short page that declares
 // more rows would understate the board and its guest cut for three days.
-function allTimePage(league: League, metric: string): TableCheck {
+function allTimePage(league: League, category: string, metric: string): TableCheck {
+    const { rank, floor } = allTimeQualification(category, metric);
     return ({ data, count, next }) => {
         if (data.length === 0 || data.length > ALL_TIME_PLAYER_LIMIT
             || (count !== undefined && count !== data.length)
             || (data.length < ALL_TIME_PLAYER_LIMIT && next != null)) return false;
         const seen = new Set<string>();
+        let previous = Infinity;
         for (const row of data) {
             const { season, player_id: player, team_id: team } = row;
+            const value = row[metric], place = row[rank];
+            if (typeof value !== 'number' || !Number.isFinite(value) || value > previous
+                || typeof place !== 'number' || !Number.isFinite(place) || place < 1) return false;
+            previous = value;
+            if (floor) {
+                const volume = row[floor.column];
+                if (typeof volume !== 'number' || !Number.isSafeInteger(volume) || volume < floor.min) return false;
+            }
             if (typeof season !== 'number' || !LEAGUES[league].seasons.includes(season)
-                || !(typeof player === 'string' ? player.trim() : Number.isSafeInteger(player))
-                || !Number.isFinite(row[metric])) return false;
+                || !(typeof player === 'string' ? player.trim() : Number.isSafeInteger(player))) return false;
             // A player can rank in multiple seasons, or play for two clubs.
             const key = season + '/' + player + '/' + team;
             if (seen.has(key)) return false;
@@ -66,7 +81,7 @@ export async function retrieveAllTimePlayerSeasons({ category, metric, league = 
         const content = await requestTable<SDVPlayerSummary>(category, {
             source: leagueSource(league), query: allTimePlayerQuery(category, metric, league),
             cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: ALL_TIME_TIMEOUT_MS, pin,
-            checkTable: allTimePage(league, metric),
+            checkTable: allTimePage(league, category, metric),
         });
         return content.data;
     } catch (err) {

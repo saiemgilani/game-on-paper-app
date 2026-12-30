@@ -6,7 +6,7 @@ import { pivotDefenseVsPosition } from '../../src/resources/sdv/rankings';
 import { ALL_TIME_PLAYER_LIMIT } from '../../src/utils/constants';
 import { rankedPlayerRows, rankedTeamRows } from '../../src/utils/boardRows';
 import { guestScoring } from './guest-scoring';
-import { audiences, basketballPlayers, inspect, nflSample, outlookTeams, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
+import { audiences, basketballPlayers, inspect, nflSample, outlookPath, samples, surfaces, type Access, type Selection } from '../../src/admin/accessPolicy';
 import { isNcaaDashboards } from '../../src/basketball/dashboards';
 import { MBB_FINAL, NBA_FINAL } from '../../src/features/flags/evidence/shared';
 import { isFeatureEnabled, isFlagLive, isFlagName } from '../../src/utils/features';
@@ -74,6 +74,8 @@ function panels(): Feature[] {
     const features: Feature[] = [];
     for (const scope of ['cfb', 'nfl'] as const) {
         const path = player[scope], flags = scope === 'cfb' ? ['player-pages'] : ['nfl', 'player-pages'];
+        // The NFL matrix uses a receiver. Keep this separate QB probe offline.
+        if (!samples.some(s => s.path === path)) features.push({ scope, path, flags, name: 'Player profile', matrixOnly: true });
         // PlayerValue.astro locks the college block only, and only populated rows sell.
         features.push(
             { scope, path, name: 'Player WAR', flags: [...flags, scope + '-player-war'], panel: locals => scope === 'nfl' || unlocked(locals),
@@ -139,7 +141,7 @@ function forecastsAndMarkets(): Feature[] {
     for (const scope of BASKETBALL_LEAGUES) {
         const path = '/' + scope + '/game/' + games[scope];
         const college = isNcaaDashboards(scope);
-        const teamPath = '/' + scope + '/team/' + outlookTeams[scope];
+        const teamPath = outlookPath(scope);
         features.push({
             scope, path: '/' + scope + '/game/' + priorGames[scope],
             name: 'Pregame win probability', flags: [scope, 'bball-pregame-projection'],
@@ -332,19 +334,23 @@ export function planCatalog() {
         const guest = (surface: Selection['surface']) => row[surface].tiers.find(t => t.tier === 'guest')!.access;
         return { public: guest('public'), preview: guest('preview'), launch: guest('launch') };
     };
+    const summarize = (row: typeof rows[number]) => {
+        const guests = guestAccess(row);
+        return { name: row.name, path: row.path, full: row.launch.label, guest: guests.launch, guests,
+            plus: row.launch.tiers.find(t => t.tier === 'plus')!.access };
+    };
     const launchExample = (scope: Scope, name: string) => {
         const row = rows.find(r => r.scope === scope && r.name === name);
-        if (!row) return null;
-        const guests = guestAccess(row);
-        return { name, path: row.path, full: row.launch.label, guest: guests.launch, guests,
-            plus: row.launch.tiers.find(t => t.tier === 'plus')!.access };
+        return row ? summarize(row) : null;
     };
     const valueReview = PLUS_EXPORT_LEAGUES.map(scope => {
         const sample = (name: string) => launchExample(scope, name);
         const war = sample('Player WAR')!;
+        const page = rows.find(r => r.kind !== 'panel' && r.scope === scope && r.path === war.path);
+        if (!page) throw new Error('Missing profile for ' + war.path);
         const form = (sample('Form') ?? sample('Recent form'))!;
         const rapm = sample('College impact board (RAPM)');
-        return { scope, war, form, warBoard: sample('WAR and value board'), bpm: sample('Player BPM'),
+        return { scope, profile: summarize(page), war, form, warBoard: sample('WAR and value board'), bpm: sample('Player BPM'),
             impact: rapm ?? sample('Impact board (BPM headline)'),
             action: [
                 war.guest === 'Open' ? 'Retain the open WAR view.' : 'Review a free WAR headline separately from components.',
@@ -480,8 +486,8 @@ export function markdown({ playerBoards, rows, copy, review, descriptions, headl
             Math.max(s.full - 25, 0)].join(' | ') + ' |')), '',
         '## Player pages and boards at modeled launch', '',
         'Guest access reads public → preview → modeled launch. Plus shows modeled launch access. Off means unavailable, even with an eligible plan.', '',
-        '| League | Player WAR | WAR board | Player BPM | Impact board | Form | Review |', '|---|---|---|---|---|---|---|',
-        ...valueReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.war), example(r.warBoard), example(r.bpm),
+        '| League | Player profile | Player WAR | WAR board | Player BPM | Impact board | Form | Review |', '|---|---|---|---|---|---|---|---|',
+        ...valueReview.map(r => '| ' + [r.scope.toUpperCase(), example(r.profile), example(r.war), example(r.warBoard), example(r.bpm),
             r.impact ? r.impact.name + ' ' + example(r.impact) : 'No example', example(r.form), r.action].join(' | ') + ' |'), '',
         '## Basketball forecasts and markets at modeled launch', '',
         'A model forecast does not require market quotes. Check simulation history separately. Confirm source rights and game coverage before offering lines, props or reports.', '',

@@ -126,6 +126,19 @@ describe('the NGS boards (pure)', () => {
         expect(free(page(fx.receiving_week3, 0))).toBe(false);
     });
 
+    test('rushing shares and passing percentages use the units printed on the board', () => {
+        for (const [slug, key, max] of [
+            ['rushing', 'rush_pct_over_expected', 1], ['rushing', 'percent_attempts_gte_eight_defenders', 100],
+            ['passing', 'expected_completion_percentage', 100], ['passing', 'aggressiveness', 100],
+        ] as const) {
+            const check = ngsBoardCheck(ngsBoard(slug)!, 2025, null);
+            const row = { ...fx[slug][0], season: 2025, week: 0 };
+            const valid = (v: number | null) => check({ data: [{ ...row, [key]: v }], count: 1, next: null });
+            for (const v of [null, 0, row[key], max]) expect(valid(v), key).toBe(true);
+            for (const v of [-0.01, max + 0.01]) expect(valid(v), key).toBe(false);
+        }
+    });
+
     test('both the board and the week selector retry when only preseason games have arrived', () => {
         const pre = fx.receiving_week3.filter((r: { season_type: string }) => r.season_type === 'PRE');
         expect(pre.length).toBeGreaterThan(0);
