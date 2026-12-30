@@ -264,5 +264,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
     tr.lb-sizer { visibility: collapse; }
     tr.lb-sizer > td { visibility: hidden; padding-top: 0; padding-bottom: 0; border-top-width: 0; border-bottom-width: 0; line-height: 0; }
     tr.lb-sizer img { height: 0; }
+    /* Keep a slow or unavailable logo from expanding the team cell to its alt text. */
+    tr.lb-sizer ~ tr a img.me-2 { display: inline-block; width: 20px; height: 20px; overflow: hidden; object-fit: contain; }
     tr.lb-sizer [data-sizer]::before { content: attr(data-sizer); }
 </style>

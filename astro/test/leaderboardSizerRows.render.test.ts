@@ -95,6 +95,7 @@ describe('player board sizer rows', () => {
         expect(rule('tr.lb-sizer > td')).toEqual({ visibility: 'hidden', 'padding-top': '0', 'padding-bottom': '0',
             'border-top-width': '0', 'border-bottom-width': '0', 'line-height': '0' });
         expect(rule('tr.lb-sizer img')).toEqual({ height: '0' });
+        expect(rule('tr.lb-sizer ~ tr a img.me-2')).toEqual({ display: 'inline-block', width: '20px', height: '20px', overflow: 'hidden', 'object-fit': 'contain' });
         expect(rule('tr.lb-sizer [data-sizer]::before')).toEqual({ content: 'attr(data-sizer)' });
     });
 });

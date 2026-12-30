@@ -412,6 +412,10 @@ describe('render', () => {
         expect(chart.pathname).toBe('/nfl/charts/builder');
         expect(chart.searchParams.get('x')).toBe('net_adj_epa');
         expect(chart.searchParams.get('y')).toBe('plays_def');
+        const styles = vi.spyOn(window, 'getComputedStyle');
+        root.querySelector<HTMLButtonElement>('[data-columns-button]')!.click();
+        expect(styles).not.toHaveBeenCalled();
+        styles.mockRestore();
         const companion = root.querySelector<HTMLElement>('th[data-order="adj_def_epa"]')!;
         companion.querySelector('button')!.click();
         const changed = new URL(root.querySelector<HTMLAnchorElement>('[data-chart-board]')!.href);

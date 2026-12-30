@@ -187,9 +187,7 @@ export function setupLeaderTable(root: HTMLElement) {
             sync();
             revealColumn();
         });
-        const columns = root.querySelector('[data-flag="hide-columns"]');
-        columns?.addEventListener('change', updateChoices);
-        columns?.addEventListener('click', updateChoices);
+        onColumnChange(root, updateChoices);
     }
     clear?.addEventListener('click', () => {
         search.value = '';
@@ -428,9 +426,7 @@ function setupSeasonChart(root: HTMLElement, win: Window) {
         if (label.textContent !== chosen.dataset.label) label.textContent = chosen.dataset.label!;
     };
     root.querySelector('#team-leaders')?.addEventListener('leader-sort', update);
-    const columns = root.querySelector('[data-flag="hide-columns"]');
-    columns?.addEventListener('change', update);
-    columns?.addEventListener('click', update);
+    onColumnChange(root, update);
     win.addEventListener('pageshow', update);
     update();
 }
@@ -491,5 +487,15 @@ export function setupLeaderNavigation(root: HTMLElement) {
         for (const event of ['focus', 'click', 'auxclick', 'contextmenu']) {
             a.addEventListener(event, () => { a.href = carry(a.href, a.dataset.leaderView === 'metric'); });
         }
+    });
+}
+
+function onColumnChange(root: HTMLElement, update: () => void) {
+    const columns = root.querySelector('[data-flag="hide-columns"]');
+    columns?.addEventListener('change', update);
+    // Checkboxes already fire change. Opening the picker or focusing a
+    // label doesn't change any axis and shouldn't force header layout.
+    columns?.addEventListener('click', event => {
+        if ((event.target as Element).closest('[data-columns-all], [data-columns-none]')) update();
     });
 }
