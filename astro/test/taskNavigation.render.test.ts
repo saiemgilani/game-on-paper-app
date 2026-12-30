@@ -28,9 +28,59 @@ async function render(league: League, flags: Record<string, boolean> = {}, previ
     // jsdom does not implement native dialogs. The browser walkthrough exercises real focus and dismissal.
     const dialog = doc.querySelector('dialog');
     if (dialog && !dialog.showModal) dialog.showModal = () => { dialog.open = true; };
+    if (dialog && !dialog.close) dialog.close = () => { dialog.open = false; };
     const enhance = () => script && window.eval(readFileSync(new URL('../public/assets/js/task-navigation.js', import.meta.url), 'utf8'));
     return { doc, original, enhance };
 }
+
+test('an incomplete dialog API keeps header links in place', async () => {
+    const { doc, enhance, original } = await render('nfl');
+    Object.defineProperty(doc.querySelector('dialog')!, 'close', { value: undefined });
+    enhance();
+    expect(doc.querySelector('.task-ready')).toBeNull();
+    expect(original.every(link => link.closest('#navOptions > ul'))).toBe(true);
+});
+
+test('modified or cancelled link activations keep the directory open', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const directory = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const link = directory.querySelector<HTMLAnchorElement>('[data-task="Players"] a')!;
+    // Observe the state after the directory listener and avoid actual navigation.
+    doc.addEventListener('click', event => event.preventDefault());
+    for (const modifier of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) {
+        link.dispatchEvent(new doc.defaultView!.MouseEvent('click', { bubbles: true, cancelable: true, [modifier]: true }));
+        expect(directory.open).toBe(true);
+    }
+    link.addEventListener('click', event => event.preventDefault(), { once: true });
+    link.click();
+    expect(directory.open).toBe(true);
+    link.click();
+    expect(directory.open).toBe(false);
+});
+
+test('viewport pans reveal the filter and phone shortcuts below a wrapped heading', async () => {
+    const { doc, enhance } = await render('nfl');
+    const win = doc.defaultView!;
+    const viewport = Object.assign(new win.EventTarget(), { offsetTop: 50, height: 320 });
+    Object.defineProperty(win, 'visualViewport', { value: viewport });
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const directory = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const bar = doc.querySelector('#task-title')!.parentElement!;
+    Object.defineProperty(directory, 'getBoundingClientRect', { value: () => ({ bottom: 666 }) });
+    Object.defineProperty(bar, 'getBoundingClientRect', { value: () => ({ bottom: 190 }) });
+    for (const selector of ['[data-directory-filter] input', '[data-jump]', '[data-task="Players"] a']) {
+        const control = directory.querySelector<HTMLElement>(selector)!;
+        control.focus();
+        directory.scrollTop = 500;
+        Object.defineProperty(control, 'getBoundingClientRect', { value: () => ({ top: 155, bottom: 199 }) });
+        viewport.dispatchEvent(new win.Event('scroll'));
+        expect(directory.scrollTop).toBe(457);
+        expect(doc.activeElement).toBe(control);
+    }
+});
 
 test('the fixed preview badge clears the phone task strip only when navigation is enabled', async () => {
     const css = readFileSync(new URL('../public/assets/css/task-navigation.css', import.meta.url), 'utf8');

@@ -16,7 +16,8 @@
     const strip = root.querySelector('#task-strip');
     if (!header || !strip?.querySelector('[data-open="Directory"]')) return;
     const all = directory.querySelector('[data-open]');
-    if (!list || !directory.showModal || !input || !result || !root.dataset.league || !all) return;
+    if (typeof directory.showModal !== 'function' || typeof directory.close !== 'function') return;
+    if (!list || !input || !result || !root.dataset.league || !all) return;
 
     // Set the repeated styling and dialog relationships before revealing the hidden controls.
     for (const control of root.querySelectorAll('#task-strip > *')) {
@@ -229,9 +230,9 @@
     });
     // The directory changes from a grid to a single column. The same
     // link retains focus, but can move outside the dialog's scrollport.
-    function revealFocusedLink() {
+    function revealFocusedControl() {
         const link = document.activeElement;
-        if (!directory.open || !directory.contains(link) || !link.matches('#task-sections a')) return;
+        if (!directory.open || !directory.contains(link) || !link.matches('#task-sections a, [data-directory-filter] input, [data-jump]')) return;
         const rect = link.getBoundingClientRect();
         // A phone keyboard can shrink or pan the visual viewport alone.
         const viewport = window.visualViewport;
@@ -245,11 +246,12 @@
     }
     // Native focus scrolling cannot predict the height of a wrapped
     // sticky heading when a reader tabs or arrows back through the list.
-    directory.addEventListener('focusin', revealFocusedLink);
-    window.visualViewport?.addEventListener('resize', revealFocusedLink);
+    directory.addEventListener('focusin', revealFocusedControl);
+    window.visualViewport?.addEventListener('resize', revealFocusedControl);
+    window.visualViewport?.addEventListener('scroll', revealFocusedControl);
     window.addEventListener('resize', () => {
         directory.removeAttribute('data-anchored');
-        revealFocusedLink();
+        revealFocusedControl();
         if (!responsiveControl || responsiveControl.getClientRects().length) return;
         if (document.activeElement !== responsiveControl && document.activeElement !== document.body) return;
         if (!directory.open && strip.contains(responsiveControl)) {
@@ -260,6 +262,9 @@
         }
     });
     directory.addEventListener('click', event => {
+        // A comparison opened in a second tab should leave the current
+        // directory, filter and keyboard position available for another pick.
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         if (event.target.closest('a')) directory.close();
         if (event.target === directory) {
             const rect = directory.getBoundingClientRect();
