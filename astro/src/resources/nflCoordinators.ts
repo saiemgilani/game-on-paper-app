@@ -12,13 +12,24 @@ import { retrieveRowsFrom } from './sdv';
 export function pairedUnits(rows: readonly CoordinatorRow[]): boolean {
     const sides = new Map<string, Set<CoordinatorRow['side']>>();
     const shares = new Map<string, CoordinatorRow[]>();
+    const codes = new Map<string, string>();
     for (const row of rows) {
         const key = row.season + '/' + row.team_id;
+        if (codes.has(key) && codes.get(key) !== row.team) return false;
+        codes.set(key, row.team);
         if (!sides.has(key)) sides.set(key, new Set());
         sides.get(key)!.add(row.side);
         const unit = key + '/' + row.side;
         if (!shares.has(unit)) shares.set(unit, []);
         shares.get(unit)!.push(row);
+    }
+    // An adjacent season can be missing. If both exist, a stale prior rank
+    // or change warrants a short retry. All three ratings round to five places.
+    for (const row of rows) {
+        const prior = shares.get([row.season - 1, row.team_id, row.side].join('/'))?.[0];
+        if (!prior) continue;
+        if (row.last_rank !== null && row.last_rank !== prior.rank) return false;
+        if (row.change !== null && Math.abs(row.rating - prior.rating - row.change) > 0.000015) return false;
     }
     return sides.size > 0 && [...sides.values()].every(pair => pair.has('offense') && pair.has('defense'))
         && [...shares].every(([unit, value]) => completeUnitCredit(unit, value));

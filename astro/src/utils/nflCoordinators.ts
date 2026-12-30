@@ -76,7 +76,8 @@ function validWeekRanges(rows: readonly CoordinatorRow[]): boolean {
 export function completeUnitCredit(unit: string, rows: readonly CoordinatorRow[]): boolean {
     const gap = OPEN_WEEKS.get(unit);
     if (rows.length === 1 && rows[0].coach_name === null)
-        return !gap && rows[0].coach_id === null && rows[0].share === null;
+        return !gap && rows[0].coach_id === null && rows[0].share === null
+            && rows[0].weeks === null && rows[0].is_interim !== true;
     if (rows.some(r => !r.coach_name || !r.coach_id || r.share == null || r.share <= 0)) return false;
     // The two Colts coaches had equal shares. Even the right ranges can
     // assign all sixteen games to the wrong people if their IDs switch.
