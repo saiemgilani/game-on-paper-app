@@ -33,7 +33,7 @@ likelihood gradient says a positive weight would help).
 
 Run (from python/):
     .venv/bin/python tools/fit_paper_index.py                  # college (default)
-    .venv/bin/python tools/fit_paper_index.py --league nfl     # NFL, from the espn_nfl_pbp release
+    .venv/bin/python tools/fit_paper_index.py --league nfl     # NFL: prints only, see the hold below
     .venv/bin/python tools/fit_paper_index.py --league nfl --pbp-dir /path/to/espn_nfl/pbp
     .venv/bin/python tools/fit_paper_index.py --score-shipped  # no fit: the parity fixture
 
@@ -80,6 +80,27 @@ Without field-goal points (2024-25 split): Brier 0.1198. The fit on the
 pre-#495 data (scoring_opp keyed to the wrong yardline, league points per
 opportunity 0.99) lost to EPA-only outright, 0.1373 vs 0.1322, with both
 opportunity margins pinned to zero.
+
+NFL refits are on hold (owner, 2026-12-30). On the corrected plays, expected
+points follow the final margin closely (correlation 0.986 summed over every
+play, about 0.93 for the EPA-only baseline above), so naming the winner of
+the same game mostly rewards copying the scoreboard. A new set of NFL
+weights must instead pass a five-part test against the weights in use, on
+seasons nobody has scored, with the candidate written down first:
+  1. same game: Brier better, mean + 2 se <= 0;
+  2. the same in the newest season alone: mean < 0;
+  3. reliability < 0.01, and at most 0.002 above the weights in use;
+  4. later games: each team's average index so far that season (four games or
+     more) as the forecast, mean + 2 se <= +0.001;
+  5. same game against EPA per play from runs and passes without turnovers,
+     mean + 2 se <= 0.
+A refit on 2016-2025, scored once on 2005-2015 and 2026, passed all but 3
+(0.0057 against 0.0036), so the weights stay. The likely cause: the NFL EP
+model takes `home` as an input, so EPA has the home edge taken out and the
+index credits home teams too little. 2005-2026 are used up; the next fair test
+is 2027. This script does not run the five-part test, so for the NFL it prints
+the fit and writes no fixture. Rule, code and result: ClaudeCowork
+notes/2026-12-30-nfl-paper-index-test/.
 
 Holdout contamination, recorded in provenance["holdout_contamination"]: the
 inputs are not fully out-of-sample. The bundled NFL field-position curve is
@@ -149,6 +170,14 @@ GATES = {
     "nfl": {"min_holdout": 1000, "brier": 0.13, "resolution": 0.10, "reliability": 0.01},
 }
 PAIRED_RULE = "mean_delta + 2 * se <= 0"
+# leagues whose refits need more than GATES before any weights ship (module
+# docstring). Drop an entry only with a trainer that runs that test itself.
+ADOPTION_HOLD = {
+    "nfl": (
+        "on hold: new NFL weights must pass the five-part test on 2027 or later games "
+        "(module docstring); this script does not run it"
+    ),
+}
 # ESPN NFL team ids 31/32 are the Pro Bowl AFC/NFC squads; a Pro Bowl is not
 # a game the model should learn from. College has no such rows.
 FRANCHISE_ALLOWLIST = {"nfl": frozenset(range(1, 31)) | {33, 34}}
@@ -971,6 +1000,8 @@ def main() -> int:
             f"{prov['holdout_resolution']}, reliability {prov['holdout_reliability']} before shipping"
         )
     failures = gate_failures(r["metrics"], gates)
+    if LEAGUE in ADOPTION_HOLD:
+        failures.append(ADOPTION_HOLD[LEAGUE])
     if failures:
         for msg in failures:
             print(f"GATE FAILED: {msg}")
