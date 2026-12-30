@@ -54,6 +54,12 @@ export function seasonChartCompanions([x, ...rest]: string[]): string[] {
         const volume = axes.findIndex(key => key.startsWith('plays_'));
         if (volume >= 0 && pace > volume) axes.splice(volume, 0, ...axes.splice(pace, 1));
     }
+    // Compare per-game production with same-split pace before cumulative play volume.
+    if (x.startsWith('yardsgame_')) {
+        const pace = axes.indexOf(x.replace('yardsgame_', 'playsgame_'));
+        const volume = axes.indexOf(x.replace('yardsgame_', 'plays_'));
+        if (volume >= 0 && pace > volume) axes.splice(volume, 0, ...axes.splice(pace, 1));
+    }
     // When teams play the same number of games, a total and its per-game
     // version scale together. Keep both available for an explicit sort.
     const total = (key: string) => key.replace(/^(yards|plays|drives)game_/, '$1_').replace(/^EPAgame_/, 'TEPA_');
@@ -126,7 +132,12 @@ export function teamLeaderColumns(metric: string, advanced: boolean, localSort: 
         if (metric === 'EPAplay_def' || metric === 'EPAplay_off') others.unshift('adj_' + side + '_epa');
         // A split count reflects both tempo and play selection. Compare it to
         // its share of all plays, not the constant rate within that split.
-        if ((base === 'plays' || base === 'playsgame') && split) others.unshift(split.slice(1) + 'rate_' + side);
+        if ((base === 'plays' || base === 'playsgame') && split) {
+            // If share is hidden, compare volume with the same unit's total
+            // on the same basis. Keep existing sort companions available.
+            others.unshift(split.slice(1) + 'rate_' + side, base + '_' + side);
+            limit++;
+        }
     }
     return [...new Set([metric, ...others])].filter(k => metrics.has(k) && (advanced || !isPlusTeamMetric(k))).slice(0, limit);
 }

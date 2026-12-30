@@ -17,6 +17,33 @@ beforeEach(() => {
         game('/nfl/game/401873094') + game('//example.org/game/123') + game('/game/401866418') + '</div>';
 });
 
+test('mixed structured pins survive editing while readable games remain available', () => {
+    const raw = JSON.stringify(['401858528', { game: '401866418' }]);
+    local().setItem(key, raw);
+    initGamePins(document, local);
+    expect(first().checked).toBe(true);
+    first().click();
+    expect(local().getItem(key)).toBe(raw);
+    expect(document.querySelector('[data-notice]')!.textContent).toContain('No pins left on this page');
+    expect(document.querySelector('[data-notice]')!.textContent).toContain('until reload');
+});
+
+test('Home and End stay in the visible choices without changing the search caret or pins', () => {
+    document.querySelector('section')!.id = 'game-pins';
+    initGamePins(document, local);
+    const boxes = [...document.querySelectorAll<HTMLInputElement>('[type=checkbox]')];
+    const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    first().focus();
+    expect(press('End')).toBe(true);
+    boxes[0].focus();
+    expect(press('End')).toBe(false);
+    expect(document.activeElement).toBe(boxes[1]);
+    boxes[0].parentElement!.hidden = true;
+    press('Home');
+    expect(document.activeElement).toBe(boxes[1]);
+    expect(local().getItem(key)).toBeNull();
+});
+
 test('outdated picker markup leaves the ordinary slate alone', () => {
     document.querySelector('[data-notice]')!.remove();
     const storage = vi.fn(local);
