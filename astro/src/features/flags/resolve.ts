@@ -22,6 +22,7 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set<FlagName>([
     'bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
     'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
     'bball-projected-box', 'wnba-play-styles', 'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
+    'bball-career-chart', 'bball-win-profile',
 ]);
 
 /**
@@ -67,11 +68,14 @@ export function isPlusLaunched(locals: { flagOverrides?: Record<string, boolean>
  * Before 'gop-plus' launches, an ordinary visitor: the basketball sections can open first (owner 2026-12-29), and then what
  * Plus will sell is left out of their pages, with no Plus card and no link to it. A preview viewer, an admin and a Plus
  * viewer keep it. Once Plus launches this is false for everyone and the gates in utils/plus.ts take over.
+ * WITHHOLD_PLUS is false only in the PR evidence build (scripts/lighthouse-compare.mjs rewrites it in its own worktrees),
+ * so a pull request that changes a Plus section is still photographed with it.
  */
+const WITHHOLD_PLUS: boolean = true;
 export function isPlusWithheld(
     locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined,
 ): boolean {
-    return !isPlusLaunched(locals) && locals?.preview !== true && !hasPlusView(locals);
+    return WITHHOLD_PLUS && !isPlusLaunched(locals) && locals?.preview !== true && !hasPlusView(locals);
 }
 
 /** Whether the basketball Plus layer is closed to this viewer: withheld before the launch, or launched and not theirs. */

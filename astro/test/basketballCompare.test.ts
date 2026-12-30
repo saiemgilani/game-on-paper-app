@@ -77,6 +77,8 @@ vi.mock('../src/resources/playerWar', async (orig) => ({
     retrievePlayerWar: (...a: unknown[]) => reads.war(...a),
     retrievePlayerEpv: async () => [],
 }));
+const careers = vi.hoisted(() => ({ season: vi.fn(), games: vi.fn(), league: vi.fn() }));
+vi.mock('../src/resources/careerChart', () => ({ retrieveCareer: careers.season, retrieveCareerGames: careers.games, retrieveLeagueCareers: careers.league }));
 vi.mock('../src/resources/shotQuality', () => ({ retrieveGameShotQuality: async () => [], retrieveTeamShotQuality: async () => [], retrievePlayerShotQuality: async () => [] }));
 
 import { prepareBasketballCompare } from '../src/routes/basketball/compare';
@@ -279,6 +281,22 @@ describe('the page', () => {
         expect(mpj).toContain('data-compare-season>2025-26</p>');
         expect(page).toContain(`value="/nba/players/compare?ids=${MPJ},${CLOWNEY}&amp;season=2026&amp;team=1610612751"`);
     });
+    test('gop-plus launched, no Plus: the career chart is the Plus card, with no career read, four cards and a cached page', async () => {
+        const q = `?ids=${MPJ},${CLOWNEY}&season=2026&career=pts&by=game&near=${MPJ}`, launched = on({ 'gop-plus': true, 'bball-career-chart': true });
+        const { r, set } = await prep('nba', q, launched);
+        expect(r).toMatchObject({ career: 'locked', max: 4 });
+        expect(set.mock.calls.map((c) => c[0])).not.toContain(false);
+        expect(await render('nba', q, launched)).toContain('id="career-chart-plus"');
+        for (const read of Object.values(careers)) expect(read).not.toHaveBeenCalled();
+        // the flag off: no section, launched or not; a page with nobody on it sells nothing
+        expect((await prep('nba', q, on({ 'gop-plus': true }))).r).not.toHaveProperty('career');
+        expect((await prep('nba', '', launched)).r).not.toHaveProperty('career');
+        // a Plus reader, and everyone before the launch, gets the chart's own reads and a fifth card
+        for (const read of Object.values(careers)) read.mockRejectedValue(new Error('down'));
+        for (const open of [{ ...launched, plus: true }, on({ 'bball-career-chart': true })]) expect((await prep('nba', q, open)).r).toMatchObject({ career: null, max: 5 });
+        expect(careers.games).toHaveBeenCalled();
+    });
+
     test("gop-plus launched, no Plus: Impact is BPM's rows alone (the free headline number); Value is gone", async () => {
         reads.impact.mockClear();
         const page = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`, on({ 'gop-plus': true }));
