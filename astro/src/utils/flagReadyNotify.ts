@@ -316,10 +316,14 @@ async function matchingShot(s: EvidenceShot): Promise<boolean> {
 // The verdict digest does not include E5. Validate the full set before
 // limiting the email to its first eight links, even on long cards.
 export async function reviewShots(card: unknown): Promise<EvidenceShot[] | null> {
-    const evidence = card as { method?: unknown; checks?: { E5?: { complete?: unknown } }; manifest?: { routes?: unknown } };
+    const evidence = card as { method?: unknown; checks?: { E5?: { complete?: unknown; shots?: unknown } }; manifest?: { routes?: unknown } };
     const routes = evidence?.manifest?.routes;
     if (evidence?.checks?.E5?.complete !== true || !Array.isArray(routes) || !routes.length) return null;
     if (evidence.method !== 'local-build' && evidence.method !== 'production-preview') return null;
+    // The display helper skips malformed previews. An extra, contradictory
+    // entry must still invalidate the review, even beside a complete pair.
+    const images = evidence.checks.E5.shots;
+    if (!Array.isArray(images) || images.filter(image => image?.surface === 'preview').length !== routes.length * 2) return null;
     const local = evidence.method === 'local-build';
     const shots = await previewShots(card, routes.length * 2 + 1);
     if (shots.length !== routes.length * 2) return null;
