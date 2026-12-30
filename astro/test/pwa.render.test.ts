@@ -43,19 +43,74 @@ test('on: the app manifest and the install line, and nothing else differs', asyn
     expect(on.replace('/app.webmanifest', '/site.webmanifest').replace(LINE, '')).toBe(off);
 });
 
-async function installPage(ios = false) {
+async function installPage(ios = false, failure?: 'access' | 'register') {
     const html = await scoreboard({ flagOverrides: { pwa: true } });
     const { window } = new JSDOM(html.match(LINE)![0], { runScripts: 'outside-only' });
     const { promise, resolve } = Promise.withResolvers<void>();
-    Object.defineProperty(window.navigator, 'serviceWorker', { value: { ready: promise, register: async () => {} } });
-    Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: false }) });
+    const worker = { ready: promise, register() {
+        if (failure === 'register') throw new window.DOMException('Blocked', 'SecurityError');
+    } };
+    Object.defineProperty(window.navigator, 'serviceWorker', { get() {
+        if (failure === 'access') throw new window.DOMException('Blocked', 'SecurityError');
+        return worker;
+    } });
+    const display = Object.assign(new window.EventTarget(), { matches: false });
+    Object.defineProperty(window, 'matchMedia', { value: () => display });
     if (ios) Object.defineProperty(window.navigator, 'userAgent', { value: 'iPhone' });
     window.eval(installScript);
     const row = window.document.querySelector('p')!;
     const offer = (prompt: () => Promise<void>) => window.dispatchEvent(
         Object.assign(new window.Event('beforeinstallprompt', { cancelable: true }), { prompt }));
-    return { window, row, offer, button: row.querySelector('button')!, activate: async () => { resolve(); await promise; } };
+    return { window, display, row, offer, button: row.querySelector('button')!, activate: async () => { resolve(); await promise; } };
 }
+
+test.each(['access', 'register'] as const)('blocked worker %s leaves browser installation available', async failure => {
+    const { window, row, offer } = await installPage(false, failure);
+    window.dispatchEvent(new window.Event('load'));
+    expect(offer(vi.fn())).toBe(true);
+    expect(row.hidden).toBe(true);
+    window.close();
+});
+
+test('an incomplete event cannot replace a usable install prompt', async () => {
+    const { window, offer, button, activate } = await installPage();
+    await activate();
+    const prompt = vi.fn().mockResolvedValue(undefined);
+    offer(prompt);
+    expect(window.dispatchEvent(new window.Event('beforeinstallprompt', { cancelable: true }))).toBe(true);
+    button.click();
+    expect(prompt).toHaveBeenCalledOnce();
+    window.close();
+});
+
+test.each(['display', 'pageshow'])('entering standalone mode retires the offer on %s', async source => {
+    const { window, row, display, activate, offer } = await installPage();
+    await activate();
+    offer(vi.fn());
+    display.matches = true;
+    if (source === 'display') display.dispatchEvent(new window.Event('change'));
+    else window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+    expect(row.hidden).toBe(true);
+    expect(offer(vi.fn())).toBe(true);
+    window.close();
+});
+
+test('a keyboard prompt failure focuses recovery unless the reader moved away', async () => {
+    const { window, row, button, activate, offer } = await installPage();
+    await activate();
+    for (const move of [false, true]) {
+        const pending = Promise.withResolvers<void>();
+        offer(() => pending.promise);
+        button.focus();
+        button.click();
+        const next = window.document.body.appendChild(window.document.createElement('button'));
+        if (move) next.focus();
+        pending.reject(new Error('expired'));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(window.document.activeElement).toBe(move ? next : row.querySelector('span'));
+    }
+    window.close();
+});
 
 test('a completed install cannot resurface when worker activation arrives late', async () => {
     const { window, row, offer, activate } = await installPage();
