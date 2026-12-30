@@ -57,6 +57,13 @@ export function ngsBoardCheck(board: NgsBoard, season: number, week: number | nu
             // be null, but a dropped column would silently change the ranks.
             if (!board.columns.every(({ key }) => row[key] === null || Number.isFinite(row[key]))) return false;
             if (!validVolume(board.slug, row)) return false;
+            if (board.slug === 'passing') {
+                const { expected_completion_percentage: expected, completion_percentage_above_expectation: over } = row;
+                // The two displayed columns reconstruct the actual completion
+                // percentage. Allow floating point noise at 0 and 100.
+                if (typeof expected === 'number' && typeof over === 'number'
+                    && (expected + over < -1e-10 || expected + over > 100 + 1e-10)) return false;
+            }
             // ngsRows resolves both zero-padded and numeric IDs to the same team.
             const team = typeof row.team_id === 'string' && /^\d+$/.test(row.team_id) ? Number(row.team_id) : row.team_id;
             if (typeof team !== 'number' || !Number.isSafeInteger(team) || team <= 0) return false;

@@ -733,6 +733,29 @@ describe('render', () => {
         expect(await render('cfb', { rows: fx.cfb_all_time })).toContain('Season Rk');
     }, 60_000);
 
+    test('preview and public boards share presentation choices without persisting preview controls', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/TeamLeadersPage.astro');
+        const url = 'https://gameonpaper.com/preview/nfl/leaders/teams?admin_view=preview&flags=team-leaders:on';
+        const html = await container.renderToString(Page, {
+            props: { metric: 'net_adj_epa', view: { kind: 'all-time' }, rows: fx.nfl_all_time, stamp: null },
+            request: new Request(url), locals: { league: 'nfl', preview: true } as App.Locals,
+        });
+        const { window } = new JSDOM(html, { url });
+        const root = window.document.querySelector<HTMLElement>('[data-flag="team-leaders"]')!;
+        const key = 'gop:team-leaders:/nfl/leaders/teams';
+        window.localStorage.setItem(key, '?season=2023&lsort=plays_def');
+        setupLeaderTable(root.querySelector<HTMLElement>('[data-sortable-leaders]')!);
+        setupLeaderNavigation(root);
+        const open = root.querySelector<HTMLAnchorElement>('[data-open-board]')!;
+        expect(open.textContent).toContain('2023');
+        root.querySelector<HTMLButtonElement>('[data-save-board]')!.click();
+        expect(open.pathname).toBe('/preview/nfl/leaders/teams');
+        expect(window.localStorage.getItem(key)).toBe(open.search);
+        expect(open.search).not.toMatch(/admin_view|flags|2023/);
+        expect(window.localStorage.getItem('gop:team-leaders:/preview/nfl/leaders/teams')).toBeNull();
+        window.close();
+    });
+
     test('programs link the team page; the NFL calls them franchises', async () => {
         const html = await render('cfb', { rows: fx.cfb_programs, metric: 'EPAplay_def', view: { kind: 'programs' } });
         expect(body(html)[0]).toContain('href="/team/333"');

@@ -189,6 +189,21 @@ test('a closed tab falls back to a new window and follow links stay on public pa
     expect(w.opened).toEqual([url, ORIGIN + '/nba/players/1629008', ...Array(3).fill(ORIGIN + '/')]);
 });
 
+test.each(['cfb', 'nfl'] as const)('a malformed %s final tag cannot route through its supplied game URL', async league => {
+    const alert = capturedFinal(league);
+    const notification = { close: vi.fn(), tag: alert.tag + '-extra', data: { url: alert.url } };
+    const unrelated = vi.fn(), home = vi.fn();
+    const game = { url: ORIGIN + alert.url, focus: unrelated };
+    const first = worker([game]);
+    await first.dispatch('notificationclick', { notification });
+    expect(first.opened).toEqual([ORIGIN + '/']);
+    const second = worker([game, { url: ORIGIN + '/', focus: home }]);
+    await second.dispatch('notificationclick', { notification });
+    expect(home).toHaveBeenCalledOnce();
+    expect(second.opened).toEqual([]);
+    expect(unrelated).not.toHaveBeenCalled();
+});
+
 function capturedFinal(league: 'cfb' | 'nfl') {
     const fixture = league === 'cfb' ? 'cfb/scoreboard-2026-w13.json' : 'nfl/scoreboard-20261129.json';
     const events = JSON.parse(readFileSync(new URL('./fixtures/' + fixture, import.meta.url), 'utf8')).content.sbData.events;

@@ -14,9 +14,11 @@ export default async (page, base) => {
   else await page.locator('#navOptions a.dropdown-toggle', { hasText: 'Tools' }).click();
   const link = page.locator('#navOptions .dropdown-menu a, #task-directory a', { hasText: 'Glossary' });
   const href = await link.getAttribute('href');
-  if (href !== '/glossary/#sport=basketball') throw new Error(`the NBA Header's glossary link is ${href}`);
+  // The evidence build also enables bball-site-pages. Keep the league header.
+  const destination = '/nba/glossary/#sport=basketball';
+  if (href !== destination) throw new Error(`the NBA Header's glossary link is ${href}`);
   await page.waitForTimeout(800);
-  await Promise.all([page.waitForURL(/\/glossary\/#sport=basketball/, { timeout: 30_000 }), link.click()]);
+  await Promise.all([page.waitForURL(new URL(destination, base).href, { timeout: 30_000 }), link.click()]);
   await page.locator('#glossary-filter').waitFor({ state: 'visible', timeout: 10_000 });
   const visible = () => page.locator('.glossary-entry:not([hidden])');
   const sports = await visible().evaluateAll((es) => es.map((e) => e.dataset.sports));

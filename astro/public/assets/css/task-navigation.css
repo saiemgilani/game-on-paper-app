@@ -80,3 +80,11 @@ html:has(#task-directory[open]) { overflow: hidden; }
     .task-ready #navOptions { display: contents !important; }
     .task-ready #site-search { flex: 1 0 100%; }
 }
+
+/* The footer keeps its fixed badge until the phone strip takes it in. */
+body:has(.task-ready) #task-strip > #task-preview-badge {
+    position: static !important;
+    translate: none;
+    min-height: 0;
+    font-size: .75em;
+}

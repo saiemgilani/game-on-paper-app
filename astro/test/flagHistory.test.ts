@@ -41,6 +41,23 @@ test('page drift cannot hide a second copy of the same deployment', () => {
     expect(() => resolveDeployments([...runs, { ...runs[0], status: 'in_progress' }], jobs)).toThrow(/paging/);
 });
 
+test('page drift restarts from page one and only the fresh complete capture can win', () => {
+    const first = [runs[1], runs[1]].map(r => JSON.stringify(r)).join('\n');
+    const read = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(JSON.stringify(runs[0]))
+        .mockReturnValueOnce(JSON.stringify({ total_count: jobs(runs[0]).length, jobs: jobs(runs[0]) }));
+    expect(deployments(1, read)).toEqual(resolveDeployments([runs[0]], jobs));
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(read.mock.calls[0]).toEqual(read.mock.calls[1]);
+    expect(read.mock.calls[2][0][0]).toContain('/runs/' + runs[0].id + '/');
+});
+
+test('a second unstable history stops before any job lookups', () => {
+    const read = vi.fn().mockReturnValue([runs[0], runs[0]].map(r => JSON.stringify(r)).join('\n'));
+    expect(() => deployments(1, read)).toThrow(/paging/);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls[0]).toEqual(read.mock.calls[1]);
+});
+
 test('the first skipped deploy job cannot conceal a second attempt', () => {
     const web = jobs(runs[0])[0];
     const failed = { ...runs[0], conclusion: 'failure' };

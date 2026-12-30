@@ -133,6 +133,9 @@ describe('the NGS boards (pure)', () => {
         ] as const) {
             const check = ngsBoardCheck(ngsBoard(slug)!, 2025, null);
             const row = { ...fx[slug][0], season: 2025, week: 0 };
+            // Isolate the unit boundary. A nonzero CPOE would make one
+            // endpoint impossible regardless of the xComp scale.
+            if (key === 'expected_completion_percentage') row.completion_percentage_above_expectation = 0;
             const valid = (v: number | null) => check({ data: [{ ...row, [key]: v }], count: 1, next: null });
             for (const v of [null, 0, row[key], max]) expect(valid(v), key).toBe(true);
             for (const v of [-0.01, max + 0.01]) expect(valid(v), key).toBe(false);

@@ -1,7 +1,7 @@
 import { URLSearchParams } from 'node:url';
 import { ALL_TIME_MIN_SAMPLE, ALL_TIME_PLAYER_LIMIT, playerMetricsFor } from '../../utils/constants';
 import { LEAGUES, type League, leagueSource } from '../../utils/league';
-import { playerBoardSort } from '../../utils/players';
+import { isSeasonRowId, playerBoardSort } from '../../utils/players';
 import { statSearchQuery } from '../../utils/statSearch';
 import type { TableCheck } from './response';
 import { requestTable, retrieveRowsFrom, type SdvPin } from './transport';
@@ -57,7 +57,12 @@ function allTimePage(league: League, category: string, metric: string): TableChe
             if (typeof season !== 'number' || !LEAGUES[league].seasons.includes(season)
                 || !(typeof player === 'string' ? player.trim() : Number.isSafeInteger(player))) return false;
             // A player can rank in multiple seasons, or play for two clubs.
-            const key = season + '/' + player + '/' + team;
+            // Use the season table's ID rules, including team plays and
+            // placeholder GSIS keys, and compare clubs by numeric identity.
+            if (!isSeasonRowId(player, league)) return false;
+            const club = typeof team === 'string' && /^\d+$/.test(team) ? Number(team) : team;
+            if (typeof club !== 'number' || !Number.isSafeInteger(club) || club <= 0) return false;
+            const key = season + '/' + player + '/' + club;
             if (seen.has(key)) return false;
             seen.add(key);
         }

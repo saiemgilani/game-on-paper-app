@@ -29,6 +29,10 @@ export function coachBoardCheck(season: number | null, limit: number, select: st
             // College seasons can have a valid win/loss record without
             // play-by-play. A career may also skip years between stops.
             if (r.pbp_games !== null && (!countOf(r.pbp_games) || r.pbp_games > r.games)) return false;
+            // The producer uses the full credited record for win percentage,
+            // including games without play-by-play. It publishes the full ratio.
+            if (r.games > 0 && (typeof r.win_pct !== 'number' || !Number.isFinite(r.win_pct)
+                || Math.abs(r.win_pct - r.wins / r.games) > Number.EPSILON)) return false;
             if (season === null) {
                 if (!named(r.teams) || !positive(r.first_season) || !positive(r.last_season)
                     || !positive(r.seasons) || r.seasons > r.last_season - r.first_season + 1 || r.seasons > r.games) return false;

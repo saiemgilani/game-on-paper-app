@@ -37,6 +37,10 @@ export function githubReadUntil(deadline, now = () => performance.now(), exec = 
 const api = (path, ...args) => githubRead([repo + path, ...args]);
 const blob = () => api('/contents/flag-evidence/index.json?ref=pr-previews', '--jq', '.sha');
 
+function hasDuplicateRuns(runs) {
+    return new Set(runs.map(run => run.id)).size !== runs.length;
+}
+
 // Deploys are serialized, but GitHub can update the metadata of any old run.
 // Only the deploy-web job tells us when a Worker rollout finished. Treat the
 // run's updated_at as an upper bound on job completion, never as its rank.
@@ -44,7 +48,7 @@ export function resolveDeployments(runs, jobsFor, count = 1) {
     const ranked = [];
     // Drift between page requests can repeat a queued or older run. Check
     // the whole listing before filtering or stopping at a completion bound.
-    if (new Set(runs.map(run => run.id)).size !== runs.length) {
+    if (hasDuplicateRuns(runs)) {
         throw new Error('Deployment history changed while paging. Retry.');
     }
     if (runs.some(run => run.status !== 'completed' && run.run_attempt > 1)) {
@@ -97,9 +101,18 @@ export function resolveDeployments(runs, jobsFor, count = 1) {
 export function deployments(count = 1, read = githubRead) {
     const query = (path, ...args) => read([repo + path, ...args]);
     // No API filters. Filtered lists can omit older reruns beyond the first 1,000 results.
-    const lines = query('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
-        '.workflow_runs[] | select(.head_branch=="main") | {status,conclusion,updated_at,id,head_sha,run_attempt} | @json');
-    const runs = lines.split('\n').filter(Boolean).map(line => JSON.parse(line));
+    function history() {
+        const lines = query('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
+            '.workflow_runs[] | select(.head_branch=="main") | {status,conclusion,updated_at,id,head_sha,run_attempt} | @json');
+        return lines.split('\n').filter(Boolean).map(line => JSON.parse(line));
+    }
+    let runs = history();
+    // A push during pagination can move an entry onto the next page. Discard
+    // the entire read once. The resolver still rejects a second unstable list.
+    if (hasDuplicateRuns(runs)) {
+        console.warn('Deployment history changed while paging. Restarting once from page one.');
+        runs = history();
+    }
     return resolveDeployments(runs, run => {
         const page = JSON.parse(query('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100'));
         if (!Array.isArray(page.jobs) || page.total_count !== page.jobs.length) {

@@ -328,6 +328,10 @@ export async function reviewShots(card: unknown): Promise<EvidenceShot[] | null>
     const evidence = card as { method?: unknown; checks?: { E5?: { complete?: unknown; shots?: unknown } }; manifest?: { routes?: unknown } };
     const routes = evidence?.manifest?.routes;
     if (evidence?.checks?.E5?.complete !== true || !Array.isArray(routes) || !routes.length) return null;
+    // An empty query or fragment can give two manifest strings (and two
+    // distinct filenames) the same destination in the review email.
+    const pages = new Set(routes.map(route => previewUrl('https://gameonpaper.com', route)));
+    if (pages.has(null) || pages.size !== routes.length) return null;
     if (evidence.method !== 'local-build' && evidence.method !== 'production-preview') return null;
     // The display helper skips malformed previews. An extra, contradictory
     // entry must still invalidate the review, even beside a complete pair.
