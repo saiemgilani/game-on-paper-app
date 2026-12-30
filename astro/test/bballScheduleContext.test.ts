@@ -181,6 +181,21 @@ test('a stale graded line cannot turn a pending game into a settled result', asy
     expect(atsRecord(ctx.values())).toEqual({ w: 0, l: 0, p: 0 });
 });
 
+test('tied basketball scores cannot settle either record, a real spread push still counts', async () => {
+    const reads = await retrieveScheduleContext('nba', 2026, NETS_ESPN);
+    const home = listed(NETS_BLOCK, NETS_ESPN);
+    const g = sched(NETS_BLOCK, NETS_ESPN).find(row => row.gameId === '401810062')!;
+    const settled = scheduleContext([g], home, reads, ET).get(g.gameId)!;
+    expect(settled.ats).toBe('P');
+    expect(settled.vsProj).not.toBeNull();
+    for (const score of [0, g.teamScore]) {
+        const game = { ...g, teamScore: score, oppScore: score };
+        const ctx = scheduleContext([game], home, reads, ET);
+        expect(ctx.get(g.gameId)).toMatchObject({ spread: settled.spread, proj: settled.proj, ats: null, vsProj: null });
+        for (const key of ['ats', 'vsProj'] as const) expect(atsRecord(ctx.values(), key)).toEqual({ w: 0, l: 0, p: 0 });
+    }
+});
+
 test('invalid scores never grade as a push and a missing margin cannot be graded', async () => {
     const g = sched(NETS_BLOCK, NETS_ESPN)[0];
     const reads = await retrieveScheduleContext('nba', 2026, NETS_ESPN);

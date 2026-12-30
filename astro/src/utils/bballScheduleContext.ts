@@ -57,7 +57,8 @@ export function teamAts(line: LineRow | undefined, listedHome: boolean): { sprea
 
 function hasFinalScore(g: Pick<ScheduleRow, 'completed' | 'teamScore' | 'oppScore'>): g is { completed: true; teamScore: number; oppScore: number } {
     return g.completed === true && g.teamScore !== null && Number.isSafeInteger(g.teamScore) && g.teamScore >= 0
-        && g.oppScore !== null && Number.isSafeInteger(g.oppScore) && g.oppScore >= 0;
+        && g.oppScore !== null && Number.isSafeInteger(g.oppScore) && g.oppScore >= 0
+        && g.teamScore !== g.oppScore;
 }
 
 /** The team's side of the producer's projected home margin, and (final games) the result against it: the producer's `result` where it has one, else counted from the score. */
