@@ -96,6 +96,10 @@ const inPairs = <T>(xs: T[]): [T, T][] => Array.from({ length: xs.length / 2 }, 
  * lines of four (the producer's fallback for a field of any other size).
  */
 export function projectedField<T extends FieldRow>(rows: T[]): ProjectedField<T> | null {
+    // Seeding and the at-large/automatic split use these values before
+    // the opening pairs are drawn. Never let a text flag change the field.
+    if (rows.some(r => typeof r.bid !== 'boolean' || (r.bid && (!Number.isSafeInteger(r.team_id) || r.team_id <= 0
+        || typeof r.auto_bid !== 'boolean' || !Number.isFinite(r.resume_score))))) return null;
     const field = rows.filter((r) => r.bid && r.projected_seed != null).sort((a, b) => b.resume_score - a.resume_score);
     // Dropping an unseeded bid can turn a damaged 76-team field into a plausible smaller bracket.
     if (rows.some((r) => r.bid && r.projected_seed == null) || new Set(field.map((r) => r.team_id)).size !== field.length) return null;

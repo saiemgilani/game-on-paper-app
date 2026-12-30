@@ -36,6 +36,19 @@ const draws = (seed: number) => () => {
 const ROUND = (g: number) => (g < 4 ? null : g === 66 ? 'title' : g > 63 ? 'final' : ((i) => (i < 8 ? 'r32' : i < 12 ? 's16' : i < 14 ? 'e8' : 'f4'))((g - 4) % 15));
 
 describe('the bracket and its chances', () => {
+    test('a bid needs an actual team, a finite score and an explicit selection method', () => {
+        for (const patch of [{ team_id: 0 }, { team_id: String(FIELD[1].team_id) }, { resume_score: null }, { auto_bid: 'false' }, { bid: 'true' }]) {
+            expect(projectedField([{ ...FIELD[0], ...patch }, ...FIELD.slice(1)])).toBeNull();
+        }
+    });
+    test('the same prior wins when the response is reversed or a rating is malformed', () => {
+        const row = PRIORS[0], id = Number(row.home_team_id);
+        const expected = ratingOn(PRIORS, id, DAY);
+        expect(expected).not.toBeNull();
+        expect(ratingOn([...PRIORS].reverse(), id, DAY)).toBe(expected);
+        expect(ratingOn([{ ...row, home_rating: ' ' } as any], id, DAY)).toBeNull();
+        expect(ratingOn([{ ...row, game_date: '2026-02-29' }], id, DAY)).toBeNull();
+    });
     test('67 games, each fed by earlier ones, 68 teams once each, the parts cover every game', () => {
         expect(B.games).toHaveLength(GAMES);
         expect(new Set(B.teams.map((t) => t.id)).size).toBe(68);
