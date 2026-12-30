@@ -64,6 +64,18 @@ describe("the football game route's game_excitement read", () => {
             expect(r.locals.gameExcitement).toMatchObject({ game_id: Number(r.id), lead_changes: 3 });
             expect(r.cache.maxAge).toBe(YEAR);
         });
+        test(`[${league}] a foreign or repeated row takes the failure hold`, async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const other = loadGzJson(`best-games-${league}-2025.json.gz`).game_excitement[0];
+            const id = loadGzJson(FIXTURES[league]).header.id;
+            const matched = { ...other, game_id: Number(id) };
+            for (const readings of [[other], [matched, matched]]) {
+                const r = await run(league, true, () => readings);
+                expect(r.asked[0].searchParams.get('limit')).toBe('2');
+                expect(r.locals.gameExcitement).toBeNull();
+                expect(r.cache.maxAge).toBe(5 * 60);
+            }
+        });
         test(`[${league}] flag off: no read, nothing in the locals, the year`, async () => {
             const r = await run(league, false, () => [row('1')]);
             expect(r.asked).toHaveLength(0);

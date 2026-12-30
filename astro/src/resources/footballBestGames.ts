@@ -98,7 +98,13 @@ export async function retrieveFootballBestGamesSeason(league: FootballBoardLeagu
  */
 export async function retrieveGameExcitement(league: FootballBoardLeague, gameId: string | number): Promise<GameExcitementRow | null> {
     const rows = await withDeadline(
-        retrieveRowsFrom<GameExcitementRow>(leagueSource(league), 'game_excitement', { game_id: String(gameId), select: GEI_COLUMNS, limit: '1' }, GAME_TTL, true, GAME_TIMEOUT_MS),
+        retrieveRowsFrom<GameExcitementRow>(leagueSource(league), 'game_excitement', { game_id: String(gameId), select: GEI_COLUMNS, limit: '2' }, GAME_TTL, true, GAME_TIMEOUT_MS),
         GAME_DEADLINE_MS, `the ${league} game_excitement read for ${gameId}`);
-    return rows[0] ?? null;
+    if (!rows.length) return null;
+    // A second match is ambiguous. Use the route's short failure hold
+    // instead of caching an arbitrary game's metrics for a year.
+    if (rows.length !== 1 || String(rows[0]?.game_id) !== String(gameId)) {
+        throw new Error('Expected one matching football excitement row');
+    }
+    return rows[0];
 }
