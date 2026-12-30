@@ -126,9 +126,11 @@ const on = keys !== null && await keysMatchCached(keys);
                 }
             };
             let busy = false;
+            let restorePending = false;
             const toggle = async () => {
                 if (busy) return;
                 busy = true;
+                let failure = '';
                 // Keep keyboard focus while the busy guard blocks duplicate requests.
                 bells.forEach((b) => b.setAttribute('aria-disabled', 'true'));
                 try {
@@ -165,20 +167,31 @@ const on = keys !== null && await keysMatchCached(keys);
                     write([...read().filter((x) => x !== id), id]);
                     show(true);
                 } catch (err) {
-                    // the bell keeps its state; the reason is told to a screen reader and in the bell's tooltip
-                    const text = `Alert not changed: ${err instanceof Error ? err.message : 'try again'}`;
-                    status(text);
-                    bells.forEach((b) => { b.title = text; });
+                    failure = `Alert not changed: ${err instanceof Error ? err.message : 'try again'}`;
                     console.warn('push alert', err);
                 } finally {
                     busy = false;
+                    // Read the latest confirmed state once, before reporting this
+                    // tab's error in the live region and tooltip.
+                    if (restorePending) {
+                        restorePending = false;
+                        restore();
+                    }
+                    if (failure) {
+                        status(failure);
+                        bells.forEach((b) => { b.title = failure; });
+                    }
                     bells.forEach((b) => b.removeAttribute('aria-disabled'));
                 }
             };
             for (const b of bells) b.addEventListener('click', toggle);
             // notifications turned off since (or a follow made in another profile): the bell reads off
             const restore = () => {
-                if (!reg || busy) return;
+                if (!reg) return;
+                if (busy) {
+                    restorePending = true;
+                    return;
+                }
                 if (Notification.permission === 'denied') {
                     bells.forEach((b) => b.classList.add('d-none'));
                     return;

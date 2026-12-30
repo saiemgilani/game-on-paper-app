@@ -54,6 +54,38 @@ test.each(['storage', 'pageshow'])('stopping after %s uses the active subscripti
     window.close();
 });
 
+test.each(['storage', 'pageshow'])('a pending follow replays %s after failure without clearing its error', async event => {
+    const { window, bell, post } = await openBell();
+    bell.click();
+    await turn();
+    bell.click();
+    await turn();
+    expect(bell.getAttribute('aria-pressed')).toBe('false');
+    const pending = Promise.withResolvers<Response>();
+    post.mockImplementationOnce(() => pending.promise);
+    bell.click();
+    window.localStorage.setItem(key, JSON.stringify([id]));
+    window.dispatchEvent(event === 'storage' ? new window.StorageEvent(event, { key })
+        : new window.PageTransitionEvent(event, { persisted: true }));
+    expect(bell.getAttribute('aria-disabled')).toBe('true');
+    expect(post).toHaveBeenCalledTimes(3);
+    pending.resolve(Response.json({ error: 'try again' }, { status: 503 }));
+    await turn();
+    expect(bell.getAttribute('aria-pressed')).toBe('true');
+    expect(bell.hasAttribute('aria-disabled')).toBe(false);
+    const status = window.document.querySelector('[role=status]')!;
+    expect(status.textContent).toContain('try again');
+    expect(bell.title).toBe(status.textContent);
+    bell.click();
+    await turn();
+    expect(post).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+        body: JSON.stringify({ action: 'unfollow', league: 'nfl', game: String(game), subscription: { endpoint: 'local' } }),
+    }));
+    expect(status.textContent).toBe('');
+    expect(bell.getAttribute('aria-pressed')).toBe('false');
+    window.close();
+});
+
 test('worker access denial leaves a hidden, inert bell', async () => {
     const { window, bell, post } = await openBell(true);
     expect(bell.classList.contains('d-none')).toBe(true);
