@@ -52,14 +52,15 @@ async function addresses(kv: KVNamespace): Promise<{ emails: string[]; partial: 
 /** When each address's plan ended, from one read of its rows: a time, 'live', 'unmarked' (no plan on record, no mark yet)
  * or 'unreadable'. */
 type Since = number | 'live' | 'unmarked' | 'unreadable';
-async function sinceOf(kv: KVNamespace, emails: string[], now: number, writes?: EntitlementWrites): Promise<Map<string, { since: Since; marked: boolean; ended?: boolean }>> {
+type RetentionState = { since: Since; marked: boolean; ended: boolean };
+async function sinceOf(kv: KVNamespace, emails: string[], now: number, writes?: EntitlementWrites): Promise<Map<string, RetentionState>> {
     const families = ['pro:ent:', 'bill:subs:', 'pro:noplan:', 'pro:acct:'];
     const rows = await getMany(kv, emails.flatMap((e) => families.map((f) => f + e)));
-    return new Map(emails.map((e) => {
+    return new Map(emails.map((e): [string, RetentionState] => {
         const keys = families.map((f) => f + e);
-        if (!keys.every((k) => rows.has(k))) return [e, { since: 'unreadable' as const, marked: false }];
+        if (!keys.every((k) => rows.has(k))) return [e, { since: 'unreadable', marked: false, ended: false }];
         const [ent, views, mark, acct] = keys.map((k) => rows.get(k));
-        if (writes && JSON.stringify(ent) !== JSON.stringify(writes.read(e))) return [e, { since: 'unreadable' as const, marked: false }];
+        if (writes && JSON.stringify(ent) !== JSON.stringify(writes.read(e))) return [e, { since: 'unreadable', marked: false, ended: false }];
         const end = planEnd(ent, views, now);
         const since: Since = end.state === 'ended' ? end.at : end.state !== 'none' ? end.state
             : mark == null ? 'unmarked' : noPlanSince(mark, acct) ?? 'unreadable';
