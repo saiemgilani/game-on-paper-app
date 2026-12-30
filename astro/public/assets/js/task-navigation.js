@@ -233,8 +233,12 @@
         const link = document.activeElement;
         if (!directory.open || !directory.contains(link) || !link.matches('#task-sections a')) return;
         const rect = link.getBoundingClientRect();
-        const top = title.parentElement.getBoundingClientRect().bottom + 8;
-        const bottom = Math.min(directory.getBoundingClientRect().bottom, window.innerHeight) - 8;
+        // A phone keyboard can shrink or pan the visual viewport alone.
+        const viewport = window.visualViewport;
+        const start = viewport?.offsetTop ?? 0;
+        const end = start + (viewport?.height ?? window.innerHeight);
+        const top = Math.max(title.parentElement.getBoundingClientRect().bottom, start) + 8;
+        const bottom = Math.min(directory.getBoundingClientRect().bottom, end) - 8;
         if (bottom <= top) return;
         if (rect.top < top) directory.scrollTop += rect.top - top;
         else if (rect.bottom > bottom) directory.scrollTop += rect.bottom - bottom;
@@ -242,6 +246,7 @@
     // Native focus scrolling cannot predict the height of a wrapped
     // sticky heading when a reader tabs or arrows back through the list.
     directory.addEventListener('focusin', revealFocusedLink);
+    window.visualViewport?.addEventListener('resize', revealFocusedLink);
     window.addEventListener('resize', () => {
         directory.removeAttribute('data-anchored');
         revealFocusedLink();

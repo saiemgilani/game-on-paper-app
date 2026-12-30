@@ -83,7 +83,8 @@ export async function retrieveEspnRosters(league: BasketballLeague, season: numb
         const byAthlete = new Map<string, string | null>();
         for (const row of rows) {
             if (row[idCol] == null || row.espn_athlete_id == null) continue;
-            const player = String(row[idCol]), athlete = String(row.espn_athlete_id);
+            const player = String(row[idCol]).trim(), athlete = String(row.espn_athlete_id).trim();
+            if (!player || !athlete) continue;
             byPlayer.set(player, byPlayer.has(player) && byPlayer.get(player) !== athlete ? null : athlete);
             byAthlete.set(athlete, byAthlete.has(athlete) && byAthlete.get(athlete) !== player ? null : player);
         }
@@ -92,8 +93,8 @@ export async function retrieveEspnRosters(league: BasketballLeague, season: numb
         // Check raw rows, including links the other index will discard.
         if (scope === 'game') {
             for (const row of opponent) {
-                if (row[idCol] != null) byPlayer.delete(String(row[idCol]));
-                if (row.espn_athlete_id != null) byAthlete.delete(String(row.espn_athlete_id));
+                if (row[idCol] != null) byPlayer.delete(String(row[idCol]).trim());
+                if (row.espn_athlete_id != null) byAthlete.delete(String(row.espn_athlete_id).trim());
             }
         }
         const links = new Map<string, string>();
@@ -124,6 +125,6 @@ async function readStints(league: BasketballLeague, season: number, espnGameId: 
         withMinutes ? retrieveGamePlayerImpact(league, season, gameId) : [],
     ]);
     const minutes: ShiftReads['minutes'] = {};
-    for (const r of impact) { const m = espn.get(String(r.player_id)); if (m) minutes[m.espn] = r.minutes; }
-    return { stints: stints.flatMap((r) => { const m = espn.get(String(r.player_id)); return m ? [{ ...r, ...m }] : []; }), minutes };
+    for (const r of impact) { const m = espn.get(String(r.player_id).trim()); if (m) minutes[m.espn] = r.minutes; }
+    return { stints: stints.flatMap((r) => { const m = espn.get(String(r.player_id).trim()); return m ? [{ ...r, ...m }] : []; }), minutes };
 }

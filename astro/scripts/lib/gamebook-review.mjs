@@ -43,7 +43,8 @@ function reference(source, groupMirrors = false) {
             // opponent slugs may change without creating another source.
             const box = /^(\/sports\/(?:mens|womens)-basketball\/stats)(?:\/[\d-]+\/[\w.~-]+)?(\/boxscore\/\d+)$/.exec(url.pathname);
             if (box) {
-                url.pathname = box[1] + box[2];
+                // The ID is decimal. Preserve precision and collapse zero-padded spellings.
+                url.pathname = box[1] + box[2].replace(/\/0+(?=\d)/, '/');
                 // This numeric ID identifies the complete game. Alternate
                 // views of it are not independent school publications.
                 url.search = '';

@@ -263,6 +263,23 @@ test('phone shortcuts support keyboard return and widening the directory recover
     expect(input.value).toBe('NFL');
 });
 
+test('a keyboard shrinking only the visual viewport reveals the focused result', async () => {
+    const { doc, enhance } = await render('nfl');
+    const win = doc.defaultView!;
+    const viewport = Object.assign(new win.EventTarget(), { offsetTop: 50, height: 320 });
+    Object.defineProperty(win, 'visualViewport', { value: viewport });
+    enhance();
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const directory = doc.querySelector<HTMLDialogElement>('#task-directory')!;
+    const link = doc.querySelector<HTMLAnchorElement>('[data-task="Players"] a')!;
+    link.focus();
+    Object.defineProperty(directory, 'getBoundingClientRect', { value: () => ({ bottom: 666 }) });
+    Object.defineProperty(link, 'getBoundingClientRect', { value: () => ({ top: 380, bottom: 424 }) });
+    viewport.dispatchEvent(new win.Event('resize'));
+    expect(directory.scrollTop).toBe(62);
+    expect(doc.activeElement).toBe(link);
+});
+
 test('reverse navigation reveals the focused link under a wrapped phone heading', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();
@@ -491,7 +508,7 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     }
     doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
     const input = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
-    for (const [phrase, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving'], ['wide receiver', 'receiving']]) {
+    for (const [phrase, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving'], ['QBs', 'passing'], ['RBs', 'rushing'], ['WRs', 'receiving'], ['wide receiver', 'receiving']]) {
         input.value = league + ' ' + phrase;
         input.dispatchEvent(new doc.defaultView!.Event('input'));
         const matches = [...doc.querySelectorAll('#task-sections a:not([hidden])')];

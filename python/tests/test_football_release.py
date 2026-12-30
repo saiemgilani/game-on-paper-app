@@ -224,6 +224,11 @@ def test_independent_2013_passing_totals_and_2007_opener():
     mapped = opener_crosswalk(espn, independent)
     assert mapped["espn_id"].null_count() == 150
     assert mapped.filter(pl.col("espn_id") == 2709060110638)["play_id"].item() == 3525
+    damaged = independent.with_columns(
+        pl.when(pl.col("play_id") != 3947).then(pl.col("play_id")).alias("play_id")
+    )
+    with pytest.raises(ContractError, match="incomplete independent opener"):
+        opener_crosswalk(espn, damaged)
     # The fumble return and the pick-six were defensive scores. The
     # scoreboard and final totals alone cannot validate the credited team.
     for play, field, bad in [(950, "td_team", "IND"), (3925, "td_team", "NO"),
@@ -298,6 +303,8 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     assert replay_with_spots(plays, summary, passing)[1].equals(spots)
     attempts = unnamed_attempts(plays.reverse())
     assert attempts.height == attempts["play_id"].n_unique() == 16
+    assert attempts.filter(pl.col("needs_target_review")).height == 16
+    assert attempts.filter(pl.col("needs_target_review"))["interception"].sum() == 6
     assert attempts["order"].is_sorted() and attempts["interception"].sum() == 6
     assert attempts.filter(pl.col("play_id") == 3401260350049)["passer"].item() == "D.Brees"
     assert targets.height == 20

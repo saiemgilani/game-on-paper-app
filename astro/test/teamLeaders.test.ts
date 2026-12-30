@@ -375,6 +375,26 @@ describe('render', () => {
         window.close();
     }, 60_000);
 
+    test('Back refreshes mobile sort choices after another page changes hidden columns', async () => {
+        const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
+        const page = await openPicker(await render('nfl', { rows, metric: 'yards_off', view: { kind: 'season', season: 2025 } }));
+        const { window } = page.dom;
+        const root = window.document.querySelector<HTMLElement>('[data-sortable-leaders]')!;
+        setupLeaderTable(root);
+        const option = root.querySelector<HTMLOptionElement>('[data-sort-column] option[value="yardsgame_off"]')!;
+        const key = 'gop-hidden-columns:' + page.root.dataset.board;
+        const restore = () => window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+        window.localStorage.setItem(key, JSON.stringify(['off-yards-game']));
+        restore();
+        expect(option.disabled).toBe(true);
+        expect(option.hidden).toBe(true);
+        window.localStorage.removeItem(key);
+        restore();
+        expect(option.disabled).toBe(false);
+        expect(option.hidden).toBe(false);
+        window.close();
+    });
+
     test('season charts prefer efficiency over a rescaled total but still honor a manual sort', async () => {
         const rows = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url), 'utf8')).team_summaries;
         const metric = 'yards_off';
@@ -412,6 +432,10 @@ describe('render', () => {
         expect(chart.pathname).toBe('/nfl/charts/builder');
         expect(chart.searchParams.get('x')).toBe('net_adj_epa');
         expect(chart.searchParams.get('y')).toBe('plays_def');
+        const styles = vi.spyOn(window, 'getComputedStyle');
+        root.querySelector<HTMLButtonElement>('[data-columns-button]')!.click();
+        expect(styles).not.toHaveBeenCalled();
+        styles.mockRestore();
         const companion = root.querySelector<HTMLElement>('th[data-order="adj_def_epa"]')!;
         companion.querySelector('button')!.click();
         const changed = new URL(root.querySelector<HTMLAnchorElement>('[data-chart-board]')!.href);

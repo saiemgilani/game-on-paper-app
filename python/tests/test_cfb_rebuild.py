@@ -777,7 +777,7 @@ def test_independent_raw_drive_and_season_story_controls():
         altered[5] = dict(events[5], **{key: events[3 if key == "team" else 6][key]})
         with pytest.raises(ContractError, match="scoring team or clock.*302450005079"):
             score_replay(raw, season, {"scoringPlays": altered})
-    for index, clock in ((8, "12:00"), (7, "11:49"), (9, "2:60")):
+    for index, clock in ((8, "12:00"), (7, "11:49"), (9, "2:60"), (8, "6:18"), (0, "4:59")):
         altered = events.copy()
         altered[index] = dict(events[index], clock={"displayValue": clock})
         with pytest.raises(ContractError, match="scoring clock"):
@@ -880,6 +880,13 @@ def test_story_refresh_rejects_a_mixed_read_even_with_unchanged_metadata(monkeyp
     for report, game in zip(failed, cfb_source.SEASONS, strict=True):
         moment = fresh[str(game)]["moment"][0]
         assert report["expected_moment"] == dict(moment, play_id=str(moment["play_id"]))
+    # No summary was served for FAU-UAB. A changed schedule cannot substitute
+    # for the reviewed final just because it still names the same winner.
+    fau = next(row for row in schedule if row["game_id"] == 302450005)
+    reads.clear()
+    fau["away_points"] += 1
+    assert cfb_source.verify_refresh()[1]["expected_moment"] is None
+    fau["away_points"] -= 1
     switch = len(reads)
     reads.clear()
     with pytest.raises(ContractError, match="changed during.*game_story_summary.*272580024"):
@@ -907,13 +914,17 @@ def test_proposed_scoreboard_matches_independent_espn_schedule():
            "home_id": 55, "away_id": 309, "home_score": 25, "away_score": 31}
     bowl = pl.read_parquet(FIXTURE.with_name("cfb_2026_extension.parquet"))
 
-    def check(*records: Row) -> Row:
+    def check(*records: Row, plays: pl.DataFrame = bowl) -> Row:
         stream = io.BytesIO()
         pl.DataFrame(records).write_parquet(stream)
         raw = stream.getvalue()
-        return schedule_parity(bowl.reverse(), raw, hashlib.sha256(raw).hexdigest())
+        return schedule_parity(plays.reverse(), raw, hashlib.sha256(raw).hexdigest())
 
     assert check(row)["matched_finals"] == 1
+    # Losing an entire quarter can leave the last score unchanged.
+    for period in range(1, 5):
+        with pytest.raises(ContractError, match="regulation"):
+            check(row, plays=bowl.filter(pl.col("period") != period))
     for change in ({"home_score": 24}, {"home_id": 56}, {"game_id": 401874413}):
         with pytest.raises(ContractError, match="401874412"):
             check({**row, **change})

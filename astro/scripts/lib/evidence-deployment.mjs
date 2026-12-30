@@ -87,10 +87,13 @@ export function publicationAudit(index, build, expected, completed = 0, now = Da
         if (card.commit !== commit) invalid.push('otherCommit');
         if (card.manifestDigest !== manifest.manifestDigest) invalid.push('changedManifest');
         if (!matchesEvidenceRoutes(name, card.routes, manifest.routes)) invalid.push('routes');
-        if (!validIndexedVerdict(card)) invalid.push('invalidVerdict');
+        const time = evidenceTime(card.generated_at);
+        // A partial refresh may include older cards, never newer ones.
+        if (!validIndexedVerdict(card) || (index.generated_at !== undefined && !(time <= published))) {
+            invalid.push('invalidVerdict');
+        }
         if (!servesBuild(card, build)) invalid.push('servedBuild');
         if (card.automated_state === 'failing') {
-            const time = evidenceTime(card.generated_at);
             const measured = !invalid.length && completed > 0 && time >= completed && time <= published && published <= now;
             failures[measured ? 'measured' : 'unverified'].push(name);
         }

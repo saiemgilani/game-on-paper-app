@@ -15,7 +15,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<object>()), re
 import { prepareNbaTeamCap } from '../src/routes/nba/teamCap';
 import { retrieveCapValue } from '../src/resources/nbaCapValue';
 import { sheetFor, stripAdminOnly, type CapFile } from '../src/utils/nbaCap';
-import { capValue, fmtMillions, fmtWins, LEAGUE_PAYROLL_CAPS, MIN_LEAGUE_WAR, SEASON_WAR, type CapValueReads, type WarRow } from '../src/utils/nbaCapValue';
+import { capValue, fmtMillions, fmtWins, LEAGUE_PAYROLL_CAPS, MIN_LEAGUE_WAR, SEASON_WAR, wholeSeason, type CapValueReads, type WarRow } from '../src/utils/nbaCapValue';
 import { FLAGS } from '../src/utils/features';
 
 const load = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
@@ -28,6 +28,12 @@ const PLUS = { tier: 'plus', email: 'reader@example.test' };
 const SGA = 1628983;
 
 describe('the arithmetic', () => {
+    test('a malformed identifier cannot contribute to the league denominator', () => {
+        expect(wholeSeason(WAR_2026)).toBe(true);
+        for (const player_id of [null, '', ' ', 0, -4, 2.5, 'retired', '9007199254740992']) {
+            expect(wholeSeason([{ ...WAR_2026[0], player_id }, ...WAR_2026.slice(1)])).toBe(false);
+        }
+    });
     test('a full season of real WAR adds up to the constant, and the league is worth its payroll', () => {
         const total = WAR_2026.reduce((a, r) => a + Number(r.war), 0);
         expect(Math.abs(total / SEASON_WAR - 1)).toBeLessThan(0.02);

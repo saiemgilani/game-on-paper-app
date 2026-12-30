@@ -236,6 +236,22 @@ describe('the NFL props view', () => {
         play.passer_player_id = passing[0].athletes[0].athlete.id;
         const repaired = nflPropsBox(old, 7, 13, true);
         expect(repaired.away.players).toHaveLength(0);
+        // An omitted rushing table or a missing yardage cell is no evidence of recovery.
+        for (const rush of [undefined, [], old.advBoxScore.rush.map((r: object) => ({ ...r, Yds: null }))]) {
+            const partial = { ...old, advBoxScore: { ...old.advBoxScore, rush } };
+            expect(nflPropsBox(partial, 7, 13, true).away.players).toHaveLength(0);
+        }
+    });
+
+    test('zero-yard rows do not erase published receptions when other yardage is missing', () => {
+        const game = structuredClone(games.nfl);
+        const receiver = game.advBoxScore.receiver;
+        for (const row of receiver) if (row.Yds !== 0) row.Yds = null;
+        game.advBoxScore = { receiver };
+        const view = propsView(ROWS, nflPropsBox(game, TB, CAR, true), NFL_PROPS_OPTIONS)!;
+        const cells = view.away.find(p => p.athleteId === COKER)!.cells;
+        expect(cells.receptions).toMatchObject({ actual: 6, result: 'over' });
+        expect(cells.rec_yds).toMatchObject({ actual: null, result: null });
     });
 
     test('one-sided receiving coverage cannot establish a zero for the other team', () => {

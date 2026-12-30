@@ -366,6 +366,12 @@ def schedule_parity(plays: pl.DataFrame, raw: bytes, digest: str) -> Row:
             or any(not schedule[key].dtype.is_integer() or schedule[key].null_count() for key in fields)
             or schedule.filter(pl.col("season").ne_missing(2026) | pl.col("status").ne_missing("STATUS_FINAL")).height):
         raise ContractError("expected unique completed 2026 schedule rows")
+    # All 948 captures cover all four quarters. Nine include earlier-period
+    # rows at the tail, so inspect the whole feed separately from its score.
+    quarters = pl.col("period").filter(pl.col("period").is_in([1, 2, 3, 4])).n_unique()
+    short = plays.group_by("game_id").agg(quarters).filter(pl.col("period") != 4)
+    if short.height:
+        raise ContractError(f"game {short['game_id'][0]} missing regulation quarter")
     finals = schedule.select("game_id", *fields[2:])
     last = (plays.sort("game_play_number").group_by("game_id").last()
             .select("game_id", "homeTeamId", "awayTeamId", "homeScore", "awayScore"))

@@ -291,6 +291,16 @@ test('a coordinator ID needs a display name but a vacant assignment remains vali
     }
 });
 
+test('historical and talent ranks are positive whole places when published', () => {
+    const check = (data: Row[]) => coordinatorCheck({ data, count: data.length, next: null });
+    expect(check(ROWS)).toBe(true);
+    for (const key of ['last_rank', 'talent_rank']) {
+        const row = ROWS.find(r => r[key] != null)!;
+        for (const rank of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) expect(check([{ ...row, [key]: rank }])).toBe(false);
+        expect(check([{ ...row, [key]: null }])).toBe(true);
+    }
+});
+
 test('unit credit reconciles to the published rating after independent five-place rounding', () => {
     const row = ROWS.find(r => r.expected != null && Math.abs(r.rating - r.expected - r.above_expected) > 0.000009)!;
     const check = (patch: Row) => coordinatorCheck({ count: 1, next: null, data: [{ ...row, ...patch }] });

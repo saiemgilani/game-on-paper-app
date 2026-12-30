@@ -96,7 +96,7 @@ async function worker(replacement?: { path: string; response: Response }) {
         clients: { claim: async () => undefined },
     };
     vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'),
-        { self, crypto: globalThis.crypto, caches: api, fetch: (r: Req | string) => net(r), URL, Response, Promise, Math, Error, setTimeout, clearTimeout, console });
+        { self, crypto: globalThis.crypto, caches: api, fetch: net, URL, Response, Promise, Math, Error, setTimeout, clearTimeout, console });
     const waits: Promise<unknown>[] = [];
     handlers.install({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     await Promise.all(waits);
@@ -249,6 +249,7 @@ describe('public/sw.js', () => {
         w.net.mockImplementationOnce(down);
         await expect(w.get(path)).rejects.toThrow();
         expect(Buffer.from(await (await w.get(path))!.arrayBuffer())).toEqual(icon);
+        expect(w.net).toHaveBeenLastCalledWith(path, { redirect: 'error', cache: 'reload' });
         w.net.mockImplementationOnce(down);
         expect(Buffer.from(await (await w.get(path))!.arrayBuffer())).toEqual(icon);
     });

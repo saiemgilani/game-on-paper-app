@@ -113,6 +113,17 @@ describe('anonymous delivery evidence', () => {
         expect(receiptEvidence(batch, ordered, build).currentPair).toBe(true);
     });
 
+    it('distinguishes the exact Age boundary from the next second on all three dated visits', () => {
+        const batch = { consumerBuild: build, acknowledged: 1, recovered: 0, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
+        const visits = [1, 4, 7].map(ageSeconds => ({ ...sample, ageSeconds, paintWindowMs: 1500,
+            responseStartMs: batch.observedAtMs + ageSeconds * 1000 }));
+        expect(receiptEvidence(batch, visits, build).currentPair).toBe(true);
+        for (const visit of visits) {
+            const rows = visits.map(row => row === visit ? { ...row, ageSeconds: row.ageSeconds + 1 } : row);
+            expect(receiptEvidence(batch, rows, build).currentPair).toBe(false);
+        }
+    });
+
     it('checks the age of hits against a dated receipt even when all footers match', () => {
         const batch = { consumerBuild: build, acknowledged: 2, recovered: 1, retrying: 0, exhausted: 0, observedAtMs: 1798590095000 };
         const row = { ...sample, responseStartMs: batch.observedAtMs + 2300, ageSeconds: ageSeconds('2') };

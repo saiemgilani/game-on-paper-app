@@ -41,7 +41,8 @@ const REFRESHED = /^\/assets\/(img|fonts)\//;
 // A successful status alone can be an edge interstitial. Check both responses
 // before changing the shell that the previous worker can still be using.
 async function shellAsset(path) {
-    return checkedShellAsset(path, await fetch(path, { redirect: 'error' }));
+    // A damaged entry may still be fresh in the separate HTTP cache.
+    return checkedShellAsset(path, await fetch(path, { redirect: 'error', cache: 'reload' }));
 }
 
 async function checkedShellAsset(path, res) {

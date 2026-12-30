@@ -37,7 +37,10 @@ const leagueWar = (rows: readonly WarRow[]): number => rows.reduce((sum, r) => s
 
 /** A season the league's total can be taken from: every row with a WAR, no player twice. A gap or a repeat would move everyone's worth. */
 export const wholeSeason = (rows: readonly WarRow[]): boolean =>
-    rows.every((r) => numberOrNull(r.war) !== null) && new Set(rows.map((r) => Number(r.player_id))).size === rows.length;
+    rows.every(r => {
+        const id = numberOrNull(r.player_id);
+        return id !== null && Number.isSafeInteger(id) && id > 0 && numberOrNull(r.war) !== null;
+    }) && new Set(rows.map(r => Number(r.player_id))).size === rows.length;
 
 /** Whether the season has too little WAR to go by yet, so the last one is read. */
 export const tooEarly = (rows: readonly WarRow[]): boolean => leagueWar(rows) < MIN_LEAGUE_WAR;

@@ -1,8 +1,8 @@
 // Shared with the header's directory filter, which runs without the search bundle.
 export const positionKeywords = {
-    '/players/passing': 'quarterbacks quarterback qb stats passers',
-    '/players/rushing': 'running backs running back rb stats rushers',
-    '/players/receiving': 'wide receivers receiver wr stats targets',
+    '/players/passing': 'quarterbacks quarterback qb qbs stats passers',
+    '/players/rushing': 'running backs running back rb rbs stats rushers',
+    '/players/receiving': 'wide receivers receiver wr wrs stats targets',
 };
 
 // Use the league's rendered directory as the allow-list. Never construct a
