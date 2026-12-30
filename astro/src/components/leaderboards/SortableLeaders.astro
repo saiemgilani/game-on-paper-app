@@ -15,13 +15,15 @@ interface Props {
     searchLabel?: string;
     /** how many rows the board opens with, for the line the script then keeps up to date */
     count: number;
+    /** the board holds every row of its cohort, so Rk can follow the sorted column */
+    rerank?: boolean;
 }
-const { id, label, headers, metric, conferences = [], groups = [], searchLabel = "Team", count } = Astro.props;
+const { id, label, headers, metric, conferences = [], groups = [], searchLabel = "Team", count, rerank = false } = Astro.props;
 const names = [...new Set(conferences.filter((c): c is string => !!c))].sort();
 const focal = headers.find(h => h.key === metric);
 ---
-<div class="leader-board align-items-end gap-2" id={id === 'team-leaders' ? 'leader-controls' : undefined} data-sortable-leaders>
-    <p class="text-muted small mb-2">Select a column to reorder these rows. Select it again to reverse. Ranks stay with {focal?.label}. <span class="d-md-none">Scroll sideways for more stats.</span></p>
+<div class="leader-board align-items-end gap-2" id={id === 'team-leaders' ? 'leader-controls' : undefined} data-sortable-leaders data-rerank={rerank ? '' : undefined}>
+    <p class="text-muted small mb-2">Select a column to reorder these rows. Select it again to reverse. {rerank ? <Fragment>Ranks are by <span data-ranked-by>{focal?.label}</span>.</Fragment> : `Ranks stay with ${focal?.label}.`} <span class="d-md-none">Scroll sideways for more stats.</span></p>
     <div class="leader-filters d-print-none" data-leader-filters data-hold-space hidden>
         <label>{searchLabel}<input class="form-control" type="search" data-leader-search maxlength="80" autocomplete="off" /></label>
         {(names.length > 0 || groups.length > 0) && <label>{groups.length ? "Team group" : "Conference"}<select class="form-select" data-leader-conference>

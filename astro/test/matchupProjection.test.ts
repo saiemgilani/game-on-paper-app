@@ -96,6 +96,7 @@ describe('the reads and the page', () => {
         const html = await container.renderToString(MatchupProjection, { props: { data, teams: [first, second], label: '2025-26', href: '/nba/teams/compare?ids=1,2' }, locals: { league: 'nba' } as any });
         const step = (k: string) => html.split(`data-step="${k}"`)[1].split('</tr>')[0].split('<td')[1].replace(/^[^>]*>|<[^>]+>/g, '').trim();
         expect(['ratings', 'court', 'margin', 'win', 'range'].map(step)).toEqual(['BOS by 16.9', 'BKN by 1.9', 'BOS by 15.0', 'BOS 87.0%', 'BOS by 32.0 to BKN by 2.0']);
-        expect(html).toContain('/nba/teams/compare?ids=1,2&amp;venue=neutral');
+        // each venue is a page load: it lands back at the projection, which sits below the cards
+        expect([...html.matchAll(/href="(\/nba\/teams\/compare[^"]*)"/g)].map((m) => m[1])).toEqual(['/nba/teams/compare?ids=1,2#matchup-projection', '/nba/teams/compare?ids=1,2&amp;venue=neutral#matchup-projection', '/nba/teams/compare?ids=1,2&amp;venue=away#matchup-projection']);
     });
 });

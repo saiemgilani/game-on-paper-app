@@ -13,12 +13,22 @@ export default async (page, base) => {
     if (!(await label.isVisible())) throw new Error(`dot ${i} shows no label`);
   }
   await page.mouse.move(2, 2);
-  await page.locator('#stadiums-sort').focus();
-  await page.keyboard.press('Tab');
+  // the menus sit under the map, so the map is the stop before them
+  await page.locator('#stadiums-conference').focus();
+  await page.keyboard.press('Shift+Tab');
   for (let i = 0; i < 3; i++) {
     await page.waitForTimeout(900);
     await page.keyboard.press('ArrowRight');
   }
   if (!(await label.isVisible())) throw new Error('the arrow keys show no label');
   await page.waitForTimeout(900);
+  const all = await dots.count();
+  await Promise.all([page.waitForURL(/conference=/), page.locator('#stadiums-conference').selectOption({ index: 1 })]);
+  await page.waitForLoadState('networkidle');
+  if ((await dots.count()) >= all) throw new Error('a conference leaves every dot on the map');
+  if (await page.evaluate(() => window.scrollY > 0)) throw new Error('a conference does not load at the map');
+  await page.waitForTimeout(1500);
+  await Promise.all([page.waitForURL(/sort=/), page.locator('#stadiums-sort').selectOption({ index: 1 })]);
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1500);
 };
