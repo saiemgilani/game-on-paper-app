@@ -319,3 +319,48 @@ describe('review fixes, round 2 (#490)', () => {
         expect(d).toMatchObject({ TOT: 4, SOLO: 2, AST: 2, TFL: 1, SACK: 0, PBU: 1, source: 'pbp' });
     });
 });
+
+describe('independent official team counts', () => {
+    const jets = (box: typeof NFL) => officialTeamBox(box, [NYJ], 'nfl', 2026)[0];
+    const alter = (box: typeof NFL, patch: object) => Object.assign(box.espn_team.find((r: any) => r.team_id === NYJ), patch);
+    const missing = { text: '—', pbp: false };
+
+    test('an impossible completion line falls back to both passers, never a partial sum', () => {
+        const box = structuredClone(NFL);
+        expect(jets(box).comp_att).toEqual({ text: '24/41', pbp: false });
+        alter(box, { completionAttempts: '42/41' });
+        expect(jets(box).comp_att).toEqual({ text: '25/41', pbp: true });
+        rowsOf(box, 'pass', NYJ)[1].Att = null;
+        expect(jets(box).comp_att).toEqual(missing);
+        expect(jets(box).pass_yards).toEqual({ text: '267', pbp: false });
+    });
+    test('missing conversions do not turn into zero on third or fourth down', () => {
+        const box = structuredClone(NFL);
+        alter(box, { thirdDownEff: '14-13', fourthDownEff: '-1-2' });
+        expect(jets(box).third_down).toEqual({ text: '3/13', pbp: true });
+        expect(jets(box).fourth_down).toEqual(missing);
+        rowsOf(box, 'team_usage', NYJ)[0].third_down_conversions = null;
+        expect(jets(box).third_down).toEqual(missing);
+    });
+    test('penalty counts do not infer missing yardage', () => {
+        const box = structuredClone(CFB);
+        const team = box.espn_team.find((r: any) => r.team_id === VAN);
+        team.totalPenaltiesYards = '-14-92';
+        expect(officialTeamBox(box, [VAN], 'cfb', 2026)[0].penalties).toEqual({ text: '14-92', pbp: true });
+        rowsOf(box, 'team', VAN)[0].penalty_yards = null;
+        expect(officialTeamBox(box, [VAN], 'cfb', 2026)[0].penalties).toEqual(missing);
+    });
+    test('a possession clock must have a real seconds field', () => {
+        const box = structuredClone(NFL);
+        expect(jets(box).possession.text).toBe('32:01');
+        alter(box, { possessionTime: '32:60' });
+        expect(jets(box).possession).toEqual(missing);
+    });
+    test('invalid turnover and first-down counts use independent marked fallbacks', () => {
+        const box = structuredClone(NFL);
+        alter(box, { turnovers: -2, firstDowns: 19.5 });
+        expect(jets(box).turnovers).toEqual({ text: '2', pbp: true });
+        expect(jets(box).first_downs).toEqual({ text: '21', pbp: true });
+        expect(jets(box).total_yards).toEqual({ text: '376', pbp: false });
+    });
+});
