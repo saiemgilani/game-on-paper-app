@@ -175,6 +175,7 @@ describe('POST /api/csp-report', () => {
             const item = { type: 'csp-violation', url: event['document-uri'], body };
             await post(JSON.stringify([null, { ...item, type: 'other' }, { ...item, body: {} },
                 { ...item, body: { ...body, sourceFile: 'chrome-extension://private' } },
+                { ...item, body: { ...body, sourceFile: 'blob:filesystem:chrome-extension://private', lineNumber: 10 } },
                 { ...item, body: { ...body, sourceFile: '\u001f  moz-extension://private', lineNumber: 20 } },
                 { ...item, url: 'moz-extension://private', body: { ...body, documentURL: event['document-uri'], lineNumber: 7 } },
                 { ...item, body: { ...body, blockedURL: 'blob:chrome-\nextension://private', lineNumber: 8 } }, item, item]));
@@ -241,6 +242,8 @@ describe('POST /api/csp-report', () => {
         await post(report({ 'source-file': 'moz-extension://abc/x.js', 'blocked-uri': 'inline' }), '192.0.2.2');
         for (const scheme of ['chrome-extension', 'ms-browser-extension', 'safari-extension:', 'safari-web-extension://abc/x.js'])
             await post(report({ 'blocked-uri': scheme }), '192.0.2.2'); // as reported: the scheme alone, colon or not
+        expect(warn).not.toHaveBeenCalled();
+        await post(report({ 'blocked-uri': 'filesystem:blob:moz-extension://private' }), '192.0.2.2');
         expect(warn).not.toHaveBeenCalled();
         await post(report({ 'blocked-uri': 'blob:https://gameonpaper.com/1234-uuid' }), '192.0.2.2');
         await post(report({ 'blocked-uri': 'data:image/png;base64,AAAA' }), '192.0.2.2');

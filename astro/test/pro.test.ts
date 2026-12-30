@@ -346,6 +346,12 @@ describe('licensed downloads', () => {
             expect(put).toHaveBeenCalledTimes(1);
         } finally { put.mockRestore(); }
     });
+    test('a correct key and new version cannot confirm a short download counter write', async ({ onTestFinished }) => {
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockImplementationOnce(async (path) => ({ key: path, etag: 'fresh', size: 1 }));
+        onTestFinished(() => { put.mockRestore(); });
+        expect((await download(key)).status).toBe(503);
+        expect(put).toHaveBeenCalledTimes(1);
+    });
     test('an echoed counter version is not a second download receipt', async ({ onTestFinished }) => {
         const viewer = { email: 'coach@example.edu', ...live } as any;
         await spend(viewer, 1);
@@ -548,6 +554,20 @@ describe('the portal digest', () => {
         expect(describeFilters({})).toBe('All positions');
     });
 
+    test('a stale stored filter cannot become a broader email, but an explicit empty selection is valid', async () => {
+        const send = vi.fn(async () => true);
+        const run = () => runProDigest('2026-12-01', '2026-12-10', 'https://gameonpaper.com', send);
+        for (const f of [{ position: 'WR' }, { metric: 'retired', min: 90 }, { min: 30 }, { pos: ['WR'] }, true, []]) {
+            await SESSION.put('pro:filters:coach@example.edu', JSON.stringify(f));
+            expect(await run()).toBe(0);
+        }
+        await SESSION.put('pro:filters:coach@example.edu', '{');
+        expect(await run()).toBe(0);
+        expect(send).not.toHaveBeenCalled();
+        await SESSION.put('pro:filters:coach@example.edu', '{}');
+        expect(await run()).toBe(1);
+    });
+
     test('runs over saved filters for live entitlements only, and the dry run sends nothing real', async () => {
         await SESSION.put('pro:filters:coach@example.edu', JSON.stringify({ pos: 'WR' }));
         await SESSION.put('pro:filters:old@example.edu', JSON.stringify({ pos: 'WR' }));
@@ -612,6 +632,10 @@ describe('the pages', () => {
         const paused = await page();
         expect(paused).toContain('Stop emails');
         expect(paused).not.toContain('Email me new entrants');
+        await SESSION.put('pro:filters:' + pro.email, JSON.stringify({ metric: 'retired' }));
+        const invalid = await page();
+        expect(invalid).toContain('paused because your saved filters are no longer valid');
+        expect(invalid).toContain('Stop emails');
         memEnv.PRO_DIGEST_ENABLED = '1';
         onTestFinished(() => { delete memEnv.PRO_DIGEST_ENABLED; });
         expect(await page()).toContain('Email me new entrants');

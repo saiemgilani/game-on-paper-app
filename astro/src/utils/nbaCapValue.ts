@@ -24,7 +24,7 @@ const FULL_SEASON_SHARE = 0.97;
 export interface WarRow { player_id: number | string | null; war: number | string | null }
 export interface CapIdPair { espn_athlete_id: number | string | null; nba_player_id: number | string | null }
 /** Two seasons' WAR rows (the last one's only when this one is too young) and the ids of each season read. */
-export interface CapValueReads { war: WarRow[]; priorWar: WarRow[] | null; ids: CapIdPair[] }
+export interface CapValueReads { war: WarRow[]; priorWar: WarRow[] | null; ids: CapIdPair[]; priorIds?: CapIdPair[] }
 
 export interface PlayerValue { /** dollars at this season's rate */ worth: number; /** wins above replacement over a full season */ wins: number }
 export interface CapValue {
@@ -47,6 +47,18 @@ export const capValueAllowed = (sheet: CapSheet): boolean => Number.isInteger(sh
     && (numberOrNull(sheet.cap_lines?.salary_cap) ?? 0) > 0
     && (sheet.team.players ?? []).some((p) => Array.isArray(p.salary_by_season));
 
+// An ESPN id with competing NBA ids in a single season is unresolved.
+// Retain the null entry so a stale prior link cannot fill in the conflict.
+function seasonIds(rows: CapIdPair[]) {
+    const ids = new Map<number, number | null>();
+    for (const r of rows) {
+        const espn = numberOrNull(r.espn_athlete_id), nba = numberOrNull(r.nba_player_id);
+        if (espn === null || nba === null) continue;
+        ids.set(espn, ids.has(espn) && ids.get(espn) !== nba ? null : nba);
+    }
+    return ids;
+}
+
 /** The column's numbers for one team; null when neither season has enough WAR or the sheet may not carry it. */
 export function capValue(sheet: CapSheet, reads: CapValueReads): CapValue | null {
     if (!capValueAllowed(sheet)) return null;
@@ -60,16 +72,18 @@ export function capValue(sheet: CapSheet, reads: CapValueReads): CapValue | null
         const id = numberOrNull(r.player_id), war = numberOrNull(r.war);
         return id === null || war === null ? [] : [[id, war] as const];
     }));
-    const statsId = new Map(reads.ids.flatMap((r) => {
-        const espn = numberOrNull(r.espn_athlete_id), nba = numberOrNull(r.nba_player_id);
-        return espn === null || nba === null ? [] : [[espn, nba] as const];
-    }));
+    const statsId = seasonIds(reads.ids);
+    if (early && reads.priorIds) {
+        for (const [espn, nba] of seasonIds(reads.priorIds)) {
+            if (!statsId.has(espn)) statsId.set(espn, nba);
+        }
+    }
     const byAthlete = new Map<number, PlayerValue>();
     // The two seasons' ESPN aliases can refer to one NBA player. Keep both lookups, sum his WAR only once.
     const byPlayer = new Map<number, PlayerValue>();
     for (const p of sheet.team.players ?? []) {
         const nba = statsId.get(p.espn_athlete_id);
-        if (nba === undefined) continue;
+        if (nba == null) continue;
         const war = warOf.get(nba);
         if (war === undefined) continue;
         const wins = war / league * SEASON_WAR;

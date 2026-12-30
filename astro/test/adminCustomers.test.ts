@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => ({ GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'https://api.test' } as Record<string, string>)[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
+import { CONTRACT_MAX } from '../src/utils/entitlements';
 import { SESSION } from './helpers/memKV';
 import { HOLD_READS, POST, READ_CAP } from '../src/pages/admin/api/customers';
 import { markEvent } from '../src/resources/billing';
@@ -163,6 +164,19 @@ describe('the list', () => {
         expect(await note()).not.toContain('Missing organization');
         await seat('bo', 'agency', 'State');
         expect(await note()).toContain('Check active seats');
+    });
+
+    test('legacy rows group by the effective entitlement contract, including an ended seat', async () => {
+        const contract = 'A'.repeat(CONTRACT_MAX);
+        for (const [name, days] of [['ann', 3], ['bo', 3], ['cee', -2]] as const) {
+            await SESSION.put('pro:ent:' + name + '@x.org', JSON.stringify({
+                tier: 'program', expires: iso(days), team: name === 'ann' ? 'State' : 'South', contract: contract + name,
+            }));
+        }
+        const { body } = await list('?q=absent');
+        expect(body.seats.map(s => s.contract)).toEqual([contract, contract, contract]);
+        expect(seatsNote(body)).toContain(contract + ' (2)');
+        expect(seatsNote(body)).toContain('different tiers or organizations');
     });
 
     test('contract review compares effective add-ons across all live seats, ignoring order and duplicates', async () => {

@@ -59,7 +59,7 @@ const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 /** One contract typed twice in different letter case or spacing is one contract. */
 export const seatKey = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 /** the contract a seat is under; nothing on a tier that isn't sold by the seat */
-const seatContract = (tier: ProTier, v: unknown) => (SEAT_TIERS.includes(tier) ? str(typeof v === 'string' ? v.slice(0, CONTRACT_MAX).trim() : '') : undefined);
+export const seatContract = (tier: ProTier, v: unknown) => (SEAT_TIERS.includes(tier) ? str(typeof v === 'string' ? v.slice(0, CONTRACT_MAX).trim() : '') : undefined);
 const cleanAddons = (v: unknown): ProAddon[] =>
     (Array.isArray(v) ? v : []).filter((a): a is ProAddon => (PRO_ADDONS as readonly string[]).includes(a));
 
