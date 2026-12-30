@@ -58,7 +58,7 @@
     onkeydown={(e) => { if (e.key === 'Escape' && (open || manual || pending) && root.contains(e.target)) dismiss(); }}
 />
 <div class="dropdown" bind:this={root}>
-    <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" bind:this={trigger} aria-disabled={pending || undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => {
+    <button class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2" type="button" aria-label="Share" bind:this={trigger} aria-haspopup={spoilerFreeUrl ? 'true' : undefined} aria-disabled={pending || undefined} aria-expanded={spoilerFreeUrl ? open : undefined} onclick={() => {
         if (pending) return;
         manual = '';
         if (spoilerFreeUrl) open = !open;
@@ -87,8 +87,7 @@
             </label>
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick={() => dismiss()}>Close</button>
         </div>
-    {/if}
-    {#if toast}
+    {:else if toast}
         <div class="toast show position-fixed bottom-0 end-0 m-3" role="status" aria-live="polite"><div class="toast-body">{toast}</div></div>
     {/if}
 </div>
