@@ -195,6 +195,7 @@ def opener_crosswalk(espn: pl.DataFrame, independent: pl.DataFrame) -> pl.DataFr
     game = independent.filter(pl.col("game_id") == "2007_01_NO_IND").select(OPEN_FIELDS)
     if (
         game.height != 178
+        or game["play_id"].null_count()
         or game["play_id"].n_unique() != 178
         or game.select("qtr", "total_home_score", "total_away_score").tail(1).row(0)
         != (4, 41, 10)

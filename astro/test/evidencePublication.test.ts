@@ -65,6 +65,15 @@ test('the publication verifier loads without application source files', () => {
 });
 
 describe('published production evidence', () => {
+    test('a passing verdict cannot postdate its own publication', () => {
+        const recorded = { ...card, generated_at: '2026-12-29T18:52:33.728Z' };
+        const problems = (generated_at: string) => publicationProblems({
+            ...index, generated_at, flags: { [name]: recorded },
+        }, build, expected);
+        expect(problems(recorded.generated_at)).toEqual([]);
+        expect(problems('2026-12-29T18:52:33.727Z')).toEqual([name]);
+    });
+
     test('distinguishes failing cards measured for this attempt from retained failures', () => {
         const completed = Date.parse('2026-12-27T10:00:00Z');
         const failure = { ...card, automated_state: 'failing', statuses: { ...statuses, E1: 'fail' },

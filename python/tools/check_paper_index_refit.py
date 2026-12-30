@@ -91,6 +91,8 @@ def _drive_blockers(scrimmage: pl.DataFrame) -> list[str]:
     ids = scrimmage["drive.id"]
     if ids.null_count() or (ids.dtype == pl.String and (ids.str.strip_chars() == "").any()):
         return ["Missing scrimmage drive IDs"]
+    if ids.dtype == pl.String and (ids != ids.str.strip_chars()).any():
+        return ["Padded scrimmage drive IDs can split one drive across trainer groups"]
     starts = scrimmage.group_by("game_id", "pos_team_id", "drive.id").agg(
         first=pl.col("game_play_number").first(),
         earliest=pl.col("game_play_number").min(),
