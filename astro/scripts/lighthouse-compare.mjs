@@ -254,6 +254,12 @@ function prepareTree(name) {
     );
     writeFileSync(features, src);
   }
+  // with every preview flag on and Plus not on sale, the page would leave out what Plus will sell (features/flags/resolve.ts):
+  // show it, as the evidence always has. scripts/visitor-check.mjs is the check of what a visitor gets.
+  const resolver = join(astro, 'src/features/flags/resolve.ts');
+  if (!opt.flags && existsSync(resolver)) {
+    writeFileSync(resolver, readFileSync(resolver, 'utf8').replace('const WITHHOLD_PLUS: boolean = true;', 'const WITHHOLD_PLUS: boolean = false;'));
+  }
 
   const lockHash = createHash('sha256').update(readFileSync(join(astro, 'package-lock.json'))).digest('hex');
   const marker = join(astro, 'node_modules', '.lighthouse-compare-lock');

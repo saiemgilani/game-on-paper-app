@@ -37,6 +37,13 @@ async function visit(route, wanted, device) {
     const page = await context.newPage();
     const problems = [], errors = [];
     page.on('pageerror', (e) => errors.push(`script error: ${String(e.message).slice(0, 200)}`));
+    // the page reports its own script errors (components/Scripts.astro), some of which never reach pageerror
+    page.on('request', (r) => {
+        if (!r.url().endsWith('/api/client-log')) return;
+        let e = {};
+        try { e = JSON.parse(r.postData() ?? '{}'); } catch {}
+        if (e.type === 'js_error' && !String(e.name).startsWith('ResizeObserver loop')) errors.push(`script error: ${String(e.name).slice(0, 200)}`);
+    });
     page.on('response', (r) => { const u = new URL(r.url()); if (u.origin === opt.base && r.status() >= 400) errors.push(`${r.status()} ${u.pathname}${u.search}`); });
     try {
         const res = await page.goto(opt.base + route, { waitUntil: 'load', timeout: 90_000 });

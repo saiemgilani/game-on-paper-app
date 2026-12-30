@@ -76,6 +76,12 @@ describe('who the layer is withheld from', () => {
     });
 });
 
+test("the evidence build's switch is where scripts/lighthouse-compare.mjs looks for it", () => {
+    const line = 'const WITHHOLD_PLUS: boolean = true;';
+    expect(readFileSync(new URL('../../src/features/flags/resolve.ts', import.meta.url), 'utf8')).toContain(line);
+    expect(readFileSync(new URL('../../scripts/lighthouse-compare.mjs', import.meta.url), 'utf8')).toContain(`'${line}'`);
+});
+
 describe('the pages Plus will sell', () => {
     test('withheld from a visitor, and only those', () => {
         for (const p of SOLD) { expect(isPlusPageWithheld(p, {}), p).toBe(true); expect(isPlusPageWithheld(p, { preview: true }), p).toBe(false); }
