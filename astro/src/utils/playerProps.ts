@@ -266,7 +266,9 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
     const result = () => ({ status: { completed }, home: side(homeId), away: side(awayId) });
     // Some archived finals contain complete-looking but zero-filled boxes
     // despite positive gains. Restoring a player ID alone cannot repair them.
-    if (completed && [passing, rushing, receiving].every(rows => rows?.length && rows.every(row => row.Yds === 0))
+    // A partial read of the same box may omit rows or a whole category.
+    const yardage = [...(passing ?? []), ...(rushing ?? []), ...(receiving ?? [])].map(row => row.Yds);
+    if (completed && yardage.includes(0) && yardage.every(value => value == null || value === 0)
         && game.plays?.some(play => (play.pass || play.rush) && play.statYardage > 0)) {
         return result();
     }

@@ -236,6 +236,11 @@ describe('the NFL props view', () => {
         play.passer_player_id = passing[0].athletes[0].athlete.id;
         const repaired = nflPropsBox(old, 7, 13, true);
         expect(repaired.away.players).toHaveLength(0);
+        // An omitted rushing table or a missing yardage cell is no evidence of recovery.
+        for (const rush of [undefined, [], old.advBoxScore.rush.map((r: object) => ({ ...r, Yds: null }))]) {
+            const partial = { ...old, advBoxScore: { ...old.advBoxScore, rush } };
+            expect(nflPropsBox(partial, 7, 13, true).away.players).toHaveLength(0);
+        }
     });
 
     test('one-sided receiving coverage cannot establish a zero for the other team', () => {

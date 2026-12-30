@@ -28,6 +28,17 @@ describe.each([['cfb', '401729745'], ['nfl', '401873094']])('%s captured final',
         expect(replay).toThrow('competition');
     });
 
+    test('a foreign non-scoring play invalidates an otherwise matching final', () => {
+        const { game, replay } = load();
+        const other = capture(league === 'nfl' ? 'game-401729745' : 'game-401873094-nfl').plays[0];
+        const first = game.plays[0];
+        expect(replay).not.toThrow();
+        for (const key of ['id', 'game_id']) {
+            game.plays[0] = { ...first, [key]: other[key] };
+            expect(replay).toThrow('play identity');
+        }
+    });
+
     test('both winner markers must agree with the replay, even when final points match', () => {
         const { sides, replay } = load();
         for (const team of sides) {

@@ -13,6 +13,9 @@ from tools.nfl_usage import ContractError, Row
 
 # Pinned SDK replay over captured plays, documented in docs/cfb-rebuild-controls.md.
 SEASONS = {272580024: 2007, 302450005: 2010, 401628333: 2024}
+# The three independently captured scoreboards in cfb_rebuild.json.gz.
+# A missing or stale summary cannot corroborate the schedule on its own.
+FINAL_SCORES = {272580024: (37, 0), 302450005: (31, 32), 401628333: (34, 27)}
 DRIVE_COLUMNS = [
     "game_id",
     "id",
@@ -202,7 +205,10 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
     previous_home = previous_away = 0
     scorer = None
     previous_clock = None
-    for play, event in events.items():
+    # Sorted clocks can still be wrong by a second. Check the source stamps
+    # against the captured scoring summary, including the defensive touchdown.
+    clocks = ("4:58", "0:42", "11:59", "3:36", "0:46", "0:46", "11:50", "11:50", "6:19", "2:28")
+    for (play, event), expected_clock in zip(events.items(), clocks, strict=True):
         home, away, quarter, home_id, away_id = season.filter(pl.col("id") == play).select(
             "homeScore", "awayScore", "period.number", "homeTeamId", "awayTeamId"
         ).row(0)
@@ -224,6 +230,8 @@ def score_replay(raw: pl.DataFrame, season: pl.DataFrame, summary: Row) -> list[
         repeated = (home, away) == (previous_home, previous_away)
         if previous_clock is not None and (elapsed < previous_clock or (repeated and elapsed != previous_clock)):
             raise ContractError(f"inconsistent scoring clock at {play}")
+        if stamp != expected_clock:
+            raise ContractError(f"scoring clock differs from captured summary at {play}")
         previous_clock = elapsed
         previous_home, previous_away = home, away
     return windows
@@ -350,7 +358,7 @@ def _expected_moment(game: int, report: Row, plays: list[Row], schedule: list[Ro
     home, away = final.get("home_points"), final.get("away_points")
     if (final.get("completed") is not True or final.get("game_id") != game
             or final.get("home_id") != play["homeTeamId"] or final.get("away_id") != play["awayTeamId"]
-            or type(home) is not int or type(away) is not int or min(home, away) < 0 or home == away):
+            or type(home) is not int or type(away) is not int or (home, away) != FINAL_SCORES[game]):
         return None
     home_wpa = play["wpa"] if play["homeTeamId"] == play["pos_team_id"] else -play["wpa"]
     moment = {

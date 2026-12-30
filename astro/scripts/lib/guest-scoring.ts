@@ -90,6 +90,11 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
         const sides = game.competitors;
         check(sides.length === 2 && game.home.id === homeId && game.away.id === awayId, 'competitors');
         check(orderedClocks(capture.scoringPlays), 'scoring clock');
+        // Scoring plays are a separate feed. Verify the non-scoring rows too.
+        for (const play of capture.plays) {
+            const key = String(play.id);
+            check(String(play.game_id) === id && key.startsWith(id) && /^[0-9]+$/.test(key.slice(id.length)), 'play identity');
+        }
         const lastPeriod = capture.plays.at(-1)?.period;
         for (const side of ['home', 'away'] as const) {
             const team = sides.find((t: { homeAway: string }) => t.homeAway === side);
