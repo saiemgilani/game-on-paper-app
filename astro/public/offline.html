@@ -9,25 +9,35 @@
 <title>Offline | Game on Paper</title>
 <link rel="icon" type="image/png" href="/assets/img/web-app-manifest-192x192.png">
 <style>
-  body { margin: 0; font-size: .875rem; font-family: Chivo, system-ui, -apple-system, "Segoe UI", sans-serif; color: #212529; background: #fff; }
+  body { margin: 0; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; font-family: Chivo, system-ui, -apple-system, "Segoe UI", sans-serif; color: #212529; background: #fff; }
   main { max-width: 32rem; margin: 0 auto; padding: 3rem 1rem; text-align: center; }
   img { width: 72px; height: 72px; }
   h1 { font-size: 1.5rem; margin: 1rem 0 .5rem; }
-  p { color: #6c757d; }
-  button { font: inherit; padding: .375rem .75rem; border: 1px solid #6c757d; border-radius: .375rem; background: transparent; color: inherit; cursor: pointer; }
+  p { color: #495057; }
+  a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; max-width: 100%; padding: .5rem 1rem; border: 1px solid currentColor; border-radius: .375rem; color: inherit; }
+  a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   @media (prefers-color-scheme: dark) {
     body { color: #e8e6e3; background: #181a1b; }
     p { color: #b2aba1; }
-    button { border-color: #736b5e; }
   }
 </style>
 </head>
 <body>
 <main>
   <img src="/assets/img/web-app-manifest-192x192.png" alt="">
-  <h1>You're offline</h1>
-  <p>This page needs a connection. Finished games you opened before can still be read.</p>
-  <button type="button" onclick="location.reload()">Try again</button>
+  <h1 aria-live="polite">You're offline</h1>
+  <p>This page needs a connection. Some finished games you opened on this device may still be available through your browser history.</p>
+  <a href="" onclick="if (location.hash) { event.preventDefault(); location.reload(); }">Try again</a>
 </main>
+<script>
+  // A network change is a hint, not a reason to replay navigation.
+  const heading = document.querySelector('h1');
+  const offline = heading.textContent;
+  window.addEventListener('online', () => { heading.textContent = 'Connection detected. Try again.'; });
+  window.addEventListener('offline', () => { heading.textContent = offline; });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) heading.textContent = navigator.onLine ? 'Check your connection and try again.' : offline;
+  });
+</script>
 </body>
 </html>

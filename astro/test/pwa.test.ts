@@ -79,6 +79,27 @@ function fakeCaches() {
 }
 
 const offline = readFileSync(new URL('../public/offline.html', import.meta.url), 'utf8');
+
+test('offline retry works without script and connection hints never retry for the reader', () => {
+    expect(offline).toContain('<a href="" onclick="if (location.hash) { event.preventDefault(); location.reload(); }">Try again</a>');
+    expect(offline).toContain('<h1 aria-live="polite">');
+    const heading = { textContent: "You're offline" };
+    const listeners = new Map<string, (event?: { persisted: boolean }) => void>();
+    const navigator = { onLine: true };
+    vm.runInNewContext(offline.split('<script>')[1].split('</script>')[0], {
+        document: { querySelector: () => heading }, navigator,
+        window: { addEventListener: listeners.set.bind(listeners) },
+    });
+    listeners.get('online')!();
+    expect(heading.textContent).toContain('Connection detected');
+    listeners.get('offline')!();
+    expect(heading.textContent).toBe("You're offline");
+    listeners.get('pageshow')!({ persisted: true });
+    expect(heading.textContent).toContain('Check your connection');
+    navigator.onLine = false;
+    listeners.get('pageshow')!({ persisted: true });
+    expect(heading.textContent).toBe("You're offline");
+});
 const icon = readFileSync(new URL('../public/assets/img/web-app-manifest-192x192.png', import.meta.url));
 async function worker(replacement?: { path: string; response: Response }) {
     const handlers: Record<string, (e: any) => void> = {};
