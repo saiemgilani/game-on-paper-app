@@ -31,7 +31,7 @@ const one = { max_batch_size: 1, max_batch_timeout: 0, max_concurrency: 1, retry
  * spends a rate limit the whole site shares, and two events of one subscription must not be applied at once.
  */
 export const QUEUES: Record<JobKind, { flag: FlagName; binding: keyof QueueEnv; queue: string; wait: number; cap: number; consumer: typeof one & { max_retries: number } }> = {
-    // two of a repack's tries can go on waiting for a game to settle
+    // a repack's tries also go on waiting: two for a game to settle, an hour each for an NFL final whose air yards are not in yet
     repack: { flag: 'queue-repacks', binding: 'REPACK_QUEUE', queue: 'gop-repack', wait: 60, cap: 3600, consumer: { ...one, max_retries: 8 } },
     // a batch is one purge call or a few, so messages are collected for a few seconds. About 80 minutes of tries
     purge: { flag: 'queue-purges', binding: 'PURGE_QUEUE', queue: 'gop-purge', wait: 15, cap: 300, consumer: { ...one, max_batch_size: 100, max_batch_timeout: 5, max_retries: 20 } },
@@ -99,6 +99,8 @@ export async function runJobs(batch: MessageBatch, handlers: JobHandlers, report
     batch.messages.forEach((m, i) => {
         const o = outcomes[i] ?? { error: 'no outcome' };
         if (o === 'done') return m.ack();
+        // a wait spends a try too, and the last one ends in the dead-letter queue: say so
+        if ('wait' in o && m.attempts > consumer.max_retries) reports.add(`${kind} job given up after ${m.attempts} tries, still waiting, kept in ${DEAD_QUEUE}`);
         if ('wait' in o) return m.retry({ delaySeconds: Math.min(MAX_DELAY_S, Math.max(1, Math.ceil(o.wait))) });
         console.warn(`${kind} job failed, try ${m.attempts} of ${consumer.max_retries + 1}: ${o.error}`);
         if (m.attempts > consumer.max_retries) reports.add(`${kind} job given up after ${m.attempts} tries, kept in ${DEAD_QUEUE}: ${o.error}`);

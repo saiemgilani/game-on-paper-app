@@ -4,7 +4,7 @@ import { gamePurgeTags, purgeInCalls, type WorkersPurge } from '../pages/admin/a
 import { isBasketball } from '../utils/league';
 import { buildBasketballPack } from './basketballPack';
 import { enqueue, type JobHandlers, type Jobs, type Outcome } from './jobs';
-import { buildSettledPack, type PackLeague } from './python';
+import { AIR_YARDS_WAIT, buildSettledPack, type PackLeague } from './python';
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -19,6 +19,8 @@ export function jobHandlers(purge: WorkersPurge): JobHandlers {
         if (r.state !== 'built') {
             // no later try changes ESPN's word: a game called off or still open is not a job that failed
             if (r.error?.startsWith('not a settled final')) { console.warn(`${league} game ${id}: ${r.error}`); return 'done'; }
+            // the NFL's file gets the game within hours: not a job that failed either, and asked again as often as the page would
+            if (r.error?.startsWith("waiting for the NFL's air yards")) return { wait: AIR_YARDS_WAIT };
             return { error: `${league} game ${id}: ${r.error ?? r.state}` };
         }
         // The game's pages were drawn from what was there before. A purge that fails is not worth a second build: the page asked

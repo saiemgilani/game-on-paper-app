@@ -141,6 +141,11 @@ describe('answering a batch', () => {
         expect((await answers('webhook', [{ error: 'x' }], [last])).reports).toEqual([`webhook job given up after ${last} tries, kept in ${DEAD_QUEUE}: x`]);
         expect((await answers('purge', [{ error: 'x' }, { error: 'x' }, { error: 'y' }], [5, 5, 5])).reports).toHaveLength(2);
     });
+    test('a job still waiting on its last try says where it ended', async () => {
+        const last = QUEUES.repack.consumer.max_retries + 1;
+        expect((await answers('repack', [{ wait: 60 }], [last - 1])).reports).toEqual([]);
+        expect(await answers('repack', [{ wait: 60 }], [last])).toEqual({ told: [60], reports: [`repack job given up after ${last} tries, still waiting, kept in ${DEAD_QUEUE}`] });
+    });
     test('a queue no job reads is an error, not a silent ack', async () => {
         await expect(runJobs({ queue: 'other', messages: [] } as unknown as MessageBatch, {} as JobHandlers, async () => {})).rejects.toThrow('other');
     });
@@ -178,6 +183,12 @@ describe('what each job does', () => {
     test('a failed build is tried again; a game ESPN does not call final is not', async () => {
         build.football.mockResolvedValueOnce({ state: 'failed', error: 'busy' }).mockResolvedValueOnce({ state: 'failed', error: 'not a settled final (ESPN: not completed, or under two days)' });
         expect(await repack([{ league: 'cfb', id: '7' }, { league: 'cfb', id: '8' }])).toEqual([{ error: 'cfb game 7: busy' }, 'done']);
+    });
+    test("an NFL final still waiting for the NFL's air yards is asked again in an hour, not counted as failed", async () => {
+        build.football.mockResolvedValueOnce({ state: 'failed', error: "waiting for the NFL's air yards" });
+        expect(await repack([{ league: 'nfl', id: '7' }])).toEqual([{ wait: 3600 }]);
+        expect(calls).toEqual([]);
+        expect(readFileSync(new URL('../src/resources/python.ts', import.meta.url), 'utf8')).toContain("error: \"waiting for the NFL's air yards\"");
     });
     test('both builders still open that answer with the words looked for here', () => {
         for (const f of ['python', 'basketballPack']) expect(readFileSync(new URL(`../src/resources/${f}.ts`, import.meta.url), 'utf8')).toContain("'not a settled final (");

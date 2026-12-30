@@ -710,7 +710,7 @@ API's rows and the GEI row, or the processor's payload where the Data API has no
 - **When it goes on:** a page cached before then keeps its year; it needs no purge, since both draw the same page.
 
 ## Queues for repacks, purges and webhooks (`'queue-repacks'`, `'queue-purges'`, `'queue-webhooks'`)
-ACC-2026-0458. The queues are declared; `'queue-purges'` is `'on'`, the other two `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
+ACC-2026-0458. The queues are declared; `'queue-purges'` and `'queue-repacks'` are `'on'`, `'queue-webhooks'` `'off'`: work that runs inside someone's request, or in the seconds after it, goes to Cloudflare Queues, which try again until
 it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` does the work, `worker.ts` `queue` runs it.
 
 | Queue | Sent by | Does |
@@ -722,7 +722,8 @@ it is done. `resources/jobs.ts` sends and retries, `resources/jobHandlers.ts` do
 
 - **Its flag off, its queue not declared in `wrangler.jsonc`, or a send that fails: the caller does the work itself**, as before.
 - **A job can run twice** (Queues deliver at least once): keep every job harmless to repeat, and never put a send where a second one costs something.
-- **Failures:** the fifth failed try of a job, and its last, each write an `error_log` row (service `cron`), which the daily digest lists.
+- **Failures:** the fifth failed try of a job, and its last, each write an `error_log` row (service `cron`), which the daily digest lists. A job that is only waiting
+  (a game not settled, an NFL final whose air yards are not in yet) is no failure, unless it is still waiting on its last try.
 - **To turn it on** (creating the queues, and each switch, are the owner's yes):
   1. From `astro/`: `npx wrangler queues create gop-dead --message-retention-period-secs 1209600` (14 days), then `npx wrangler queues create`
      `gop-purge`, `gop-repack` and `gop-webhook`. Declaring one that doesn't exist can create it at the deploy, with 4 days' retention.
