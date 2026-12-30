@@ -96,13 +96,14 @@ const DISPLAY_MS = 5_000;
 // Stripe may expand a customer reference. A conflicting reference cannot be displayed or exported.
 function checkCustomer(value: unknown, expected: string) {
     if (value === undefined) return;
+    if (recordOrNull(value)?.deleted) throw new Error('Billing customer unavailable');
     const id = typeof value === 'string' ? value : recordOrNull(value)?.id;
     if (id !== expected) throw new Error('Billing customer mismatch');
 }
 
 /** One page of the customer's invoices, newest first; `after` = the last invoice id of the page before. A cursor
  * Stripe refuses (not this customer's, or gone) reads the first page instead. */
-export async function listInvoices(customer: string, after?: string | null): Promise<{ rows: InvoiceRow[]; next: string | null; first: boolean }> {
+export async function listInvoices(customer: string, after?: string | null, history?: Set<string>): Promise<{ rows: InvoiceRow[]; next: string | null; first: boolean }> {
     const params: Record<string, string> = { customer, limit: String(INVOICES_PER_PAGE) };
     const cursor = !!after && INVOICE_CURSOR.test(after);
     if (cursor) params.starting_after = after!;
@@ -116,7 +117,9 @@ export async function listInvoices(customer: string, after?: string | null): Pro
     }
     if (!Array.isArray(page?.data) || typeof page.has_more !== 'boolean') throw new Error('Incomplete invoice page');
     const data: unknown[] = page.data;
-    const seen = new Set<string>();
+    if (data.length > INVOICES_PER_PAGE) throw new Error('Oversized invoice page');
+    // Include hidden drafts in the export history: a repeated draft can also cycle the cursor.
+    const seen = history ?? new Set<string>();
     for (const row of data) {
         if (!isRecord(row) || typeof row.id !== 'string' || !INVOICE_CURSOR.test(row.id)
             || row.id === after || seen.has(row.id)) throw new Error('Invalid invoice page');
@@ -156,7 +159,10 @@ export async function defaultCard(customer: string): Promise<CardView | null> {
     const invoiceMethod = recordOrNull(c.invoice_settings)?.default_payment_method;
     if (invoiceMethod) return method(invoiceMethod);
     const pms = await stripe(`customers/${encodeURIComponent(customer)}/payment_methods`, { type: 'card', limit: '1' }, 'GET', left());
-    return method(pms?.data?.[0]);
+    if (!Array.isArray(pms?.data) || pms.data.length > 1 || !pms.data.every(isRecord)) {
+        throw new Error('Incomplete saved payment methods');
+    }
+    return method(pms.data[0]);
 }
 
 export async function readAccount(email: string): Promise<AccountRecord> {
@@ -509,12 +515,14 @@ export async function exportAccount(email: string, now = new Date()): Promise<Re
     let invoicesComplete = true;
     // an unreadable customer row is an incomplete list, not an empty one
     const customer = await kv().get(`pro:cust:${email}`).catch(() => { invoicesComplete = false; return null; });
-    if (customer) {
+    if (customer !== null) {
         try {
+            if (!customer.trim()) throw new Error('Missing billing customer');
+            const history = new Set<string>();
             let after: string | null = null;
             let pages = 0;   // drafts are read but not listed: the bound counts pages
             do {
-                const page = await listInvoices(customer, after);
+                const page = await listInvoices(customer, after, history);
                 // a refused cursor answers page one again: stop rather than list it twice
                 if (after && page.first) { after = 'refused'; break; }
                 invoices.push(...page.rows);
