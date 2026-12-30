@@ -312,7 +312,19 @@ def test_exhibition_reconciles_both_ends_of_each_completion():
     assert attempts.filter(pl.col("needs_target_review"))["interception"].sum() == 6
     assert attempts["order"].is_sorted() and attempts["interception"].sum() == 6
     assert attempts.filter(pl.col("play_id") == 3401260350049)["passer"].item() == "D.Brees"
+    # The gamebook search needs passer-specific attempt numbers, and the
+    # next recorded play need not be the next ID or even the same drive.
+    assert brees.select("passer_attempt", "previous_play_id", "following_play_id", "next_same_drive").row(0) == (
+        15, 3401260350048, 3401260350052, False)
+    assert attempts.filter(pl.col("passer") == "A.Smith")["passer_attempt"].to_list() == [3, 9, 13, 18, 20]
+    assert attempts.select("passer", "passer_attempt").n_unique() == 16
     assert targets.height == 20
+    assert targets["catches"].sum() == 46
+    assert targets["named_incompletions"].sum() == 26
+    assert targets.group_by("drive_team_id").agg(
+        pl.col("team_unnamed_attempts", "team_attempts_without_box_target").first(),
+        pl.col("targets_without_named_play").sum(),
+    ).sort("drive_team_id").rows() == [(35, 6, 4, 2), (36, 10, 2, 8)]
     assert targets["targets_without_named_play"].sum() == 10
     assert targets.filter(pl.col("athlete_id") == 15705)["targets_without_named_play"].item() == 2
     assert replay(plays, summary, passing).equals(rows)
