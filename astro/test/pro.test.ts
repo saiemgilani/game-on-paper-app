@@ -352,6 +352,19 @@ describe('licensed downloads', () => {
         expect((await download(key)).status).toBe(503);
         expect(put).toHaveBeenCalledTimes(1);
     });
+    test('a download debit committed before a transport error stays single and releases no file', async ({ onTestFinished }) => {
+        const write = PRO_BUCKET.put.bind(PRO_BUCKET);
+        const put = vi.spyOn(PRO_BUCKET, 'put').mockImplementationOnce(async (...args) => {
+            await write(...args);
+            throw Object.assign(new Error('transport error after 429 ms'), { status: 500 });
+        });
+        onTestFinished(() => { put.mockRestore(); });
+        const response = await download(key);
+        expect(response.status).toBe(503);
+        expect(response.headers.has('Content-Disposition')).toBe(false);
+        expect(put).toHaveBeenCalledTimes(1);
+        expect(await readDownloadUsage('coach@example.edu')).toEqual({ today: 1, pdfs: 0 });
+    });
     test('an echoed counter version is not a second download receipt', async ({ onTestFinished }) => {
         const viewer = { email: 'coach@example.edu', ...live } as any;
         await spend(viewer, 1);
@@ -642,6 +655,24 @@ describe('the pages', () => {
             const body = res ? await res.text() : '';
             expect(body, id).not.toContain('Download PDF');
         }
+    }, 60_000);
+
+    test('a board outage keeps Stop available without offering a new digest', async ({ onTestFinished }) => {
+        memEnv.PRO_DIGEST_ENABLED = '1';
+        onTestFinished(() => { delete memEnv.PRO_DIGEST_ENABLED; });
+        for (const season of [2025, 2026]) await PRO_BUCKET.put('pro/' + season + '/portal/board.json', 'null');
+        const key = 'pro:filters:' + pro.email;
+        await SESSION.put(key, JSON.stringify({ pos: 'WR' }));
+        const page = () => render('../src/pages/pro/portal.astro', '/pro/portal');
+        const html = await page();
+        expect(html).toContain('pro-board-unavailable');
+        expect(html).toContain('Stop emails');
+        expect(html).not.toContain('Email me new entrants');
+        const { POST } = await import('../src/pages/pro/board');
+        const request = new Request('https://gameonpaper.com/pro/board', { method: 'POST', body: new URLSearchParams({ action: 'clear-filters' }) });
+        expect((await (POST as any)({ request, locals: { pro } })).status).toBe(303);
+        expect(await SESSION.get(key)).toBeNull();
+        expect(await page()).not.toContain('pro-digest-filters');
     }, 60_000);
 
     test('a saved digest can be stopped between windows, and only a live portal viewer sees the form', async ({ onTestFinished }) => {
