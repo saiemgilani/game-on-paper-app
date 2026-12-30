@@ -279,7 +279,11 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
         && ((fullZeroBox && (play.pass || play.rush)) || (zeroCompletions && play.pass)))) {
         return result();
     }
-    for (const r of passing ?? []) add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: r.Pass_TD });
+    for (const r of passing ?? []) {
+        // Only a known completion total can contradict the touchdown count.
+        const impossible = Number.isSafeInteger(r.Comp) && r.Comp >= 0 && r.Pass_TD > r.Comp;
+        add(num(r.pos_team), r.passer_player_name, { pass_yds: r.Yds, pass_tds: impossible ? null : r.Pass_TD });
+    }
     for (const r of rushing ?? []) add(num(r.pos_team), r.rusher_player_name, { rush_yds: r.Yds });
     for (const r of receiving ?? []) add(num(r.pos_team), r.receiver_player_name, { receptions: r.Rec, rec_yds: r.Yds });
     // A candidate with an unambiguous row elsewhere would otherwise

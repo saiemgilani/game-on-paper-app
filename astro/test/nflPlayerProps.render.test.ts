@@ -161,6 +161,15 @@ describe('the NFL props view', () => {
         const stats = nflPropsBox(game, TB, CAR, true).away.players.find(p => p.athlete_id === YOUNG)?.stats;
         expect(stats).toMatchObject({ pass_tds: null, pass_yds: 304 });
     });
+    test('more touchdowns than completions cannot settle an over', () => {
+        const game = structuredClone(games.nfl);
+        const row = game.advBoxScore.pass.find((r: any) => Number(r.pos_team) === Number(CAR));
+        row.Pass_TD = row.Comp + 1;
+        const cells = propsView(ROWS, nflPropsBox(game, TB, CAR, true), NFL_PROPS_OPTIONS)!.away.find(p => p.athleteId === YOUNG)!.cells;
+        expect(cells.pass_tds).toMatchObject({ actual: null, result: null });
+        expect(cells.pass_yds).toMatchObject({ actual: 304, result: 'over' });
+    });
+
     test('a duplicated passing row cannot double a result or suppress a different team', () => {
         const game = structuredClone(games.nfl);
         const pass = game.advBoxScore.pass;

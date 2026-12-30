@@ -63,7 +63,7 @@ def story_final_matches(game: int, final: Row, story: Row) -> bool:
 def _result_matches(final: Row, story: Row) -> bool:
     margin = final["home_points"] - final["away_points"]
     winner, loser = ("home", "away") if margin > 0 else ("away", "home")
-    return (story.get("decided") is True
+    return (margin != 0 and story.get("decided") is True
             and all(type(story.get(k)) is int for k in ("margin", "winner_team_id", "loser_team_id"))
             and story["margin"] == abs(margin)
             and story["winner_team_id"] == final[f"{winner}_id"]
@@ -372,6 +372,10 @@ def schedule_parity(plays: pl.DataFrame, raw: bytes, digest: str) -> Row:
     short = plays.group_by("game_id").agg(quarters).filter(pl.col("period") != 4)
     if short.height:
         raise ContractError(f"game {short['game_id'][0]} missing regulation quarter")
+    # A correct final row cannot vouch for the other snaps' team assignments.
+    teams = plays.group_by("game_id").agg(pl.col("homeTeamId", "awayTeamId").n_unique())
+    if teams.filter((pl.col("homeTeamId") != 1) | (pl.col("awayTeamId") != 1)).height:
+        raise ContractError("inconsistent team identity within game")
     finals = schedule.select("game_id", *fields[2:])
     last = (plays.sort("game_play_number").group_by("game_id").last()
             .select("game_id", "homeTeamId", "awayTeamId", "homeScore", "awayScore"))

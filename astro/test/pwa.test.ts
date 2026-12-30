@@ -240,6 +240,13 @@ describe('public/sw.js', () => {
         }
     });
 
+    test('a damaged fallback document is never served from a restored cache', async () => {
+        const w = await worker();
+        shell(w.stores).set(ORIGIN + '/offline', new Response(offline.slice(0, -30), { headers: { 'content-type': 'text/html' } }));
+        w.net.mockImplementationOnce(down);
+        expect((await w.get('/game/401729745', nav))!.type).toBe('error');
+    });
+
     test('a damaged cached PNG cannot win on reconnect, and the repaired copy works offline', async () => {
         const w = await worker();
         const path = '/assets/img/web-app-manifest-192x192.png';

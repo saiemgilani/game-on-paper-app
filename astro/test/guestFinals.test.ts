@@ -39,6 +39,15 @@ describe.each([['cfb', '401729745'], ['nfl', '401873094']])('%s captured final',
         }
     });
 
+    test('duplicate or reversed non-scoring rows fail even when the final is unchanged', () => {
+        const { game, replay } = load();
+        const first = game.plays[0];
+        game.plays.splice(1, 0, first);
+        expect(replay).toThrow('play order');
+        game.plays.splice(0, 3, game.plays[2], first);
+        expect(replay).toThrow('play order');
+    });
+
     test('both winner markers must agree with the replay, even when final points match', () => {
         const { sides, replay } = load();
         for (const team of sides) {

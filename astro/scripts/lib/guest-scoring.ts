@@ -91,9 +91,13 @@ export function replayGuestScoring(scope: string, id: string, raw: string) {
         check(sides.length === 2 && game.home.id === homeId && game.away.id === awayId, 'competitors');
         check(orderedClocks(capture.scoringPlays), 'scoring clock');
         // Scoring plays are a separate feed. Verify the non-scoring rows too.
+        // CFB's long numeric IDs lose precision in JSON. Play numbers
+        // distinguish repeated IDs and can skip filtered rows.
         for (const play of capture.plays) {
             const key = String(play.id);
             check(String(play.game_id) === id && key.startsWith(id) && /^[0-9]+$/.test(key.slice(id.length)), 'play identity');
+            check(Number.isSafeInteger(play.game_play_number) && play.game_play_number > sequence, 'play order');
+            sequence = play.game_play_number;
         }
         const lastPeriod = capture.plays.at(-1)?.period;
         for (const side of ['home', 'away'] as const) {

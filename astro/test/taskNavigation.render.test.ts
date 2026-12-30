@@ -280,6 +280,26 @@ test('a keyboard shrinking only the visual viewport reveals the focused result',
     expect(doc.activeElement).toBe(link);
 });
 
+test('Home and End traverse matching links without taking over the search field', async () => {
+    const { doc, enhance } = await render('nfl');
+    enhance();
+    const win = doc.defaultView!;
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const input = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
+    input.value = 'players';
+    input.dispatchEvent(new win.Event('input'));
+    const press = (key: string) => doc.activeElement!.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    input.focus();
+    expect(press('End')).toBe(true);
+    press('ArrowDown');
+    const links = doc.querySelectorAll('[data-task]:not([hidden]) a:not([hidden])');
+    expect(links.length).toBeGreaterThan(1);
+    press('End');
+    expect(doc.activeElement).toBe(links[links.length - 1]);
+    press('Home');
+    expect(doc.activeElement).toBe(links[0]);
+});
+
 test('reverse navigation reveals the focused link under a wrapped phone heading', async () => {
     const { doc, enhance } = await render('nfl');
     enhance();
@@ -508,7 +528,7 @@ test.each(['nfl', 'cfb'] as const)('%s football intents preserve the linked seas
     }
     doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
     const input = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
-    for (const [phrase, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving'], ['QBs', 'passing'], ['RBs', 'rushing'], ['WRs', 'receiving'], ['wide receiver', 'receiving']]) {
+    for (const [phrase, route] of [['QB', 'passing'], ['RB', 'rushing'], ['WR', 'receiving'], ['QBs', 'passing'], ['RBs', 'rushing'], ['WRs', 'receiving'], ['wide receiver', 'receiving'], ['wideout', 'receiving'], ['halfback', 'rushing'], ['tailback', 'rushing'], ['signal caller', 'passing']]) {
         input.value = league + ' ' + phrase;
         input.dispatchEvent(new doc.defaultView!.Event('input'));
         const matches = [...doc.querySelectorAll('#task-sections a:not([hidden])')];

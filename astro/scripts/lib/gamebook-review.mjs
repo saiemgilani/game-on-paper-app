@@ -41,7 +41,7 @@ function reference(source, groupMirrors = false) {
             }).replace(/\/+$/, '');
             // The school and sport scope the box score ID. Season and
             // opponent slugs may change without creating another source.
-            const box = /^(\/sports\/(?:mens|womens)-basketball\/stats)(?:\/[\d-]+\/[\w.~-]+)?(\/boxscore\/\d+)$/.exec(url.pathname);
+            const box = /^(\/sports\/(?:mens|womens)-basketball\/stats)(?:\/[\d-]+(?:\/[\w.~-]+)?)?(\/boxscore\/\d+)$/.exec(url.pathname);
             if (box) {
                 // The ID is decimal. Preserve precision and collapse zero-padded spellings.
                 url.pathname = box[1] + box[2].replace(/\/0+(?=\d)/, '/');

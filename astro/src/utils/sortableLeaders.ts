@@ -108,9 +108,11 @@ export function setupLeaderTable(root: HTMLElement) {
         if (!picker) return;
         for (const option of Array.from(picker.options)) {
             const header = headers.find(h => h.dataset.order === option.value);
-            option.hidden = option.disabled = !header || win.getComputedStyle(header).display === 'none';
+            const hidden = !header || win.getComputedStyle(header).display === 'none';
+            if (option.hidden !== hidden) option.hidden = hidden;
+            if (option.disabled !== hidden) option.disabled = hidden;
         }
-        picker.value = current.dataset.order ?? '';
+        if (picker.value !== current.dataset.order) picker.value = current.dataset.order ?? '';
     };
     const revealColumn = () => {
         if (!mobile || !scroller || !mobile.getClientRects().length) return;

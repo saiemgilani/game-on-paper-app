@@ -83,6 +83,8 @@ describe('published production evidence', () => {
         },
             build, expected, completed, completed + 2000);
         expect(audit({}).failures).toEqual({ measured: [name], unverified: [] });
+        expect(audit({ ...card, generated_at: new Date(completed - 1).toISOString() }).groups.invalidVerdict).toEqual([name]);
+        expect(audit({ ...card, generated_at: failure.generated_at }, new Date(completed + 2001).toISOString()).groups.invalidVerdict).toEqual([name]);
         for (const stamp of ['', new Date(completed).toISOString(), new Date(completed + 3000).toISOString()]) {
             expect(audit({}, stamp).failures).toEqual({ measured: [], unverified: [name] });
         }

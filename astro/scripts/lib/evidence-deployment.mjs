@@ -89,7 +89,8 @@ export function publicationAudit(index, build, expected, completed = 0, now = Da
         if (!matchesEvidenceRoutes(name, card.routes, manifest.routes)) invalid.push('routes');
         const time = evidenceTime(card.generated_at);
         // A partial refresh may include older cards, never newer ones.
-        if (!validIndexedVerdict(card) || (index.generated_at !== undefined && !(time <= published))) {
+        if (!validIndexedVerdict(card) || (index.generated_at !== undefined && !(time <= published))
+            || (completed > 0 && !(completed <= time && published <= now))) {
             invalid.push('invalidVerdict');
         }
         if (!servesBuild(card, build)) invalid.push('servedBuild');

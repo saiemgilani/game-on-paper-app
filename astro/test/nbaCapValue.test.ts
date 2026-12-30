@@ -28,6 +28,12 @@ const PLUS = { tier: 'plus', email: 'reader@example.test' };
 const SGA = 1628983;
 
 describe('the arithmetic', () => {
+    test('the calculator itself rejects duplicate current and prior season rows', () => {
+        const war = [...WAR_2026, WAR_2026[0]];
+        for (const reads of [{ war, priorWar: null }, { war: [], priorWar: war }, { war: war.slice(-2).concat(war.slice(-2)), priorWar: WAR_2026 }]) {
+            expect(capValue(nets(), { ...fixture(), ...reads })).toBeNull();
+        }
+    });
     test('a malformed identifier cannot contribute to the league denominator', () => {
         expect(wholeSeason(WAR_2026)).toBe(true);
         for (const player_id of [null, '', ' ', 0, -4, 2.5, 'retired', '9007199254740992']) {
