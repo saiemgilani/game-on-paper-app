@@ -122,6 +122,7 @@ describe('the 24-team field, from 2027', () => {
         const through = game.teams[0].points! > game.teams[1].points! ? 9 : 24;
         expect(slot(1, 1)).toEqual(['Seed 8', through]);
         expect(slot(1, 0)).toEqual(['Seed 1', 'Seed 16 or 17']);
+        expect(slot(4, 0)).toEqual(['Semifinal winner', 'Semifinal winner']);
         const second = { ...game, round: 'second' as const, teams: [{ ...game.teams[0], seed: 8, points: 30 }, { ...game.teams[1], seed: 24, points: 20 }] };
         expect(cfpRecords([game, second]).byes).toEqual({ wins: 1, losses: 0 });
         expect(cfpRecords([{ ...second, round: 'quarterfinal' }]).byes).toEqual({ wins: 0, losses: 0 });

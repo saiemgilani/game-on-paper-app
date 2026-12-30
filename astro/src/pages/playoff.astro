@@ -134,17 +134,17 @@ const subtitle = projection?.official
                         )}
                         {v.caption === 'committee' && (
                             <p class="small text-muted">
-                                The playoff committee's ranking of {committeeDate}, as if the season ended today: {large ? <Fragment>a conference's champion is the winner of its title game, or of its standings where it plays none (its highest-ranked team until that is settled)</Fragment> : <Fragment>each conference's title game winner is its champion (its highest-ranked team until that game is played)</Fragment>}, under the same rules as the projection
+                                The playoff committee's ranking of {committeeDate}, as if the season ended today: {large ? <Fragment>a conference's champion is its title game winner, or the winner of its standings if it plays no title game (until then, its highest-ranked team)</Fragment> : <Fragment>each conference's title game winner is its champion (its highest-ranked team until that game is played)</Fragment>}, under the same rules as the projection
                                 above. Each number on the bracket is the team's chance of beating the opponent shown under the same model, and the champion's is its title chance if this field holds.
                             </p>
                         )}
                     </>
                 )}
                 <div class="row g-4">
-                    <div class="col-lg-9 col-12">
+                    <div class={large ? 'col-12' : 'col-lg-9 col-12'}>
                         <PlayoffBracket rounds={v.bracket.rounds} champion={v.bracket.champion} names={names} abbrs={abbrs} href={href} label={v.label} field={v.fieldName} />
                     </div>
-                    <div class="col-lg-3 col-12">
+                    <div class={large ? 'col-12' : 'col-lg-3 col-12'}>
                         <table class="table table-sm align-middle mb-3">
                             <caption class="caption-top fw-bold text-body">{v.seedsCaption}</caption>
                             <thead>
@@ -231,9 +231,9 @@ const subtitle = projection?.official
 
                 <p class="small text-muted">
                     How this works: the rest of the regular season and the conference title games are simulated {projection.sims.toLocaleString()} times,
-                    each game priced by the same Adj EPA/Play model as the game page's pregame projection. Each conference's title-game teams come from
+                    each game priced by the same Adj EPA/Play model as the game page's pregame projection. {large ? 'Title-game teams' : <Fragment>Each conference's title-game teams</Fragment>} come from
                     its official tiebreakers (sportsdataverse-py's port of cfbseedR). Each simulated season then fills the field by the {CURRENT_YEAR} rules: the
-                    ACC, Big Ten, Big 12 and SEC champions, the highest-ranked team from the other six conferences (champion or not), {large ? `and the 19 highest-ranked teams left` : `Notre Dame if it ranks in the top 12, and at-large teams for the rest (seven, or six when Notre Dame is in)`}, seeded straight by rank with any automatic qualifier outside the top {size} taking the lowest seeds.{large && ' Those four conferences play no title game, so their standings give the champion.'} The committee's
+                    ACC, Big Ten, Big 12 and SEC champions, the highest-ranked team from the other six conferences (champion or not), {large ? `and the 19 highest-ranked teams left` : `Notre Dame if it ranks in the top 12, and at-large teams for the rest (seven, or six when Notre Dame is in)`}, seeded straight by rank with any automatic qualifier outside the top {size} taking the lowest seeds.{large && ' The ACC, Big Ten, Big 12 and SEC play no title game, so the standings decide their champions.'} The committee's
                     ranking is stood in for by Adj EPA/Play minus {roundNumber(projection.loss_penalty, 2, 2)} per loss. The first bracket applies the same rules to the
                     average season (each conference's likeliest champion): each number on it is the team's chance of beating the opponent shown,
                     the favourite advances, and the champion's number is its title chance if that field holds. The Playoff, Bye and Title columns count every simulated season, so they also price the chance of missing the field.

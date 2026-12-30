@@ -113,6 +113,8 @@ export function historyBracket(games: readonly CfpGame[], season: number): Histo
         }
         const left = seeds.filter((s) => !beaten.has(s)).sort((a, b) => a - b);
         const one = left.length === 1 ? field.get(left[0]) : undefined;
+        // half of a 24-team bracket is too many seeds to list
+        if (left.length > 8) return { label: 'Semifinal winner' };
         return one ? { seed: one.seed, teamId: one.id, pct: 0, text: '', won: false } : { label: `Seed ${left.slice(0, -1).join(', ')}${left.length > 1 ? ' or ' : ''}${left.at(-1)}` };
     };
     const rounds = reach.map((round, r) => ({

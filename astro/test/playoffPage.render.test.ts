@@ -81,7 +81,7 @@ describe('/playoff', () => {
         try {
             projection = open as PlayoffProjection;
             const before = await text();
-            for (const said of ['Second Round', 'the 2027 rules', '19 highest-ranked teams left', 'outside the top 24', 'play no title game', 'or of its standings where it plays none']) expect(before, said).toContain(said);
+            for (const said of ['Second Round', 'the 2027 rules', '19 highest-ranked teams left', 'outside the top 24', 'play no title game', 'if it plays no title game']) expect(before, said).toContain(said);
             expect(before).not.toMatch(/Notre Dame if|top 12|2026 rules/);
             expect(await render()).toContain('title="Top-eight seed"');
             projection = { ...open, official } as PlayoffProjection;
@@ -91,6 +91,6 @@ describe('/playoff', () => {
         projection = withCommittee(fixture());
         const now = await text();
         for (const said of ['the 2026 rules', 'Notre Dame if it ranks in the top 12', 'outside the top 12']) expect(now, said).toContain(said);
-        expect(now).not.toMatch(/Second Round|title game, or of its standings/);
+        expect(now).not.toMatch(/Second Round|plays? no title game/);
     });
 });
