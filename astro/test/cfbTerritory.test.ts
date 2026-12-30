@@ -1,7 +1,12 @@
 /** The territory map (/territory): each step against a second simulation in Python (test/fixtures/README.md). */
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { describe, expect, test } from 'vitest';
+import { withoutRoot } from './helpers/astroRoot';
+import Territory from '../src/components/teamtools/Territory.astro';
 import { homeAreas, logoSpots, mapPaths, territory, usMap, type Holder, type TerritoryGameRow, type TerritoryPlaceRow } from '../src/utils/territory';
 
 const data = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-territory.json.gz', import.meta.url))).toString()) as {
@@ -117,4 +122,20 @@ describe('territory', () => {
         const { holders } = territory(data.games['2025'], data.places, 'bowls')!;
         for (const h of holders) expect(logoSpots(h.counties, 0).reduce((n, s) => n + s.share, 0)).toBeCloseTo(h.share, 9);
     });
+});
+
+describe('the page', () => {
+    const page = async (board: unknown) => (await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) })).renderToString(Territory as any, {
+        props: { season: 2025, seasons: [2026, 2025], board } as any, request: new Request('https://gameonpaper.com/territory?season=2025'), locals: { league: 'cfb' } as any,
+    });
+    test('draws every holding, and says so when there is no map to draw', async () => {
+        const board = territory(data.games['2025'], data.places, '5')!;
+        const map = withoutRoot(await page(board)).split('id="territory-map"')[1].split('</svg>')[0];
+        expect(map.match(/<title>/g)).toHaveLength(board.holders.length);
+        expect(map).not.toMatch(/undefined|NaN|d=""/);
+        const failed = await page(null), early = await page(undefined);
+        expect(failed).toContain('The map is unavailable right now.');
+        expect(early).toContain('The 2025 schedule is not out yet.');
+        for (const html of [failed, early]) expect(html).not.toContain('id="territory-map"');
+    }, 60_000);
 });

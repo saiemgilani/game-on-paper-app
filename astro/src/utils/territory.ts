@@ -175,7 +175,7 @@ export function mapPaths(holders: readonly Holder[]): { land: Map<string, string
         if (owner[a] !== owner[b]) {
             if (a >= 0) edges.get(owner[a])!.push(along);
             if (b >= 0) edges.get(owner[b])!.push(against);
-        } else if (state(counties[a]) !== state(counties[b])) states.push(along);
+        } else if (a >= 0 && b >= 0 && state(counties[a]) !== state(counties[b])) states.push(along);
     }
     return { land: new Map([...edges].map(([id, lines]) => [id, joined(lines)])), states: joined(states) };
 }

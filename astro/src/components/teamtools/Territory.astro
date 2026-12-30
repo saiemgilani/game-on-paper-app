@@ -33,7 +33,7 @@ const clean = (t: TerritoryTeam) => cleanTextForTeam(t.name, t.id);
 const at = board ? board.steps.indexOf(board.step) : 0;
 const previous = board?.steps[at - 1], next = board?.steps[at + 1];
 const top = board?.holders[0];
-const { width, height } = usMap(), paths = mapPaths(board?.holders ?? []);
+const { width, height } = usMap(), paths = board && mapPaths(board.holders);
 /** the smallest piece of land a logo fits on, of the map */
 const LEAST = 0.0015;
 const logos = board?.holders.flatMap((h) => logoSpots(h.counties, LEAST).map((s) => ({ ...s, id: h.id, width: Math.min(6, 1.1 + 13.9 * Math.sqrt(s.share)) }))) ?? [];
@@ -71,10 +71,10 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
                     <svg viewBox={`0 0 ${width} ${height}`} class="d-block w-100" role="img" aria-label={`Map of the land ${board.holders.length} teams hold. The table below lists them.`}>
                         <g fill-rule="evenodd" fill-opacity="0.6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity="0.75">
                             {board.holders.map((h) => (
-                                <path d={paths.land.get(h.id)} fill={teamColorHex(h.color)}><title>{`${clean(h)}: ${pct(h.share)} of the map`}</title></path>
+                                <path d={paths!.land.get(h.id)} fill={teamColorHex(h.color)}><title>{`${clean(h)}: ${pct(h.share)} of the map`}</title></path>
                             ))}
                         </g>
-                        <path d={paths.states} fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" pointer-events="none" />
+                        <path d={paths!.states} fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" pointer-events="none" />
                     </svg>
                     {logos.map((l) => (
                         <span class="position-absolute translate-middle lh-1 pe-none" aria-hidden="true" style={`left: ${((l.x / width) * 100).toFixed(1)}%; top: ${((l.y / height) * 100).toFixed(1)}%; width: ${l.width.toFixed(1)}%`}>
