@@ -115,7 +115,7 @@ export interface BasketballConfig {
     linesFromSeason?: number;
     /** Owner ruling D36 (R11): 'status' renders a day's cards in Live / Upcoming / Final sections with jump links (college). Absent: one grid. */
     scoreboardGrouping?: 'status';
-    /** The first season (END year) ESPN's player box scores list minutes, when the league has earlier ones without (measured on the released files). */
+    /** The first season (END year) ESPN's player box scores list minutes, when the league lists earlier ones without (measured on the released files). Women's college has none from 2004 to 2013, but its pages start in 2019. */
     boxMinutesFrom?: number;
     /** The shot dashboards' first season when it is later than the league's first listed season (stats.ncaa.org charts from 2019). */
     shotFirstSeason?: number;
@@ -356,7 +356,6 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
     },
     wbb: {
         league: 'wbb',
-        boxMinutesFrom: 2014,
         gamesSource: { apiBase: 'https://data.sportsdataverse.org/v1/wbb', schema: 'wbb', namespace: 'wbb-games' },
         statsLeagueId: null,
         regularGameIdPrefix: null,
