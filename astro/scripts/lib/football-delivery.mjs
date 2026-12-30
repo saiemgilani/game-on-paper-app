@@ -130,15 +130,17 @@ function staleVisitsOf(samples) {
 }
 
 export function ageSeconds(value) {
-    if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
+    if (value === undefined) return null;
+    if (typeof value !== 'string' || !/^\d+$/.test(value)) return 'invalid';
     const seconds = Number(value);
-    return Number.isSafeInteger(seconds) ? seconds : null;
+    return Number.isSafeInteger(seconds) ? seconds : 'invalid';
 }
 
 // Age is rounded to whole seconds and the clocks are independent. An
 // explicit conflict rules out confirmation. Agreement does not prove a
 // particular cache tag was invalidated.
 function receiptTiming(batch, row) {
+    if (row?.ageSeconds === 'invalid') return 'unverified';
     const observed = batch.observedAtMs;
     if (observed === undefined) return 'undated';
     if (!Number.isSafeInteger(observed) || observed <= 0 ||

@@ -40,7 +40,10 @@ const OPEN_WEEKS = new Map([
 // inferring games played or an assignment for a week the source omitted.
 function validWeekRanges(rows: readonly CoordinatorRow[]): boolean {
     if (rows.length === 1 && rows[0].weeks === null) return true;
-    if (rows.length > 1 && rows.every(row => row.weeks === 'shared')) return true;
+    if (rows.some(row => row.weeks === 'shared')) {
+        return rows.length === 2 && rows[0].coach_id !== rows[1].coach_id
+            && rows.every(row => row.weeks === 'shared' && row.share === 0.5);
+    }
     const credited = new Set<number>();
     for (const row of rows) {
         const range = typeof row.weeks === 'string' && /^([1-9]\d?)(?:-([1-9]\d?))?$/.exec(row.weeks);

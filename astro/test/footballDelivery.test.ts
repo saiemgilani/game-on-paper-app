@@ -100,8 +100,12 @@ describe('anonymous delivery evidence', () => {
         });
         expect(check({ responseStartMs: batch.observedAtMs - 1 }).currentPair).toBe(false);
         expect(check({ cache: 'MISS', ageSeconds: null }).currentPair).toBe(true);
-        for (const age of [undefined, '', '-1', '1.5', '1,2', '1e2', '9007199254740992']) {
-            expect(ageSeconds(age)).toBeNull();
+        expect(ageSeconds(undefined)).toBeNull();
+        expect(check({ ageSeconds: ageSeconds(undefined) }).currentPair).toBe(false);
+        for (const age of ['', '-1', '1.5', '1,2', '1e2', '9007199254740992']) {
+            expect(ageSeconds(age)).toBe('invalid');
+            expect(check({ cache: 'MISS', ageSeconds: ageSeconds(age) }).currentPair).toBe(false);
+            expect(check({ cache: 'REVALIDATED', ageSeconds: ageSeconds(age) }).currentPair).toBe(false);
             expect(check({ ageSeconds: ageSeconds(age) }).currentPair).toBe(false);
         }
     });
