@@ -8,12 +8,14 @@ exampleGameId: '401752696'
 
 Before each play, the model looks at the state of the game and gives the offense a chance to win. It uses:
 
-- the score, and the expected points of the current drive
-- the time left in the half and in the game, and the quarter
+- the score
+- the time left in the half and in the game
 - the down, the distance and the yards to the goal line
 - each team's timeouts
 - which team is at home, and which one gets the second-half kickoff
 - the pregame point spread
+
+The college model also uses the quarter and the expected points of the current drive.
 
 The spread matters most at kickoff and then fades. By halftime it carries about 14% of its starting weight. From there, what has happened in the game says much more than what people expected before it.
 

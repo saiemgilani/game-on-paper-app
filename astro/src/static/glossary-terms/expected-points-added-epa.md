@@ -6,7 +6,7 @@ exampleGameId: '401752696'
 ---
 ## How We Calculate It
 
-Expected points answer one question: which team scores next, and how many points is it worth? Our model reads the down, the distance, the yards to the goal line, the time left and the score. It gives a chance to each way the next score can happen: a touchdown, a field goal or a safety for either team, or no more scoring. The expected points are the average of those outcomes, with the likelier ones counting for more. They can be negative. A team backed up near its own goal line is more likely to give up the next score than to get it.
+Expected points answer one question: which team scores next, and how many points is it worth? Our models read the down, the distance, the yards to the goal line and the time left in the half. The college model also reads the score. The NFL model reads each team's timeouts, which team is at home and the type of roof instead. Each model gives a chance to each way the next score can happen: a touchdown, a field goal or a safety for either team, or no more scoring. The expected points are the average of those outcomes, with the likelier ones counting for more. They can be negative. A team backed up near its own goal line is more likely to give up the next score than to get it.
 
 EPA is the expected points after the play minus the expected points before it.
 
