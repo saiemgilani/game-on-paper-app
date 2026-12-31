@@ -1,0 +1,87 @@
+---
+import GenericPage from '../../layouts/GenericPage.astro';
+import { FLAGS, isFeatureEnabled } from '../../utils/features';
+import { isAdminOwner } from '../../utils/adminAuth';
+import { impact } from '../../admin/datasetImpact';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+if (!isAdminOwner(Astro.locals) || !isFeatureEnabled('admin-dataset-impact', Astro.locals))
+    return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+
+const { rows, total, page, pages, q, league, kind } = impact(Astro.url.searchParams);
+const pageHref = (n: number) => '?' + new URLSearchParams({
+    admin_view: 'preview', page: String(n), q, league, kind,
+});
+const title = 'Dataset impact';
+const leagues = ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb', 'site'];
+const leagueName = (key: string) => key === 'site' ? 'Site-wide' : key.toUpperCase();
+const kinds = { table: 'Table', release: 'Release or linked table', source: 'Other source' };
+---
+<GenericPage title="Dataset impact | Game on Paper" subtitle={title} slug="/admin/dataset-impact" breadcrumbs={[]} noAnalytics>
+    <main class="container py-3" data-flag="admin-dataset-impact">
+        <a class="text-reset" href="/admin?admin_view=preview">← Admin</a>
+        <h1 class="h2 mt-3">{title}</h1>
+        <p>Search a raw repository, release tag, API table or feature. Results show declared preview dependencies. Upstream paths are a partial snapshot from Dec 31, 2026. Public pages may be missing. A match does not confirm a live refresh.</p>
+        <form class="row g-2 align-items-end mb-3" method="get">
+            <input type="hidden" name="admin_view" value="preview" />
+            <label class="col-12 col-md-4">Dataset, repository or feature
+                <input class="form-control form-control-sm" type="search" name="q" value={q} maxlength="80" placeholder="shot_quality_season" />
+            </label>
+            <label class="col-6 col-md-2">League
+                <select class="form-select form-select-sm" name="league">
+                    <option value="">All leagues</option>
+                    {leagues.map(key => <option value={key} selected={league === key}>{leagueName(key)}</option>)}
+                </select>
+            </label>
+            <label class="col-6 col-md-2">Type
+                <select class="form-select form-select-sm" name="kind">
+                    <option value="">All types</option>
+                    {Object.entries(kinds).map(([key, label]) => <option value={key} selected={kind === key}>{label}</option>)}
+                </select>
+            </label>
+            <div class="col-md-4 d-flex gap-2">
+                <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+                <a class="btn btn-sm btn-outline-secondary" href="/admin/dataset-impact?admin_view=preview">Reset</a>
+            </div>
+        </form>
+        {total === 0 ? <p role="status">No matches. Try fewer words or reset the filters.</p> : <>
+            <p class="mb-1" role="status">{total} matching {total === 1 ? 'dependency' : 'dependencies'}. Open a row to see the features that use it.</p>
+            <p class="small text-muted">League filters match a table’s source league. Shared inputs and the site-wide filter use feature coverage. Sample routes may include other leagues.</p>
+            {pages > 1 && <nav class="mb-2 d-flex gap-2 align-items-center" aria-label="Dataset pages">
+                {page > 1 && <a href={pageHref(page - 1)}>Previous</a>}
+                <span>Page {page} of {pages}</span>
+                {page < pages && <a href={pageHref(page + 1)}>Next</a>}
+            </nav>}
+            {rows.map(({ id, kind: type, features, via }) =>
+                <details class="border-top py-2">
+                    <summary class="text-break"><strong>{id}</strong> <span class="small ms-2">{type} · {features.length} {features.length === 1 ? 'feature' : 'features'}</span></summary>
+                    <div class="mt-2 ps-3">
+                        {via.length > 0 && <details class="mb-2">
+                            <summary>Upstream sources ({via.length})</summary>
+                            <ul>{via.map(source => <li class="text-break"><code class="text-reset">{source}</code></li>)}</ul>
+                        </details>}
+                        <p class="mb-1">Affected features</p>
+                        <ul class="mb-1">
+                            {features.map(feature =>
+                                <li class="text-break mb-2">
+                                    {FLAGS[feature.name] === 'preview'
+                                        ? <a href={'/admin/flags/' + encodeURIComponent(feature.name) + '?admin_view=preview'}>{feature.name}</a>
+                                        : <strong>{feature.name}</strong>}
+                                    {' · '}{feature.leagues.map(leagueName).join(', ')}
+                                    {feature.routes.length > 0 && <details>
+                                        <summary>Sample routes ({feature.routes.length})</summary>
+                                        <ul>
+                                            {feature.routes.map(route => <li><code class="text-reset">{route}</code></li>)}
+                                        </ul>
+                                    </details>}
+                                </li>
+                            )}
+                        </ul>
+                    </div>
+                </details>
+            )}
+        </>}
+    </main>
+</GenericPage>

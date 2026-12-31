@@ -70,7 +70,8 @@ const subtitle = "Operational dashboards for Game on Paper";
     <li class="nav-item"><a class="nav-link" href="/admin/changelog">Changelog</a></li>
     <li class="nav-item"><a class="nav-link" href="/admin/flags">Flags</a></li>
     {isAdminOwner(Astro.locals) && isFeatureEnabled("admin-flag-lifecycle", Astro.locals) &&
-        <li class="nav-item"><a class="nav-link" href="/admin/flag-lifecycle?admin_view=preview">Flag lifecycle</a></li>}
+        <li class="nav-item"><a class="nav-link" href="/admin/flag-lifecycle?admin_view=preview">Flag lifecycle</a></li>}{isAdminOwner(Astro.locals) && isFeatureEnabled("admin-dataset-impact", Astro.locals) &&
+        <li class="nav-item"><a class="nav-link" href="/admin/dataset-impact?admin_view=preview">Dataset impact</a></li>}
     {isAdminOwner(Astro.locals) && isFeatureEnabled("admin-access", Astro.locals) &&
         <li class="nav-item"><a class="nav-link" href="/admin/access?admin_view=preview">Route access</a></li>}
   </ul>

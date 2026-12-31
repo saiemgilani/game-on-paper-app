@@ -104,6 +104,7 @@ const slug = slugger(routes);
 const ownerPages = new Map([
   ['/admin/access?admin_view=preview', 'admin-access'],
   ['/admin/flag-lifecycle?admin_view=preview', 'admin-flag-lifecycle'],
+  ['/admin/dataset-impact?admin_view=preview', 'admin-dataset-impact'],
 ]);
 const ownerRoutes = routes.filter(r => ownerPages.has(r));
 if (ownerRoutes.length && !opt['python-url']) usage('owner evidence needs --python-url with a loopback backend');
@@ -543,7 +544,7 @@ try {
         const steps = opt.steps.split(',').map((f) => f.trim()).filter(Boolean);
         const runs = [...recordingGroups, ...steps.map((f) => ['--steps', f])];
         for (const args of runs) {
-          const needsOwner = ownerPages.has(args[0]) || (args[0] === '--steps' && ['scripts/walkthroughs/admin-access.mjs', 'scripts/walkthroughs/flag-lifecycle.mjs'].includes(args[1]));
+          const needsOwner = ownerPages.has(args[0]) || (args[0] === '--steps' && ['scripts/walkthroughs/admin-access.mjs', 'scripts/walkthroughs/flag-lifecycle.mjs', 'scripts/walkthroughs/admin-dataset-impact.mjs'].includes(args[1]));
           say(`head: walkthrough ${args[0] === '--steps' ? args[1] : 'of ' + args.join(' ')}`);
           const code = await new Promise((ok) => {
             const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'walkthrough.mjs'), ...args], {
