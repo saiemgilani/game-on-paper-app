@@ -82,7 +82,7 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                         ))}</tbody>
                     </table>
                 </div>
-                {locked && <PlusTeaser id="coach-wins-plus" rest="every head coach's wins above expected, over a career or in any one season," />}
+                {locked && <div class="mb-3"><PlusTeaser inPanel id="coach-wins-plus" rest="every head coach's wins above expected, over a career or in any one season," /></div>}
                 <p class="text-muted text-small" id="coach-wins-note">
                     {`${total} coaches with at least ${season === null ? CAREER_MIN_GAMES : SEASON_MIN_GAMES} games, FBS teams only, since ${COACH_FIRST_SEASON}. The chance comes from the roster's recruiting talent, the opponent's adjusted net EPA over the whole season and the site. It was set on ${EXPECTED_WINS_CHECK.train[0]} to ${EXPECTED_WINS_CHECK.train[1]}; in the ${EXPECTED_WINS_CHECK.games.toLocaleString('en-US')} team games from ${EXPECTED_WINS_CHECK.holdout[0]} on, the teams it favored won ${formatNumber(EXPECTED_WINS_CHECK.favoredWon * 100, 0, 0)}%. Games without a talent number, such as all of Hawai'i's, are left out. A coach away for a few games keeps them. Luck is in these numbers too, most of all over a single season.`}
                 </p>

@@ -122,7 +122,7 @@ const unknown = rows?.reduce((a, r) => a + r.unknown, 0) ?? 0;
                 </table>
             </div>
         )}
-        {locked && rows && rows.length > 0 && <PlusTeaser id="travel-plus" rest="every team, and each team's trips, rest and kickoffs game by game" />}
+        {locked && rows && rows.length > 0 && <div class="mb-3"><PlusTeaser inPanel id="travel-plus" rest="every team, and each team's trips, rest and kickoffs game by game" /></div>}
         {rows && rows.length > 0 && (
             <p class="text-muted text-small" id="travel-note">{`Miles are a straight line from the team's stadium to the game, one way, though a team may not go home between trips. A trip is a road game, or any other game more than ${TRIP_MILES} miles from home. Rest is the days from one game to the next, 7 for a Saturday after a Saturday. Rest edge leaves out openers, bowls and the playoff.${unknown ? ` Trips without a known place, ${unknown} here, add no miles.` : ''}`}</p>
         )}

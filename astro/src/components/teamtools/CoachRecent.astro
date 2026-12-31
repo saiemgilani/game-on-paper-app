@@ -62,7 +62,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         ))}</tbody>
                     </table>
                 </div>
-                {locked && <PlusTeaser id="coach-recent-plus" rest="every team's head coach over the last three seasons" />}
+                {locked && <div class="mb-3"><PlusTeaser inPanel id="coach-recent-plus" rest="every team's head coach over the last three seasons" /></div>}
                 <p class="text-muted text-small" id="coach-recent-note">{`${total} teams. A coach in a first or second season has fewer games here than the others. The numbers count results on the field only, and luck is part of them.`}</p>
             </Fragment>
         )}

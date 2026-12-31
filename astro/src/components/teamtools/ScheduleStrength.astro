@@ -100,7 +100,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Schedule Strength', url: '/sche
                         </tbody>
                     </table>
                 </div>
-                {locked && <PlusTeaser id="strength-plus" rest={`the defenses and offenses each team has faced${board.over ? '' : ', and who has the hardest games left'}`} />}
+                {locked && <div class="mb-3"><PlusTeaser inPanel id="strength-plus" rest={`the defenses and offenses each team has faced${board.over ? '' : ', and who has the hardest games left'}`} /></div>}
                 <p class="text-muted text-small" id="strength-note">
                     {`Opponents carry their rating after Week ${board.week}, so a team met early counts as good as it turned out to be. Ratings are opponent-adjusted EPA a play. ${season >= TOTALS_FIRST_SEASON ? 'Bowls, the playoff and conference title games' : 'Bowls and the playoff'} are left out.`}
                 </p>

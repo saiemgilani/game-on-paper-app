@@ -221,7 +221,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
                 </p>
             </Fragment>
         )}
-        {board && locked && <PlusTeaser id="styles-plus" rest={`all ${total} offenses, their tempo, and which teams play alike`} />}
+        {board && locked && <div class="mb-3"><PlusTeaser inPanel id="styles-plus" rest={`all ${total} offenses, their tempo, and which teams play alike`} /></div>}
         {board && board.short.length > 0 && <p class="text-muted text-small" id="styles-short">Fewer than {STYLE_MIN_GAMES} games: {board.short.join(', ')}.</p>}
     </div>
 </GenericPage>

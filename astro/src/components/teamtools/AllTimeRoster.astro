@@ -31,7 +31,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Historic Roster Builder', url: 
         {options
             ? <Fragment>
                 <LineupPicker client:load groups={groups} options={options} show="season" noun="Player season" />
-                {locked && <PlusTeaser id="roster-builder-plus" rest="every college football team, with its 20 best at each spot" />}
+                {locked && <div class="mb-3"><PlusTeaser inPanel id="roster-builder-plus" rest="every college football team, with its 20 best at each spot" /></div>}
                 <p class="text-muted text-small mt-3">Passing numbers count games between two FBS teams. The rest count every game.</p>
             </Fragment>
             : options === null

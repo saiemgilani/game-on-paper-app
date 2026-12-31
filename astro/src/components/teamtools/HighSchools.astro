@@ -137,7 +137,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                         </table>
                     </div>
                 )}
-                {v.locked && <PlusTeaser id="high-schools-plus" rest={`all ${v.total.toLocaleString('en-US')} high schools, by state or by name, with every player`} />}
+                {v.locked && <div class="mb-3"><PlusTeaser inPanel id="high-schools-plus" rest={`all ${v.total.toLocaleString('en-US')} high schools, by state or by name, with every player`} /></div>}
                 {v.schools.length > SHOWN && <p class="text-muted text-small mb-1" id="high-schools-more">{`The first ${SHOWN} of ${v.schools.length.toLocaleString('en-US')} schools. Pick a state or search for a name to see others.`}</p>}
             </Fragment>
         )}

@@ -171,7 +171,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                         </table>
                     </div>
                 )}
-                {locked && <PlusTeaser id="freshman-plus" rest={`all ${teams.length} classes by position and home state, a map of where they come from and who stays home`} />}
+                {locked && <div class="mb-3"><PlusTeaser inPanel id="freshman-plus" rest={`all ${teams.length} classes by position and home state, a map of where they come from and who stays home`} /></div>}
                 <p class="text-muted text-small" id="freshman-note">
                     {[
                         'Counts come from NCAA and ESPN rosters and include walk-ons.',

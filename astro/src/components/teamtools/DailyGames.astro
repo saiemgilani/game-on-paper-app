@@ -36,6 +36,6 @@ const dayLabel = snapshotDay(day);
                 <p class="small text-muted mt-3">Finished seasons only, from 2014 on. A few box scores from those years are missing, so a player's total can be short of the official one. Your moves are saved in this browser only.</p>
             </Fragment>
         ) : (live || !locked) && <p class="text-muted" id="play-unavailable">The games are unavailable right now. Try again in a minute.</p>}
-        {locked && <PlusTeaser id="play-plus" rest="the last 30 days of daily games" />}
+        {locked && <div class="mb-3"><PlusTeaser inPanel id="play-plus" rest="the last 30 days of daily games" /></div>}
     </div>
 </GenericPage>

@@ -197,7 +197,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                             {v.count.unlisted > 0 && ` ${v.count.unlisted} came without a listed college.`}
                             {!single && ' The source leaves out about one pick a year.'}
                         </p>
-                        {v.locked && <PlusTeaser id="draft-plus" rest="every college, every draft, the players by school, position and round, and their home states" />}
+                        {v.locked && <div class="mb-3"><PlusTeaser inPanel id="draft-plus" rest="every college, every draft, the players by school, position and round, and their home states" /></div>}
                     </Fragment>
                 )}
             </Fragment>
