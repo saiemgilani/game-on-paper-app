@@ -483,11 +483,12 @@ describe('once Plus opened', () => {
     const many = [...ROWS, ...['Alabama', 'Texas', 'Michigan', 'Oregon', 'Clemson', 'Auburn'].map((s) => row('WR', s, null))];
     test('a reader without it gets the season totals and five teams, whatever the address asks for', async () => {
         const whole = await render('/portal?season=2026', many);
-        const free = await render('/portal?season=2026&position=QB&sort=gains&team=61', many, { flagOverrides: { 'gop-plus': true, 'cfb-portal-team': true } });
+        const free = await render('/portal?season=2026&pos=QB&sort=gains&team=61', many, { flagOverrides: { 'gop-plus': true, 'cfb-portal-team': true } });
         expect(whole.props.totals!.teams.length).toBeGreaterThan(5);
         expect(free.props.totals!.total).toEqual(whole.props.totals!.total);
         expect(free.props.totals).toMatchObject({ positions: [], days: [] });
-        expect(free.props.totals!.teams).toHaveLength(5);
+        expect(free.props.totals!.teams).toEqual(sortPortalTeams(whole.props.totals!.teams, 'losses', false).slice(0, 5));
+        expect(free.props.position).toBe(whole.props.position);
         expect(free.props.team).toBeNull();
         expect(free.html).toContain('id="portal-plus"');
         expect(free.html).not.toContain('id="portal-position-table"');

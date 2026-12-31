@@ -89,7 +89,7 @@ export async function prepareCoachCompare(Astro: AstroGlobal): Promise<CoachComp
     const { picks, dropped } = comparePicks(q.getAll('coach'), all);
     if (locked) {
         const coaches = picks.slice(0, FREE_COACHES).map((p) => ({ ...p, career: recordsOnly(career(all, p.slug)!), style: null }));
-        return { locked, by, names: coachNames(all).map((n) => n.coach), coaches, lines: [], dropped, styles: false };
+        return { locked, by, names: coachNames(all).map((n) => n.coach), coaches, lines: [], dropped: dropped + picks.length - coaches.length, styles: false };
     }
     let styles: Map<string, SDVCoachCareer> | null = null;
     if (picks.length) try { styles = await retrieveCoachStyles(); } catch (e) {

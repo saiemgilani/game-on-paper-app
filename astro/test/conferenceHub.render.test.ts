@@ -303,6 +303,11 @@ test('once Plus opened, the side by side stays free and its depth is a card', as
     const props = { conference: 'SEC', view: view('SEC', 2025, 'Big Ten'), stamp: null };
     const flags = { 'cfb-conference-hub': true, 'cfb-conference-compare': true, 'gop-plus': true };
     const url = 'https://gameonpaper.com/conference/sec?vs=big-ten';
+    const { prepareHubCompare } = await import('../src/routes/seasonTools');
+    // the decision itself: no read behind the card, and none of it for a pick without a second conference
+    expect(await prepareHubCompare({ flagOverrides: flags } as any, 'SEC', props.view)).toEqual({ compareLocked: true });
+    expect(await prepareHubCompare({ flagOverrides: flags } as any, 'SEC', { ...props.view, vs: null })).toEqual({});
+    expect(await prepareHubCompare({ flagOverrides: { ...flags, 'cfb-conference-compare': false } } as any, 'SEC', props.view)).toEqual({});
     const [plain, free] = [await render(ConferenceHubPage, props, url, flags), await render(ConferenceHubPage, { ...props, compareLocked: true }, url, flags)];
     expect(plain).not.toContain('id="conference-compare-plus"');
     expect(free).toContain('id="conference-compare-plus"');

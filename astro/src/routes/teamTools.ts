@@ -84,7 +84,7 @@ export async function prepareTeamCompare(Astro: AstroGlobal, league: FootballLea
     Astro.locals.league = league;
     const { picks: asked, dropped } = parsePicks(Astro.url.searchParams, league), locked = playerSectionLocked(Astro.locals);
     const picks = locked ? asked.slice(0, FREE_TEAMS) : asked;
-    const base = { league, picks, dropped, locked };
+    const base = { league, picks, dropped: dropped + asked.length - picks.length, locked };
     if (picks.length === 0) {
         setCache(Astro, { ...HOLD, tags: ['season', league] });
         return { ...base, teams: [], rosters: {} };

@@ -105,8 +105,9 @@ test('the access review distinguishes gated panels from open pages and flags cop
         }
     }
     expect(find('nba', 'Team cap sheet').launch.tiers[0].access).toBe('Teaser');
-    expect(report.review).toEqual(expect.arrayContaining(['nba-team-cap-sheet', 'player-pass-direction', 'bball-season-search', 'bball-similar-players']));
+    expect(report.review).toEqual(expect.arrayContaining(['nba-team-cap-sheet', 'bball-season-search', 'bball-similar-players']));
     expect(report.review).not.toContain('bball-war');
+    expect(report.review).not.toContain('player-pass-direction');
     const included = (scope: string) => report.descriptions.find(d => d.scope === scope)!.names;
     expect(included('nfl')).not.toContain('Player WAR');
     expect(included('cfb')).toContain('Player WAR');

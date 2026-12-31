@@ -95,7 +95,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                 {shown.length > 0 && <div class="col-auto"><a class="btn btn-sm btn-link" style="min-height: 44px; align-content: center" href={comparisonLink([])}>Clear coaches</a></div>}
             </form>
         )}
-        {dropped > 0 && <p class="text-muted text-small" id="coach-compare-dropped">{`${dropped === 1 ? 'One name is' : `${dropped} names are`} not shown: no FBS head coach since ${COACH_FIRST_SEASON} has the name, or there were more than ${COMPARE_MAX}.`}</p>}
+        {dropped > 0 && <p class="text-muted text-small" id="coach-compare-dropped">{`${dropped === 1 ? 'One name is' : `${dropped} names are`} not shown: no FBS head coach since ${COACH_FIRST_SEASON} has the name, or there were more than ${most}.`}</p>}
         {coaches !== null && shown.length === 0 && <p class="text-muted" id="coach-compare-empty">{locked ? 'Pick two coaches.' : 'Pick two to four coaches.'}</p>}
         {shown.length === 1 && <p class="text-muted text-small">Add another coach to compare records side by side.</p>}
         {shown.length > 0 && (

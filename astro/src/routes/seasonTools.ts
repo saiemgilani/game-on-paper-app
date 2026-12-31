@@ -11,6 +11,7 @@ import { conferenceCompare, type ConferenceCompare } from '../utils/conferenceCo
 import { members } from '../utils/conferenceHub';
 import type { LadderTeamRow } from '../utils/conferenceLadder';
 import { METRIC_YEAR } from '../utils/constants';
+import { isFeatureEnabled } from '../utils/features';
 import { depthChart } from '../utils/depthChart';
 import { FIELD_FIRST_SEASON, fieldSide, type FieldSide } from '../utils/fieldMatchup';
 import { PLUS_TEASER_ROWS, playerSectionLocked, teaserCutsBoard } from '../utils/plus';
@@ -167,6 +168,13 @@ export async function prepareConferenceCompare(rows: readonly LadderTeamRow[], s
         console.error(`ERROR while reading the games of ${conference} and ${vs}: ${e}`);
         return null;
     }
+}
+
+/** The comparison under two conferences ('cfb-conference-compare'): nothing when none was picked, a card in its place for a reader without Plus once it launched (no read), null when the read failed. */
+export async function prepareHubCompare(locals: App.Locals, conference: string, view: { rows: readonly LadderTeamRow[]; season: number; vs: string | null } | null): Promise<{ compare?: ConferenceCompare | null; compareLocked?: true }> {
+    if (!view?.vs || !isFeatureEnabled('cfb-conference-compare', locals)) return {};
+    if (playerSectionLocked(locals)) return { compareLocked: true };
+    return { compare: await prepareConferenceCompare(view.rows, view.season, conference, view.vs) };
 }
 
 export interface YardsProps {

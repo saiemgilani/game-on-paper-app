@@ -34,22 +34,24 @@ export interface TeamProfileData {
     portalLocked?: boolean;
 }
 
-/** The strip's three reads, two for a reader without Plus once it launched (`portalLocked`). A failed one drops its part, and `failed` keeps that render out of the cache. */
-async function loadPulse(id: string, now: Date, portalLocked: boolean): Promise<{ pulse: TeamPulse; failed: boolean }> {
+/** The strip's three reads. A failed one drops its part, and `failed` keeps that render out of the cache. For a reader without Plus once it launched (`locked`) the portal count is
+ * left out, and `portalLocked` says there was one. */
+async function loadPulse(id: string, now: Date, locked: boolean): Promise<{ pulse: TeamPulse; portalLocked: boolean; failed: boolean }> {
     const season = footballSeason(now);
     const portalSeason = portalSeasonOn(easternDay(now.toISOString())!);
     const [schedule, weeks, portalRows] = await Promise.all([
         retrieveTeamSchedule(season, id, 'cfb'),
         retrieveTeamRatingsWeekly(season, id, 'cfb'),
         // the status alone: the error text can carry the read's URL
-        portalLocked ? [] : retrievePortalRows(portalSeason).catch((e) => { console.error(`team pulse: the ${portalSeason} portal read failed (${e?.status ?? 'no status'})`); return null; }),
+        retrievePortalRows(portalSeason).catch((e) => { console.error(`team pulse: the ${portalSeason} portal read failed (${e?.status ?? 'no status'})`); return null; }),
     ]);
     // no rows is a season the portal has not opened yet, which is not a count of zero
     const count = portalRows?.length ? portalTotals(portalRows, portalSeason, easternDay).teams.find((t) => t.id === Number(id)) : undefined;
     return {
+        portalLocked: locked && count !== undefined,
         pulse: {
             game: pulseGame(schedule.events, Number(id), now.getTime()),
-            portal: count ? { season: portalSeason, losses: count.losses, gains: count.gains, net: count.net, open: count.open } : null,
+            portal: count && !locked ? { season: portalSeason, losses: count.losses, gains: count.gains, net: count.net, open: count.open } : null,
             rating: pulseRating(weeks ?? [], season),
         },
         failed: schedule.failed || weeks === null || portalRows === null,
@@ -90,12 +92,11 @@ export async function loadTeamProfile(Astro: AstroGlobal, league: League): Promi
     }
     const hub = isFeatureEnabled('team-hub', Astro.locals);
     const pulseOn = league === 'cfb' && isFeatureEnabled('cfb-team-pulse', Astro.locals);
-    const portalLocked = pulseOn && playerSectionLocked(Astro.locals);
     const now = new Date();
     const [teamSummaries, coachSeasons, strip] = await Promise.all([
         retrieveTeamSummaries({ team_id: Number(id), league }),
         hub ? retrieveTeamCoachSeasons({ team_id: id, league }) : undefined,
-        pulseOn ? loadPulse(id, now, portalLocked) : undefined,
+        pulseOn ? loadPulse(id, now, playerSectionLocked(Astro.locals)) : undefined,
     ]);
     // the page's own hold is three days (astro.config.mjs), too long for a next game or a portal count
     if (strip) Astro.cache.set({ maxAge: pulseMaxAge(strip.pulse.game, now.getTime()), swr: PULSE_MAX_AGE, tags: ['team'] });
@@ -105,5 +106,5 @@ export async function loadTeamProfile(Astro: AstroGlobal, league: League): Promi
         Astro.cache.set(false);
         Astro.response.headers.set('Cache-Control', 'no-store');
     }
-    return { league, id, team, percentiles, teamSummaries, seasonBands, ...(hub ? { coachSeasons } : {}), ...(strip ? { pulse: strip.pulse, portalLocked } : {}) };
+    return { league, id, team, percentiles, teamSummaries, seasonBands, ...(hub ? { coachSeasons } : {}), ...(strip ? { pulse: strip.pulse, portalLocked: strip.portalLocked } : {}) };
 }

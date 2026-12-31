@@ -10,7 +10,7 @@ import { failed, held, seasonOf } from './programBoards';
 
 export interface FreshmanProps {
     season: number; seasons: number[];
-    /** past the Plus paywall's edge: the largest classes only, without the home states or positions. The picks of the address are ignored */
+    /** past the Plus paywall's edge: the largest classes and the season's totals only, without the lists by state and position. The picks of the address are ignored */
     locked: boolean;
     /** null: the read failed. undefined: the season has no rosters yet */
     view: { classes: FreshmanClasses; pick: FreshmanPick; board: FreshmanBoard } | null | undefined;

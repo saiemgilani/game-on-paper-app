@@ -84,7 +84,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Teams', url: leaguePath(league,
             {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-secondary">Compare</button></div>
         </form>
-        {dropped > 0 && <p class="text-muted text-small" id="team-compare-dropped">{dropped === 1 ? 'One pick is' : `${dropped} picks are`} not shown: {league === 'cfb' ? 'the team was not in FBS that season, or' : 'there is no such season, or'} there were more than {MAX_TEAMS}.</p>}
+        {dropped > 0 && <p class="text-muted text-small" id="team-compare-dropped">{dropped === 1 ? 'One pick is' : `${dropped} picks are`} not shown: {league === 'cfb' ? 'the team was not in FBS that season, or' : 'there is no such season, or'} there were more than {most}.</p>}
         {teams === null && <p class="text-muted" id="team-compare-unavailable">The comparison is temporarily unavailable. Please try again shortly.</p>}
         {teams !== null && shown.length === 0 && <p class="text-muted" id="team-compare-empty">Pick two{!locked && ' to four'} teams, each from any season.</p>}
         {locked && <PlusTeaser inPanel id="compare-plus" rest={league === 'cfb' ? 'three or four teams side by side, with what each did in the transfer portal,' : 'three or four teams side by side'} />}

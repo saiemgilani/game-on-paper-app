@@ -96,7 +96,7 @@ const { losses, gains, open } = totals?.total ?? { losses: 0, gains: 0, open: 0 
 const noun = position ? `${position} ` : '';
 const h1 = `${season} Transfer Portal`;
 const title = `${season} College Football Transfer Portal by Team`;
-const description = `How many players each FBS team has lost and gained in the ${season} college football transfer portal, with totals by position and by day.`;
+const description = `How many players each FBS team has lost and gained in the ${season} college football transfer portal${locked ? '' : ', with totals by position and by day'}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: "Transfer Portal", url: "/portal", active: true }];
 // a past season is its own page to a search engine; a position or a sort is not
 const canonical = withParams("/portal", { season: String(season) }, { season: String(seasons[0]) });

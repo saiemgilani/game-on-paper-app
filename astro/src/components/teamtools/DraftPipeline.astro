@@ -61,7 +61,7 @@ const spans: [DraftSpan, string][] = v ? [...Array.from({ length: v.newest - DRA
 const yearMost = Math.max(1, ...(v?.years.map((y) => y.picks) ?? []));
 const BAR = 32, BARS = 96;
 const title = 'NFL Draft Picks by College';
-const description = 'Which colleges send players to the NFL, by draft, round, position and home state.';
+const description = `Which colleges send players to the NFL${v?.locked ? '' : ', by draft, round, position and home state'}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/draft" breadcrumbs={breadcrumbs} canonicalPath="/draft">

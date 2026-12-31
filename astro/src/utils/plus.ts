@@ -455,7 +455,7 @@ export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, ne
         ['cfb-roster-board', 'transfers on the roster board'], ['cfb-team-pulse', 'the portal count on team pages'],
     ],
     'college football coaches: ': [
-        ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'two coaches compared in full'],
+        ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'up to four coaches compared in full'],
     ],
     'college football recruiting and the draft: ': [
         ['cfb-draft-pipeline', "every program's draft picks"], ['cfb-high-schools', 'every high school'], ['cfb-freshman-classes', 'every freshman class'],
