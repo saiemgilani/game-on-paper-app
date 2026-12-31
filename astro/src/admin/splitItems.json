@@ -82,6 +82,11 @@
        "note": "Adds the 14 pass, run and havoc columns to the free side. Visitors lose about 136."
       },
       {
+       "id": "more",
+       "title": "27 more stats Plus, the other 135 free",
+       "note": "Adds to Plus: EPA per drive (9), EPA per game (9), net start position (1), red zone (6) and strength faced (2). Visitors lose charts of those 27."
+      },
+      {
        "id": "free",
        "title": "Free in both",
        "note": "Visitors lose nothing. Plus keeps the 25 advanced stats, all-time and program views and player charts."
@@ -127,6 +132,11 @@
        "note": "Visitors lose charts of third-down success, third-down distance and red-zone success."
       },
       {
+       "id": "red",
+       "title": "Red zone Plus in the chart builder, third down free",
+       "note": "Goes with the 27-stat choice for the chart builder. Visitors lose charts of red-zone success."
+      },
+      {
        "id": "free",
        "title": "Make the Situational board free",
        "note": "Visitors gain a board. Plus loses one of its five team boards."
@@ -150,6 +160,11 @@
        "id": "leave",
        "title": "Leave them",
        "note": "Plus sells the adjusted and expected numbers beside them, which are nowhere free."
+      },
+      {
+       "id": "faced",
+       "title": "Strength faced Plus in the chart builder, the rest free",
+       "note": "Goes with the 27-stat choice for the chart builder. Visitors lose charts of opponent strength and keep turnovers and pace."
       },
       {
        "id": "plus",
