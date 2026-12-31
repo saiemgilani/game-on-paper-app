@@ -369,7 +369,8 @@ export const basketball = {
     // The team page links it. Off: the site's 404 and no link.
     'bball-preseason': 'preview',
     // Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog,
-    // at home and away, and its games over the total (schedule, game_lines). The team page links it. Off: the site's 404 and no link.
+    // at home and away, and its games over the total (schedule, game_lines). A team with few priced games is listed below the ranked ones. The team page
+    // links it. Off: the site's 404 and no link.
     'bball-betting-record': 'preview',
     // Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs
     // over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.

@@ -7,7 +7,7 @@ import { NBA_READ_TIMEOUT_MS } from '../../resources/nbaGames';
 import { retrieveRowsFrom } from '../../resources/sdv';
 import { isFeatureEnabled } from '../../utils/features';
 import { leagueSource, PRO_LEAGUES, type BasketballLeague } from '../../utils/league';
-import { BET_COLUMNS, coachRuns, gamesByTeam, RANGE_SORTS, RANGE_STATS, rangeOrder, tallyPct, teamBets, teamRange, type BetColumn, type BetLine, type CoachSeasonRow, type GameRow, type LineRow, type RangeLine, type RangeSort, type RangeStat, type TeamGame } from '../../utils/bballTeamGames';
+import { BET_COLUMNS, coachRuns, gamesByTeam, RANGE_SORTS, RANGE_STATS, rangeOrder, rankBets, teamBets, teamRange, type BetLine, type BetSort, type CoachSeasonRow, type GameRow, type LineRow, type RangeLine, type RangeSort, type RangeStat, type TeamGame } from '../../utils/bballTeamGames';
 import { seasonCache, setCache, uncacheable } from './cache';
 
 const TTL = 6 * 60 * 60;
@@ -17,8 +17,7 @@ const SCHEDULE = 'id,game_date,season_type,type_abbreviation,status_type_complet
 
 interface Common { league: BasketballLeague; seasons: number[]; season: number }
 export interface TeamRangeParams extends Common { stat: RangeStat; trim: boolean; sort: RangeSort; rows: { team: Team; line: RangeLine }[] }
-export type BetSort = BetColumn | 'edge';
-export interface TeamBetsParams extends Common { sort: BetSort; /** a row a head coach's own games, not a team's */ byCoach: boolean; rows: { team: Team; coach?: string; line: BetLine }[] }
+export interface TeamBetsParams extends Common { sort: BetSort; /** a row a head coach's own games, not a team's */ byCoach: boolean; /** the first `ranked` rows have `floor` games or more in the sorted column */ ranked: number; floor: number; rows: { team: Team; coach?: string; /** finished games, with a line or not */ games: number; line: BetLine }[] }
 export type Prep<T> = { notFound: true } | { unavailable: true } | T;
 
 async function read<T>(league: BasketballLeague, table: string, query: Record<string, string>, source = BASKETBALL[league].gamesSource): Promise<T[]> {
@@ -61,7 +60,6 @@ export function prepareTeamRange(Astro: AstroGlobal, league: BasketballLeague): 
 
 export function prepareTeamBets(Astro: AstroGlobal, league: BasketballLeague): Promise<Prep<TeamBetsParams>> {
     const sort: BetSort = Astro.url.searchParams.get('sort') === 'edge' ? 'edge' : BET_COLUMNS.find((c) => c === Astro.url.searchParams.get('sort')) ?? 'all';
-    const value = (l: BetLine) => (sort === 'edge' ? l.edge : tallyPct(l.ats[sort]) ?? -1);
     const byCoach = Astro.url.searchParams.get('by') === 'coach';
     return prepare(Astro, league, 'bball-betting-record', async (season, teams) => {
         const [priced, heads] = await Promise.all([
@@ -72,6 +70,6 @@ export function prepareTeamBets(Astro: AstroGlobal, league: BasketballLeague): P
         const subjects: { team: Team; coach?: string; games: TeamGame[] }[] = byCoach
             ? teams.flatMap(({ team, games }) => coachRuns(games, heads.filter((h) => String(h.team_id) === String(team.team_id))).map((r) => ({ team, coach: r.coach.coach ?? '—', games: r.games })))
             : teams;
-        return { sort, byCoach, rows: subjects.flatMap(({ team, coach, games }) => { const line = teamBets(games, lines); return line ? [{ team, ...(coach ? { coach } : {}), line }] : []; }).sort((a, b) => value(b.line) - value(a.line) || b.line.edge - a.line.edge) };
+        return { sort, byCoach, ...rankBets(subjects.flatMap(({ team, coach, games }) => { const line = teamBets(games, lines); return line ? [{ team, ...(coach ? { coach } : {}), games: games.length, line }] : []; }), sort) };
     });
 }
