@@ -28,7 +28,7 @@ interface ProcessedAdvancedMetric {
     added: number
 }
 
-/** All null on an overtime two-point try whose score ESPN got wrong: sportsdataverse-py leaves it out rather than guess. */
+/** Null on an overtime two-point try whose score ESPN got wrong (`after` can still be there on the game's last play). */
 interface ProcessedWinProbability {
     before: number | null
     after: number | null
@@ -494,15 +494,15 @@ export interface ProcessedPlay {
   week: number
   weight: number
   winProbability: ProcessedWinProbability
-  wp_after: number
+  wp_after: number | null
   wp_after_naive: number
-  wp_before: number
+  wp_before: number | null
   wp_before_naive: number
   wp_fail?: number
   wp_succeed?: number
   wp_touchback: number
   wp_touchback_naive: number
-  wpa: number
+  wpa: number | null
   wpa_naive: number
   xp_wp?: number
   xpass?: number

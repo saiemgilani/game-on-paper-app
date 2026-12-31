@@ -88,4 +88,10 @@ describe("playerExtremes", () => {
         expect(m.size).toBe(2);
         expect(m.get("7")?.LNG).toBeNull();
     });
+
+    test("a play with no win probability is not a best of zero", () => {
+        const m = playerExtremes([{ rusher_player_name: 7, wpa: null }, { rusher_player_name: 7, wpa: -0.04 }, { rusher_player_name: 8, wpa: null }], "rusher_player_name");
+        expect(m.get("7")?.WPA_MAX).toBe(-0.04);
+        expect(m.get("8")?.WPA_MAX).toBeNull();
+    });
 });

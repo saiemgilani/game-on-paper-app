@@ -140,7 +140,7 @@ export function playerExtremes(
         const key = String(id);
         const cur = out.get(key) ?? { EPA_MAX: null, WPA_MAX: null, LNG: null };
         const epa = Number(play["EPA"]);
-        const wpa = Number(play["wpa"]);
+        const wpa = play["wpa"] == null ? NaN : Number(play["wpa"]); // Number(null) is 0
         if (Number.isFinite(epa)) cur.EPA_MAX = cur.EPA_MAX == null ? epa : Math.max(cur.EPA_MAX, epa);
         if (Number.isFinite(wpa)) cur.WPA_MAX = cur.WPA_MAX == null ? wpa : Math.max(cur.WPA_MAX, wpa);
         if (yardField) {
