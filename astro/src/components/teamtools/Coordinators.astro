@@ -34,6 +34,7 @@ const url = (change: { side?: Side; season?: number | 'all' | null; sort?: Coord
     const v = { side, season: all ? 'all' as const : missingSeason ?? season, sort, ...change };
     return coordinatorsPath({ side: v.side, season: v.season === seasons[0] ? null : v.season, sort: v.sort === (locked ? 'rating' : 'above') || v.season === 'all' ? null : v.sort });
 };
+const allMark = locked && plusMark(url({ season: 'all' }), Astro.locals);
 const sortHref = (key: CoordinatorSort) => keep(url({ sort: key }));
 const epa = (n: number | null) => (n === null ? '—' : formatNumber(n, 2, 2));
 const signed = (n: number | null) => (n === null ? '—' : `${Math.round(n * 100) > 0 ? '+' : ''}${formatNumber(n, 2, 2)}`);
@@ -68,8 +69,9 @@ const note = [
                 <select id="coordinators-season" class="form-select form-select-sm w-auto mw-100" style="min-height: 44px" aria-label="Season" onchange={SELECT_NAV}>
                     {board?.kind === 'coach' && <option selected disabled>Pick a season</option>}
                     {missingSeason && <option selected disabled>{missingSeason} unavailable</option>}
-                    <option value={url({ season: 'all' })} selected={all}>All seasons{locked && plusMark(url({ season: 'all' }), Astro.locals)}</option>
+                    {!allMark && <option value={url({ season: 'all' })} selected={all}>All seasons</option>}
                     {seasons.filter(s => s !== missingSeason).map((s) => <option value={url({ season: s })} selected={s === season}>{s}{plusMark(url({ season: s }), Astro.locals)}</option>)}
+                    {allMark && <option value={url({ season: 'all' })} selected={all}>All seasons{allMark}</option>}
                 </select>
                 {season !== null && !locked && (
                     <select id="coordinators-sort" class="form-select form-select-sm w-auto mw-100" style="min-height: 44px" aria-label="Order" onchange={SELECT_NAV}>

@@ -19,6 +19,7 @@ import { menuLocals } from "../utils/viewAs";
 import { currentTab, shortcuts, SITE_MENU_FLAG } from "../utils/siteMenu";
 import { siteMenuView } from "../utils/siteMenuView";
 import SiteMenu from "./SiteMenu.astro";
+import PlusLast from "./PlusLast.astro";
 import SiteTabs from "./SiteTabs.astro";
 import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusGoldViewer } from "../utils/plusLogo";
 
@@ -102,7 +103,7 @@ const row = menu && (() => {
                         <a class="nav-link px-2 link-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
                             Leaderboards
                         </a>
-                        <ul class="dropdown-menu">
+                        <ul class="dropdown-menu"><PlusLast>
                             <h6 class="dropdown-header">Team Level</h6>
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/teams/differential`)}>Net Statistics</a></li>
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/teams/offensive`)}>Offensive</a></li>
@@ -131,14 +132,14 @@ const row = menu && (() => {
                                     <h6 class="dropdown-header">Head Coaches</h6>
                                     <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/coaches/pace`)}>Pace &amp; Tendencies</a></li>
                                     <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/coaches/fourth-downs`)}>Fourth Downs</a></li>
-                                    <li><a class="dropdown-item" href={lp(`/coaches/pace`)}>Careers</a></li>
+                                    <li><a class="dropdown-item" href={lp(`/coaches/pace`)}>Careers{pm("/coaches/pace")}</a></li>
                                 </Fragment>
                             )}
                             {/* 'nfl-coordinators' (ACC-2026-0357): the NFL only, listed only once the flag is public */}
                             {league === 'nfl' && isFeaturePublic("nfl-coordinators", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/nfl/coordinators", Astro.url.search)} id="nav-coordinators">Coordinators</a></li>)}
                             {/* 'cfb-coach-wins', 'cfb-coach-records' (ACC-2026-0573, 0574): college only, listed only once their flags are public; the other coach pages are tabs on these */}
                             {league === 'cfb' && isFeaturePublic("cfb-coach-wins", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches", Astro.url.search)} id="nav-coach-wins">Wins Above Expected</a></li>)}
-                            {league === 'cfb' && isFeaturePublic("cfb-coach-records", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches/records", Astro.url.search)} id="nav-coach-records">Coach Records</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-coach-records", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/head-coaches/records", Astro.url.search)} id="nav-coach-records">Coach Records{pm("/head-coaches/records")}</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-travel", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/travel", Astro.url.search)} id="nav-travel">Travel and Rest</a></li>)}
                             {/* 'form' (S1): listed only once the flag is public, so preview renders stay main's bytes; in preview the
                                 page is reached by URL */}
@@ -186,16 +187,16 @@ const row = menu && (() => {
                             {/* 'cfb-team-styles' (ACC-2026-0584 to 0586): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-team-styles", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/styles", Astro.url.search)} id="nav-styles">Offense Styles</a></li>)}
                             {/* 'cfb-win-totals', 'cfb-schedule-strength', 'cfb-roster-continuity', 'cfb-field-matchup' (ACC-2026-0579, 0551 to 0553): college only, listed only once their flags are public */}
-                            {league === 'cfb' && isFeaturePublic("cfb-win-totals", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/win-totals", Astro.url.search)} id="nav-win-totals">Win Totals</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-win-totals", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/win-totals", Astro.url.search)} id="nav-win-totals">Win Totals{pm("/win-totals")}</a></li>)}
                             {/* 'cfb-yards-projections' (ACC-2026-0582): college only, listed only once the flag is public */}
-                            {league === 'cfb' && isFeaturePublic("cfb-yards-projections", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/yards", Astro.url.search)} id="nav-yards">Yards Projections</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-yards-projections", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/yards", Astro.url.search)} id="nav-yards">Yards Projections{pm("/yards")}</a></li>)}
                             {/* 'cfb-line-board', 'cfb-betting-record' (ACC-2026-0577, 0578): college only, listed only once their flags are public */}
-                            {league === 'cfb' && isFeaturePublic("cfb-line-board", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/lines", Astro.url.search)} id="nav-lines">Lines</a></li>)}
-                            {league === 'cfb' && isFeaturePublic("cfb-betting-record", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/against-the-spread", Astro.url.search)} id="nav-against-the-spread">Against the Spread</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-line-board", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/lines", Astro.url.search)} id="nav-lines">Lines{pm("/lines")}</a></li>)}
+                            {league === 'cfb' && isFeaturePublic("cfb-betting-record", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/against-the-spread", Astro.url.search)} id="nav-against-the-spread">Against the Spread{pm("/against-the-spread")}</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-schedule-strength", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/schedule-strength", Astro.url.search)} id="nav-schedule-strength">Schedule Strength</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-roster-continuity", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/continuity", Astro.url.search)} id="nav-continuity">Roster Continuity</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-field-matchup", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/field-matchup", Astro.url.search)} id="nav-field-matchup">Field Matchup</a></li>)}
-                        </ul>
+                        </PlusLast></ul>
                     </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link px-2 link-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
@@ -240,14 +241,14 @@ const row = menu && (() => {
                                     <a class="nav-link px-2 link-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
                                         {m.label}
                                     </a>
-                                    <ul class="dropdown-menu">
+                                    <ul class="dropdown-menu"><PlusLast>
                                         {m.sections.map((s) => (
                                             <Fragment>
                                                 {s.heading && (<h6 class="dropdown-header">{s.heading}</h6>)}
                                                 {s.items.map((i) => (<li><a class="dropdown-item" href={lp(i.path)}>{i.label}{pm(i.path)}</a></li>))}
                                             </Fragment>
                                         ))}
-                                    </ul>
+                                    </PlusLast></ul>
                                 </li>
                             ))}
                             {bball.rest.map((m) => (<li><a href={lp(m.path)} class="nav-link px-2 link-secondary">{m.label}</a></li>))}
@@ -257,7 +258,7 @@ const row = menu && (() => {
                         <a class="nav-link px-2 link-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
                             Tools
                         </a>
-                        <ul class="dropdown-menu">
+                        <ul class="dropdown-menu"><PlusLast>
                             {football && (<li><a href={lp("/game/matchup")} class="dropdown-item">Matchup Builder</a></li>)}
                             {/* behind the 'stat-search' flag: middleware 404s the page for everyone else */}
                             {football && isFeatureEnabled("stat-search", viewer) && (<li><a href={lp("/search/seasons")} class="dropdown-item">{isFeatureEnabled("season-finder-v2", viewer) ? "Season Finder" : "Season Search"}{pm("/search/seasons")}</a></li>)}
@@ -275,7 +276,7 @@ const row = menu && (() => {
                             {football && isFeaturePublic("team-series", viewer) && (<li><a href={carryAdminParams(lp("/series"), Astro.url.search)} class="dropdown-item" id="nav-team-series">All-Time Series</a></li>)}
                             {league === 'cfb' && isFeaturePublic("playoff-projection", viewer) && (<li><a href="/playoff" class="dropdown-item">Playoff Projection</a></li>)}
                             {/* college football's link shows in preview; the other leagues' only once the flag is public, so their preview renders stay main's bytes (the NBA and NFL byte-identity captures): promoting the flag adds it to every league's Tools menu */}
-                            {(league === 'cfb' ? isFeatureEnabled("prediction-tracker", viewer) : predictionTrackerPublic(league, viewer)) && (<li><a href={carryAdminParams(lp("/predictions"), Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}
+                            {(league === 'cfb' ? isFeatureEnabled("prediction-tracker", viewer) : predictionTrackerPublic(league, viewer)) && (<li><a href={carryAdminParams(lp("/predictions"), Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker{pm("/predictions")}</a></li>)}
                             {/* 'guides' (ACC-2026-0613): football only, listed only once the flag is public */}
                             {(league === 'cfb' || league === 'nfl') && isFeaturePublic("guides", viewer) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/guides"), Astro.url.search)} id="nav-guides">Guides</a></li>)}
                             {/* the league's sport once the glossary holds both (utils/glossaryNav.ts glossaryNavHref): every term one click away */}
@@ -285,7 +286,7 @@ const row = menu && (() => {
                             <li><a href={carryAdminParams(sitePagePath(league, "/changelog", viewer), Astro.url.search)} class="dropdown-item">Changelog</a></li>
                             {/* only once 'pro' is public, like the NBA entry: the Header is on every cached page */}
                             {league === 'cfb' && isFeaturePublic("pro", viewer) && (<li><a href="/pro" class="dropdown-item">Game on Paper Pro</a></li>)}
-                        </ul>
+                        </PlusLast></ul>
                     </li>)}
                     {/* only in a render the middleware authenticated with the gop_admin cookie, which it forces
                         out of Workers Caching (withPreviewCacheGuard): no cached public copy ever carries it, and an

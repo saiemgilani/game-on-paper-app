@@ -172,7 +172,9 @@ describe('special teams render', () => {
         expect(html).not.toContain('9005');
         expect(html).toContain('id="plus-teaser"');
         expect(html).toContain('"isAccessibleForFree":false');
-        expect(html).toMatch(/>All-Time \(Plus\)</);
+        // under the free seasons, where it leads them before Plus opens
+        expect(html).toMatch(/>\d{4}<\/option>\s*<option[^>]*>All-Time \(Plus\)<\/option>\s*<\/select>/);
+        expect(await render({ rows })).toMatch(/<select data-leader-view="season"[^>]*>\s*<option[^>]*>All-Time</);
         expect(body(await render({ rows }))).toHaveLength(20);
     }, 60_000);
 

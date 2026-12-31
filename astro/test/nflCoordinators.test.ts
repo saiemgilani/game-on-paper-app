@@ -285,6 +285,7 @@ describe('Plus and failures', () => {
             expect(units.map((u) => u.row.rank)).toEqual(units.map((u) => u.row.rank).toSorted((a, b) => a! - b!));
             const { page, text } = await open(path, LAUNCHED);
             expect(page).toContain('id="coordinators-plus"');
+            expect(page).toMatch(/\d{4}(?: \(Plus\))?<\/option>\s*<option[^>]*>All seasons \(Plus\)/);
             expect(text).not.toMatch(/Vs\. Expected|Talent |Change\b/);
             expect(props.sort).toBe('rating');
         }

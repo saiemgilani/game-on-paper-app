@@ -664,7 +664,8 @@ describe('once Plus opened, a reader without it (owner 2026-12-31)', () => {
             expect(feed.calls).toEqual([]);
             expect(cards(got)).toBe(1);
             expect(got).not.toContain('<thead');
-            expect(got).toMatch(/Career \(Plus\)/);
+            // this season, the free board, leads the list
+            expect(got).toMatch(new RegExp(`id="coach-season"[^>]*>\\s*<option[^>]*>${METRIC_YEAR}<[\\s\\S]*>Career \\(Plus\\)`));
         }
     }, 60_000);
 });

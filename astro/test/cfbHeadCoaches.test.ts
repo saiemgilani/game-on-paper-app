@@ -344,6 +344,7 @@ describe('once Plus opened, a reader without it', () => {
         checkFreeColumns(free, whole, 'coach-wins-plus', 'coach-wins-table', 5, ['Coach', 'Above expected', 'Record', 'Teams']);
         expect([props.season, props.sort, props.locked]).toEqual([2025, 'total', true]);
         // the bare address is this free board, so careers have an address of their own: a Plus view, and careers for a subscriber
+        expect(free).toMatch(/id="coach-wins-season"[^>]*>\s*<option[^>]*>\d{4}<[\s\S]*>Careers \(Plus\)/);
         const careers = /<option value="([^"]+)"[^>]*>Careers \(Plus\)<\/option>/.exec(free)?.[1] ?? '', at = new URL(careers, 'https://x.test');
         expect(isPlusGatedPage(at.pathname, { preview: true, ...PLUS_OPEN }, at.searchParams)).toBe(true);
         expect(isPlusGatedPage('/head-coaches', { preview: true, ...PLUS_OPEN }, new URLSearchParams())).toBe(false);

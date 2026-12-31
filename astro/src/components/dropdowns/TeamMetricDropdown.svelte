@@ -5,6 +5,7 @@
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
     import { keepPreviewSurface } from "../../utils/preview";
     import { track } from "../../utils/track";
+    import { freeFirst } from "../../utils/freeFirst";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
     // keeps every existing caller unchanged.
@@ -24,6 +25,8 @@
     const seasons = $derived(LEAGUES[league].seasons.filter((s) => s >= firstSeason(category)));
     // the shared three plus this league's extras (rbsdm-style nfl categories)
     const extraCategories = $derived(teamCategoriesFor(league).filter((c) => !['differential', 'offensive', 'defensive'].includes(c)).concat(flaggedCategories));
+    // the Plus boards below the free ones
+    const listed = $derived(freeFirst(extraCategories, (c) => plusCategories.includes(c)));
 
     function onChangeSeason(e) {
         onChangeValueWrapper(e.target.value, category, metric)
@@ -108,7 +111,7 @@
                 <option value="differential" selected={(category == 'differential')}>Net Statistics</option>
                 <option value="offensive" selected={(category == 'offensive')}>Offensive</option>
                 <option value="defensive" selected={(category == 'defensive')}>Defensive</option>
-                {#each extraCategories as c}
+                {#each listed as c}
                 <option value={c} selected={(category == c)}>{toTitleCase(c.replace('-', ' '))}{plusCategories.includes(c) ? ' (Plus)' : ''}</option>
                 {/each}
             </select>

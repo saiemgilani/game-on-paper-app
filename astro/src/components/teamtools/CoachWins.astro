@@ -43,8 +43,9 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                 {seasons.length > 0 && (
                     <div class="d-flex gap-2">
                         <select id="coach-wins-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                            <option value={locked ? CAREERS_LOCKED : url(null, sort)} selected={season === null}>Careers{locked && PLUS_MARK}</option>
+                            {!locked && <option value={url(null, sort)} selected={season === null}>Careers</option>}
                             {seasons.map((s) => <option value={url(s, sort)} selected={s === season}>{s}{locked && s !== season && PLUS_MARK}</option>)}
+                            {locked && <option value={CAREERS_LOCKED} selected={season === null}>Careers{PLUS_MARK}</option>}
                         </select>
                         {!locked && <select id="coach-wins-sort" class="form-select form-select-md w-auto" aria-label="Order" onchange={SELECT_NAV}>
                             <option value={url(season, 'total')} selected={sort === 'total'}>Most Wins Above Expected</option>

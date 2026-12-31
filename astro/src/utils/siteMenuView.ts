@@ -6,6 +6,7 @@ import { leaguePath, type League } from './league';
 import { isCupWindow } from './nbaCup';
 import { boardLabel } from './leaderboards';
 import { isPlusPageWithheld, PLUS_MARK, plusMark } from './plus';
+import { freeFirst } from './freeFirst';
 import { predictionTrackerPublic } from './predictions';
 import { sitePagePath } from './sitePages';
 import { isPlusTab, PREDICTIONS_PATH, siteMenu, type SiteHub, type SiteSection, type SiteTab } from './siteMenu';
@@ -31,5 +32,7 @@ export function siteMenuView(league: League, locals: App.Locals, search: string)
         .filter((s) => s.hubs.length);
     /** A hub opens on its first free page; one Plus holds whole opens on its first and says so. */
     const front = (hub: SiteHub) => hub.tabs.find((t) => !mark(t)) ?? hub.tabs[0];
-    return { sections, href, mark, front };
+    // the Plus pages after the free ones, in a hub's tabs and in a section's list
+    const ordered = sections.map((s) => ({ ...s, hubs: freeFirst(s.hubs.map((h) => ({ ...h, tabs: freeFirst(h.tabs, mark) })), (h) => mark(front(h))) }));
+    return { sections: ordered, href, mark, front };
 }

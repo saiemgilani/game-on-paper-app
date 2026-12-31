@@ -22,6 +22,8 @@
     const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, box = false, classSearch = '', keepSearch = '', allTimeMark = '', compact = false, main = null } = $props()
     const seasons = $derived(LEAGUES[league].seasons);
     const ALL_TIME = 'all-time';
+    // All-Time leads the seasons, or closes them once Plus gates it
+    const listed = $derived(allTime && allTimeMark ? [...seasons, ALL_TIME] : seasons);
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
     const choice = $derived(filter ? filterChoice(filter.conference, filter.tier) : '');
 
@@ -62,11 +64,11 @@
         <div class={compact ? "col-auto mb-3" : "col-lg-auto mb-3"}>
             <select class="form-select form-select-md" aria-label="Season" onchange={onChangeSeason}>
 				<option value="-1" disabled>{compact ? "Season" : "Choose Season..."}</option>
-				{#if allTime}
-					<option value={ALL_TIME} selected={season == null}>All-Time{allTimeMark}</option>
+				{#if allTime && !allTimeMark}
+					<option value={ALL_TIME} selected={season == null}>All-Time</option>
 				{/if}
-				{#each seasons as s}
-					<option value={s} selected={(season == s)}>{s}</option>
+				{#each listed as s}
+					<option value={s} selected={(season == s) || (s === ALL_TIME && season == null)}>{s === ALL_TIME ? `All-Time${allTimeMark}` : s}</option>
 				{/each}
             </select>
         </div>
