@@ -1,6 +1,7 @@
 ---
 import type { ProcessedPlay } from '../../../resources/python';
 import { formatYardline, roundNumber, cleanAbbreviation } from '../../../utils/misc';
+import { wpPercent } from '../../../utils/numberDisplay';
 import DecisionCard from './DecisionCard.astro';
 import { fourthDownActual as fourthDownActualOf, isGradedFourthDown } from '../../../utils/fourthDown';
 
@@ -48,8 +49,8 @@ const signed = (n: number | null | undefined): string => {
 <div class="ms-sm-auto col-lg-6">
 <p style="text-align: center;"><strong>Score:</strong> {cleanAbbreviation(awayTeam)} {play.awayScore}, {cleanAbbreviation(homeTeam)} {play.homeScore}</p>
 <p style="text-align: center;"><strong>Drive Summary:</strong> {play.drive_play_index} play{(play.drive_play_index) == 1 ? "" : "s"}, {play.drive_total_yards} yards</p>
-<p style="text-align: center;"><strong>Win Probability (Before):</strong> {roundNumber(play.winProbability.before * 100, 3, 1)}%</p>
-<p style="text-align: center;"><strong>Win Probability (After):</strong> {roundNumber(play.winProbability.after * 100, 3, 1)}%</p>
+<p style="text-align: center;"><strong>Win Probability (Before):</strong> {wpPercent(play.winProbability.before)}</p>
+<p style="text-align: center;"><strong>Win Probability (After):</strong> {wpPercent(play.winProbability.after)}</p>
 <p style="text-align: center;"><strong>Away Score:</strong> {play.start.awayScore} ({play.awayScore}) <strong>Home Score:</strong> {play.start.homeScore} ({play.homeScore})</p>
 <p style="text-align: center;"><strong>Pos Team Timeouts:</strong> {play.end.posTeamTimeouts} <strong>Defense Timeouts:</strong> {play.end.defPosTeamTimeouts}</p>
 

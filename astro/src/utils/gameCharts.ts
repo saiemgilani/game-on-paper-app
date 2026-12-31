@@ -1,4 +1,4 @@
-import type { ProcessedGame } from '../resources/python';
+import type { ProcessedGame, ProcessedPlay } from '../resources/python';
 import { isFeatureEnabled } from './features';
 import type { League } from './league';
 import { pickGameColors, pickNflGameColors } from './misc';
@@ -6,7 +6,11 @@ import { pickGameColors, pickNflGameColors } from './misc';
 /** What the win probability and expected points charts plot, for the game page and the chart's own page ('chart-embeds'). */
 const charted = (plays: ProcessedGame['plays']) => plays.filter((p) => p.scrimmage_play == true);
 
-export const wpChartPlays = (plays: ProcessedGame['plays']) => charted(plays).map((p) => ({
+type PricedPlay = ProcessedPlay & { winProbability: { before: number } };
+/** The plays the WP chart draws, in order: an overtime try with no WP (footballResponse.ts) is left out, not drawn at 0%. */
+export const wpCharted = (plays: ProcessedGame['plays']) => charted(plays).filter((p): p is PricedPlay => p.winProbability?.before != null);
+
+export const wpChartPlays = (plays: ProcessedGame['plays']) => wpCharted(plays).map((p) => ({
     pos_team: p.pos_team,
     period: p.period,
     winProbability: p.winProbability,

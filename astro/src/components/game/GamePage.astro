@@ -61,7 +61,7 @@ import { adminParams, carryAdminParams, SOURCE_PARAM } from '../../utils/adminVi
 import PenaltyBreakdown from './PenaltyBreakdown.astro';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
-import { epChartPlays, gameChartColors, wpChartPlays } from '../../utils/gameCharts';
+import { epChartPlays, gameChartColors, wpCharted, wpChartPlays } from '../../utils/gameCharts';
 import { CHART_EMBED_FLAG } from '../../utils/chartEmbed';
 import { gameTitleText } from '../../utils/gameTitle';
 import ChartEmbedCode from './ChartEmbedCode.astro';
@@ -340,7 +340,7 @@ const bigPlays = spanPlays.toSorted((a, b) => {
 }).slice(0, 10)
 
 const mostImpPlays = spanPlays.toSorted((a, b) => {
-    const diff = Math.abs(a.winProbability.added) - Math.abs(b.winProbability.added)
+    const diff = Math.abs(a.winProbability.added ?? 0) - Math.abs(b.winProbability.added ?? 0)
     if (diff < 0) {
         return 1
     } else if (diff > 0) {
@@ -359,14 +359,14 @@ const scoringPlays = span ? game.scoringPlays.filter(span.test) : game.scoringPl
 const within = span ? spanPhrase(span) : 'in this game';
 const epPlays = epChartPlays(fullGamePlays);
 // the chart stays the full game with the span shaded: a quarter of a win probability line alone misleads
-const wpShade = span ? spanShade(fullGamePlays.filter(p => (p.scrimmage_play == true)), span) : null;
+const wpShade = span ? spanShade(wpCharted(fullGamePlays), span) : null;
 const wpPlays = wpChartPlays(fullGamePlays);
 // E2, 'cfb-wp-naive-lens' / 'nfl-wp-naive-lens' (on, one flag per league): the WP chart switches between our
 // market-aware model and the same model without the spread, from the same charted plays. Off (or any play without a
 // spread-free value): no lenses, the chart is today's.
 const wpLensFlag = league === 'cfb' ? 'cfb-wp-naive-lens' : league === 'nfl' ? 'nfl-wp-naive-lens' : null;
 const wpLenses = wpLensFlag && isFeatureEnabled(wpLensFlag, Astro.locals)
-    ? footballWpLenses(fullGamePlays.filter(p => (p.scrimmage_play == true)), homeComp.team.id)
+    ? footballWpLenses(wpCharted(fullGamePlays), homeComp.team.id)
     : null;
 // Phone CLS: the WP and EP charts are client:only, so the server sends only their fallbacks, and the page below them
 // jumped ~350px when they mounted. Each fallback repeats its chart's markup (heading, text line, lens row, and a 2:1 box

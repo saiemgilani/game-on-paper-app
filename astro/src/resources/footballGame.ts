@@ -28,6 +28,13 @@ interface ProcessedAdvancedMetric {
     added: number
 }
 
+/** Null on an overtime two-point try whose score ESPN got wrong (`after` can still be there on the game's last play). */
+interface ProcessedWinProbability {
+    before: number | null
+    after: number | null
+    added: number | null
+}
+
 interface ProcessedPlayState {
     team: { id: number, name?: string }
     pos_team: { id: number, name: string }
@@ -486,16 +493,16 @@ export interface ProcessedPlay {
   wallclock: string
   week: number
   weight: number
-  winProbability: ProcessedAdvancedMetric
-  wp_after: number
+  winProbability: ProcessedWinProbability
+  wp_after: number | null
   wp_after_naive: number
-  wp_before: number
+  wp_before: number | null
   wp_before_naive: number
   wp_fail?: number
   wp_succeed?: number
   wp_touchback: number
   wp_touchback_naive: number
-  wpa: number
+  wpa: number | null
   wpa_naive: number
   xp_wp?: number
   xpass?: number
