@@ -31,6 +31,7 @@ test('the owner picks any view and menu, each link keeping the page and the othe
         ...['free', 'plus', 'pro', 'admin'].map((v) => [v[0].toUpperCase() + v.slice(1), `/preview/nba/shots?season=2026&view_as=${v}&view_menu=open`]),
         ["Today's menu", '/preview/nba/shots?season=2026&view_as=plus&view_menu=today'],
         ['Everything open', '/preview/nba/shots?season=2026&view_as=plus&view_menu=open'],
+        ['New menu', '/preview/nba/shots?season=2026&view_as=plus&view_menu=new'],
     ]);
     expect(html.match(/aria-current="true"/g)).toHaveLength(2);
 });
@@ -40,10 +41,10 @@ test('nothing picked: the plain word, nothing marked, and a menu pick starts fro
     expect(html).toContain('>Preview</summary>');
     expect(html).not.toContain('aria-current');
     expect(html).not.toContain('Stop using a view');
-    expect(links(html).at(-1)).toEqual(['Everything open', '/preview/?view_as=admin&view_menu=open']);
+    expect(links(html).at(-1)).toEqual(['New menu', '/preview/?view_as=admin&view_menu=new']);
     const link = await footer({ preview: true, viewAs: state({ allowed: ['free'], here: '/' }) });
-    expect(links(link).map(([label]) => label)).toEqual(['Free', "Today's menu", 'Everything open']);
-    expect(links(link).at(-1)![1]).toBe('/preview/?view_as=free&view_menu=open');
+    expect(links(link).map(([label]) => label)).toEqual(['Free', "Today's menu", 'Everything open', 'New menu']);
+    expect(links(link).at(-1)![1]).toBe('/preview/?view_as=free&view_menu=new');
     expect(link).toContain('href="/admin/login"');
 });
 
@@ -72,7 +73,7 @@ test('"today\'s menu" is the visitor\'s Header, on sale; "everything open" adds 
     const withoutHint = (html: string) => html.replace(/<script>[^<]*gop:plus[^<]*<\/script>/g, '');
     for (const league of ['cfb', 'nfl', 'nba', 'wbb']) expect(await header({ ...view, league }), league).toBe(withoutHint(await header({ league })));
     const open = Object.fromEntries(PREVIEW_FLAG_NAMES.map((n) => [n, true]));
-    const everything = await header({ preview: true, viewAs: state({ view: 'free', menu: 'open' }), flagOverrides: { ...open, ...onSale } });
+    const everything = await header({ preview: true, viewAs: state({ view: 'free', menu: 'open' }), flagOverrides: { ...open, ...onSale, 'site-menu': false } });
     const count = (html: string) => html.split('dropdown-item').length;
     expect(count(everything)).toBeGreaterThan(count(visitor) + 20);
 });

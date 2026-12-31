@@ -9,6 +9,13 @@ export const platform = {
         gates: ['owner-decision'], prs: [1186],
         todo: 'Compare finding scores, team stats, a player and a research tool in each league. Verify keyboard, touch, zoom and safe areas before promotion.',
     },
+    'site-menu': {
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
+        routes: ['/', '/pages', '/nba/pages', '/wbb/pages'],
+        reads: [], sources: ['Header navigation and league configuration'], selector: '[data-flag="site-menu"]',
+        gates: ['owner-decision'], prs: [1273],
+        todo: 'In the preview switcher pick "New menu" and walk every section in each league, as Free, Plus and Pro. After promotion run purge-game-cache with tags=league-flip.',
+    },
     'admin-flag-lifecycle': {
         leagues: ['site'], routes: ['/admin/flag-lifecycle?admin_view=preview'], reads: [],
         sources: ['Feature registry, policy and deployment history'], selector: null, gates: ['owner-decision'], prs: [1184],

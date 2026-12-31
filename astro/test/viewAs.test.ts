@@ -161,7 +161,8 @@ describe('what each view sees', () => {
             return Object.keys(FLAGS).filter((name) => FLAGS[name] === 'preview' && isFeaturePublic(name, locals));
         };
         expect((await open('free.today')).sort()).toEqual(['gop-plus', 'plus-teasers', 'pro'].filter((n) => FLAGS[n] === 'preview').sort());
-        expect((await open('free.open')).sort()).toEqual(Object.keys(FLAGS).filter((n) => FLAGS[n] === 'preview' && n !== 'task-navigation').sort());
+        expect((await open('free.open')).sort()).toEqual(Object.keys(FLAGS).filter((n) => FLAGS[n] === 'preview' && !['task-navigation', 'site-menu'].includes(n)).sort());
+        expect((await open('free.new')).sort()).toEqual([...await open('free.open'), 'site-menu'].sort());
     });
 
     test('an admin\'s own ?flags= still wins', async () => {

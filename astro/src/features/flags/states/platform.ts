@@ -3,6 +3,10 @@ import type { FeatureState } from '../types';
 export const platform = {
     // Preview the league directory, five desktop tasks and narrow-screen shortcuts over the gated Header links.
     'task-navigation': 'preview',
+    // The regrouped menu (owner 2026-12-30): Scores, Teams, Players, Season and Tools in every league, Rosters in college
+    // football, one line for each group of pages, the group's tabs across its pages, a shortcut row on the scoreboard and
+    // /pages, every page in one list (utils/siteMenu.ts). Seen with the preview switcher's "New menu".
+    'site-menu': 'preview',
     // Owner-only lifecycle review for release flags and ongoing controls.
     'admin-flag-lifecycle': 'preview',
     // Owner-only plan comparison and sandboxed page previews from Admin → Route access.

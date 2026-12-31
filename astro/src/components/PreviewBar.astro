@@ -7,7 +7,7 @@ import { MENUS, VIEWS, type Menu, type View, type ViewAs } from "../utils/viewAs
 interface Props { state: ViewAs }
 const { view, menu, allowed, here, own } = Astro.props.state;
 const VIEW_LABELS: Record<View, string> = { free: "Free", plus: "Plus", pro: "Pro", admin: "Admin" };
-const MENU_LABELS: Record<Menu, string> = { today: "Today's menu", open: "Everything open" };
+const MENU_LABELS: Record<Menu, string> = { today: "Today's menu", open: "Everything open", new: "New menu" };
 const VIEW_NOTES: Record<View, string> = {
     free: "A visitor with no subscription, with Plus and Pro on sale.",
     plus: "A Plus subscriber.",
@@ -17,10 +17,11 @@ const VIEW_NOTES: Record<View, string> = {
 const MENU_NOTES: Record<Menu, string> = {
     today: "The menu visitors have now, with Plus and Pro on sale.",
     open: "Today's menu with every preview page added.",
+    new: "Every page in the new groups, with tabs on shared pages.",
 };
 const href = (params: Record<string, string>) =>
     PREVIEW_PATH_PREFIX + here + (here.includes("?") ? "&" : "?") + new URLSearchParams(params);
-const status = !view ? "Preview" : own ? "Preview: your own account" : `Preview: ${VIEW_LABELS[view]}, ${menu === "open" ? "all open" : "today's menu"}`;
+const status = !view ? "Preview" : own ? "Preview: your own account" : `Preview: ${VIEW_LABELS[view]}, ${{ today: "today's menu", open: "all open", new: "new menu" }[menu]}`;
 ---
 <details id="preview-bar" class="preview-bar" data-view={view ?? undefined} data-menu={view ? menu : undefined}>
     <summary class="badge bg-warning text-dark shadow px-3 gap-2">{status}</summary>

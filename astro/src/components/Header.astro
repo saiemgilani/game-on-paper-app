@@ -16,6 +16,10 @@ import { sitePagePath } from "../utils/sitePages";
 import { GAME_WATCH_FLAG } from "../utils/gameWatchFlag";
 import { isPlusPageWithheld, plusMark } from "../utils/plus";
 import { menuLocals } from "../utils/viewAs";
+import { currentTab, shortcuts, SITE_MENU_FLAG } from "../utils/siteMenu";
+import { siteMenuView } from "../utils/siteMenuView";
+import SiteMenu from "./SiteMenu.astro";
+import SiteTabs from "./SiteTabs.astro";
 import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusGoldViewer } from "../utils/plusLogo";
 
 const league: League = Astro.locals.league ?? 'cfb';
@@ -63,6 +67,16 @@ const bball = football ? null : (() => {
     const [first, ...rest] = basketball(league).headerMenu;
     return { first, rest, menus: [menu('leaderboards'), menu('season')].filter((m) => m.sections.length > 0), tools: menu('tools').sections.flatMap((s) => s.items) };
 })();
+// 'site-menu': the regrouped menu in place of the lists below, with a row under the Header for the page's hub, or on the
+// scoreboard this month's shortcuts. It waits for the public flag, as every entry here does: the preview switcher's "new menu" shows it.
+const menu = isFeaturePublic(SITE_MENU_FLAG, viewer) ? siteMenuView(league, viewer, Astro.url.search) : null;
+const row = menu && (() => {
+    const { sections, href, mark } = menu;
+    if (onScoreboard) return { label: "Shortcuts", items: shortcuts(league, sections, new Date().getMonth() + 1).map((t) => ({ label: t.label, href: href(t.path) })) };
+    const rest = currentPath.slice(cfg.urlPrefix.length) || "/";
+    const open = currentTab(sections, rest, Astro.url.searchParams);
+    return open && open.hub.tabs.length > 1 ? { label: open.hub.label, items: open.hub.tabs.map((t) => ({ label: t.label + mark(t), href: href(t.path), active: t === open.tab })) } : null;
+})();
 ---
 
 <header class="p-2 border-bottom">
@@ -81,7 +95,7 @@ const bball = football ? null : (() => {
                     </div>
                 )}
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    {football && (
+                    {menu && <SiteMenu menu={menu} />}{menu && isFeaturePublic("pro", viewer) && (<li><a href="/pro" class="nav-link px-2 link-secondary">Pro</a></li>)}{football && !menu && (
                     <Fragment>
                     <li><a href={lp("/")} class="nav-link px-2 link-secondary">Scoreboard</a></li>
                     <li class="nav-item dropdown">
@@ -218,7 +232,7 @@ const bball = football ? null : (() => {
                     <li><a href={lp("/teams")} class="nav-link px-2 link-secondary">Teams</a></li>
                     </Fragment>
                     )}
-                    {bball && (
+                    {bball && !menu && (
                         <Fragment>
                             <li><a href={lp(bball.first.path)} class="nav-link px-2 link-secondary">{bball.first.label}</a></li>
                             {bball.menus.map((m) => (
@@ -239,7 +253,7 @@ const bball = football ? null : (() => {
                             {bball.rest.map((m) => (<li><a href={lp(m.path)} class="nav-link px-2 link-secondary">{m.label}</a></li>))}
                         </Fragment>
                     )}
-                    <li class="nav-item dropdown">
+                    {!menu && (<li class="nav-item dropdown">
                         <a class="nav-link px-2 link-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
                             Tools
                         </a>
@@ -272,7 +286,7 @@ const bball = football ? null : (() => {
                             {/* only once 'pro' is public, like the NBA entry: the Header is on every cached page */}
                             {league === 'cfb' && isFeaturePublic("pro", viewer) && (<li><a href="/pro" class="dropdown-item">Game on Paper Pro</a></li>)}
                         </ul>
-                    </li>
+                    </li>)}
                     {/* only in a render the middleware authenticated with the gop_admin cookie, which it forces
                         out of Workers Caching (withPreviewCacheGuard): no cached public copy ever carries it, and an
                         admin reaching a clean URL through a cache HIT sees the public header. test/adminNavLink */}
@@ -296,7 +310,7 @@ const bball = football ? null : (() => {
             </div>
         </div>
     </nav>
-</header>
+</header>{row && <SiteTabs {...row} />}
 
 <style is:global>
     /* Between Bootstrap's sm and lg breakpoints the expanded menu is wider than
