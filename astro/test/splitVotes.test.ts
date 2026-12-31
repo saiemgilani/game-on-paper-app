@@ -6,11 +6,11 @@ const store = vi.hoisted(() => ({ kv: undefined as unknown }));
 vi.mock('cloudflare:workers', () => ({ env: { get GOP_ADMIN() { return store.kv; } } }));
 vi.mock('astro:env/server', () => ({ getSecret: () => undefined }));
 
-import { blank, COACH_IS_TEAM, draftOf, looseEnds, merge, pastWanted, prune, wanted } from '../src/admin/splitState';
+import { blank, COACH_IS_TEAM, draftOf, keptCharts, looseEnds, makeFit, merge, pastWanted, prune, wanted } from '../src/admin/splitState';
 import { CHART_PRESETS } from '../src/utils/chartPresets';
 import { GET, POST } from '../src/pages/admin/api/split-vote';
 import { splitSteps } from '../src/utils/splitSteps';
-import { answerGaps, familyLists, STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
+import { answerGaps, CHART_COSTS, familyLists, STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
 import { applyChanges, CHANGES_MAX, cleanAnswers, GENERAL_MAX, NOTE_MAX, NOTES_PER_SAVE, pastToday, SPLIT_LIMIT, SPLITS, splitKey, splitRateKey, type SplitChange, type SplitRecord } from '../src/utils/splitVotes';
 
 const items = SPLITS.groups.flatMap((g) => g.items);
@@ -98,6 +98,18 @@ describe('the stats, one by one', () => {
         // it takes nothing Plus holds today
         expect(STAT_STARTS.find((s) => s.id === 'fits')!.free.filter((k) => today(k) === 'p')).toEqual([]);
     });
+    it('needs fewer free stats once a chart is dropped', () => {
+        expect(Object.fromEntries(CHART_COSTS.filter((c) => c.back > 4).map((c) => [c.label, c.back]))).toEqual({ 'Pace and efficiency': 23, 'Moving the ball and finishing': 14 });
+        const main = STAT_STARTS.find((s) => s.id === 'main')!.free;
+        const a = blank();
+        const fit = () => makeFit(main, STATS, names, keptCharts(a, [...CHART_PRESETS]));
+        expect(fit().size).toBe(67);
+        a.charts[CHART_COSTS.find((c) => c.label === 'Pace and efficiency')!.key] = 'p';
+        a.charts[CHART_COSTS.find((c) => c.label === 'Moving the ball and finishing')!.key] = 'x';
+        expect(fit().size).toBe(39);
+        for (const c of CHART_COSTS) a.charts[c.key] = 'x';
+        expect([...fit()].sort()).toEqual([...main].sort());
+    });
     it('says in words what an answer keeps', () => {
         const of = (id: string) => { const f = new Set(STAT_STARTS.find((s) => s.id === id)!.free); return familyLists((s) => f.has(s.k)); };
         expect(of('main')).toEqual([{ title: 'Main numbers', rows: ['Adjusted EPA per play', 'EPA per play', 'Success rate', 'Yards per play'].map((name) => ({ name, parts: 'net, offense and defense' })) }]);
@@ -117,7 +129,7 @@ describe('the stats, one by one', () => {
         expect(ends(['red_zone_success_off'], [])).toContainEqual('Success in the red zone: offense and defense differ.');
         expect(ends(['success_off_pass', 'success_def_pass'], [])).toContainEqual(expect.stringContaining('Success rate: the pass or run split is free while the number for all plays is Plus'));
         expect(ends(start('charts'))).not.toContainEqual(expect.stringContaining('ready-made'));
-        expect(ends(start('main'))).toContainEqual(expect.stringContaining('ready-made charts would need Plus'));
+        expect(ends(start('main'))).toContainEqual(expect.stringContaining('ready-made charts kept free would need Plus'));
         // an undecided stat never counts, and today's player boards have one gap of their own
         const now = looseEnds(STATS, today, names).map((e) => e.why);
         expect(now).toContainEqual('Passers: Total EPA is Plus, but follows from EPA per dropback and Dropbacks, which are free.');
@@ -128,7 +140,7 @@ describe('the stats, one by one', () => {
 describe('split votes', () => {
     const [q, q2] = asked;
     const f0 = items[0].id;
-    const mine = { votes: { [q.id]: q.rec }, notes: { general: 'ok', [`f_${f0}`]: 'keep' }, levels: { [f0]: 'p' }, groups: { [SPLITS.groups[0].id]: 'as' }, stats: { EPAplay_off: 'f', 'passing:TEPA': 'p' }, past: { 'g_g-teams': 'p', 'f_board-team-stats': 't', 's_EPAplay': 'l', 'a_t-main': 'f' } };
+    const mine = { votes: { [q.id]: q.rec }, notes: { general: 'ok', [`f_${f0}`]: 'keep' }, levels: { [f0]: 'p' }, groups: { [SPLITS.groups[0].id]: 'as' }, stats: { EPAplay_off: 'f', 'passing:TEPA': 'p' }, past: { 'g_g-teams': 'p', 'f_board-team-stats': 't', 's_EPAplay': 'l', 'a_t-main': 'f' }, charts: { [CHART_COSTS[0].key]: 'x' } };
     const changes: SplitChange[] = Object.entries(mine).flatMap(([part, o]) => Object.entries(o).map(([k, v]) => ({ f: `${part}/${k}`, v })));
     const body = { me: 'jack', changes };
     const saved = () => JSON.parse(data.get(splitKey('jack'))!) as SplitRecord;
@@ -192,10 +204,10 @@ describe('split votes', () => {
 
     it('keeps only answers to what the page asks, and reads past a broken record', async () => {
         const c = cleanAnswers({
-            votes: { [q.id]: 'nope', gone: 'a', constructor: 'a' }, levels: { [f0]: 'toString', [items[1].id]: 'f' }, groups: { nope: 'as' }, stats: { EPAplay_off: 'r', nope: 'f', constructor: 'f' }, past: { 's_nope': 'p', 'f_cfb-stadiums': 'p', 'f_board-team-stats': 'x' },
+            votes: { [q.id]: 'nope', gone: 'a', constructor: 'a' }, levels: { [f0]: 'toString', [items[1].id]: 'f' }, groups: { nope: 'as' }, stats: { EPAplay_off: 'r', nope: 'f', constructor: 'f' }, past: { 's_nope': 'p', 'f_cfb-stadiums': 'p', 'f_board-team-stats': 'x' }, charts: { nope: 'x', [CHART_COSTS[0].key]: 'f2' },
             notes: { general: 'y'.repeat(5000), f_nope: 'x', [q.id]: '  ', [q2.id]: 3 }, extra: 1,
         })!;
-        expect(c).toEqual({ votes: {}, levels: { [items[1].id]: 'f' }, groups: {}, stats: {}, past: {}, notes: { general: 'y'.repeat(GENERAL_MAX) } });
+        expect(c).toEqual({ votes: {}, levels: { [items[1].id]: 'f' }, groups: {}, stats: {}, past: {}, charts: {}, notes: { general: 'y'.repeat(GENERAL_MAX) } });
         await post({ me: 'jack', changes: [{ f: 'votes/gone', v: 'a' }, { f: 'constructor', v: 'a' }, { f: '__proto__/x', v: 'a' }, { f: `votes/${q.id}`, v: 'nope' }] });
         expect(saved()).toMatchObject({ ...blank(), at: {} });
         data.set('splitvote:broken', '{"user":"broken"}');

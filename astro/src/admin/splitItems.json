@@ -2068,7 +2068,7 @@
      "name": "Ready-made charts",
      "what": "Fourteen charts to open in one tap, and a sentence that says what the chart shows",
      "path": "/charts/builder",
-     "question": "",
+     "question": "stats",
      "go": "cfb > Tools > Charts > Builder > Ready-made charts",
      "pic": "chart-presets",
      "nopic": "",

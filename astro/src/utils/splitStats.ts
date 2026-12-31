@@ -1,4 +1,4 @@
-import { COACH_IS_TEAM, looseEnds } from '../admin/splitState';
+import { chartKey, COACH_IS_TEAM, looseEnds, makeFit } from '../admin/splitState';
 import { CHART_PRESETS } from './chartPresets';
 import { isPlusTeamMetric, metricTitle } from './chartBuilder';
 import { COACH_BOARDS } from './coaches';
@@ -104,9 +104,14 @@ export function answerGaps(free: ReadonlySet<string>) {
     const coach = new Map<string, string>(COACH_FOLLOWS);
     return looseEnds(STATS, (k) => { const t = coach.get(k) ?? k; return teamKeys.has(t) ? (free.has(t) ? 'f' : 'p') : null; }, STAT_NAMES, [...CHART_PRESETS]);
 }
-/** The main numbers and the ready-made charts, with everything opened that they give away or that would leave one side out. */
-const fitting = new Set([...boardFree, ...inCharts]);
-for (let gaps = answerGaps(fitting); gaps.length; gaps = answerGaps(fitting)) for (const k of gaps.flatMap((g) => g.keys)) fitting.add(COACH_IS_TEAM[k.replace(/^coach:/, '')] ?? k);
+const CHARTS = [...CHART_PRESETS];
+/** The main numbers and the ready-made charts, made to fit. */
+const fitting = makeFit(boardFree, STATS, STAT_NAMES, CHARTS);
+/** Each ready-made chart, what it draws, and how many stats the answer above could put in Plus without it. */
+export const CHART_COSTS = CHARTS.map((c) => ({
+    ...c, key: chartKey(c), draws: [c.x, c.y].map((k) => TEAM_STATS.find((s) => s.k === k)!.label).join(' and '),
+    back: fitting.size - makeFit(boardFree, STATS, STAT_NAMES, CHARTS.filter((o) => o !== c)).size,
+}));
 
 /** Whole answers for the team stats. `free` lists what stays free; every other team stat is Plus. `good` and `cost` are why and what it takes. */
 export const STAT_STARTS = ([

@@ -25,6 +25,7 @@ const gaps = answerGaps(free);
     </div>
     <p class="mb-1">{answer.good}</p>
     <p class="dim mb-0">{answer.cost}</p>
+    {(answer.id === 'fits' || answer.id === 'charts') && <p class="mb-0" data-live={answer.id}></p>}
     <details>
         <summary class="py-2">See every stat in it</summary>
         <div class="alists">

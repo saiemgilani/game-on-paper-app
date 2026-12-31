@@ -2,12 +2,12 @@ import type { SplitAnswers } from '../utils/splitVotes';
 
 // What the /admin/splits page does with answers in the browser, apart from the page so it can be tested.
 
-const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past'] as const;
+const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past', 'charts'] as const;
 type Part = (typeof PARTS)[number];
 
-export const blank = (): SplitAnswers => ({ votes: {}, notes: {}, levels: {}, groups: {}, stats: {}, past: {} });
+export const blank = (): SplitAnswers => ({ votes: {}, notes: {}, levels: {}, groups: {}, stats: {}, past: {}, charts: {} });
 export const copyOf = (a?: Partial<SplitAnswers> | null): SplitAnswers =>
-    ({ votes: { ...a?.votes }, notes: { ...a?.notes }, levels: { ...a?.levels }, groups: { ...a?.groups }, stats: { ...a?.stats }, past: { ...a?.past } });
+    ({ votes: { ...a?.votes }, notes: { ...a?.notes }, levels: { ...a?.levels }, groups: { ...a?.groups }, stats: { ...a?.stats }, past: { ...a?.past }, charts: { ...a?.charts } });
 
 const split = (f: string) => { const cut = f.indexOf('/'); return [f.slice(0, cut) as Part, f.slice(cut + 1)] as const; };
 /** One answer, by its `part/key`. */
@@ -95,8 +95,27 @@ export const COACH_IS_TEAM: Record<string, string> = {
     'defense:def_epa_per_play': 'EPAplay_def', 'defense:def_success_rate': 'success_def', 'defense:def_explosive_rate': 'explosive_def',
 };
 
+export interface Chart { label: string; x: string; y: string }
+/** A ready-made chart's key in the votes. */
+export const chartKey = (c: { x: string; y: string }) => `${c.x}~${c.y}`;
+/** The charts one person keeps free: all but those they put in Plus or remove. */
+export const keptCharts = (a: SplitAnswers, charts: Chart[]) => charts.filter((c) => (a.charts[chartKey(c)] ?? 'f') === 'f');
+
+/** `start` and the stats of `charts`, with everything else opened that they give away or that would leave one side out, until
+ *  nothing contradicts. A coach column goes with the team stat it repeats. */
+export function makeFit(start: Iterable<string>, cells: Cell[], name: Record<string, string>, charts: Chart[]): Set<string> {
+    const team = new Set(cells.filter((c) => c.side).map((c) => c.k));
+    const of = (k: string) => COACH_IS_TEAM[k.replace(/^coach:/, '')] ?? k;
+    const free = new Set([...start, ...charts.flatMap((c) => [c.x, c.y])]);
+    for (;;) {
+        const gaps = looseEnds(cells, (k) => (team.has(of(k)) ? (free.has(of(k)) ? 'f' : 'p') : null), name, charts);
+        if (!gaps.length) return free;
+        for (const k of gaps.flatMap((g) => g.keys)) free.add(of(k));
+    }
+}
+
 /** Where one person's Free and Plus don't fit together. `level` is null for a stat nobody has settled, which never counts. */
-export function looseEnds(cells: Cell[], level: (k: string) => 'f' | 'p' | null, name: Record<string, string>, charts: { label: string; x: string; y: string }[] = []): LooseEnd[] {
+export function looseEnds(cells: Cell[], level: (k: string) => 'f' | 'p' | null, name: Record<string, string>, charts: Chart[] = []): LooseEnd[] {
     const out: LooseEnd[] = [];
     const at = new Map(cells.map((c) => [`${c.base}|${c.side}|${c.cut}`, c.k]));
     const get = (base: string, side: string, cut: string) => at.get(`${base}|${side}|${cut}`);
@@ -139,6 +158,6 @@ export function looseEnds(cells: Cell[], level: (k: string) => 'f' | 'p' | null,
     const same = Object.entries(COACH_IS_TEAM).filter(([c, t]) => (plus(`coach:${c}`) && free(t)) || (free(`coach:${c}`) && plus(t)));
     if (same.length) out.push({ why: `${same.length} coach column${same.length > 1 ? 's repeat team stats' : ' repeats a team stat'} at another level: ${some(same.map(([c]) => name[`coach:${c}`]))}.`, keys: same.flatMap(([c, t]) => [`coach:${c}`, t]) });
     const shut = charts.filter((p) => plus(p.x) || plus(p.y));
-    if (shut.length) out.push({ why: `${shut.length} of the ${charts.length} ready-made charts would need Plus: ${some(shut.map((p) => p.label))}.`, keys: [...new Set(shut.flatMap((p) => [p.x, p.y]))] });
+    if (shut.length) out.push({ why: `${shut.length} of the ${charts.length} ready-made charts kept free would need Plus: ${some(shut.map((p) => p.label))}.`, keys: [...new Set(shut.flatMap((p) => [p.x, p.y]))] });
     return out;
 }

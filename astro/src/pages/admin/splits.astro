@@ -8,8 +8,8 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { canVote } from '../../utils/flagVotes';
 import { splitSteps } from '../../utils/splitSteps';
 import { CHART_PRESETS } from '../../utils/chartPresets';
-import { COACH_FOLLOWS, STAT_NAMES, STAT_SCOPES, STAT_STARTS, STATS, type Stat } from '../../utils/splitStats';
-import { CHANGES_MAX, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, PAST_VOTE, pastToday, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitPicture } from '../../utils/splitVotes';
+import { CHART_COSTS, COACH_FOLLOWS, STAT_NAMES, STAT_SCOPES, STAT_STARTS, STATS, type Stat } from '../../utils/splitStats';
+import { CHANGES_MAX, CHART_VOTE, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, PAST_VOTE, pastToday, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitPicture } from '../../utils/splitVotes';
 
 // Votes on what should be Free, Plus or Pro. src/middleware.ts keeps /admin/** to signed-in admins; what is saved
 // here is an opinion and changes nothing on the site (utils/splitVotes.ts).
@@ -43,8 +43,8 @@ const blob = JSON.stringify({
     groups: groups.map((g) => ({ id: g.id, title: g.title })),
     items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
     stats: STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.flatMap((r) => r.cells.map(({ k, base, side, cut, today, label }) => ({ k, base, side, cut, today, label, row: r.id, fam: f.id, scope: s.id }))))),
-    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names: STAT_NAMES, starts: STAT_STARTS.map(({ id, free }) => ({ id, free: [...free, ...COACH_FOLLOWS.filter(([, t]) => free.includes(t)).map(([c]) => c)] })), follows: COACH_FOLLOWS.map(([c]) => c), charts: CHART_PRESETS,
-    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE, PAST_VOTE,
+    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names: STAT_NAMES, starts: STAT_STARTS.map(({ id, free }) => ({ id, free })), follows: COACH_FOLLOWS, charts: CHART_PRESETS,
+    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE, PAST_VOTE, CHART_VOTE,
 }).replace(/</g, '\\u003c');
 const title = 'Free, Plus and Pro splits';
 ---
@@ -70,6 +70,18 @@ const title = 'Free, Plus and Pro splits';
                 <li><b class="F">Free</b>Open to every visitor.</li><li><b class="P">Plus</b>Locked wherever everyone is ranked or charted.</li>
                 <li><b>Mixed</b>Today it is free in the chart builder, and Plus on Team Leaders or a board. Pick one.</li>
             </ul>
+            <h3 class="mt-4 mb-1">Which ready-made charts stay free?</h3>
+            <p class="dim mb-1">A chart everyone can open needs its two stats free, and those give others away. Dropping a few puts many more stats in Plus. After you change these, tap “Use this” on “made to fit” below: it opens only what the charts you keep need.</p>
+            <details class="cells" id="charts">
+                <summary class="py-2" id="charts-n">The {CHART_COSTS.length} ready-made charts</summary>
+                {[...CHART_COSTS].sort((a, b) => b.back - a.back).map((c) => (
+                    <div class="st py-2">
+                        <div><b>{c.label}</b><span class="what">{c.draws}</span><span class="what">{c.back ? `Without it, ${c.back} more stats can be Plus.` : 'Dropping it alone frees up nothing: other charts need the same stats.'}</span></div>
+                        <div class="btns two" role="group" aria-label={`Your vote on the chart ${c.label}`}>{Object.entries(CHART_VOTE).map(([k, t]) => <button type="button" class:list={['px-1', 'py-2', k === 'f' && 'F', k === 'p' && 'P', k === 'x' && 'R']} data-ch={c.key} data-v={k} aria-pressed="false">{t}</button>)}</div>
+                        <div class="who" data-wc={c.key}></div>
+                    </div>
+                ))}
+            </details>
             <h3 class="mt-4 mb-1">Start from a whole answer</h3>
             <p class="dim mb-2">Six ways to split the {TEAM_N} team stats. The {COACH_FOLLOWS.length} coach columns that repeat a team stat follow along. Open one to see every stat in it. “Use this” fills your votes in, and you can change any of them after.</p>
             <div class="starts">{STAT_STARTS.map((a) => <SplitAnswer answer={a} suggested={a.id === 'main'} />)}</div>
@@ -237,7 +249,7 @@ const title = 'Free, Plus and Pro splits';
 </GenericPage>
 
 <script>
-import { blank, copyOf, draftOf, looseEnds, merge, pastWanted, prune, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
+import { blank, chartKey, copyOf, draftOf, keptCharts, looseEnds, makeFit, merge, pastWanted, prune, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
 import type { SplitAnswers, SplitChange, SplitRecord } from '../../utils/splitVotes';
 
 type Item = { id: string; level: string; group: string; name: string; find: string };
@@ -245,8 +257,8 @@ type St = { k: string; base: string; side: string; cut: string; today: 'f' | 'p'
 type Question = { id: string; title: string; rec: string; options: Record<string, string> };
 const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
     me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
-    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; follows: string[]; charts: { label: string; x: string; y: string }[];
-    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; PAST_VOTE: Record<string, string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
+    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; follows: [string, string][]; charts: { label: string; x: string; y: string }[];
+    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; PAST_VOTE: Record<string, string>; CHART_VOTE: Record<string, string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
 };
 const URL_ = '/admin/api/split-vote';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -275,7 +287,7 @@ let failures = 0;
 
 const ASKED = new Set([
     ...D.questions.map((q) => `votes/${q.id}`), ...D.groups.map((g) => `groups/${g.id}`), ...D.items.map((i) => `levels/${i.id}`), ...D.stats.map((s) => `stats/${s.k}`),
-    ...all('[data-c]').map((e) => `notes/${e.dataset.c}`), ...all('[data-p]').map((e) => `past/${e.dataset.p}`),
+    ...all('[data-c]').map((e) => `notes/${e.dataset.c}`), ...all('[data-p]').map((e) => `past/${e.dataset.p}`), ...D.charts.map((c) => `charts/${chartKey(c)}`),
 ]);
 const held = () => new Set([...touched, ...sending]);
 function stored(): Draft | null {
@@ -296,7 +308,8 @@ const grouped = () => D.groups.filter((g) => mine.groups[g.id] || inGroup.get(g.
 const singles = () => Object.keys(mine.levels).length;
 const picked = () => Object.keys(mine.stats).length;
 const pasts = () => Object.keys(mine.past).length;
-const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}${pasts() ? `, ${pasts()} for past seasons` : ''}`;
+const charted = () => Object.keys(mine.charts).length;
+const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}${pasts() ? `, ${pasts()} for past seasons` : ''}${charted() ? `, ${charted()} charts` : ''}`;
 const OUT = 'You are signed out. Your votes are kept in this browser: sign in again, then open this page.';
 const READ_ONLY = 'This sign-in can’t save votes. Vote anyway and use Copy my answers at the bottom, or sign in as yourself.';
 
@@ -387,7 +400,7 @@ async function load() {
         show();
         if (!D.me) say(READ_ONLY);
         else if (touched.size || lost.size) later(0);
-        else if (first) say(picked() || answered() || grouped() || singles() || pasts() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
+        else if (first) say(picked() || answered() || grouped() || singles() || pasts() || charted() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
     } catch {
         if (!loaded) { say('The votes didn’t load. You can vote now; it is kept in this browser and saved once they do.'); setTimeout(load, 5000); }
     }
@@ -475,7 +488,15 @@ function paintStats() {
     }
     const any = D.stats.some((s) => mine.stats[s.k]);
     // only what a pick of theirs touches: today's own gaps are not theirs to answer for
-    ends = looseEnds(D.stats, (k) => levelIn(mine, k), D.names, D.charts).filter((e) => e.keys.some((k) => mine.stats[k]));
+    const kept = keptCharts(mine, D.charts);
+    for (const b of all('[data-ch]')) {
+        const own = mine.charts[b.dataset.ch!];
+        b.setAttribute('aria-pressed', String(own === b.dataset.v));
+        b.classList.toggle('by', !own && b.dataset.v === 'f');
+    }
+    $('charts-n').textContent = `The ${D.charts.length} ready-made charts: you keep ${kept.length} free`;
+    for (const p of all('[data-live]')) p.textContent = kept.length === D.charts.length ? '' : `With the ${kept.length} charts you keep: ${answerFree(p.dataset.live!).size} free.`;
+    ends = looseEnds(D.stats, (k) => levelIn(mine, k), D.names, kept).filter((e) => e.keys.some((k) => mine.stats[k]));
     $('fits-none').hidden = ends.length > 0;
     $('fits-none').textContent = any ? 'They do: nothing Plus can be worked out from something free, and offense matches defense.' : 'Once you pick, this points out what doesn’t fit, such as a Plus number that follows from two free ones.';
     $('fits').replaceChildren(...ends.map((e, n) => {
@@ -509,6 +530,13 @@ function siftStats() {
     }
     $('apart-none').hidden = n > 0;
 }
+/** The team stats a whole answer frees. Two of them follow the charts this person keeps. */
+function answerFree(id: string): Set<string> {
+    const kept = keptCharts(mine, D.charts);
+    if (id === 'fits') return makeFit(D.starts.find((s) => s.id === 'main')!.free.filter((k) => statOf.get(k)!.scope === 'team'), D.stats, D.names, kept);
+    if (id === 'charts') return new Set(kept.flatMap((c) => [c.x, c.y]));
+    return new Set(D.starts.find((s) => s.id === id)!.free);
+}
 let before: Record<string, string> | null = null;
 /** Sets many stats, and remembers what they were for Undo. */
 function setStats(cells: St[], value: (k: string) => string | undefined) {
@@ -520,7 +548,7 @@ function setStats(cells: St[], value: (k: string) => string | undefined) {
 const sliceName = () => ($('slice') as unknown as { value: string }).value;
 const SLICE: Record<string, (s: St) => boolean> = {
     net: (s) => s.side === 'net', off: (s) => s.side === 'off', def: (s) => s.side === 'def', pass: (s) => s.cut === 'pass', rush: (s) => s.cut === 'rush', cuts: (s) => s.cut !== 'all',
-    charts: (s) => D.charts.some((c) => c.x === s.k || c.y === s.k), mixed: (s) => s.today === 'm' && !mine.stats[s.k],
+    charts: (s) => keptCharts(mine, D.charts).some((c) => c.x === s.k || c.y === s.k), mixed: (s) => s.today === 'm' && !mine.stats[s.k],
     team: (s) => s.scope === 'team', player: (s) => s.scope === 'player', coach: (s) => s.scope === 'coach',
 };
 /** What the chosen slice holds, so nobody sets stats they can't see. */
@@ -540,7 +568,8 @@ $('undo').addEventListener('click', () => {
 /** The buttons of the stat section; false when the tap was on another one. */
 function statTap(d: DOMStringMap): boolean {
     const { v } = d;
-    if (d.start) { const free = new Set(D.starts.find((s) => s.id === d.start)!.free); setStats([...teamStats, ...D.follows.map((k) => statOf.get(k)!)], (k) => (free.has(k) ? 'f' : 'p')); }
+    if (d.start) { const free = answerFree(d.start); const as = new Map(D.follows); setStats([...teamStats, ...D.follows.map(([k]) => statOf.get(k)!)], (k) => (free.has(as.get(k) ?? k) ? 'f' : 'p')); }
+    else if (d.ch) { changed('charts', d.ch, mine.charts[d.ch] === v ? undefined : v, 700); paint(); }
     else if (d.slice !== undefined) setStats(D.stats.filter(SLICE[sliceName()]), () => d.slice || undefined);
     else if (d.end) setStats(ends[Number(d.end)].keys.map((k) => statOf.get(k)!), () => v);
     else if (d.r || d.f) { const cells = d.r ? inRow.get(d.r)! : inFam.get(d.f!)!; const off = cells.every((c) => mine.stats[c.k] === v); setStats(cells, () => (off ? undefined : v)); }
@@ -573,6 +602,7 @@ function show() {
             return v && D.LEVEL_NAME[v] && (r.levels[i.id] || v !== i.level) ? [chip(r.name, D.LEVEL_NAME[v])] : [];
         }));
     }
+    for (const w of all('[data-wc]')) w.replaceChildren(...o.flatMap((r) => (r.charts[w.dataset.wc!] ? [chip(r.name, D.CHART_VOTE[r.charts[w.dataset.wc!]])] : [])));
     for (const w of all('[data-wp]')) w.replaceChildren(...o.flatMap((r) => (r.past[w.dataset.wp!] ? [chip(r.name, D.PAST_VOTE[r.past[w.dataset.wp!]])] : [])));
     for (const w of all('[data-ws]')) {
         const cells = inRow.get(w.dataset.ws!)!;
@@ -664,6 +694,8 @@ $('copy').addEventListener('click', async () => {
     const note = (k: string) => (mine.notes[k]?.trim() ? `\n  Comment: ${mine.notes[k].trim()}` : '');
     const past = (k: string) => (mine.past[k] ? `\n  Past seasons: ${D.PAST_VOTE[mine.past[k]]}` : '');
     const lines = D.questions.map((q) => `${q.title}: ${q.options[mine.votes[q.id]] ?? 'no vote'}${note(q.id)}`);
+    const drawn = D.charts.filter((c) => mine.charts[chartKey(c)]).map((c) => `${c.label} ${D.CHART_VOTE[mine.charts[chartKey(c)]].toLowerCase()}`);
+    if (drawn.length) lines.push('', `Ready-made charts: ${drawn.join('; ')}`);
     for (const f of D.families) {
         const cells = inFam.get(f.id)!;
         const of = (v: string) => cells.filter((c) => mine.stats[c.k] === v).map((c) => c.label).join(', ');
@@ -776,6 +808,7 @@ load();
     .tally { font-size: 15px; font-weight: 600; max-width: none; }
     .fam { border-top: 1px solid var(--s-line); scroll-margin-top: 56px; }
     .fam summary { min-height: 44px; line-height: 28px; cursor: pointer; }
+    #charts .st { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
     .fhead, .st { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); gap: 4px 20px; align-items: center; }
     .st { border-top: 1px solid var(--s-line); font-size: 15px; }
     .st .what { display: block; font-size: 14px; color: var(--s-dim); }
@@ -825,6 +858,7 @@ load();
     @media (max-width: 700px) {
         .it .shot { max-width: 320px; }
         .past select { max-width: 230px; }
+        #charts .st { grid-template-columns: minmax(0, 1fr); }
         .shots { grid-template-columns: 1fr 1fr; }
         .where, .ok, .it, .find, .many, .fits li, .key.three, .alists { grid-template-columns: minmax(0, 1fr); }
         .fhead, .st { grid-template-columns: minmax(0, 1fr) minmax(0, 136px); gap: 4px 12px; }

@@ -1,7 +1,7 @@
 import type { AdminUser } from './adminSession';
 import data from '../admin/splitItems.json';
 import { PLUS_BOARD_VIEWS } from './plus';
-import { STAT_SCOPES, STATS } from './splitStats';
+import { CHART_COSTS, STAT_SCOPES, STATS } from './splitStats';
 
 // Votes and comments on what should be Free, Plus or Pro (/admin/splits). Opinions only: no flag, lock or price reads
 // them, and splitVotes.test.ts fails if anything outside the page, its API route and its tests imports this file.
@@ -27,10 +27,12 @@ export const GROUP_VOTE = { as: 'As set today', f: 'All free', p: 'All Plus', r:
 
 export const STAT_VOTE = { f: 'Free', p: 'Plus' } as const;
 
+/** What becomes of a ready-made chart. */
+export const CHART_VOTE = { f: 'Keep free', p: 'Plus', x: 'Remove' } as const;
 /** What a page or stat does with past seasons, whatever this season is. */
 export const PAST_VOTE = { f: 'Free', t: 'Top 25 free', l: 'Last season free, older Plus', p: 'Plus' } as const;
 
-export const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past'] as const;
+export const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past', 'charts'] as const;
 export type SplitAnswers = Record<(typeof PARTS)[number], Record<string, string>>;
 /** `at` holds `part/key`, for a cleared answer too, so an old copy never brings it back. */
 export interface SplitRecord extends SplitAnswers { user: string; name: string; role: AdminUser['role']; ts: number; at: Record<string, number> }
@@ -52,6 +54,7 @@ export const GENERAL_MAX = 4000;
 const choices = new Map(SPLITS.questions.flatMap((s) => s.items).map((q) => [q.id, new Set(q.options.map((o) => o.id))]));
 const itemIds = new Set(SPLITS.groups.flatMap((g) => g.items.map((i) => i.id)));
 const groupIds = new Set(SPLITS.groups.map((g) => g.id));
+const chartKeys = new Set(CHART_COSTS.map((c) => c.key));
 const statKeys = new Set(STATS.map((s) => s.k));
 const familyIds = new Set(STAT_SCOPES.flatMap((s) => s.families.map((f) => f.id)));
 /** Past seasons are chosen for a group of pages (g_), a page (f_), a family of stats (a_) or one stat with all its parts (s_). */
@@ -84,13 +87,14 @@ export function cleanAnswers(v: unknown): SplitAnswers | null {
         groups: keep('groups', (k, x) => groupIds.has(k) && Object.hasOwn(GROUP_VOTE, x)),
         stats: keep('stats', (k, x) => statKeys.has(k) && Object.hasOwn(STAT_VOTE, x)),
         past: keep('past', (k, x) => pastKeys.has(k) && Object.hasOwn(PAST_VOTE, x)),
+        charts: keep('charts', (k, x) => chartKeys.has(k) && Object.hasOwn(CHART_VOTE, x)),
     };
 }
 
 const known = (f: string) => {
     const [part, key] = [f.slice(0, f.indexOf('/')), f.slice(f.indexOf('/') + 1)];
     return part === 'votes' ? choices.has(key) : part === 'notes' ? isNoteKey(key) : part === 'levels' ? itemIds.has(key)
-        : part === 'groups' ? groupIds.has(key) : part === 'stats' ? statKeys.has(key) : part === 'past' && pastKeys.has(key);
+        : part === 'groups' ? groupIds.has(key) : part === 'stats' ? statKeys.has(key) : part === 'past' ? pastKeys.has(key) : part === 'charts' && chartKeys.has(key);
 };
 const time = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
 
@@ -104,7 +108,7 @@ export function readChanges(v: unknown): SplitChange[] | null {
 
 /** `had` with the changes in it. A new answer is stamped `now`; one sent again keeps its time, and loses to a newer one. */
 export function applyChanges(had: SplitRecord | null, changes: SplitChange[], now: number): SplitAnswers & { at: Record<string, number> } {
-    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups }, stats: { ...had?.stats }, past: { ...had?.past } };
+    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups }, stats: { ...had?.stats }, past: { ...had?.past }, charts: { ...had?.charts } };
     const at = { ...had?.at };
     for (const c of changes) {
         const cut = c.f.indexOf('/');
