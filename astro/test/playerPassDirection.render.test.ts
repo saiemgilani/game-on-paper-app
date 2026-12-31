@@ -160,7 +160,7 @@ describe('the player page mounts it', () => {
         expect(free).not.toContain('data-flag="plus-teasers"');
         // the in-panel card has no page container of its own (PlusTeaser inPanel)
         expect(free).not.toMatch(/<div class="container mb-4"[^>]*>\s*<div[^>]*id="plus-teaser"/);
-        expect(free).toMatch(/<div>\s*<div[^>]*id="plus-teaser"/);
+        expect(free).toMatch(/<div class="mb-3"[^>]*>\s*<div[^>]*id="plus-teaser"/);
         expect(free).toContain('See his 2026 passing splits by depth and direction with Game on Paper Plus.');
         // the sign-in link carries the return-to handoff (PlusTeaser sets gop_plus_next on click: the page is cached, so no response cookie)
         expect(free).toMatch(/<a href="[^"]*\/pro\/login"[^>]*data-plus-return/);
