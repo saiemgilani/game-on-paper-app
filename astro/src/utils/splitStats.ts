@@ -93,11 +93,35 @@ export const STATS: Stat[] = STAT_SCOPES.flatMap((s) => s.families.flatMap((f) =
 const inCharts = new Set(CHART_PRESETS.flatMap((p) => [p.x, p.y]));
 const splitsShown = /^(EPAplay|success|yardsplay)_(off|def)_(pass|rush)$|^havoc_(off|def)$/;
 const moreLocked = /^EPA(drive|game)_|^start_position_margin$|^red_zone_success_|_strength_faced$/;
-/** Ways to fill the team stats in one tap. `free` lists what stays free; every other team stat is Plus. */
+/** Whole answers for the team stats. `free` lists what stays free; every other team stat is Plus. `good` and `cost` are why and what it takes. */
 export const STAT_STARTS = ([
-    ['main', 'Main numbers only', (s) => s.today === 'f'],
-    ['some', 'Main numbers with pass, run and havoc', (s) => s.today === 'f' || splitsShown.test(s.k)],
-    ['charts', 'Only stats in the ready-made charts', (s) => inCharts.has(s.k)],
-    ['more', '27 more Plus than the chart builder has', (s) => s.today !== 'p' && !moreLocked.test(s.k)],
-    ['now', 'As the chart builder is today', (s) => s.today !== 'p'],
-] as [string, string, (s: Stat) => boolean][]).map(([id, title, free]) => ({ id, title, free: TEAM_STATS.filter(free).map((s) => s.k) }));
+    ['main', 'Only the 12 main numbers', (s) => s.today === 'f',
+        'Adjusted EPA, EPA, success rate and yards per play, each for net, offense and defense. The team boards keep the same 12 free, so every page would agree.',
+        'Visitors can no longer chart passing or running on its own.'],
+    ['some', 'The 12 main numbers, plus pass, run and havoc', (s) => s.today === 'f' || splitsShown.test(s.k),
+        'Adds EPA, success rate and yards per play on passes and on runs, and havoc rate, for offense and defense: how good is the pass game, the run game, the defense against each.',
+        'The Offense and Defense boards would open those seven columns each, which Plus holds back there now.'],
+    ['charts', 'Only what the ready-made charts use', (s) => inCharts.has(s.k),
+        'All 14 ready-made charts keep working for everyone, and nothing else is free.',
+        'The list is uneven, because it follows the charts. It has pass rate for the offense only, for example.'],
+    ['more', 'The chart builder as it is, less 27 stats', (s) => s.today !== 'p' && !moreLocked.test(s.k),
+        'Holds back EPA per drive, EPA per game, the red zone, strength of opponents and net starting field position. Visitors lose the least of any answer that adds to Plus.',
+        'Some of the 27 can be worked out from what stays free. Team Leaders and the boards would open 123 stats that are Plus there now.'],
+    ['now', 'The chart builder as it is today', (s) => s.today !== 'p',
+        'Visitors lose nothing.',
+        'Plus keeps 25 stats, and Team Leaders and the boards would open the other 150 they lock now.'],
+] as [string, string, (s: Stat) => boolean, string, string][])
+    .map(([id, title, free, good, cost]) => ({ id, title, good, cost, free: TEAM_STATS.filter(free).map((s) => s.k) }));
+
+const SIDES = { net: 'net', off: 'offense', def: 'defense', '': '' } as const;
+const and = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join(''));
+/** Some of a stat's parts in words: "net, offense and defense", "offense and defense, on passes and on runs". */
+export function partsText(cells: Stat[]): string {
+    const byCut = (['all', 'pass', 'rush'] as const).map((cut) => [cut, and(cells.filter((c) => c.cut === cut).map((c) => SIDES[c.side]))] as const).filter(([, t]) => t);
+    const said = Map.groupBy(byCut, ([, t]) => t);
+    const on = (cuts: string[]) => and(cuts.map((c) => ({ all: 'all plays', pass: 'passes', rush: 'runs' })[c]!));
+    return [...said].map(([t, cuts]) => (cuts.length === 1 && cuts[0][0] === 'all' && byCut.length === 1 ? t : `${t} on ${on(cuts.map(([c]) => c))}`)).join('; ');
+}
+/** The team stats in `keep`, by family: what one answer leaves free, or turns Plus. */
+export const familyLists = (keep: (s: Stat) => boolean) => teamFamilies
+    .map((f) => ({ title: f.title, rows: f.rows.map((r) => ({ name: r.name, parts: partsText(r.cells.filter(keep)) })).filter((r) => r.parts) })).filter((f) => f.rows.length);

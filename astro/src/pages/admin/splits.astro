@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import SplitAnswer from '../../components/admin/SplitAnswer.astro';
 import SplitPage from '../../components/admin/SplitPage.astro';
 import GenericPage from '../../layouts/GenericPage.astro';
 import { canVote } from '../../utils/flagVotes';
@@ -42,7 +43,7 @@ const blob = JSON.stringify({
     groups: groups.map((g) => ({ id: g.id, title: g.title })),
     items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
     stats: STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.flatMap((r) => r.cells.map(({ k, base, side, cut, today, label }) => ({ k, base, side, cut, today, label, row: r.id, fam: f.id, scope: s.id }))))),
-    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names, starts: STAT_STARTS, charts: CHART_PRESETS,
+    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names, starts: STAT_STARTS.map(({ id, free }) => ({ id, free })), charts: CHART_PRESETS,
     CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE,
 }).replace(/</g, '\\u003c');
 const title = 'Free, Plus and Pro splits';
@@ -70,8 +71,8 @@ const title = 'Free, Plus and Pro splits';
                 <li><b>Mixed</b>Today it is free in the chart builder, and Plus on Team Leaders or a board. Pick one.</li>
             </ul>
             <h3 class="mt-4 mb-1">Start from a whole answer</h3>
-            <p class="dim mb-2">This fills in all {TEAM_N} team stats. Change any of them after.</p>
-            <div class="starts">{STAT_STARTS.map((s) => <button type="button" class="px-3 py-2" data-start={s.id}>{s.title}{s.id === 'main' && <span class="pick"> Claude’s suggestion</span>}<small>{s.free.length} free, {TEAM_N - s.free.length} Plus</small></button>)}</div>
+            <p class="dim mb-2">Five ways to split the {TEAM_N} team stats. Open one to see every stat in it. “Use this” fills your votes in, and you can change any of them after.</p>
+            <div class="starts">{STAT_STARTS.map((a) => <SplitAnswer answer={a} names={names} suggested={a.id === 'main'} />)}</div>
             <h3 class="mt-4 mb-1">Or set many at once</h3>
             <div class="many mb-2">
                 <label for="slice" class="visually-hidden">Which stats</label>
@@ -82,6 +83,7 @@ const title = 'Free, Plus and Pro splits';
                 <div class="btns two"><button type="button" class="px-1 py-2 F" data-slice="f">Free</button><button type="button" class="px-1 py-2 P" data-slice="p">Plus</button><button type="button" class="px-1 py-2" data-slice="">Clear</button></div>
                 <button type="button" class="t px-0 py-2" id="undo" hidden>Undo that</button>
             </div>
+            <details class="cells" id="slice-in"><summary class="py-2" id="slice-n"></summary><p class="dim mb-0" id="slice-list"></p></details>
             <div class="fits my-3 p-3">
                 <h3 class="mb-1">Do your picks fit together?</h3>
                 <p class="mb-0" id="fits-none">Nothing to check in your picks so far.</p>
@@ -473,6 +475,7 @@ function paintStats() {
         li.replaceChildren(p, box);
         return li;
     }));
+    showSlice();
     if ($<HTMLInputElement>('apart').checked) siftStats();
 }
 function siftStats() {
@@ -496,11 +499,19 @@ function setStats(cells: St[], value: (k: string) => string | undefined) {
     $('undo').hidden = false;
     paint();
 }
+const sliceName = () => ($('slice') as unknown as { value: string }).value;
 const SLICE: Record<string, (s: St) => boolean> = {
     net: (s) => s.side === 'net', off: (s) => s.side === 'off', def: (s) => s.side === 'def', pass: (s) => s.cut === 'pass', rush: (s) => s.cut === 'rush', cuts: (s) => s.cut !== 'all',
     charts: (s) => D.charts.some((c) => c.x === s.k || c.y === s.k), mixed: (s) => s.today === 'm' && !mine.stats[s.k],
     team: (s) => s.scope === 'team', player: (s) => s.scope === 'player', coach: (s) => s.scope === 'coach',
 };
+/** What the chosen slice holds, so nobody sets stats they can't see. */
+function showSlice() {
+    const cells = D.stats.filter(SLICE[sliceName()]);
+    $('slice-n').textContent = `See ${cells.length === 1 ? 'this stat' : `these ${cells.length} stats`}`;
+    $('slice-list').textContent = cells.map((c) => (c.scope === 'team' ? c.label : `${c.label} (${D.families.find((f) => f.id === c.fam)!.title})`)).join(', ') || 'None left.';
+}
+$('slice').addEventListener('change', showSlice);
 $('apart').addEventListener('change', siftStats);
 $('undo').addEventListener('click', () => {
     if (before) { const was = before; changedAll('stats', D.stats.map((s) => [s.k, was[s.k]]), 700); }
@@ -512,7 +523,7 @@ $('undo').addEventListener('click', () => {
 function statTap(d: DOMStringMap): boolean {
     const { v } = d;
     if (d.start) { const free = new Set(D.starts.find((s) => s.id === d.start)!.free); setStats(teamStats, (k) => (free.has(k) ? 'f' : 'p')); }
-    else if (d.slice !== undefined) setStats(D.stats.filter(SLICE[($('slice') as unknown as { value: string }).value]), () => d.slice || undefined);
+    else if (d.slice !== undefined) setStats(D.stats.filter(SLICE[sliceName()]), () => d.slice || undefined);
     else if (d.end) setStats(ends[Number(d.end)].keys.map((k) => statOf.get(k)!), () => v);
     else if (d.r || d.f) { const cells = d.r ? inRow.get(d.r)! : inFam.get(d.f!)!; const off = cells.every((c) => mine.stats[c.k] === v); setStats(cells, () => (off ? undefined : v)); }
     else if (d.s) {
@@ -725,10 +736,13 @@ load();
     .g { border-top: 2px solid var(--s-ink); scroll-margin-top: 56px; }
     .mix { font-size: 15px; }
     .key.three { grid-template-columns: repeat(3, 1fr); }
-    .starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
-    .starts button { text-align: left; background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-line); line-height: 1.25; }
-    @media (hover: hover) { .starts button:hover { background: var(--s-soft); } }
-    .starts small { display: block; font-weight: 400; font-size: 14px; }
+    .starts { display: grid; gap: 8px; font-size: 15px; }
+    .answer { border: 1px solid var(--s-line); }
+    .answer h5 { font-size: 15px; font-weight: 700; }
+    .answer .F { color: var(--s-free); } .answer .P { color: var(--s-plus); }
+    .answer summary { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; line-height: 28px; }
+    .ahead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; }
+    .alists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 28px; }
     .many { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 300px) auto; gap: 8px 16px; align-items: center; justify-content: start; }
     select { width: 100%; font: inherit; font-size: 16px; min-height: 46px; color: var(--s-ink); background: var(--s-bg); border: 1px solid var(--s-line); border-radius: 0; }
     .btns.two { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
@@ -783,7 +797,7 @@ load();
     @media (max-width: 700px) {
         .it .shot { max-width: 320px; }
         .shots { grid-template-columns: 1fr 1fr; }
-        .where, .ok, .it, .find, .many, .fits li, .key.three { grid-template-columns: minmax(0, 1fr); }
+        .where, .ok, .it, .find, .many, .fits li, .key.three, .alists { grid-template-columns: minmax(0, 1fr); }
         .fhead, .st { grid-template-columns: minmax(0, 1fr) minmax(0, 136px); gap: 4px 12px; }
         .key { grid-template-columns: 1fr 1fr; }
         .opt { grid-template-columns: 22px minmax(0, 1fr); }

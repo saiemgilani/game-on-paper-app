@@ -10,7 +10,7 @@ import { blank, COACH_IS_TEAM, draftOf, looseEnds, merge, wanted } from '../src/
 import { CHART_PRESETS } from '../src/utils/chartPresets';
 import { GET, POST } from '../src/pages/admin/api/split-vote';
 import { splitSteps } from '../src/utils/splitSteps';
-import { STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
+import { familyLists, STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
 import { applyChanges, CHANGES_MAX, cleanAnswers, GENERAL_MAX, NOTE_MAX, NOTES_PER_SAVE, SPLIT_LIMIT, SPLITS, splitKey, splitRateKey, type SplitChange, type SplitRecord } from '../src/utils/splitVotes';
 
 const items = SPLITS.groups.flatMap((g) => g.items);
@@ -94,6 +94,14 @@ describe('the stats, one by one', () => {
     });
     it('fills whole answers with the numbers it names', () => {
         expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, s.free.length]))).toEqual({ main: 12, some: 26, charts: 23, more: 135, now: 162 });
+    });
+    it('says in words what an answer keeps', () => {
+        const of = (id: string) => { const f = new Set(STAT_STARTS.find((s) => s.id === id)!.free); return familyLists((s) => f.has(s.k)); };
+        expect(of('main')).toEqual([{ title: 'Main numbers', rows: ['Adjusted EPA per play', 'EPA per play', 'Success rate', 'Yards per play'].map((name) => ({ name, parts: 'net, offense and defense' })) }]);
+        expect(of('some')[0].rows[1]).toEqual({ name: 'EPA per play', parts: 'net, offense and defense on all plays; offense and defense on passes and runs' });
+        // the counts the two last answers quote
+        const opened = (id: string) => STAT_STARTS.find((s) => s.id === id)!.free.filter((k) => today(k) === null).length;
+        expect([opened('more'), opened('now'), opened('some')]).toEqual([123, 150, 14]);
     });
     it('points out a Plus number that follows from free ones, uneven sides and shut charts', () => {
         const start = (id: string) => STAT_STARTS.find((s) => s.id === id)!.free;
@@ -236,5 +244,5 @@ it('votes stay opinions: only the page and its route read them', () => {
     const src = join(import.meta.dirname, '../src');
     const users = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(ts|astro|svelte|js|mjs)$/.test(f))
         .filter((f) => /splitVotes|splitItems|\/splitStats'|splitvote:/.test(readFileSync(join(src, f), 'utf8'))).map((f) => f.replaceAll('\\', '/')).sort();
-    expect(users).toEqual(['admin/splitState.ts', 'pages/admin/api/split-vote.ts', 'pages/admin/splits.astro', 'utils/splitStats.ts', 'utils/splitVotes.ts']);
+    expect(users).toEqual(['admin/splitState.ts', 'components/admin/SplitAnswer.astro', 'pages/admin/api/split-vote.ts', 'pages/admin/splits.astro', 'utils/splitStats.ts', 'utils/splitVotes.ts']);
 });
