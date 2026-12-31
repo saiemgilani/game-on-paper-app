@@ -10,6 +10,7 @@ import { renderLocals } from './helpers/renderLocals';
 
 vi.mock('astro:env/server', () => ({ getSecret: () => undefined }));
 
+const sources = import.meta.glob<string>('../src/{components,pages}/**/*.{astro,svelte}', { query: '?raw', import: 'default', eager: true });
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 const board = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/scoreboard-${name}.json.gz`, import.meta.url))).toString()) as ESPNScheduleEvent[];
@@ -92,5 +93,37 @@ describe('the glossary', () => {
         expect(terms(off)).toEqual(terms(await page({ league: 'cfb' })));
         const all = terms(await page({ league: 'mbb' })), hidden = terms(await page({ league: 'mbb', preview: false }));
         expect(all.length).toBeGreaterThan(hidden.length);
+    });
+});
+
+describe('the sentence a page opens with', () => {
+    const page = async (easy: boolean, path: string, over: Partial<App.Locals> = {}, slot = '<div class="container"><h1>Kneel Down</h1><p>Body</p></div>') => {
+        const { default: GenericPage } = await import('../src/layouts/GenericPage.astro');
+        return container.renderToString(GenericPage, { props: { title: 'T', breadcrumbs: [{ text: 'T' }] }, slots: { default: slot }, request: new Request(`https://gameonpaper.com${path}`), locals: locals(easy, over) });
+    };
+    const lead = (html: string) => html.match(/<h1>[^<]*<\/h1><p class="[^"]*" data-lead>([^<]*)<\/p>/)?.[1];
+    test('goes under the heading, on the preview address and in each league', async () => {
+        expect(lead(await page(true, '/kneel'))).toMatch(/^Enter the clock/);
+        expect(lead(await page(true, '/preview/kneel/'))).toMatch(/^Enter the clock/);
+        expect(lead(await page(true, '/nfl/tv', { league: 'nfl' }))).toContain("This week's NFL games");
+        expect(lead(await page(true, '/nba/glossary', { league: 'nba' }))).toContain('the NBA pages');
+    });
+    test('is not there for a visitor, on a page with its own, or on a page without one', async () => {
+        expect(await page(false, '/kneel')).not.toContain('data-lead');
+        expect((await page(true, '/kneel', {}, '<h1>A</h1><p data-lead>Mine.</p>')).match(/data-lead/g)).toHaveLength(1);
+        expect(await page(true, '/about')).not.toContain('data-lead');
+    });
+});
+
+describe('the phone rules', () => {
+    // a rule whose hook was renamed does nothing and nobody notices
+    test.each([
+        'print-export-control', 'board-menus', 'data-columns-button', 'data-flag="team-leaders"', 'data-flag="chart-presets"',
+        'leader-actions', 'data-sortable-leaders', 'leader-controls', 'leader-filters', 'data-flag="special-teams-leaders"', 'builder-controls', 'builder-x',
+        'multiples-grid',
+    ])('%s is still on a page', (hook) => {
+        const style = sources['../src/components/EasyReadHead.astro'];
+        expect(style).toContain(hook);
+        expect(Object.entries(sources).some(([file, text]) => !file.endsWith('EasyReadHead.astro') && text.includes(hook))).toBe(true);
     });
 });
