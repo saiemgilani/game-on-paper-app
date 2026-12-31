@@ -159,10 +159,10 @@ describe('the panels with league="nfl"', () => {
         const render = (p: TeamPassPlays) => container.renderToString(Panel, { props: { plays: p, season: 2025, league: 'nfl' }, request: new Request('https://gameonpaper.com/nfl/year/2025/team/12') });
         const html = await render(kcDepth);
         expect(html).toMatch(/<table[^>]*data-flag="nfl-target-depth"/);
-        expect(html).toContain('<abbr title="Average depth of target">aDOT</abbr>');
-        expect(html).toContain('aDOT = average depth of target (air yards per attempt, from nflverse).');
+        expect(html).toContain('<abbr title="Average depth of target">Target depth</abbr>');
+        expect(html).toContain('Target depth = how far downfield the average throw went, in air yards, from nflverse.');
         expect(html).not.toContain('No aDOT');
-        expect(html).not.toContain('aDOT covers');
+        expect(html).not.toContain('Target depth covers');
         const cells = (side: string) => [...html.matchAll(new RegExp(`<tr data-side="${side}"[^>]*>([\\s\\S]*?)</tr>`, 'g'))].map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].replace(/<[^>]*>/g, '').trim()));
         expect(cells('off')[0]).toEqual(['All', '364/581', '100.0%', '0.13', '47.7%', '7.8']);
         expect(cells('off')[5]).toEqual(['Deep', '40/113', '19.4%', '0.27', '35.4%', '27.5']);
@@ -171,9 +171,9 @@ describe('the panels with league="nfl"', () => {
         const behind = withTargetAirYards(withIds('off'), targets('off').filter((t) => t.game_id !== last))!;
         const n = passDirectionTable(behind).withAir;
         expect(n).toBeLessThan(581 * 0.98);
-        expect((await render({ ...kcDepth, off: behind })).match(/aDOT covers \d+ of them\./g)).toEqual([`aDOT covers ${n} of them.`]);
+        expect((await render({ ...kcDepth, off: behind })).match(/Target depth covers \d+ of them\./g)).toEqual([`Target depth covers ${n} of them.`]);
         const none = await render({ off: withTargetAirYards(withIds('off'), [])!, def: withTargetAirYards(withIds('def'), [])!, targetAir: true });
-        expect(none.match(/aDOT covers \d+ of them\./g)).toEqual(['aDOT covers 0 of them.', 'aDOT covers 0 of them.']);
+        expect(none.match(/Target depth covers \d+ of them\./g)).toEqual(['Target depth covers 0 of them.', 'Target depth covers 0 of them.']);
         expect(withoutRoot(none)).not.toMatch(/NaN|null|undefined/);
     });
 });

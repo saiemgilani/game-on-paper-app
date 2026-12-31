@@ -3,6 +3,7 @@
  * Schedule swap (/schedule-swap, 'cfb-schedule-swap'): two college teams with each other's regular season, game by game.
  * utils/scheduleSwap.ts computes; routes/whatIf.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
@@ -35,9 +36,9 @@ const selects = [{ id: 'swap-team', label: 'First team', value: team, to: (id: s
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/schedule-swap" breadcrumbs={breadcrumbs} canonicalPath="/schedule-swap">
     <div class="container" data-flag="cfb-schedule-swap">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small" id="swap-lead">
+        <Lead text={locked ? "Two college football teams with each other's schedule, and how many games each would be expected to win." : description} id="swap-lead">
             Each team plays the other's regular season, home games at home and road games on the road. Where a team would meet itself, it meets the other. Conference title games are left out.
-        </p>
+        </Lead>
         <div class="d-flex flex-wrap gap-2 mb-3">
             {teams.length > 0 && selects.map((s) => (
                 <select id={s.id} class="form-select form-select-sm w-auto" aria-label={s.label} onchange={SELECT_NAV}>

@@ -3,6 +3,7 @@
  * How hard each FBS team's schedule has been and what is left of it (/schedule-strength, 'cfb-schedule-strength'), ranked, the hardest
  * first. utils/scheduleStrength.ts averages; routes/seasonTools.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -52,7 +53,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Schedule Strength', url: '/sche
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-schedule-strength">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">The average rating of each team's FBS opponents, regular season only. #1 is the hardest.</p>
+        <Lead text={`Which college football teams ${board?.over ? 'played' : 'have played'} the hardest schedules${board?.over === false && !locked ? ', and who has the hardest games left' : ''}.`}>The average rating of each team's FBS opponents, regular season only. #1 is the hardest.</Lead>
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="strength-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

@@ -3,6 +3,7 @@
  * Our lines beside the market's (/lines, 'cfb-line-board'): one week's games, the spread and total that opened, closed and that our model made,
  * the side ours takes and whether it was right, then the season's record. utils/lineBoard.ts computes; routes/lineBoard.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -48,9 +49,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Lines', url: '/lines', active: 
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small" id="lines-lead">
-                    The spread and total our model makes for each game between two FBS teams, beside the market's, and which side came through.
-                </p>
+                <Lead text={description} id="lines-lead">
+                    Only games between two FBS teams have a line from our model.
+                </Lead>
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="lines-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

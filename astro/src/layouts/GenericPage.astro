@@ -2,13 +2,15 @@
 import Footer from "../components/Footer.astro";
 import CompactView from "../components/CompactView.astro";
 import CompactViewHead from "../components/CompactViewHead.astro";
+import EasyRead from "../components/EasyRead.astro";
+import EasyReadHead from "../components/EasyReadHead.astro";
 import SiteIcons from "../components/SiteIcons.astro";
 import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
 import { escapeHtml } from "../utils/misc";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
 import { isBasketball } from "../utils/league";
-import { isFeatureEnabled } from "../utils/features";
+import { isFeatureEnabled, isFeaturePublic } from "../utils/features";
 import SaveImageTools from "../components/nba/SaveImageTools.astro";
 import "../styles/bootstrap-icons-subset.css";
 import { assetUrl } from '../utils/assetUrl';
@@ -66,6 +68,8 @@ const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, "https://gameo
 // 'lean-site-css': one stylesheet, the four below less the rules no page can match (scripts/lean-css.mjs)
 const leanCss = isFeatureEnabled('lean-site-css', Astro.locals);
 const compactView = !isBasketball(Astro.locals.league) && isFeatureEnabled('compact-view', Astro.locals);
+// 'easy-read': on a phone, long notes cut at two lines with More, menus two to a line, and a fade where a table goes on (EasyReadHead.astro)
+const easyRead = isFeaturePublic('easy-read', Astro.locals);
 // 'bball-save-image': the basketball pages with a breadcrumb line to sit on. On a game page it saves the tables and the drawn (svg) charts; 'print-export' has the canvas ones
 const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals);
 
@@ -142,7 +146,7 @@ function generateBreadcrumbsListHtml(): string {
                   plausible.init()
                 </script>
             </Fragment>
-        )}{compactView && (<CompactViewHead />)}
+        )}{compactView && !easyRead && (<CompactViewHead />)}{easyRead && (<EasyReadHead />)}
     </head>
     <body>
         <Header />
@@ -153,7 +157,7 @@ function generateBreadcrumbsListHtml(): string {
             </div>
         ) : <Fragment set:html={generateBreadcrumbsListHtml()} />}
         {heading && <h1 class="visually-hidden">{heading}</h1>}
-        <slot />{compactView && (<CompactView />)}
+        <slot />{compactView && !easyRead && (<CompactView />)}{easyRead && (<EasyRead />)}
         <Footer />
         <Scripts />
     </body>

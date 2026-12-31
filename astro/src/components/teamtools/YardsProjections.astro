@@ -4,6 +4,7 @@
  * passers, runners and receivers, with the season average, an 80% range and, once the game is over, what happened. The player lists are a
  * Plus section (utils/plus.ts CFB_BOARD_PLUS_FLAGS). utils/yardsProjection.ts computes; routes/seasonTools.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -52,9 +53,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-yards-projections">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">Regular-season games between FBS teams, from the games and ratings before each one.</p>
+        <Lead text={board ? `How many yards each college football team${locked ? '' : ' and its main players'} should gain in Week ${board.week}, with a likely range.` : description}>Regular-season games between FBS teams, from the games and ratings before each one.</Lead>
         {/* no data-intro: Compact view must not hide that the list is cut */}
-        {board && !locked && cut > 0 && <p class="m-0 mb-2 text-muted text-small" id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.players ? view.label.toLowerCase() : who}.`}</p>}
+        {board && !locked && cut > 0 && <p class="m-0 mb-2 text-muted text-small" data-warn id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.players ? view.label.toLowerCase() : who}.`}</p>}
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="yards-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

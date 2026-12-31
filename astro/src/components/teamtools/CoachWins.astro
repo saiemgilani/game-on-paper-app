@@ -3,6 +3,7 @@
  * Head coaches by wins above expected (/head-coaches, 'cfb-coach-wins'): over careers or in one season. utils/headCoaches.ts counts;
  * routes/headCoaches.ts reads. Once Plus launched, a reader without it gets the first careers and the Plus card.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -33,7 +34,7 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">Each game has the chance an average coach would win it with that roster against that opponent. A coach's number is the wins past the sum of those chances.</p>
+                <Lead text={description}>Each game has the chance an average coach would win it with that roster against that opponent. A coach's number is the wins past the sum of those chances.</Lead>
                 <FreshnessStamp stamp={stamp} />
                 <HeadCoachViews view="wins" />
                 {seasons.length > 0 && (
@@ -43,7 +44,7 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                             {seasons.map((s) => <option value={url(s, sort)} selected={s === season}>{s}</option>)}
                         </select>
                         <select id="coach-wins-sort" class="form-select form-select-md w-auto" aria-label="Order" onchange={SELECT_NAV}>
-                            <option value={url(season, 'total')} selected={sort === 'total'}>Most Wins Above</option>
+                            <option value={url(season, 'total')} selected={sort === 'total'}>Most Wins Above Expected</option>
                             <option value={url(season, 'rate')} selected={sort === 'rate'}>Most Per 12 Games</option>
                         </select>
                     </div>
@@ -58,7 +59,7 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                     <table class="table table-sm table-fix-first-col mb-2" id="coach-wins-table">
                         <thead><tr>
                             <th class="text-left">Coach</th>
-                            <th class="text-center"><abbr title="Wins less expected wins">Above</abbr></th>
+                            <th class="text-center"><abbr title="Wins less expected wins">Above expected</abbr></th>
                             <th class="text-center"><abbr title="Wins above expected for each 12 games">Per 12 games</abbr></th>
                             <th class="text-center"><abbr title="Record in the games that have an expected chance">Record</abbr></th>
                             <th class="text-center"><abbr title="Wins an average coach would have with the same talent and schedule">Expected</abbr></th>

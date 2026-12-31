@@ -3,6 +3,7 @@
  * Freshman classes (/recruiting, 'cfb-freshman-classes'): every FBS team's new freshmen by position and home state, a tile map of where
  * they came from, and the states whose players stay. Counts only. utils/freshmanClasses.ts counts; routes/freshmanClasses.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -63,7 +64,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">Freshmen on FBS rosters who were not on a Division I roster the season before.</p>
+                <Lead text={locked ? "The biggest freshman classes in college football." : description}>Freshmen on FBS rosters who were not on a Division I roster the season before.</Lead>
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="freshman-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>

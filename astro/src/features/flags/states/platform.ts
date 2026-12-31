@@ -7,6 +7,9 @@ export const platform = {
     // football, one line for each group of pages, the group's tabs across its pages, a shortcut row on the scoreboard and
     // /pages, every page in one list (utils/siteMenu.ts). Seen with the preview switcher's "New menu".
     'site-menu': 'preview',
+    // Easier reading on a phone (owner 2026-12-30): a note longer than two lines shows two and a More button, a row of menus
+    // sits two to a line, and a table wider than the screen fades at the edge with more columns (components/EasyReadHead.astro). Seen in the preview switcher with "Everything open" or "New menu", like the Header's entries.
+    'easy-read': 'preview',
     // Owner-only lifecycle review for release flags and ongoing controls.
     'admin-flag-lifecycle': 'preview',
     // Owner-only plan comparison and sandboxed page previews from Admin → Route access.

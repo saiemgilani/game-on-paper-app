@@ -3,6 +3,7 @@
  * The territory map (/territory, 'cfb-territory'): who holds the country after a week, what changed hands that week, and every holder.
  * utils/territory.ts computes; routes/whatIf.ts reads. The counties are python/tools/build_county_map.py's.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import TeamLink from './TeamLink.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
@@ -47,7 +48,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/territory" breadcrumbs={breadcrumbs} canonicalPath={url({ season })}>
     <div class="container" data-flag="cfb-territory">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small" id="territory-lead">Every county starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</p>
+        <Lead text={description} id="territory-lead">Every county starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</Lead>
         <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
             <select id="territory-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={s === seasons[0] ? '/territory' : `/territory?season=${s}`} selected={s === season}>{s}</option>)}

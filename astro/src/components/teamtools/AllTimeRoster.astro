@@ -1,5 +1,6 @@
 ---
 /** The all-time roster's page (/all-time-roster, 'cfb-all-time-roster'): the team select and the picker (LineupPicker.svelte). routes/lineup.ts reads. */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import LineupPicker from './LineupPicker.svelte';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -20,9 +21,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Historic Roster Builder', url: 
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/all-time-roster" breadcrumbs={breadcrumbs} canonicalPath={team ? url(team.id) : '/all-time-roster'}>
     <div class="container" data-flag="cfb-all-time-roster">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="roster-lead">
-            <span data-intro>Pick one season for each spot. Each menu lists the team's {locked ? PLUS_TEASER_ROWS : 20} best at the position, and a player fills one spot only. </span>Rosters go back to {SCORE_FIRST_SEASON}, for offense and special teams positions only.
-        </p>
+        <Lead text="Pick one season for each spot and build the team's best lineup." id="roster-lead" warn={`Rosters go back to ${SCORE_FIRST_SEASON}, for offense and special teams positions only.`}>
+            Each menu lists the team's {locked ? PLUS_TEASER_ROWS : 20} best at the position, and a player fills one spot only.
+        </Lead>
         {teams.length > 0 && (
             <select id="roster-team" class="form-select form-select-sm w-auto mb-3" aria-label="Team" onchange={SELECT_NAV}>
                 {teams.map((t) => <option value={url(t.id)} selected={t.id === team?.id}>{name(t)}</option>)}

@@ -16,7 +16,7 @@ const tabs = ([
 ] as const).filter(([, , , flag]) => isFeatureEnabled(flag, Astro.locals));
 ---
 {/* with 'site-menu' these are the tabs under the Header, but not on one coach's page */}
-{tabs.length > 1 && (view === null || !isFeaturePublic('site-menu', Astro.locals)) && (
+{tabs.length > 1 && !(isFeaturePublic('site-menu', Astro.locals) && tabs.some(([key, , , flag]) => key === view && isFeaturePublic(flag, Astro.locals))) && (
     <nav class="nav nav-pills mb-2" aria-label="Head coach pages" id="head-coach-views">
         {tabs.map(([key, label, href]) => <a class:list={['nav-link py-1', key === view && 'active']} href={keep(href)} aria-current={key === view ? 'page' : undefined}>{label}</a>)}
     </nav>

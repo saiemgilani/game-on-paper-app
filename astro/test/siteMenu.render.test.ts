@@ -47,7 +47,12 @@ describe('on', () => {
         const coaches = row(await render(Header, '/preview/head-coaches/records'));
         expect(coaches.on).toBe('Records');
         expect(coaches.tabs).toContainEqual(['Above expected', '/head-coaches']);
-        expect(await render(HeadCoachViews, '/head-coaches/records')).not.toContain('head-coach-views');
+        // the page's own pills give way to that row, but one coach's page and a page not listed yet have only the pills
+        const pills = (view: string | null, flags: object = {}) => container.renderToString(HeadCoachViews, { props: { view }, locals: { preview: true, flagOverrides: { ...everything, ...flags } } as any, request: new Request('https://gameonpaper.com/head-coaches/records') } as any);
+        expect(await pills('records')).not.toContain('head-coach-views');
+        expect(await pills(null)).toContain('head-coach-views');
+        const { 'cfb-coach-records': _, ...unlisted } = everything as Record<string, boolean>;
+        expect(await container.renderToString(HeadCoachViews, { props: { view: 'records' }, locals: { preview: true, flagOverrides: unlisted } as any })).toContain('head-coach-views');
         const flow = row(await render(Header, '/nba/leaderboards?board=teams&group=flow', { league: 'nba' }));
         expect([flow.label, flow.on]).toEqual(['Team stats', 'Game flow']);
         // a page of its own, and one the menu does not list, have none

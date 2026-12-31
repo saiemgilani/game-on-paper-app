@@ -4,6 +4,7 @@
  * the move beside the players who stayed, and every team by what its transfers gave it. Once Plus launched, a reader without it gets
  * the season's totals, the first teams and the Plus card (utils/plus.ts CFB_BOARD_PLUS_FLAGS).
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -58,7 +59,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">Players on an FBS roster in {season} who were with another Division I team in {season - 1}, walk-ons included.</p>
+                <Lead text={locked ? `What each team's ${season} transfers gave it.` : description}>Players on an FBS roster in {season} who were with another Division I team in {season - 1}, walk-ons included.</Lead>
                 <FreshnessStamp stamp={stamp} />
                 <select id="transfers-season" class="form-select form-select-md w-auto mw-100" style="min-height: 44px" aria-label="Season" onchange={SELECT_NAV}>
                     {seasons.map((s) => <option value={seasonHref(s)} selected={s === season}>{s}</option>)}
