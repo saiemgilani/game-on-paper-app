@@ -6,6 +6,11 @@ const seasons = async (page) => page.locator('[data-compare-season]').allTextCon
 export default async (page, base) => {
   await page.goto(base + '/nba/players/compare?ids=1629008,1641730&season=2026', { waitUntil: 'networkidle', timeout: 90_000 });
   if ((await page.locator('[data-compare-card]').count()) !== 2) throw new Error('expected 2 cards');
+  // the shot charts under the cards share one size scale (ACC-2026-0709)
+  await page.locator('#player-compare-shots').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(2500);
+  if ((await page.locator('#player-compare-shots svg').count()) !== 2) throw new Error('expected a shot chart under each card');
+  await page.locator('#player-compare-season').scrollIntoViewIfNeeded();
   await page.waitForTimeout(2000);
   await page.locator('#player-compare-season').selectOption({ label: 'Latest' });
   await page.waitForURL((u) => !u.searchParams.has('season'), { timeout: 30_000 });
