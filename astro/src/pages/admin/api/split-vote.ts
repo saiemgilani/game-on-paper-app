@@ -68,7 +68,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
     try { await kv.put(splitKey(user.user), JSON.stringify(row)); } catch { return reply(503, { ok: false, error: AGAIN }); }
     if (!had || now - had.ts > SITTING_MS) {
         const n = (o: Record<string, string>) => Object.keys(o).length;
-        auditAdmin(locals, 'split-vote', `${n(row.votes)} questions, ${n(row.groups)} groups, ${n(row.levels)} items, ${n(row.notes)} comments`, true);
+        auditAdmin(locals, 'split-vote', `${n(row.votes)} questions, ${n(row.groups)} groups, ${n(row.levels)} items, ${n(row.stats)} stats, ${n(row.notes)} comments`, true);
     }
     return reply(200, { ok: true, row });
 };

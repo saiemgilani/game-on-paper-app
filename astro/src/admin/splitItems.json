@@ -29,6 +29,26 @@
        "title": "Lock the same stats there too",
        "note": "Visitors lose those stats on every team and player page, which are the pages search engines bring people to."
       }
+     ],
+     "pics": [
+      {
+       "pic": "nfl-team-page",
+       "name": "One team’s page",
+       "go": "nfl > Teams > Find a team > a team > a season",
+       "id": ""
+      },
+      {
+       "pic": "cfb-player-scores",
+       "name": "",
+       "go": "",
+       "id": "cfb-player-scores"
+      },
+      {
+       "pic": "team-leaders",
+       "name": "",
+       "go": "",
+       "id": "team-leaders"
+      }
      ]
     },
     {
@@ -45,6 +65,11 @@
        "note": "Visitors lose charts of earlier seasons, and old shared chart links show the Plus card."
       },
       {
+       "id": "seasons",
+       "title": "The whole Seasons menu Plus, each team's past season pages too",
+       "note": "The Leaderboards menu keeps this season only. Visitors lose past team pages, which search engines bring people to."
+      },
+      {
        "id": "free",
        "title": "Open the past boards in full again",
        "note": "Visitors lose nothing. Plus loses its past-season pitch on the boards."
@@ -54,122 +79,71 @@
        "title": "Leave the gap",
        "note": "The boards stop at 25 and the chart builder shows everyone."
       }
+     ],
+     "pics": [
+      {
+       "pic": "board-team-stats",
+       "name": "",
+       "go": "",
+       "id": "board-team-stats"
+      },
+      {
+       "pic": "chart-builder",
+       "name": "The chart builder",
+       "go": "cfb > Tools > Charts > Builder",
+       "id": ""
+      }
      ]
     }
    ]
   },
   {
    "id": "team",
-   "title": "Team stats",
+   "title": "More on team stats",
    "lead": "",
    "items": [
     {
-     "id": "builder",
-     "title": "Chart builder against Team Leaders",
-     "locked": "Team Leaders: all 187 stats, with five sample rows.",
-     "free": "Chart builder: 162 of the 187, for every team, with a table you can sort.",
-     "now": "Public today: the chart builder is. Team Leaders is still in preview.",
-     "rec": "main",
+     "id": "axes",
+     "title": "Building your own chart",
+     "locked": "Charting players is Plus whole. Of the 187 team stats, 25 open the Plus page.",
+     "free": "The chart builder: any two of the other 162 team stats, for every team and season, with a table you can sort. There are also 14 ready-made charts.",
+     "now": "Public today: yes, all of it but the ready-made charts, which are in preview.",
+     "rec": "pick",
      "options": [
       {
-       "id": "main",
-       "title": "The boards' 12 main stats free, the other 150 Plus",
-       "note": "Free: adjusted EPA, EPA, yards and success rate per play, for net, offense and defense. Visitors lose charts of the other 150."
+       "id": "pick",
+       "title": "Free readers pick any two free stats",
+       "note": "Which stats are free is the stat by stat vote above. Visitors lose charts of the stats that turn Plus."
       },
       {
-       "id": "some",
-       "title": "Main stats plus pass and run splits free, the rest Plus",
-       "note": "Adds the 14 pass, run and havoc columns to the free side. Visitors lose about 136."
-      },
-      {
-       "id": "more",
-       "title": "27 more stats Plus, the other 135 free",
-       "note": "Adds to Plus: EPA per drive (9), EPA per game (9), net start position (1), red zone (6) and strength faced (2). Visitors lose charts of those 27."
+       "id": "ready",
+       "title": "Ready-made charts free, building your own is Plus",
+       "note": "One simple rule, and the same as for players. Visitors lose the builder itself and keep 14 charts."
       },
       {
        "id": "free",
-       "title": "Free in both",
-       "note": "Visitors lose nothing. Plus keeps the 25 advanced stats, all-time and program views and player charts."
+       "title": "Leave the builder as it is",
+       "note": "Visitors lose nothing. Team Leaders and the boards would still lock stats that the builder shows."
       }
-     ]
-    },
-    {
-     "id": "splits",
-     "title": "Pass, run and havoc columns",
-     "locked": "Offense and Defense boards: seven columns each. EPA, yards and success rate on passes, the same three on runs, and havoc rate.",
-     "free": "Chart builder, and the trends chart and season page of each team.",
-     "now": "Public today: yes, on the boards as well.",
-     "rec": "plus",
-     "options": [
+     ],
+     "pics": [
       {
-       "id": "plus",
-       "title": "Plus on the boards and in the chart builder",
-       "note": "Still free on each team's own page. Visitors lose ranking every team by them."
+       "pic": "chart-builder",
+       "name": "Building a chart: two stat lists above it",
+       "go": "cfb > Tools > Charts > Builder",
+       "id": ""
       },
       {
-       "id": "free",
-       "title": "Free on the boards again",
-       "note": "Visitors lose nothing. The boards then have no column limit at all."
+       "pic": "chart-presets",
+       "name": "",
+       "go": "",
+       "id": "chart-presets"
       },
       {
-       "id": "leave",
-       "title": "Leave the gap",
-       "note": "Plus on the boards, free in the chart builder."
-      }
-     ]
-    },
-    {
-     "id": "situational",
-     "title": "Third down and red zone",
-     "locked": "The Situational board: eight columns, for early downs, third down and the red zone.",
-     "free": "Chart builder: six of the eight. Only early-down EPA is Plus there.",
-     "now": "Public today: the six are, in the chart builder. The board is in preview.",
-     "rec": "plus",
-     "options": [
-      {
-       "id": "plus",
-       "title": "Plus in the chart builder too",
-       "note": "Visitors lose charts of third-down success, third-down distance and red-zone success."
-      },
-      {
-       "id": "red",
-       "title": "Red zone Plus in the chart builder, third down free",
-       "note": "Goes with the 27-stat choice for the chart builder. Visitors lose charts of red-zone success."
-      },
-      {
-       "id": "free",
-       "title": "Make the Situational board free",
-       "note": "Visitors gain a board. Plus loses one of its five team boards."
-      },
-      {
-       "id": "leave",
-       "title": "Leave the gap",
-       "note": "The board sells six columns that are free elsewhere."
-      }
-     ]
-    },
-    {
-     "id": "basics",
-     "title": "Basic columns on Plus boards",
-     "locked": "Drive Efficiency: drives per game and strength of the offenses and defenses faced. Turnover Luck: giveaways, takeaways and margin per game. Schedule strength by side of the ball.",
-     "free": "Chart builder, opponent strength by side included. Giveaways, takeaways and margin are on every team's season page too.",
-     "now": "Public today: yes, in the chart builder. College Drive Efficiency is public too.",
-     "rec": "leave",
-     "options": [
-      {
-       "id": "leave",
-       "title": "Leave them",
-       "note": "Plus sells the adjusted and expected numbers beside them, which are nowhere free."
-      },
-      {
-       "id": "faced",
-       "title": "Strength faced Plus in the chart builder, the rest free",
-       "note": "Goes with the 27-stat choice for the chart builder. Visitors lose charts of opponent strength and keep turnovers and pace."
-      },
-      {
-       "id": "plus",
-       "title": "Plus in the chart builder too",
-       "note": "Visitors lose charts of turnovers, pace of drives and opponent strength."
+       "pic": "chart-builder-players",
+       "name": "",
+       "go": "",
+       "id": "chart-builder-players"
       }
      ]
     },
@@ -196,13 +170,27 @@
        "title": "Keep early and late downs free, the finer cuts Plus",
        "note": "Visitors lose third down by distance, field position and score."
       }
+     ],
+     "pics": [
+      {
+       "pic": "nfl-situational-splits",
+       "name": "Situational Splits on a team page",
+       "go": "nfl > Teams > Find a team > a team > a season > Situational Splits",
+       "id": ""
+      },
+      {
+       "pic": "nfl-team-tendencies",
+       "name": "",
+       "go": "",
+       "id": "nfl-team-tendencies"
+      }
      ]
     }
    ]
   },
   {
    "id": "player",
-   "title": "Player stats",
+   "title": "More on player stats",
    "lead": "Player charts in the chart builder are already built as Plus.",
    "items": [
     {
@@ -227,6 +215,20 @@
        "id": "free",
        "title": "Leave week boards open",
        "note": "Visitors lose nothing. Any week shows what the season board hides."
+      }
+     ],
+     "pics": [
+      {
+       "pic": "nfl-weekly-leaders",
+       "name": "",
+       "go": "",
+       "id": "nfl-weekly-leaders"
+      },
+      {
+       "pic": "board-player-stats",
+       "name": "",
+       "go": "",
+       "id": "board-player-stats"
       }
      ]
     },
@@ -253,6 +255,20 @@
        "title": "Leave the gap",
        "note": "Players four free, teams two."
       }
+     ],
+     "pics": [
+      {
+       "pic": "team-compare",
+       "name": "",
+       "go": "",
+       "id": "team-compare"
+      },
+      {
+       "pic": "bball-compare",
+       "name": "",
+       "go": "",
+       "id": "bball-compare"
+      }
      ]
     },
     {
@@ -277,6 +293,20 @@
        "id": "leave",
        "title": "Leave the gap",
        "note": ""
+      }
+     ],
+     "pics": [
+      {
+       "pic": "cfb-player-war",
+       "name": "",
+       "go": "",
+       "id": "cfb-player-war"
+      },
+      {
+       "pic": "nfl-player-war",
+       "name": "",
+       "go": "",
+       "id": "nfl-player-war"
       }
      ]
     },
@@ -303,13 +333,27 @@
        "title": "Free in both",
        "note": "Plus loses a small part of the player page."
       }
+     ],
+     "pics": [
+      {
+       "pic": "player-pass-direction",
+       "name": "",
+       "go": "",
+       "id": "player-pass-direction"
+      },
+      {
+       "pic": "nfl-target-depth",
+       "name": "The whole team’s Passing Direction",
+       "go": "nfl > Teams > Find a team > a team > a season > Passing Direction",
+       "id": ""
+      }
      ]
     }
    ]
   },
   {
    "id": "coach",
-   "title": "Coach stats",
+   "title": "More on coaches",
    "lead": "",
    "items": [
     {
@@ -335,25 +379,13 @@
        "title": "Leave the gap",
        "note": "Coaches are locked, their teams aren't."
       }
-     ]
-    },
-    {
-     "id": "coacheff",
-     "title": "Coach efficiency and defense",
-     "locked": "Coach boards: five coaches, one column.",
-     "free": "The same EPA, success and explosive rates by team in the chart builder and on team pages.",
-     "now": "Public today: yes.",
-     "rec": "follow",
-     "options": [
+     ],
+     "pics": [
       {
-       "id": "follow",
-       "title": "Follow the chart builder",
-       "note": "Whatever we pick there applies here. No separate change."
-      },
-      {
-       "id": "free",
-       "title": "Open the coach boards",
-       "note": "Visitors lose nothing."
+       "pic": "board-coaches",
+       "name": "",
+       "go": "",
+       "id": "board-coaches"
       }
      ]
     }
@@ -387,6 +419,20 @@
        "title": "Make them Plus too",
        "note": "Visitors lose the projections on team pages. Game pages stay free."
       }
+     ],
+     "pics": [
+      {
+       "pic": "cfb-win-totals",
+       "name": "",
+       "go": "",
+       "id": "cfb-win-totals"
+      },
+      {
+       "pic": "cfb-schedule",
+       "name": "Schedule on a team page",
+       "go": "cfb > Teams > Find a team > a team > a season > Schedule",
+       "id": ""
+      }
      ]
     }
    ]
@@ -419,6 +465,26 @@
        "title": "Shot filters and situations free, the rest Plus",
        "note": ""
       }
+     ],
+     "pics": [
+      {
+       "pic": "bball-impact-box",
+       "name": "",
+       "go": "",
+       "id": "bball-impact-box"
+      },
+      {
+       "pic": "bball-epv",
+       "name": "",
+       "go": "",
+       "id": "bball-epv"
+      },
+      {
+       "pic": "game-swipe-tabs",
+       "name": "A football game page",
+       "go": "cfb > Scores > Scoreboard > a game",
+       "id": ""
+      }
      ]
     },
     {
@@ -443,6 +509,26 @@
        "id": "free",
        "title": "Leave them free",
        "note": ""
+      }
+     ],
+     "pics": [
+      {
+       "pic": "bball-best-stretches",
+       "name": "",
+       "go": "",
+       "id": "bball-best-stretches"
+      },
+      {
+       "pic": "bball-blended-rating",
+       "name": "",
+       "go": "",
+       "id": "bball-blended-rating"
+      },
+      {
+       "pic": "bball-leaderboards-v2",
+       "name": "",
+       "go": "",
+       "id": "bball-leaderboards-v2"
       }
      ]
     },
@@ -469,6 +555,26 @@
        "title": "Leave the difference",
        "note": ""
       }
+     ],
+     "pics": [
+      {
+       "pic": "prediction-tracker",
+       "name": "",
+       "go": "",
+       "id": "prediction-tracker"
+      },
+      {
+       "pic": "bball-prediction-log",
+       "name": "",
+       "go": "",
+       "id": "bball-prediction-log"
+      },
+      {
+       "pic": "bball-betting-record",
+       "name": "",
+       "go": "",
+       "id": "bball-betting-record"
+      }
      ]
     },
     {
@@ -493,6 +599,26 @@
        "id": "free",
        "title": "Make tournament odds free as well",
        "note": "Plus loses one basketball feature."
+      }
+     ],
+     "pics": [
+      {
+       "pic": "bball-playoff-picture",
+       "name": "",
+       "go": "",
+       "id": "bball-playoff-picture"
+      },
+      {
+       "pic": "nfl-playoff-picture",
+       "name": "",
+       "go": "",
+       "id": "nfl-playoff-picture"
+      },
+      {
+       "pic": "bball-bracketology",
+       "name": "",
+       "go": "",
+       "id": "bball-bracketology"
       }
      ]
     }
@@ -526,6 +652,20 @@
        "title": "Leave the gap",
        "note": "Football Plus, basketball Pro."
       }
+     ],
+     "pics": [
+      {
+       "pic": "cfb-line-board",
+       "name": "",
+       "go": "",
+       "id": "cfb-line-board"
+      },
+      {
+       "pic": "bball-lines",
+       "name": "",
+       "go": "",
+       "id": "bball-lines"
+      }
      ]
     }
    ]
@@ -542,7 +682,10 @@
      "name": "Sort the scoreboard",
      "what": "Closest margin, closest win chance or best game first, with a row for red zone drives happening now",
      "path": "/",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > Sort",
+     "pic": "slate-sorts",
+     "nopic": ""
     },
     {
      "id": "scoreboard-pins",
@@ -550,7 +693,10 @@
      "name": "Pin games",
      "what": "Pin the games you want on top of the scoreboard",
      "path": "/year/2025/type/2/week/1",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > Pin on a game",
+     "pic": "scoreboard-pins",
+     "nopic": ""
     },
     {
      "id": "cfb-follow-conferences",
@@ -558,7 +704,10 @@
      "name": "Follow conferences and rivalries",
      "what": "Followed games come first on the scoreboard, standings and rivalries",
      "path": "/standings",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-follow-conferences",
+     "nopic": ""
     },
     {
      "id": "football-tv-grid",
@@ -566,7 +715,10 @@
      "name": "The week on TV",
      "what": "Current games by day, network and kickoff window",
      "path": "/tv",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "football-tv-grid",
+     "nopic": ""
     },
     {
      "id": "football-best-games",
@@ -574,7 +726,10 @@
      "name": "Best games",
      "what": "A season's most exciting games, by our excitement number",
      "path": "/best-games",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "football-best-games",
+     "nopic": ""
     },
     {
      "id": "football-game-watch",
@@ -582,7 +737,10 @@
      "name": "Watch several live games",
      "what": "Up to six live games on one page with the score, ESPN's win chance and the last big play",
      "path": "/watch",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "Fills in only while games are on."
     },
     {
      "id": "cfb-movers-cards",
@@ -590,7 +748,10 @@
      "name": "This week's movers on the scoreboard",
      "what": "The teams whose ratings moved most, under the scoreboard and week pages",
      "path": "/year/2025/type/2/week/8",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a week from 2025",
+     "pic": "cfb-movers-cards",
+     "nopic": ""
     },
     {
      "id": "nfl-disagreed-results",
@@ -598,7 +759,10 @@
      "name": "Where the numbers disagreed, NFL",
      "what": "Finals where the loser played well enough to win, under the week's scores. College is public",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nfl > Scores > Scoreboard > a finished week",
+     "pic": "nfl-disagreed-results",
+     "nopic": ""
     },
     {
      "id": "game-story-partial",
@@ -606,7 +770,10 @@
      "name": "Game story fixes",
      "what": "A story for games whose play-by-play stops early, and no repeats of the table above it",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > How they won it",
+     "pic": "game-story-partial",
+     "nopic": ""
     },
     {
      "id": "game-span-filter",
@@ -614,7 +781,10 @@
      "name": "Filter a game page",
      "what": "One quarter, half or clock range for the whole page, and drives by offense, period and result",
      "path": "/game/401856682?span=q3",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > a quarter above the charts",
+     "pic": "game-span-filter",
+     "nopic": ""
     },
     {
      "id": "decision-in-team-stats",
@@ -622,7 +792,10 @@
      "name": "Fourth downs inside Team Stats",
      "what": "On the game page, the Fourth Down Decisions table moves under Turnovers instead of having its own panel",
      "path": "/game/401869546",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > Team Stats",
+     "pic": "decision-in-team-stats",
+     "nopic": ""
     },
     {
      "id": "defender-play-credits",
@@ -630,7 +803,10 @@
      "name": "More credit for defenders",
      "what": "Forced fumbles and recoveries on each defender's line",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > the defensive tables",
+     "pic": "defender-play-credits",
+     "nopic": ""
     },
     {
      "id": "nfl-live-cpoe",
@@ -638,7 +814,10 @@
      "name": "Completion percentage over expected in live games",
      "what": "An estimate on each passing line while the game is on, marked as an estimate, from ten throws up",
      "path": "/nfl/game/401873147",
-     "question": ""
+     "question": "",
+     "go": "nfl > Scores > Scoreboard > a game in progress > the passing table",
+     "pic": "nfl-live-cpoe",
+     "nopic": ""
     },
     {
      "id": "game-swipe-tabs",
@@ -646,7 +825,10 @@
      "name": "Swipe between tabs on phones",
      "what": "Swipe over Team Stats to change tabs, and over the player tables to change team",
      "path": "/game/401856682",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game, on a phone",
+     "pic": "game-swipe-tabs",
+     "nopic": ""
     },
     {
      "id": "nfl-props",
@@ -654,7 +836,10 @@
      "name": "NFL player props on game pages",
      "what": "Each player's closing line and fair chance beside the box score",
      "path": "",
-     "question": "lines"
+     "question": "lines",
+     "go": "nfl > Scores > Scoreboard > a game to come",
+     "pic": "",
+     "nopic": "Shows only before a game."
     }
    ]
   },
@@ -668,7 +853,10 @@
      "name": "Team stat boards",
      "what": "Net, offense and defense. Every team and the main columns stay free, past seasons stop at the top 25. Public in full until Plus opens",
      "path": "/year/2025/teams/offense",
-     "question": "past"
+     "question": "past",
+     "go": "cfb > Teams > Team stats > Offense",
+     "pic": "board-team-stats",
+     "nopic": ""
     },
     {
      "id": "team-leaders",
@@ -676,7 +864,10 @@
      "name": "Team Leaders",
      "what": "Any of 187 team stats ranked by season, all time or by program. Five sample rows are free",
      "path": "/leaders/teams",
-     "question": "builder"
+     "question": "stats",
+     "go": "",
+     "pic": "team-leaders",
+     "nopic": ""
     },
     {
      "id": "cfb-turnover-luck",
@@ -684,7 +875,10 @@
      "name": "Turnover Luck board",
      "what": "Giveaways and takeaways against what was expected, both leagues",
      "path": "/year/2026/teams/turnover-luck",
-     "question": "basics"
+     "question": "stats",
+     "go": "cfb > Teams > Team stats > Offense > the category list > Turnover Luck",
+     "pic": "cfb-turnover-luck",
+     "nopic": ""
     },
     {
      "id": "cfb-situational",
@@ -692,7 +886,10 @@
      "name": "Situational board",
      "what": "Early downs, third down and the red zone, both leagues",
      "path": "/year/2026/teams/situational",
-     "question": "situational"
+     "question": "stats",
+     "go": "cfb > Teams > Team stats > Offense > the category list > Situational",
+     "pic": "cfb-situational",
+     "nopic": ""
     },
     {
      "id": "nfl-drive-efficiency",
@@ -700,7 +897,10 @@
      "name": "NFL drive efficiency, deserved wins and defense by position",
      "what": "Three boards. College has them in public today, and they turn Plus when it opens",
      "path": "/nfl/year/2026/teams/drive-efficiency",
-     "question": "basics"
+     "question": "stats",
+     "go": "nfl > Teams > Team stats > Offense > the category list > Drive Efficiency",
+     "pic": "nfl-drive-efficiency",
+     "nopic": ""
     },
     {
      "id": "deserved-wins-sort",
@@ -708,7 +908,10 @@
      "name": "Sort by deserved wins",
      "what": "The deserved wins board can be ordered by wins or by deserved wins",
      "path": "/year/2025/teams/deserved-wins?sort=deserved_wins",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Team stats > Offense > the category list > Deserved Wins",
+     "pic": "deserved-wins-sort",
+     "nopic": ""
     },
     {
      "id": "special-teams-board",
@@ -716,7 +919,10 @@
      "name": "Special teams board",
      "what": "Every team's punts, kickoffs, returns and field goals on one table you can sort",
      "path": "/year/2025/teams/special-teams",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Team stats > Offense > the category list > Special Teams",
+     "pic": "special-teams-board",
+     "nopic": ""
     },
     {
      "id": "special-teams-leaders",
@@ -724,7 +930,10 @@
      "name": "Special teams leaders",
      "what": "Kickers, punters and returners. One season is free, all time is Plus",
      "path": "/leaders/special-teams?season=2026",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "special-teams-leaders",
+     "nopic": ""
     },
     {
      "id": "team-compare",
@@ -732,7 +941,10 @@
      "name": "Compare up to four teams",
      "what": "Any teams from any seasons in columns, with national ranks. Two teams are free, the rest is Plus",
      "path": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
-     "question": "compare"
+     "question": "compare",
+     "go": "",
+     "pic": "team-compare",
+     "nopic": ""
     },
     {
      "id": "team-series",
@@ -740,7 +952,10 @@
      "name": "Series between two teams",
      "what": "The record between any two teams, with every final we hold",
      "path": "/series?team=61&vs=57",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "team-series",
+     "nopic": ""
     },
     {
      "id": "team-history",
@@ -748,7 +963,10 @@
      "name": "Team history",
      "what": "Record by season and situation, postseason games, biggest wins, worst losses and shutouts. Record by season is free, the rest is Plus",
      "path": "/team/61/history",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Find a team > a team > Records and history",
+     "pic": "team-history",
+     "nopic": ""
     },
     {
      "id": "team-epa-timeline",
@@ -756,7 +974,10 @@
      "name": "Team EPA timeline",
      "what": "Running totals of up to five team numbers between any two dates",
      "path": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "team-epa-timeline",
+     "nopic": ""
     },
     {
      "id": "similar-team-seasons",
@@ -764,7 +985,10 @@
      "name": "Most similar past seasons",
      "what": "The five past team seasons most like this one on 18 measures, with each team's rank that year and the year after. The five closest seasons are free, the rest is Plus",
      "path": "/year/2025/team/61",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Find a team > a team > a season > Similar Seasons",
+     "pic": "similar-team-seasons",
+     "nopic": ""
     },
     {
      "id": "cfb-team-styles",
@@ -772,7 +996,10 @@
      "name": "Offense styles",
      "what": "Opening drives against the rest, pace in close games, and the teams that play most alike",
      "path": "/styles",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-team-styles",
+     "nopic": ""
     },
     {
      "id": "cfb-season-review",
@@ -780,7 +1007,10 @@
      "name": "Season review",
      "what": "A season told in sentences from fixed rules, with every game and what came back the next year. The games and the sentences are free, the rest is Plus",
      "path": "/team/61/review",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Find a team > a team > Season review",
+     "pic": "cfb-season-review",
+     "nopic": ""
     },
     {
      "id": "cfb-win-path",
@@ -788,7 +1018,10 @@
      "name": "A team's season in wins",
      "what": "Wins through the season beside what its preseason and pregame ratings expected. Wins beside what the ratings expected is free, the rest is Plus",
      "path": "/team/61/wins?season=2025",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Find a team > a team > Wins vs. expected",
+     "pic": "cfb-win-path",
+     "nopic": ""
     },
     {
      "id": "cfb-ratings-shelf",
@@ -796,7 +1029,10 @@
      "name": "Ratings panel on college team pages",
      "what": "Every rating we have for the season, with its rank and how it moved",
      "path": "",
-     "question": "own-page"
+     "question": "own-page",
+     "go": "cfb > Teams > Find a team > a team > a season > Ratings",
+     "pic": "cfb-ratings-shelf",
+     "nopic": ""
     },
     {
      "id": "nfl-team-breakdowns",
@@ -804,7 +1040,10 @@
      "name": "Team breakdowns by play type, down and half",
      "what": "On NFL team pages from 1999, and the raw number behind each adjusted one in college",
      "path": "/nfl/year/2025/team/12",
-     "question": "own-page"
+     "question": "own-page",
+     "go": "nfl > Teams > Find a team > a team > a season > Team Breakdowns",
+     "pic": "nfl-team-breakdowns",
+     "nopic": ""
     },
     {
      "id": "nfl-special-teams-phase",
@@ -812,7 +1051,10 @@
      "name": "Special teams by phase",
      "what": "On NFL team pages: punting, kickoffs, returns and field goals against an average unit, from 1999",
      "path": "/nfl/year/2025/team/12",
-     "question": ""
+     "question": "",
+     "go": "nfl > Teams > Find a team > a team > a season > Special Teams",
+     "pic": "nfl-special-teams-phase",
+     "nopic": ""
     },
     {
      "id": "nfl-team-tendencies",
@@ -820,7 +1062,10 @@
      "name": "Play tendencies",
      "what": "How often a team passes, skips the huddle, throws deep, uses motion or blitzes, beside the league average",
      "path": "/nfl/year/2025/team/12",
-     "question": "downs"
+     "question": "downs",
+     "go": "nfl > Teams > Find a team > a team > a season > Play Tendencies",
+     "pic": "nfl-team-tendencies",
+     "nopic": ""
     },
     {
      "id": "nfl-target-depth",
@@ -828,7 +1073,10 @@
      "name": "Average depth of target",
      "what": "A new column in Passing Direction on NFL team pages, from 2006",
      "path": "/nfl/year/2025/team/12",
-     "question": ""
+     "question": "",
+     "go": "nfl > Teams > Find a team > a team > a season > Passing Direction",
+     "pic": "nfl-target-depth",
+     "nopic": ""
     },
     {
      "id": "cfb-team-pulse",
@@ -836,7 +1084,10 @@
      "name": "What changed on team pages",
      "what": "A strip with the next game, portal losses and gains, and the latest rating move. The next game and the latest rating move are free, the rest is Plus",
      "path": "/team/61",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Find a team > a team > the cards at the top",
+     "pic": "cfb-team-pulse",
+     "nopic": ""
     },
     {
      "id": "cfb-depth-chart",
@@ -844,7 +1095,10 @@
      "name": "Rosters and depth charts",
      "what": "A roster by position, in the order players were actually used",
      "path": "/team/61/roster",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Find a team > a team > Roster and depth",
+     "pic": "cfb-depth-chart",
+     "nopic": ""
     },
     {
      "id": "cfb-conference-compare",
@@ -852,7 +1106,10 @@
      "name": "Compare two conferences",
      "what": "Middle team, top teams, record against everyone else and every meeting since 2004",
      "path": "/conference/sec?vs=big-ten",
-     "question": ""
+     "question": "",
+     "go": "cfb > Season > Standings > Standings > a conference",
+     "pic": "cfb-conference-compare",
+     "nopic": ""
     },
     {
      "id": "cfb-conference-history",
@@ -860,7 +1117,10 @@
      "name": "Conference membership by year",
      "what": "Members by season since 2004 and every change of conference",
      "path": "/conferences/history",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-conference-history",
+     "nopic": ""
     },
     {
      "id": "cfb-rivalries",
@@ -868,7 +1128,10 @@
      "name": "Rivalries",
      "what": "Named and trophy games: who won last, the current run and the record since 2001",
      "path": "/rivalries",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-rivalries",
+     "nopic": ""
     },
     {
      "id": "cfb-game-records",
@@ -876,7 +1139,10 @@
      "name": "Game records",
      "what": "Most points, biggest margins and biggest crowds since 2001, regular season or bowls",
      "path": "/records",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-game-records",
+     "nopic": ""
     }
    ]
   },
@@ -890,7 +1156,10 @@
      "name": "Player stat boards",
      "what": "Passing, rushing and receiving. Every player and the main columns stay free, past seasons stop at the top 25. Public in full until Plus opens",
      "path": "/year/2025/players/passing",
-     "question": "past"
+     "question": "past",
+     "go": "",
+     "pic": "board-player-stats",
+     "nopic": ""
     },
     {
      "id": "chart-builder-players",
@@ -898,7 +1167,10 @@
      "name": "Player charts in the chart builder",
      "what": "Every qualified passer, rusher or receiver on any two stats",
      "path": "/charts/builder?entity=player",
-     "question": ""
+     "question": "",
+     "go": "cfb > Tools > Charts > Builder > Chart: Players",
+     "pic": "chart-builder-players",
+     "nopic": ""
     },
     {
      "id": "usage-leaderboard",
@@ -906,7 +1178,10 @@
      "name": "Usage board",
      "what": "Each player's share of the team's touches, targets and first downs. Five sample rows are free",
      "path": "/year/2026/players/usage",
-     "question": ""
+     "question": "",
+     "go": "no menu link: /year/2026/players/usage",
+     "pic": "usage-leaderboard",
+     "nopic": ""
     },
     {
      "id": "form",
@@ -914,7 +1189,10 @@
      "name": "Hot and cold",
      "what": "Players and offenses above or below their norm lately. Five sample rows are free",
      "path": "/year/2026/form",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "form",
+     "nopic": ""
     },
     {
      "id": "nfl-ngs",
@@ -922,7 +1200,10 @@
      "name": "NFL Next Gen Stats boards",
      "what": "The season board is free, one week's board is Plus. Not for sale yet",
      "path": "/nfl/year/2026/ngs/passing",
-     "question": "weekly"
+     "question": "weekly",
+     "go": "",
+     "pic": "nfl-ngs",
+     "nopic": ""
     },
     {
      "id": "nfl-weekly-leaders",
@@ -930,7 +1211,10 @@
      "name": "NFL boards for one week",
      "what": "Any week's best games by passers, rushers and receivers. College is public",
      "path": "/nfl/year/2026/players/passing?week=1",
-     "question": "weekly"
+     "question": "weekly",
+     "go": "nfl > Players > Player stats > Passing > a week",
+     "pic": "nfl-weekly-leaders",
+     "nopic": ""
     },
     {
      "id": "nfl-leaderboard-consistency",
@@ -938,7 +1222,10 @@
      "name": "NFL consistency columns",
      "what": "Floor, ceiling, boom and bust rates on the season boards. College has them in public today",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nfl > Players > Player stats > Passing > the last columns",
+     "pic": "nfl-leaderboard-consistency",
+     "nopic": ""
     },
     {
      "id": "player-pass-direction",
@@ -946,7 +1233,10 @@
      "name": "Passing by direction on player pages",
      "what": "One passer's attempts by depth and side of the field",
      "path": "",
-     "question": "passdir"
+     "question": "passdir",
+     "go": "cfb > Players > Player stats > Passing > a player > a season > Passing Direction",
+     "pic": "player-pass-direction",
+     "nopic": ""
     },
     {
      "id": "player-profile-tiles",
@@ -954,7 +1244,10 @@
      "name": "Player profile panel",
      "what": "On a player's page: how a runner's carries split between line and open field, and the player's share of the team's targets and touches",
      "path": "/nfl/players/3117251?season=2025",
-     "question": ""
+     "question": "",
+     "go": "nfl > Players > Player stats > Passing > a player > a season > Player Profile",
+     "pic": "player-profile-tiles",
+     "nopic": ""
     },
     {
      "id": "cfb-player-war",
@@ -962,7 +1255,10 @@
      "name": "College wins above replacement",
      "what": "A season's value, with its passing and rushing parts",
      "path": "",
-     "question": "war"
+     "question": "war",
+     "go": "cfb > Players > Player stats > Passing > a player > a season > Value",
+     "pic": "cfb-player-war",
+     "nopic": ""
     },
     {
      "id": "nfl-player-war",
@@ -970,7 +1266,10 @@
      "name": "NFL wins above replacement",
      "what": "The same on NFL player pages",
      "path": "",
-     "question": "war"
+     "question": "war",
+     "go": "nfl > Players > Player stats > Passing > a player > a season > Value",
+     "pic": "nfl-player-war",
+     "nopic": ""
     },
     {
      "id": "cfb-player-careers",
@@ -978,7 +1277,10 @@
      "name": "Career role by season",
      "what": "Each school, the share of the offense, transfers, and where the player was drafted",
      "path": "/players/4426338",
-     "question": ""
+     "question": "",
+     "go": "cfb > Players > Player stats > Passing > a player > Career > Role by Season",
+     "pic": "cfb-player-careers",
+     "nopic": ""
     },
     {
      "id": "cfb-similar-seasons",
@@ -986,7 +1288,10 @@
      "name": "Similar seasons",
      "what": "The first few are free, the full list is Plus",
      "path": "/players/4426338?season=2023",
-     "question": ""
+     "question": "",
+     "go": "cfb > Players > Player stats > Passing > a player > a season > Similar Seasons",
+     "pic": "cfb-similar-seasons",
+     "nopic": ""
     },
     {
      "id": "cfb-running-value",
@@ -994,7 +1299,10 @@
      "name": "Value by week",
      "what": "A player's value added up game by game",
      "path": "/players/4426338?season=2023",
-     "question": ""
+     "question": "",
+     "go": "cfb > Players > Player stats > Passing > a player > a season > Running Value",
+     "pic": "cfb-running-value",
+     "nopic": ""
     },
     {
      "id": "cfb-player-scores",
@@ -1002,7 +1310,10 @@
      "name": "Player Score",
      "what": "0 to 100 for a season, where 50 is the typical power conference starter. What it is made of is Plus",
      "path": "/players/4426338?season=2023",
-     "question": ""
+     "question": "",
+     "go": "cfb > Players > Player stats > Passing > a player > a season > Player Score",
+     "pic": "cfb-player-scores",
+     "nopic": ""
     },
     {
      "id": "cfb-player-schedule-adjustment",
@@ -1010,7 +1321,10 @@
      "name": "Player numbers adjusted for schedule",
      "what": "A player's EPA per play beside the same number with the strength of the defenses faced taken out. The adjusted number is free, the rest is Plus",
      "path": "/players/4426338?season=2023",
-     "question": ""
+     "question": "",
+     "go": "cfb > Players > Player stats > Passing > a player > a season > Adjusted for Schedule",
+     "pic": "cfb-player-schedule-adjustment",
+     "nopic": ""
     },
     {
      "id": "cfb-player-lists",
@@ -1018,7 +1332,10 @@
      "name": "Player lists by position",
      "what": "Every FBS player at a position, with school, conference and class filters. First five rows are free",
      "path": "/players/positions/qb",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-player-lists",
+     "nopic": ""
     },
     {
      "id": "cfb-position-rooms",
@@ -1026,7 +1343,10 @@
      "name": "Position rooms",
      "what": "Every team's position groups ranked by what they produced. The first ten teams are free",
      "path": "/rooms",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-position-rooms",
+     "nopic": ""
     },
     {
      "id": "cfb-movers",
@@ -1034,7 +1354,10 @@
      "name": "Weekly movers",
      "what": "Teams and players that changed most since last week. The teams are free, the players Plus",
      "path": "/movers",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-movers",
+     "nopic": ""
     },
     {
      "id": "cfb-role-changes",
@@ -1042,7 +1365,10 @@
      "name": "Role changes",
      "what": "Players whose share of carries or targets moved most over three games. The top five is free, the rest is Plus",
      "path": "/roles",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-role-changes",
+     "nopic": ""
     },
     {
      "id": "cfb-milestones",
@@ -1050,7 +1376,10 @@
      "name": "Milestones",
      "what": "Players one average game from 1,000 yards, 3,000 passing yards or the next mark",
      "path": "/milestones",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-milestones",
+     "nopic": ""
     },
     {
      "id": "cfb-honors",
@@ -1058,7 +1387,10 @@
      "name": "Awards and all-conference teams",
      "what": "18 national awards since 1889, All-Americans, and each conference's team since 2004",
      "path": "/honors",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-honors",
+     "nopic": ""
     }
    ]
   },
@@ -1072,7 +1404,10 @@
      "name": "Coach boards",
      "what": "The top five coaches and the main columns of this season stay free, past seasons are Plus. Public in full until Plus opens",
      "path": "/year/2025/coaches/fourth-downs",
-     "question": "fourth"
+     "question": "fourth",
+     "go": "",
+     "pic": "board-coaches",
+     "nopic": ""
     },
     {
      "id": "cfb-coach-wins",
@@ -1080,7 +1415,10 @@
      "name": "Head coaches on wins above expected",
      "what": "Each coach's wins beside what an average coach would win with the same roster and schedule. First five coaches are free",
      "path": "/head-coaches",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-coach-wins",
+     "nopic": ""
     },
     {
      "id": "cfb-coach-records",
@@ -1088,7 +1426,10 @@
      "name": "Coach records and career pages",
      "what": "Coaches by wins or win rate in any span of seasons, with a page for each coach. First five coaches are free",
      "path": "/head-coaches/records",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-coach-records",
+     "nopic": ""
     },
     {
      "id": "cfb-coach-compare",
@@ -1096,7 +1437,10 @@
      "name": "Compare two to four coaches",
      "what": "Seasons side by side, by year or by year on the job",
      "path": "/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-coach-compare",
+     "nopic": ""
     },
     {
      "id": "cfb-coach-recent",
@@ -1104,7 +1448,10 @@
      "name": "Coaches over the last three seasons",
      "what": "Every head coach's wins against expectation, with no claim about anyone's job. First five coaches are free",
      "path": "/head-coaches/recent",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-coach-recent",
+     "nopic": ""
     },
     {
      "id": "coach-all-time",
@@ -1112,7 +1459,10 @@
      "name": "All-time coach seasons",
      "what": "The best single seasons by any head coach on each coach board",
      "path": "/coaches/pace?view=seasons",
-     "question": ""
+     "question": "",
+     "go": "cfb > Teams > Coaches > Careers > All-Time",
+     "pic": "coach-all-time",
+     "nopic": ""
     },
     {
      "id": "nfl-coordinators",
@@ -1120,7 +1470,10 @@
      "name": "NFL coordinators",
      "what": "How each unit did is free. The talent it had and the result against that are Plus",
      "path": "/nfl/coordinators",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "nfl-coordinators",
+     "nopic": ""
     },
     {
      "id": "coach-sort-dir",
@@ -1128,7 +1481,10 @@
      "name": "Sort coach boards both ways",
      "what": "A second tap on a column heading turns the order around",
      "path": "/year/2025/coaches/fourth-downs?sort=go_rate_when_model_says_kick",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "board-coaches",
+     "nopic": ""
     }
    ]
   },
@@ -1142,7 +1498,10 @@
      "name": "Portal losses and gains by team",
      "what": "Pick a team and see its portal counts by position, and how many committed players have no listed school",
      "path": "/portal?season=2026&team=61",
-     "question": ""
+     "question": "",
+     "go": "cfb > Rosters > Transfer portal > Totals > a team",
+     "pic": "cfb-portal-team",
+     "nopic": ""
     },
     {
      "id": "cfb-transfer-classes",
@@ -1150,7 +1509,10 @@
      "name": "Transfer classes",
      "what": "How each season's transfers turned out, by team. Totals only. First five teams are free",
      "path": "/transfers",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-transfer-classes",
+     "nopic": ""
     },
     {
      "id": "cfb-transfer-players",
@@ -1158,7 +1520,10 @@
      "name": "One team's transfers by name",
      "what": "Who came and went, and what each did before and after",
      "path": "/transfers?season=2025&team=84",
-     "question": ""
+     "question": "",
+     "go": "cfb > Rosters > Transfer portal > Classes > a team",
+     "pic": "cfb-transfer-players",
+     "nopic": ""
     },
     {
      "id": "cfb-roster-board",
@@ -1166,7 +1531,10 @@
      "name": "Roster make-up board",
      "what": "Talent, blue-chip share, returning production and transfers, with national ranks. The first ten teams are free, without the transfer columns",
      "path": "/rosters",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-roster-board",
+     "nopic": ""
     },
     {
      "id": "cfb-talent-results",
@@ -1174,7 +1542,10 @@
      "name": "Talent against results",
      "what": "Each team's recruiting talent beside how well it played, its next draft picks, and head coaches against their talent. First ten teams are free",
      "path": "/talent",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-talent-results",
+     "nopic": ""
     },
     {
      "id": "cfb-roster-continuity",
@@ -1182,7 +1553,10 @@
      "name": "Roster continuity",
      "what": "How much of each roster came back since 2015, and what it has been worth. First ten teams are free",
      "path": "/continuity?season=2025&team=61",
-     "question": ""
+     "question": "",
+     "go": "cfb > Rosters > Roster make-up > Continuity > a team",
+     "pic": "cfb-roster-continuity",
+     "nopic": ""
     },
     {
      "id": "cfb-hometowns",
@@ -1190,7 +1564,10 @@
      "name": "Hometowns",
      "what": "A state map of where players grew up, and how close to home each team recruits. First five teams are free",
      "path": "/hometowns",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-hometowns",
+     "nopic": ""
     },
     {
      "id": "cfb-high-schools",
@@ -1198,7 +1575,10 @@
      "name": "High schools",
      "what": "The high schools behind Division I rosters, by state and by name. First five schools are free",
      "path": "/high-schools?season=2025",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-high-schools",
+     "nopic": ""
     },
     {
      "id": "cfb-freshman-classes",
@@ -1206,7 +1586,10 @@
      "name": "Freshman classes",
      "what": "Each FBS team's freshman class by position and home state, and the states whose players stay closest. First five classes are free",
      "path": "/recruiting",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-freshman-classes",
+     "nopic": ""
     },
     {
      "id": "cfb-draft-pipeline",
@@ -1214,7 +1597,10 @@
      "name": "Where draft picks come from",
      "what": "Every NFL Draft pick since 2008 by college, position, round and home state, with a map. First ten programs are free",
      "path": "/draft",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-draft-pipeline",
+     "nopic": ""
     },
     {
      "id": "cfb-stay-or-go",
@@ -1222,7 +1608,10 @@
      "name": "Stay in college or enter the draft",
      "what": "Pick where a player would go this spring and next, type a college offer, and see the offer that breaks even. The first ten picks' pay are free",
      "path": "/stay-or-go",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-stay-or-go",
+     "nopic": ""
     }
    ]
   },
@@ -1236,7 +1625,10 @@
      "name": "Poll movement, volatility and our ratings beside the polls",
      "what": "How far teams move, how much the polls swing, and our ratings beside them, with the NFL power rankings by week. The polls themselves are free",
      "path": "/rankings?view=movement",
-     "question": ""
+     "question": "",
+     "go": "cfb > Season > Rankings > Top 25 > Movement",
+     "pic": "rankings-analytics",
+     "nopic": ""
     },
     {
      "id": "cfb-rank-builder",
@@ -1244,7 +1636,10 @@
      "name": "Build your own ranking",
      "what": "Weigh results, schedule, efficiency and margin, then see how the ranking did on that season's bowls",
      "path": "/rankings/build",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-rank-builder",
+     "nopic": ""
     },
     {
      "id": "nfl-playoff-picture",
@@ -1252,7 +1647,10 @@
      "name": "NFL playoff picture",
      "what": "Seeds, tiebreakers and each team's playoff chances",
      "path": "/nfl/playoff-picture",
-     "question": "playoffodds"
+     "question": "playoffodds",
+     "go": "",
+     "pic": "nfl-playoff-picture",
+     "nopic": ""
     },
     {
      "id": "cfb-bracket-picker",
@@ -1260,7 +1658,10 @@
      "name": "Fill in a playoff bracket",
      "what": "Pick every game, see the chance that all your picks come true, and share it as a link",
      "path": "/playoff/pick",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-bracket-picker",
+     "nopic": ""
     },
     {
      "id": "cfb-playoff-history",
@@ -1268,7 +1669,10 @@
      "name": "Playoff history",
      "what": "Every bracket since 2014 with scores, upsets, and records by seed, school and conference",
      "path": "/playoff/history",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-playoff-history",
+     "nopic": ""
     },
     {
      "id": "cfb-playoff-formats",
@@ -1276,7 +1680,10 @@
      "name": "Other playoff formats",
      "what": "Each ranked team's title chance with 4, 12, 16 or 24 teams",
      "path": "/playoff/formats",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-playoff-formats",
+     "nopic": ""
     },
     {
      "id": "cfb-bowl-eligibility",
@@ -1284,7 +1691,10 @@
      "name": "Bowl eligibility",
      "what": "After each week: who has six wins, who can still get there, and who can't",
      "path": "/bowl-eligibility",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-bowl-eligibility",
+     "nopic": ""
     },
     {
      "id": "cfb-schedule-strength",
@@ -1292,7 +1702,10 @@
      "name": "Schedule strength",
      "what": "How hard each schedule has been, by side of the ball, and what is left. The overall rank is free, the rest is Plus",
      "path": "/schedule-strength",
-     "question": "basics"
+     "question": "stats",
+     "go": "",
+     "pic": "cfb-schedule-strength",
+     "nopic": ""
     },
     {
      "id": "cfb-schedule-swap",
@@ -1300,7 +1713,10 @@
      "name": "Swap two teams' schedules",
      "what": "Two teams play each other's regular season, game by game",
      "path": "/schedule-swap",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-schedule-swap",
+     "nopic": ""
     },
     {
      "id": "cfb-travel",
@@ -1308,7 +1724,10 @@
      "name": "Travel, rest and time zones",
      "what": "Each team's miles, days of rest and time zones crossed, by season",
      "path": "/travel",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-travel",
+     "nopic": ""
     },
     {
      "id": "cfb-title-paths",
@@ -1316,7 +1735,10 @@
      "name": "Paths to a title game",
      "what": "Pick the league games that are left and see each team's chance and who to root for",
      "path": "/conferences/paths",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-title-paths",
+     "nopic": ""
     },
     {
      "id": "cfb-realignment",
@@ -1324,7 +1746,10 @@
      "name": "Try a realignment",
      "what": "Move teams between conferences and see distances, strength, a map and the yearly games a move keeps or breaks",
      "path": "/realignment",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-realignment",
+     "nopic": ""
     },
     {
      "id": "cfb-territory",
@@ -1332,7 +1757,10 @@
      "name": "Territory map",
      "what": "Winners take the land of the teams they beat, week by week since 2004. The newest map and the top ten teams are free, the rest is Plus",
      "path": "/territory?season=2025",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-territory",
+     "nopic": ""
     },
     {
      "id": "cfb-stadiums",
@@ -1340,7 +1768,10 @@
      "name": "Stadium map",
      "what": "Every FBS home field with capacity, opening year, elevation and crowds. The map and ten stadiums in the table are free, the rest is Plus",
      "path": "/stadiums",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-stadiums",
+     "nopic": ""
     },
     {
      "id": "football-kneel-out",
@@ -1348,7 +1779,10 @@
      "name": "Kneel-out calculator",
      "what": "Whether an offense can run out the clock, from the time, the down and the timeouts",
      "path": "/kneel",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "football-kneel-out",
+     "nopic": ""
     },
     {
      "id": "cfb-award-ballot",
@@ -1356,7 +1790,10 @@
      "name": "All-America ballot",
      "what": "Fill a team from a season's leaders at each position and share it",
      "path": "/ballot",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-award-ballot",
+     "nopic": ""
     },
     {
      "id": "cfb-all-time-roster",
@@ -1364,7 +1801,10 @@
      "name": "All-time roster",
      "what": "Build one school's lineup from real player seasons since 2014 and share it",
      "path": "/all-time-roster",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-all-time-roster",
+     "nopic": ""
     },
     {
      "id": "cfb-daily-games",
@@ -1372,7 +1812,10 @@
      "name": "Daily football games",
      "what": "Four guessing games a day on one page: the blind résumé, pick the top four, higher or lower, and guess the player. The last 30 days stay open. Today's games are free, the rest is Plus",
      "path": "/play",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-daily-games",
+     "nopic": ""
     }
    ]
   },
@@ -1386,7 +1829,10 @@
      "name": "Prediction results",
      "what": "How every pregame projection did, in college and the NFL",
      "path": "/predictions",
-     "question": "hoopsproj"
+     "question": "hoopsproj",
+     "go": "",
+     "pic": "prediction-tracker",
+     "nopic": ""
     },
     {
      "id": "cfb-win-totals",
@@ -1394,7 +1840,10 @@
      "name": "Projected win totals",
      "what": "After any week since 2022: each team's projected wins, a likely range and the chance of a number you pick",
      "path": "/win-totals?season=2025&week=6",
-     "question": "hoopsproj"
+     "question": "hoopsproj",
+     "go": "",
+     "pic": "cfb-win-totals",
+     "nopic": ""
     },
     {
      "id": "cfb-yards-projections",
@@ -1402,7 +1851,10 @@
      "name": "Weekly yards projections",
      "what": "One week's games with each team's likely passing and rushing yards, an 80% range, and what happened once it is over",
      "path": "/yards",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-yards-projections",
+     "nopic": ""
     },
     {
      "id": "cfb-line-board",
@@ -1410,7 +1862,10 @@
      "name": "Our lines beside the market",
      "what": "Our spread, total and win chance beside the open and close, with every pick graded since 2024",
      "path": "/lines",
-     "question": "lines"
+     "question": "lines",
+     "go": "",
+     "pic": "cfb-line-board",
+     "nopic": ""
     },
     {
      "id": "cfb-betting-record",
@@ -1418,7 +1873,10 @@
      "name": "Records against the spread",
      "what": "Records against the closing spread and on totals since 2015, by team, head coach and situation",
      "path": "/against-the-spread",
-     "question": "hoopsproj"
+     "question": "hoopsproj",
+     "go": "",
+     "pic": "cfb-betting-record",
+     "nopic": ""
     },
     {
      "id": "cfb-unit-battles",
@@ -1426,7 +1884,10 @@
      "name": "Run and pass battles",
      "what": "The chance that each offense wins its run and pass matchup, graded after the game. Past weeks are free, the coming games Plus",
      "path": "/battles",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-unit-battles",
+     "nopic": ""
     },
     {
      "id": "cfb-field-matchup",
@@ -1434,7 +1895,10 @@
      "name": "Starters across from each other",
      "what": "Two teams' usual starters by position group, with each group's rank. Position group ranks are free, the rest is Plus",
      "path": "/field-matchup?team=333&opponent=2&season=2025",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "cfb-field-matchup",
+     "nopic": ""
     }
    ]
   },
@@ -1448,7 +1912,10 @@
      "name": "Game finder",
      "what": "Every player, team or coach game with at least the stats you ask for",
      "path": "/games/find?pass_yds=400&from=2025&to=2025",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "It is being taken."
     },
     {
      "id": "season-finder-v2",
@@ -1456,7 +1923,10 @@
      "name": "Season Finder",
      "what": "Every player season that matches up to six stats, with a question box, a written answer and a reading by AI",
      "path": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "It is being taken."
     },
     {
      "id": "team-season-finder",
@@ -1464,7 +1934,10 @@
      "name": "Team Season Finder",
      "what": "Every team season that matches up to six efficiency stats",
      "path": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "It is being taken."
     },
     {
      "id": "cfb-plus-fourth-downs",
@@ -1472,15 +1945,21 @@
      "name": "Fourth-down history",
      "what": "Every graded fourth down by season and team, with a college season board",
      "path": "/plus/fourth-downs",
-     "question": "fourth"
+     "question": "fourth",
+     "go": "no menu link: /plus/fourth-downs",
+     "pic": "cfb-plus-fourth-downs",
+     "nopic": ""
     },
     {
      "id": "chart-presets",
      "level": "f",
      "name": "Ready-made charts",
-     "what": "Ten charts to open in one tap, and a sentence that says what the chart shows",
+     "what": "Fourteen charts to open in one tap, and a sentence that says what the chart shows",
      "path": "/charts/builder",
-     "question": ""
+     "question": "",
+     "go": "cfb > Tools > Charts > Builder > Ready-made charts",
+     "pic": "chart-presets",
+     "nopic": ""
     },
     {
      "id": "metric-pages",
@@ -1488,7 +1967,10 @@
      "name": "A page for every metric",
      "what": "46 football metrics by season and conference, each with its own page",
      "path": "/metrics/defense-epa-per-play/2025/sec",
-     "question": ""
+     "question": "",
+     "go": "cfb > Tools > Guides and glossary > Every metric > a metric",
+     "pic": "metric-pages",
+     "nopic": ""
     },
     {
      "id": "guides",
@@ -1496,7 +1978,10 @@
      "name": "Short guides",
      "what": "Rules, positions, formations and the playoff for each league",
      "path": "/guides/formations",
-     "question": ""
+     "question": "",
+     "go": "cfb > Tools > Guides and glossary > Guides > a guide",
+     "pic": "guides",
+     "nopic": ""
     },
     {
      "id": "glossary-term-pages",
@@ -1504,7 +1989,10 @@
      "name": "A page for every glossary term",
      "what": "The definition, the boards that show it and the terms next to it",
      "path": "/glossary/expected-points-added-epa",
-     "question": ""
+     "question": "",
+     "go": "cfb > Tools > Guides and glossary > Glossary > a term",
+     "pic": "glossary-term-pages",
+     "nopic": ""
     }
    ]
   },
@@ -1518,7 +2006,10 @@
      "name": "League home pages",
      "what": "Today's games, the night's best players, the week's surprises and a team to follow",
      "path": "/nba",
-     "question": ""
+     "question": "",
+     "go": "nba > the Game on Paper logo",
+     "pic": "bball-hub",
+     "nopic": ""
     },
     {
      "id": "bball-best-games",
@@ -1526,7 +2017,10 @@
      "name": "Best games",
      "what": "A season's most exciting games",
      "path": "/nba/best-games",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-best-games",
+     "nopic": ""
     },
     {
      "id": "bball-daily",
@@ -1534,7 +2028,10 @@
      "name": "The Daily",
      "what": "Last night in one page: the biggest rating moves and the best games, NBA and WNBA",
      "path": "/nba/daily",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-daily",
+     "nopic": ""
     },
     {
      "id": "bball-mini-games",
@@ -1542,7 +2039,10 @@
      "name": "Daily mini games",
      "what": "Four short games a day, played in the browser with no account",
      "path": "/nba/play",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-mini-games",
+     "nopic": ""
     },
     {
      "id": "bball-team-grid",
@@ -1550,7 +2050,10 @@
      "name": "Game page basics",
      "what": "Team and player boxes in several views, leaders, live plays, game flow, who was on the floor, officials and injuries",
      "path": "",
-     "question": "gamepages"
+     "question": "gamepages",
+     "go": "nba > Scores > Scoreboard > a game > Team stats",
+     "pic": "bball-team-grid",
+     "nopic": ""
     },
     {
      "id": "bball-shot-views",
@@ -1558,7 +2061,10 @@
      "name": "Shot charts in a game",
      "what": "Squares, zones, density or makes and misses, with shooting by distance",
      "path": "/nba/players/1629008?season=2026&shot_view=hexes",
-     "question": "gamepages"
+     "question": "gamepages",
+     "go": "nba > Players > Find a player > a player > Shot chart",
+     "pic": "bball-shot-views",
+     "nopic": ""
     },
     {
      "id": "bball-shot-filters",
@@ -1566,7 +2072,10 @@
      "name": "Shot filters in a game",
      "what": "By player, period, zone, shot type, and who was on the floor",
      "path": "",
-     "question": "gamepages"
+     "question": "gamepages",
+     "go": "nba > Scores > Scoreboard > a game > Shot charts",
+     "pic": "bball-shot-filters",
+     "nopic": ""
     },
     {
      "id": "bball-impact-box",
@@ -1574,7 +2083,10 @@
      "name": "Impact box and lineups in a game",
      "what": "Plus-minus, ratings and every unit that played, with garbage time in or out",
      "path": "",
-     "question": "gamepages"
+     "question": "gamepages",
+     "go": "nba > Scores > Scoreboard > a game > Impact and lineups",
+     "pic": "bball-impact-box",
+     "nopic": ""
     },
     {
      "id": "bball-epv",
@@ -1582,7 +2094,10 @@
      "name": "Value of each possession",
      "what": "What each player added by possession, and the ten biggest plays",
      "path": "",
-     "question": "gamepages"
+     "question": "gamepages",
+     "go": "nba > Scores > Scoreboard > a game > EPV added",
+     "pic": "bball-epv",
+     "nopic": ""
     },
     {
      "id": "bball-wp-lenses",
@@ -1590,7 +2105,10 @@
      "name": "Three win probability models",
      "what": "Ours, score and clock alone, and one that starts from the market",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Scores > Scoreboard > a game > Win probability",
+     "pic": "bball-wp-lenses",
+     "nopic": ""
     },
     {
      "id": "bball-pregame-projection",
@@ -1598,7 +2116,10 @@
      "name": "Pregame projection",
      "what": "The favorite, margin and win chance before tip-off",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Scores > Scoreboard > a game to come",
+     "pic": "bball-pregame-projection",
+     "nopic": ""
     },
     {
      "id": "bball-lines",
@@ -1606,7 +2127,10 @@
      "name": "Lines beside our number",
      "what": "Spread, total and moneyline with the market's fair chance, beside ours",
      "path": "",
-     "question": "lines"
+     "question": "lines",
+     "go": "nba > Scores > Scoreboard > a game > the line under the score",
+     "pic": "bball-lines",
+     "nopic": ""
     },
     {
      "id": "bball-props",
@@ -1614,7 +2138,10 @@
      "name": "Player props on game pages",
      "what": "Each player's closing line and fair chance beside the box score",
      "path": "",
-     "question": "lines"
+     "question": "lines",
+     "go": "nba > Scores > Scoreboard > a game to come",
+     "pic": "",
+     "nopic": "Shows only before a game."
     },
     {
      "id": "bball-broadcast-delay",
@@ -1622,7 +2149,10 @@
      "name": "Match my broadcast",
      "what": "Holds the live page 15 to 120 seconds behind, so it doesn't give away a play your TV hasn't shown",
      "path": "/nba",
-     "question": ""
+     "question": "",
+     "go": "nba > the Game on Paper logo > a game in progress",
+     "pic": "bball-lines",
+     "nopic": ""
     }
    ]
   },
@@ -1636,7 +2166,10 @@
      "name": "Team season page",
      "what": "Record, rates and ranks, strength of schedule, home, away, close and clutch games, every game's four factors and the trend",
      "path": "",
-     "question": "own-page"
+     "question": "own-page",
+     "go": "nba > Teams > Find a team > a team",
+     "pic": "bball-team-season",
+     "nopic": ""
     },
     {
      "id": "bball-lineups",
@@ -1644,7 +2177,10 @@
      "name": "Lineups on team pages",
      "what": "Units of five, three and two, a bubble chart, and their players' ratings added up",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Find a team > a team > Lineups",
+     "pic": "bball-lineups",
+     "nopic": ""
     },
     {
      "id": "bball-lineup-finder",
@@ -1652,7 +2188,10 @@
      "name": "Lineup finder",
      "what": "A team's results with and without up to five players",
      "path": "/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-lineup-finder",
+     "nopic": ""
     },
     {
      "id": "bball-lineup-builder",
@@ -1660,7 +2199,10 @@
      "name": "Lineup builder",
      "what": "Pick five players and see the projected result, the best fifth for four, or a team's best five",
      "path": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-lineup-builder",
+     "nopic": ""
     },
     {
      "id": "bball-on-off",
@@ -1668,7 +2210,10 @@
      "name": "On and off the floor",
      "what": "A team with and without each player, and any two teammates",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Find a team > a team > On/Off",
+     "pic": "bball-on-off",
+     "nopic": ""
     },
     {
      "id": "bball-lineup-shotchart",
@@ -1676,7 +2221,10 @@
      "name": "Lineup shot chart",
      "what": "A team's shots with up to five players on or off the floor",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Find a team > a team > Lineup shot chart",
+     "pic": "bball-lineup-shotchart",
+     "nopic": ""
     },
     {
      "id": "bball-situational",
@@ -1684,7 +2232,10 @@
      "name": "Situations",
      "what": "Clutch, by period, leading or trailing, home and away, and half court, for the team, players and lineups",
      "path": "",
-     "question": "gamepages"
+     "question": "gamepages",
+     "go": "nba > Teams > Find a team > a team > Situations",
+     "pic": "bball-situational",
+     "nopic": ""
     },
     {
      "id": "bball-poe",
@@ -1692,7 +2243,10 @@
      "name": "Points over expected",
      "what": "Shot making against the quality of the shots, on team, player and game pages",
      "path": "",
-     "question": "gamepages"
+     "question": "gamepages",
+     "go": "nba > Teams > Find a team > a team > Points over expected",
+     "pic": "bball-poe",
+     "nopic": ""
     },
     {
      "id": "bball-win-profile",
@@ -1700,7 +2254,10 @@
      "name": "What decides a team's games",
      "what": "The five numbers that differ most between wins and losses",
      "path": "/nba/team/1610612750?season=2026",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Find a team > a team > What decides their games",
+     "pic": "bball-win-profile",
+     "nopic": ""
     },
     {
      "id": "bball-league-shots",
@@ -1708,7 +2265,10 @@
      "name": "League shot charts",
      "what": "Every team's shot chart side by side",
      "path": "/nba/shots",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-league-shots",
+     "nopic": ""
     },
     {
      "id": "bball-possession-breakdown",
@@ -1716,7 +2276,10 @@
      "name": "Halfcourt and transition",
      "what": "How often and how well a team plays each way, with ranks",
      "path": "/nba/team/1610612750?season=2026",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Find a team > a team > Possession breakdown",
+     "pic": "bball-possession-breakdown",
+     "nopic": ""
     },
     {
      "id": "bball-shot-profile",
@@ -1724,7 +2287,10 @@
      "name": "Shot profile",
      "what": "Rim, mid-range and threes with ranks, on team and player pages",
      "path": "",
-     "question": "own-page"
+     "question": "own-page",
+     "go": "nba > Teams > Find a team > a team > Shot profile",
+     "pic": "bball-shot-profile",
+     "nopic": ""
     },
     {
      "id": "bball-inside-the-game",
@@ -1732,7 +2298,10 @@
      "name": "Shot quality, gravity and zone defense",
      "what": "The NBA's own new numbers on player and team pages",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a player > Inside the Game",
+     "pic": "bball-inside-the-game",
+     "nopic": ""
     },
     {
      "id": "bball-depth-ladder",
@@ -1740,7 +2309,10 @@
      "name": "Depth ladder",
      "what": "A roster in tiers from star to fringe, beside the typical team",
      "path": "",
-     "question": "impact"
+     "question": "impact",
+     "go": "nba > Teams > Find a team > a team > Depth ladder",
+     "pic": "bball-depth-ladder",
+     "nopic": ""
     },
     {
      "id": "bball-team-compare",
@@ -1748,7 +2320,10 @@
      "name": "Compare teams",
      "what": "Two to four teams side by side, a projected score and every past meeting",
      "path": "/nba/teams/compare",
-     "question": "compare"
+     "question": "compare",
+     "go": "",
+     "pic": "bball-team-compare",
+     "nopic": ""
     },
     {
      "id": "bball-team-history",
@@ -1756,7 +2331,10 @@
      "name": "Team history charts",
      "what": "Up to three team numbers over every season, as values or ranks",
      "path": "/nba/teams/history?team=1610612738",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-team-history",
+     "nopic": ""
     },
     {
      "id": "bball-team-range",
@@ -1764,7 +2342,10 @@
      "name": "Best and worst games",
      "what": "Each team's worst, typical and best game of a season",
      "path": "/nba/teams/range?season=2026",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-team-range",
+     "nopic": ""
     },
     {
      "id": "bball-rotation-minutes",
@@ -1772,7 +2353,10 @@
      "name": "Who plays when",
      "what": "The share of games each player is on the floor, minute by minute, and who plays each position",
      "path": "/nba/teams/rotation?team=1610612738&season=2026",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-rotation-minutes",
+     "nopic": ""
     },
     {
      "id": "bball-team-tonight",
@@ -1780,7 +2364,10 @@
      "name": "Teams tonight",
      "what": "Each team's rating with tonight's injuries, beside full strength",
      "path": "/nba/teams/tonight",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-team-tonight",
+     "nopic": ""
     },
     {
      "id": "bball-trade-builder",
@@ -1788,7 +2375,10 @@
      "name": "Trade builder",
      "what": "Move players between two teams and see each one's rating and win pace",
      "path": "/nba/teams/trade",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-trade-builder",
+     "nopic": ""
     },
     {
      "id": "nba-team-cap-sheet",
@@ -1796,7 +2386,10 @@
      "name": "NBA cap sheet",
      "what": "Salaries by season, cap lines and what each player's wins would cost. A private test for now",
      "path": "",
-     "question": "impact"
+     "question": "impact",
+     "go": "nba > Teams > Find a team > a team > Cap sheet",
+     "pic": "",
+     "nopic": "Can’t open yet: the salary file is not connected."
     },
     {
      "id": "bball-roster-moves",
@@ -1804,7 +2397,10 @@
      "name": "College roster moves",
      "what": "Who is back, new and gone since last season",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "mbb > Teams > Find a team > a team > Roster moves",
+     "pic": "bball-roster-moves",
+     "nopic": ""
     },
     {
      "id": "bball-team-resume",
@@ -1812,7 +2408,10 @@
      "name": "Tournament resume",
      "what": "Wins above bubble, strength of schedule and record by quadrant on team pages",
      "path": "/mbb/team/127?season=2026",
-     "question": ""
+     "question": "",
+     "go": "mbb > Teams > Find a team > a team > Resume",
+     "pic": "bball-team-resume",
+     "nopic": ""
     },
     {
      "id": "bball-conferences",
@@ -1820,7 +2419,10 @@
      "name": "Conference pages",
      "what": "Every conference's average, best and worst quarter, and its standings",
      "path": "/mbb/conferences?season=2026",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-conferences",
+     "nopic": ""
     },
     {
      "id": "bball-coaches",
@@ -1828,7 +2430,10 @@
      "name": "Coach boards and staffs",
      "what": "Head coaches by season and career in all four leagues, and every NBA and WNBA staff",
      "path": "/nba/coaches",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-coaches",
+     "nopic": ""
     },
     {
      "id": "bball-timeout-habits",
@@ -1836,7 +2441,10 @@
      "name": "Timeout habits",
      "what": "How many timeouts each team and coach uses, and when",
      "path": "/nba/teams/timeouts",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Coaches > Timeout habits",
+     "pic": "bball-timeout-habits",
+     "nopic": ""
     }
    ]
   },
@@ -1850,7 +2458,10 @@
      "name": "Leaderboards",
      "what": "Team boards and box plus-minus are free. Every other impact number and the lineup board are Plus",
      "path": "/nba/leaderboards",
-     "question": "impact"
+     "question": "impact",
+     "go": "nba > Players > Player stats > Impact",
+     "pic": "bball-leaderboards-v2",
+     "nopic": ""
     },
     {
      "id": "bball-war-boards",
@@ -1858,7 +2469,10 @@
      "name": "Wins above replacement and shot-making boards",
      "what": "Every player by value, with its range, and by points over expected",
      "path": "/nba/leaderboards?board=value",
-     "question": "impact"
+     "question": "impact",
+     "go": "",
+     "pic": "bball-war-boards",
+     "nopic": ""
     },
     {
      "id": "bball-impact",
@@ -1866,7 +2480,10 @@
      "name": "Impact on player pages",
      "what": "Box plus-minus is free. RAPM, wins above replacement, current impact and what they are made of are Plus",
      "path": "",
-     "question": "impact"
+     "question": "impact",
+     "go": "nba > Players > Find a player > a player > Impact",
+     "pic": "bball-impact",
+     "nopic": ""
     },
     {
      "id": "bball-career",
@@ -1874,7 +2491,10 @@
      "name": "Career panel and career chart",
      "what": "Ratings by season, and up to five careers against each other",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a player > Career",
+     "pic": "bball-career",
+     "nopic": ""
     },
     {
      "id": "bball-play-types",
@@ -1882,7 +2502,10 @@
      "name": "Play types, styles and matchups",
      "what": "How a player scores, the player's style and role, and who the player guards",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a player > Play types",
+     "pic": "bball-play-types",
+     "nopic": ""
     },
     {
      "id": "bball-player-on-off",
@@ -1890,7 +2513,10 @@
      "name": "A player on and off the floor",
      "what": "The team with and without the player, and the best teammates",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a player > On/Off",
+     "pic": "bball-player-on-off",
+     "nopic": ""
     },
     {
      "id": "bball-compare",
@@ -1898,7 +2524,10 @@
      "name": "Compare players",
      "what": "Up to four side by side. The impact and value rows are Plus",
      "path": "/nba/players/compare",
-     "question": "compare"
+     "question": "compare",
+     "go": "",
+     "pic": "bball-compare",
+     "nopic": ""
     },
     {
      "id": "bball-player-table",
@@ -1906,7 +2535,10 @@
      "name": "Build your own table",
      "what": "Up to ten stats over one to three seasons, as values, percentiles or change",
      "path": "/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-player-table",
+     "nopic": ""
     },
     {
      "id": "bball-past-ratings",
@@ -1914,7 +2546,10 @@
      "name": "Ratings by date",
      "what": "Every player's rating as it stood on any past day",
      "path": "/nba/players/ratings",
-     "question": "impact"
+     "question": "impact",
+     "go": "",
+     "pic": "bball-past-ratings",
+     "nopic": ""
     },
     {
      "id": "bball-blended-rating",
@@ -1922,7 +2557,10 @@
      "name": "Blended college rating",
      "what": "One number for every Division I player, split into offense and defense",
      "path": "/mbb/players/rating",
-     "question": "impact"
+     "question": "impact",
+     "go": "",
+     "pic": "bball-blended-rating",
+     "nopic": ""
     },
     {
      "id": "bball-player-rank-table",
@@ -1930,7 +2568,10 @@
      "name": "Player ranks",
      "what": "A rank for every box score number, by season and for a career",
      "path": "/nba/players/ranks",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-player-rank-table",
+     "nopic": ""
     },
     {
      "id": "bball-skills",
@@ -1938,7 +2579,10 @@
      "name": "Skill scores, badges and team grades",
      "what": "Ten skills a player from tracking and hustle data",
      "path": "/nba/players/skills?season=2026",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-skills",
+     "nopic": ""
     },
     {
      "id": "bball-skill-impact",
@@ -1946,7 +2590,10 @@
      "name": "Skills against impact",
      "what": "What a player's skills are usually worth, beside what the player produced",
      "path": "/nba/players/skills?season=2026&view=impact",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Player stats > Skill scores > Impact",
+     "pic": "bball-skill-impact",
+     "nopic": ""
     },
     {
      "id": "bball-report-card",
@@ -1954,7 +2601,10 @@
      "name": "Player report card",
      "what": "A letter grade for each skill the page already ranks",
      "path": "/nba/players/1629029?season=2027",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a player > Report card",
+     "pic": "bball-report-card",
+     "nopic": ""
     },
     {
      "id": "bball-similar-players",
@@ -1962,7 +2612,10 @@
      "name": "Similar players",
      "what": "The nearest players by style and by shot locations",
      "path": "/nba/players/1629008?season=2026",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a player > Similar players",
+     "pic": "bball-similar-players",
+     "nopic": ""
     },
     {
      "id": "bball-shot-defense",
@@ -1970,7 +2623,10 @@
      "name": "Shot defense",
      "what": "What shooters make with each NBA player as the closest defender",
      "path": "/nba/players/shot-defense",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-shot-defense",
+     "nopic": ""
     },
     {
      "id": "bball-best-stretches",
@@ -1978,7 +2634,10 @@
      "name": "Best stretches",
      "what": "Each NBA player's best two to five seasons in a row by RAPM",
      "path": "/nba/players/stretches",
-     "question": "impact"
+     "question": "impact",
+     "go": "",
+     "pic": "bball-best-stretches",
+     "nopic": ""
     },
     {
      "id": "bball-scatter-extras",
@@ -1986,7 +2645,10 @@
      "name": "Scatter plot tools",
      "what": "Titles, corner labels, conference medians and team logos on the free stats",
      "path": "/nba/scatter",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-scatter-extras",
+     "nopic": ""
     },
     {
      "id": "bball-impact-scatter",
@@ -1994,7 +2656,10 @@
      "name": "Impact numbers on the scatter plot",
      "what": "RAPM and the rest for all four leagues, and team ratings",
      "path": "",
-     "question": "impact"
+     "question": "impact",
+     "go": "nba > Tools > Scatter plot",
+     "pic": "bball-impact-scatter",
+     "nopic": ""
     },
     {
      "id": "bball-game-logs",
@@ -2002,7 +2667,10 @@
      "name": "Advanced game logs",
      "what": "Each game's shooting, usage and ratings. Two of its columns are Plus",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Find a team > a team > Game log",
+     "pic": "bball-game-logs",
+     "nopic": ""
     },
     {
      "id": "bball-rolling-movers",
@@ -2010,7 +2678,10 @@
      "name": "Most improved and most declined",
      "what": "Shooting over the last games against the season",
      "path": "/nba/leaders",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-rolling-movers",
+     "nopic": ""
     },
     {
      "id": "bball-all-time",
@@ -2018,7 +2689,10 @@
      "name": "Career leaders",
      "what": "The top 100 careers. Five sample rows are free",
      "path": "/nba/all-time/players/pts",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-all-time",
+     "nopic": ""
     },
     {
      "id": "bball-season-search",
@@ -2026,7 +2700,10 @@
      "name": "Season Finder",
      "what": "Every player season with at least the stats you ask for",
      "path": "/nba/search/seasons",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "It is being taken."
     }
    ]
   },
@@ -2040,7 +2717,10 @@
      "name": "Standings and playoff chances",
      "what": "Official standings, tiebreakers, playoff odds and the draft lottery",
      "path": "/nba/standings",
-     "question": "playoffodds"
+     "question": "playoffodds",
+     "go": "",
+     "pic": "bball-playoff-picture",
+     "nopic": ""
     },
     {
      "id": "bball-series",
@@ -2048,7 +2728,10 @@
      "name": "Playoff series and tournaments",
      "what": "Each series game by game, and college tournaments in season",
      "path": "/nba/series",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-series",
+     "nopic": ""
     },
     {
      "id": "bball-playoff-scorers",
@@ -2056,7 +2739,10 @@
      "name": "Playoff scorers against defenses",
      "what": "One postseason is free, three-year windows are Plus",
      "path": "/nba/series/scorers",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-playoff-scorers",
+     "nopic": ""
     },
     {
      "id": "bball-nba-cup",
@@ -2064,7 +2750,10 @@
      "name": "NBA Cup",
      "what": "Group standings and each team's chances",
      "path": "/nba/cup",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-nba-cup",
+     "nopic": ""
     },
     {
      "id": "bball-bracketology",
@@ -2072,7 +2761,10 @@
      "name": "Projected tournament field",
      "what": "The bracket, the bubble and each team's resume",
      "path": "/mbb/bracketology",
-     "question": "playoffodds"
+     "question": "playoffodds",
+     "go": "",
+     "pic": "bball-bracketology",
+     "nopic": ""
     },
     {
      "id": "bball-bracketology-odds",
@@ -2080,7 +2772,10 @@
      "name": "Tournament odds",
      "what": "Each team's chance to reach every round. Five sample rows are free",
      "path": "",
-     "question": "playoffodds"
+     "question": "playoffodds",
+     "go": "mbb > Season > Bracketology > Projected field",
+     "pic": "bball-bracketology",
+     "nopic": ""
     },
     {
      "id": "bball-bracket-picker",
@@ -2088,7 +2783,10 @@
      "name": "Bracket simulator",
      "what": "Fill in the projected tournament field yourself, or simulate the rest, with each game's chances",
      "path": "/mbb/bracketology/pick",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-bracket-picker",
+     "nopic": ""
     },
     {
      "id": "bball-early-events",
@@ -2096,7 +2794,10 @@
      "name": "Early-season tournaments",
      "what": "Fields, brackets and winners, with each game against its projection",
      "path": "/mbb/tournaments/early?season=2026",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-early-events",
+     "nopic": ""
     },
     {
      "id": "bball-ncaa-history",
@@ -2104,7 +2805,10 @@
      "name": "NCAA tournament history",
      "what": "Every bracket since 1985 for men and 1982 for women",
      "path": "/mbb/tournaments/ncaa",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-ncaa-history",
+     "nopic": ""
     },
     {
      "id": "bball-preseason",
@@ -2112,7 +2816,10 @@
      "name": "Preseason ratings",
      "what": "Every college team before its season, with a projected record",
      "path": "/mbb/teams/preseason",
-     "question": "hoopsproj"
+     "question": "hoopsproj",
+     "go": "",
+     "pic": "bball-preseason",
+     "nopic": ""
     },
     {
      "id": "bball-projected-box",
@@ -2120,7 +2827,10 @@
      "name": "Projected box scores",
      "what": "Each NBA player's likely minutes and stats in the next game",
      "path": "/nba/projections",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-projected-box",
+     "nopic": ""
     },
     {
      "id": "bball-odds-history",
@@ -2128,7 +2838,10 @@
      "name": "Season outlook on team pages",
      "what": "Projected wins and odds through the season, with the chance of every win total for the pros",
      "path": "/nba/team/1610612738",
-     "question": "hoopsproj"
+     "question": "hoopsproj",
+     "go": "nba > Teams > Find a team > a team > Season outlook",
+     "pic": "bball-odds-history",
+     "nopic": ""
     },
     {
      "id": "bball-prediction-log",
@@ -2136,7 +2849,10 @@
      "name": "Prediction results",
      "what": "How our projections did beside the market's",
      "path": "/nba/predictions",
-     "question": "hoopsproj"
+     "question": "hoopsproj",
+     "go": "",
+     "pic": "bball-prediction-log",
+     "nopic": ""
     },
     {
      "id": "bball-betting-record",
@@ -2144,7 +2860,10 @@
      "name": "Records against the spread",
      "what": "Every team as favorite, underdog, home and away, and its overs",
      "path": "/nba/teams/betting?season=2026",
-     "question": "hoopsproj"
+     "question": "hoopsproj",
+     "go": "",
+     "pic": "bball-betting-record",
+     "nopic": ""
     },
     {
      "id": "bball-draft-board",
@@ -2152,7 +2871,10 @@
      "name": "Draft classes and your own board",
      "what": "Every pick with the last college season, and a board you put in order. The season-by-season view is Plus",
      "path": "/mbb/draft?season=2025",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-draft-board",
+     "nopic": ""
     },
     {
      "id": "bball-college-pros",
@@ -2160,7 +2882,10 @@
      "name": "College programs in the NBA",
      "what": "How many pros each school has sent since 2003, and what they did",
      "path": "/mbb/pros",
-     "question": "impact"
+     "question": "impact",
+     "go": "",
+     "pic": "bball-college-pros",
+     "nopic": ""
     }
    ]
   },
@@ -2174,7 +2899,10 @@
      "name": "College football player profiles",
      "what": "The one-page report on each player, compare, files to download, and the reports for agents and families. Every Pro plan",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Football > a player",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-scout",
@@ -2182,7 +2910,10 @@
      "name": "Scout Pack",
      "what": "The next opponent unit by unit, its tendencies and a self-scout. Pro and Program plans",
      "path": "",
-     "question": "downs"
+     "question": "downs",
+     "go": "Pro > Scout Pack",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-valuation",
@@ -2190,7 +2921,10 @@
      "name": "Roster, position and market valuation",
      "what": "What a roster and each position is worth, and the market for players. Pro and Program, market for agencies too",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Rosters, Positions or Market",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-reports",
@@ -2198,7 +2932,10 @@
      "name": "Program reports",
      "what": "Program history, budget and allocation, and a benchmark for athletic directors. Pro and Program plans",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Role reports",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-portal",
@@ -2206,7 +2943,10 @@
      "name": "Football Portal Board",
      "what": "Everyone in the portal, sorted and saved, with a file. An add-on to any plan",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Portal Board",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-portal-match",
@@ -2214,7 +2954,10 @@
      "name": "Portal match for one team",
      "what": "Open spots, and the players most likely to pick the school",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Portal Match",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-football-fit",
@@ -2222,7 +2965,10 @@
      "name": "Transfer fit for one player",
      "what": "The ten likeliest schools, the reasons and expected plays",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Transfer Fit",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-budget",
@@ -2230,7 +2976,10 @@
      "name": "Roster budget",
      "what": "Split an amount by position beside what schools usually spend. Not for sale yet",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Budget",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-odds",
@@ -2238,7 +2987,10 @@
      "name": "Odds board",
      "what": "Every book's price, its cut, the fair chance and the best price",
      "path": "",
-     "question": "lines"
+     "question": "lines",
+     "go": "Pro > Odds",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "play-finder",
@@ -2246,7 +2998,10 @@
      "name": "Play Finder",
      "what": "Every play of a team's season by down, distance, field position, score and result",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Plays",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-mbb",
@@ -2254,7 +3009,10 @@
      "name": "Men's college basketball in Pro",
      "what": "Player profiles, roster reports, transfer impact, a roster builder and the portal by school",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Pro > Men's basketball",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-mbb-staff",
@@ -2262,7 +3020,10 @@
      "name": "Staff workspace",
      "what": "Scouting report, pregame and postgame sheets and a rotation builder, for Pro and Program plans",
      "path": "/pro/mbb/staff",
-     "question": ""
+     "question": "",
+     "go": "Pro > Men's basketball > Staff",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     },
     {
      "id": "pro-wbb-staff",
@@ -2270,7 +3031,10 @@
      "name": "Women's staff workspace",
      "what": "The same scouting report, sheets and rotation builder for women's teams, for Pro and Program plans",
      "path": "/pro/wbb/staff",
-     "question": ""
+     "question": "",
+     "go": "Pro > Women's basketball > Staff",
+     "pic": "",
+     "nopic": "Behind the Pro sign-in, so our picture check can’t reach it."
     }
    ]
   },
@@ -2284,7 +3048,10 @@
      "name": "Game files to download",
      "what": "Play-by-play and box scores as a spreadsheet file, football and basketball",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Scores > Scoreboard > a game > Download CSV",
+     "pic": "",
+     "nopic": "A download, not a page."
     },
     {
      "id": "bball-my-teams",
@@ -2292,7 +3059,10 @@
      "name": "My teams",
      "what": "Star teams and see their games first. Keeping the list on an account is Plus",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Scores > Scoreboard > My teams",
+     "pic": "bball-my-teams",
+     "nopic": ""
     },
     {
      "id": "bball-starred-players",
@@ -2300,7 +3070,10 @@
      "name": "Star players",
      "what": "A star on player tables and pages, and a filter for starred players",
      "path": "/nba/players",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a star",
+     "pic": "bball-starred-players",
+     "nopic": ""
     },
     {
      "id": "starred-players-sync",
@@ -2308,7 +3081,10 @@
      "name": "Stars on the account",
      "what": "A Plus reader's starred players show in every browser they sign in on",
      "path": "/nba/players",
-     "question": ""
+     "question": "",
+     "go": "nba > Players > Find a player > a star, while signed in",
+     "pic": "bball-starred-players",
+     "nopic": ""
     },
     {
      "id": "follow-alerts",
@@ -2316,7 +3092,10 @@
      "name": "Alerts for a followed team or player",
      "what": "Injury status changes, big moves in our ratings and new season highs",
      "path": "/nba/team/1610612738",
-     "question": ""
+     "question": "",
+     "go": "nba > Teams > Find a team > a team > Alerts",
+     "pic": "follow-alerts",
+     "nopic": ""
     },
     {
      "id": "web-push",
@@ -2324,7 +3103,10 @@
      "name": "Final score alerts and the installed app",
      "what": "A bell on a football game that sends the final score, and Game on Paper as an app on a phone",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > Alerts",
+     "pic": "game-swipe-tabs",
+     "nopic": ""
     },
     {
      "id": "chart-embeds",
@@ -2332,7 +3114,10 @@
      "name": "Put a chart on another site",
      "what": "A snippet that shows a game's win probability or expected points chart on any page, with a link back",
      "path": "/game/401856682",
-     "question": ""
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > under the Win Probability chart",
+     "pic": "game-swipe-tabs",
+     "nopic": ""
     },
     {
      "id": "bball-share-builder",
@@ -2340,7 +3125,10 @@
      "name": "Pictures to share",
      "what": "Score cards, a graphic builder, and any basketball table or chart as an image",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "nba > Scores > Scoreboard > a game > Graphic",
+     "pic": "bball-lines",
+     "nopic": ""
     },
     {
      "id": "compact-view",
@@ -2348,7 +3136,10 @@
      "name": "Reading tools",
      "what": "A compact view, hidden columns on more pages, and one button to open or close every panel",
      "path": "/kneel",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "football-kneel-out",
+     "nopic": ""
     },
     {
      "id": "data-checks",
@@ -2356,7 +3147,10 @@
      "name": "Data checks and error reports",
      "what": "How many games passed our checks, and a form to report a wrong number",
      "path": "/data-sources",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "data-checks",
+     "nopic": ""
     },
     {
      "id": "bball-methods",
@@ -2364,7 +3158,10 @@
      "name": "How each rating works",
      "what": "What each rating measures, how it tested and where it fails, with help beside each column",
      "path": "/nba/methods",
-     "question": ""
+     "question": "",
+     "go": "",
+     "pic": "bball-methods",
+     "nopic": ""
     },
     {
      "id": "agent-demo",
@@ -2372,7 +3169,10 @@
      "name": "Tour for agents",
      "what": "A guided look at the free pages for a player's representatives",
      "path": "/for/agents",
-     "question": ""
+     "question": "",
+     "go": "no menu link: /for/agents",
+     "pic": "agent-demo",
+     "nopic": ""
     },
     {
      "id": "sdv-api",
@@ -2380,7 +3180,10 @@
      "name": "SportsDataverse data API",
      "what": "Our data for people's own code. It has plans of its own and signup isn't open. The question here is whether Plus or Pro should include some access",
      "path": "",
-     "question": ""
+     "question": "",
+     "go": "Its own site > data.sportsdataverse.org",
+     "pic": "",
+     "nopic": "Not a Game on Paper page."
     }
    ]
   }
@@ -2397,5 +3200,37 @@
   "Downloads: game and season files are Plus, player profile files are Pro. None is free.",
   "Football game pages: free, with no Plus part.",
   "Not on this page, because they aren’t something to sell: the leagues themselves, the Plus and Pro pages, the new menu, sign-in, legal, admin and security."
+ ],
+ "statPics": [
+  {
+   "pic": "chart-builder",
+   "name": "The chart builder",
+   "go": "cfb > Tools > Charts > Builder",
+   "id": ""
+  },
+  {
+   "pic": "team-leaders",
+   "name": "",
+   "go": "",
+   "id": "team-leaders"
+  },
+  {
+   "pic": "board-team-stats",
+   "name": "",
+   "go": "",
+   "id": "board-team-stats"
+  },
+  {
+   "pic": "board-player-stats",
+   "name": "",
+   "go": "",
+   "id": "board-player-stats"
+  },
+  {
+   "pic": "board-coaches",
+   "name": "",
+   "go": "",
+   "id": "board-coaches"
+  }
  ]
 }

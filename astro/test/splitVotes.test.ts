@@ -6,9 +6,12 @@ const store = vi.hoisted(() => ({ kv: undefined as unknown }));
 vi.mock('cloudflare:workers', () => ({ env: { get GOP_ADMIN() { return store.kv; } } }));
 vi.mock('astro:env/server', () => ({ getSecret: () => undefined }));
 
-import { blank, draftOf, merge, wanted } from '../src/admin/splitState';
+import { blank, COACH_IS_TEAM, draftOf, looseEnds, merge, wanted } from '../src/admin/splitState';
+import { CHART_PRESETS } from '../src/utils/chartPresets';
 import { GET, POST } from '../src/pages/admin/api/split-vote';
-import { applyChanges, CHANGES_MAX, cleanAnswers, GENERAL_MAX, NOTE_MAX, SPLIT_LIMIT, SPLITS, splitKey, splitRateKey, type SplitChange, type SplitRecord } from '../src/utils/splitVotes';
+import { splitSteps } from '../src/utils/splitSteps';
+import { STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
+import { applyChanges, CHANGES_MAX, cleanAnswers, GENERAL_MAX, NOTE_MAX, NOTES_PER_SAVE, SPLIT_LIMIT, SPLITS, splitKey, splitRateKey, type SplitChange, type SplitRecord } from '../src/utils/splitVotes';
 
 const items = SPLITS.groups.flatMap((g) => g.items);
 const asked = SPLITS.questions.flatMap((s) => s.items);
@@ -48,17 +51,73 @@ describe('the list on /admin/splits', () => {
         for (const q of asked) expect(q.options.map((o) => o.id), q.id).toContain(q.rec);
         const qs = new Set(asked.map((q) => q.id));
         for (const i of items) {
-            if (i.question) expect(qs, i.id).toContain(i.question);
+            if (i.question && i.question !== 'stats') expect(qs, i.id).toContain(i.question);
             expect(i.path, i.id).toMatch(/^$|^\/(?!preview)/);
             expect(['f', 's', 'p', 'r', '-'], i.id).toContain(i.level);
         }
+    });
+    it('shows a picture, or why not, and the way to every page', () => {
+        const dir = join(import.meta.dirname, '../public/assets/img/splits');
+        const files = new Set(readdirSync(dir));
+        const used = new Set<string>();
+        for (const i of items) {
+            expect(!!i.pic, i.id).toBe(!i.nopic);
+            if (i.pic) used.add(`${i.pic}.webp`);
+            expect(splitSteps(i.go, i.path).length, i.id).toBeGreaterThan(1);
+        }
+        for (const p of [...asked.flatMap((q) => q.pics), ...SPLITS.statPics]) {
+            used.add(`${p.pic}.webp`);
+            const item = items.find((i) => i.id === p.id);
+            expect(p.name && p.go ? true : !!item, p.pic).toBe(true);
+        }
+        for (const q of asked) expect(q.pics.length, q.id).toBeGreaterThan(0);
+        expect([...used].filter((f) => !files.has(f))).toEqual([]);
+        expect([...files].filter((f) => !used.has(f))).toEqual([]);
+        expect(splitSteps('', '/year/2025/players/passing')).toEqual(['College football', 'Players', 'Player stats', 'Passing']);
+    });
+});
+
+describe('the stats, one by one', () => {
+    const rows = STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows));
+    const names = Object.fromEntries(rows.map((r) => [r.cells.length === 1 && !r.cells[0].side ? r.cells[0].k : r.id, r.name]));
+    const today = (k: string) => { const t = STATS.find((s) => s.k === k)!.today; return t === 'm' ? null : t; };
+    const ends = (free: Iterable<string>, charts = CHART_PRESETS) => { const f = new Set(free); const own = new Set(TEAM_STATS.map((s) => s.k)); return looseEnds(STATS, (k) => (own.has(k) ? (f.has(k) ? 'f' : 'p') : null), names, [...charts]).map((e) => e.why); };
+
+    it('has every team stat of the chart builder and Team Leaders in one family, once', () => {
+        expect(TEAM_STATS).toHaveLength(187);
+        expect(STATS.map((s) => s.k).filter((k) => !k.includes(':')).sort()).toEqual(TEAM_STATS.map((s) => s.k).sort());
+        expect(new Set(STATS.map((s) => s.k)).size).toBe(STATS.length);
+        expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+        for (const r of rows) expect(r.cells.length, r.id).toBeGreaterThan(0);
+        for (const [c, t] of Object.entries(COACH_IS_TEAM)) { expect(names[`coach:${c}`], c).toBeTruthy(); expect(TEAM_STATS.some((s) => s.k === t), t).toBe(true); }
+        expect(Object.groupBy(TEAM_STATS, (s) => s.today)).toMatchObject({ f: { length: 12 }, m: { length: 150 }, p: { length: 25 } });
+    });
+    it('fills whole answers with the numbers it names', () => {
+        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, s.free.length]))).toEqual({ main: 12, some: 26, charts: 23, more: 135, now: 162 });
+    });
+    it('points out a Plus number that follows from free ones, uneven sides and shut charts', () => {
+        const start = (id: string) => STAT_STARTS.find((s) => s.id === id)!.free;
+        expect(ends(start('main'), [])).toEqual([]);
+        expect(ends(start('now'), [])).toEqual([expect.stringContaining('Share of available yards gained is Plus, but follows from')]);
+        const more = ends(start('more'), []);
+        expect(more).toContainEqual(expect.stringMatching(/^EPA per game is Plus, but follows from Total EPA, which is free \(9 places\)/));
+        expect(more).toContainEqual(expect.stringMatching(/^EPA per drive is Plus, but follows from Total EPA and Total drives/));
+        expect(more).toContainEqual(expect.stringContaining('Starting field position: net is Plus, but offense and defense are free'));
+        expect(ends(['red_zone_success_off'], [])).toContainEqual('Success in the red zone: offense and defense differ.');
+        expect(ends(['success_off_pass', 'success_def_pass'], [])).toContainEqual(expect.stringContaining('Success rate: the pass or run split is free while the number for all plays is Plus'));
+        expect(ends(start('charts'))).not.toContainEqual(expect.stringContaining('ready-made'));
+        expect(ends(start('main'))).toContainEqual(expect.stringContaining('ready-made charts would need Plus'));
+        // an undecided stat never counts, and today's player boards have one gap of their own
+        const now = looseEnds(STATS, today, names).map((e) => e.why);
+        expect(now).toContainEqual('Passers: Total EPA is Plus, but follows from EPA per dropback and Dropbacks, which are free.');
+        expect(now.filter((w) => !/^(Passers|Rushers|Receivers): /.test(w))).toEqual(['3 coach columns repeat team stats at another level: Success Rate, Yards/Play and Success Allowed.']);
     });
 });
 
 describe('split votes', () => {
     const [q, q2] = asked;
     const f0 = items[0].id;
-    const mine = { votes: { [q.id]: q.rec }, notes: { general: 'ok', [`f_${f0}`]: 'keep' }, levels: { [f0]: 'p' }, groups: { [SPLITS.groups[0].id]: 'as' } };
+    const mine = { votes: { [q.id]: q.rec }, notes: { general: 'ok', [`f_${f0}`]: 'keep' }, levels: { [f0]: 'p' }, groups: { [SPLITS.groups[0].id]: 'as' }, stats: { EPAplay_off: 'f', 'passing:TEPA': 'p' } };
     const changes: SplitChange[] = Object.entries(mine).flatMap(([part, o]) => Object.entries(o).map(([k, v]) => ({ f: `${part}/${k}`, v })));
     const body = { me: 'jack', changes };
     const saved = () => JSON.parse(data.get(splitKey('jack'))!) as SplitRecord;
@@ -92,7 +151,7 @@ describe('split votes', () => {
         expect((await post(body, { headers: { origin: 'https://evil.test' } })).status).toBe(403);
         expect((await post(body, { headers: { 'content-type': 'text/plain' } })).status).toBe(415);
         expect((await post('{', { raw: true })).status).toBe(400);
-        const list = [{}, null, 'x', [null], [{ f: 1, v: 'a' }], [{ f: 'votes/x' }], [{ f: 'votes/x', v: 'a', at: -1 }], Array(CHANGES_MAX + 1).fill(changes[0])];
+        const list = [{}, null, 'x', [null], [{ f: 1, v: 'a' }], [{ f: 'votes/x' }], [{ f: 'votes/x', v: 'a', at: -1 }], Array(CHANGES_MAX + 1).fill(changes[0]), Array(NOTES_PER_SAVE + 1).fill({ f: 'notes/general', v: 'x' })];
         for (const b of [[], null, { changes }, { me: 'jack' }, ...list.map((c) => ({ me: 'jack', changes: c }))]) expect((await post(b)).status).toBe(400);
         expect((await post({ me: 'jack', changes: [{ f: 'notes/general', v: 'x'.repeat(300_000) }] })).status).toBe(413);
         expect([...data.keys()].filter((k) => k.startsWith('splitvote:'))).toEqual([]);
@@ -102,8 +161,8 @@ describe('split votes', () => {
         await post(body);
         await post({ me: 'jack', changes: [{ f: `votes/${q2.id}`, v: q2.rec }, { f: `levels/${f0}`, v: null }] });
         expect(saved()).toMatchObject({ ...mine, votes: { [q.id]: q.rec, [q2.id]: q2.rec }, levels: {} });
-        for (let n = 0; n < items.length; n += CHANGES_MAX) {
-            const r = await post({ me: 'jack', changes: items.slice(n, n + CHANGES_MAX).map((i) => ({ f: `notes/f_${i.id}`, v: '’'.repeat(NOTE_MAX) })) });
+        for (let n = 0; n < items.length; n += NOTES_PER_SAVE) {
+            const r = await post({ me: 'jack', changes: items.slice(n, n + NOTES_PER_SAVE).map((i) => ({ f: `notes/f_${i.id}`, v: '’'.repeat(NOTE_MAX) })) });
             expect(r.status).toBe(200);
         }
         expect(Object.keys(saved().notes)).toHaveLength(items.length + 1);
@@ -122,10 +181,10 @@ describe('split votes', () => {
 
     it('keeps only answers to what the page asks, and reads past a broken record', async () => {
         const c = cleanAnswers({
-            votes: { [q.id]: 'nope', gone: 'a', constructor: 'a' }, levels: { [f0]: 'toString', [items[1].id]: 'f' }, groups: { nope: 'as' },
+            votes: { [q.id]: 'nope', gone: 'a', constructor: 'a' }, levels: { [f0]: 'toString', [items[1].id]: 'f' }, groups: { nope: 'as' }, stats: { EPAplay_off: 'r', nope: 'f', constructor: 'f' },
             notes: { general: 'y'.repeat(5000), f_nope: 'x', [q.id]: '  ', [q2.id]: 3 }, extra: 1,
         })!;
-        expect(c).toEqual({ votes: {}, levels: { [items[1].id]: 'f' }, groups: {}, notes: { general: 'y'.repeat(GENERAL_MAX) } });
+        expect(c).toEqual({ votes: {}, levels: { [items[1].id]: 'f' }, groups: {}, stats: {}, notes: { general: 'y'.repeat(GENERAL_MAX) } });
         await post({ me: 'jack', changes: [{ f: 'votes/gone', v: 'a' }, { f: 'constructor', v: 'a' }, { f: '__proto__/x', v: 'a' }, { f: `votes/${q.id}`, v: 'nope' }] });
         expect(saved()).toMatchObject({ ...blank(), at: {} });
         data.set('splitvote:broken', '{"user":"broken"}');
@@ -176,6 +235,6 @@ describe('two tabs of one person', () => {
 it('votes stay opinions: only the page and its route read them', () => {
     const src = join(import.meta.dirname, '../src');
     const users = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(ts|astro|svelte|js|mjs)$/.test(f))
-        .filter((f) => /splitVotes|splitItems|splitvote:/.test(readFileSync(join(src, f), 'utf8'))).map((f) => f.replaceAll('\\', '/')).sort();
-    expect(users).toEqual(['admin/splitState.ts', 'pages/admin/api/split-vote.ts', 'pages/admin/splits.astro', 'utils/splitVotes.ts']);
+        .filter((f) => /splitVotes|splitItems|\/splitStats'|splitvote:/.test(readFileSync(join(src, f), 'utf8'))).map((f) => f.replaceAll('\\', '/')).sort();
+    expect(users).toEqual(['admin/splitState.ts', 'pages/admin/api/split-vote.ts', 'pages/admin/splits.astro', 'utils/splitStats.ts', 'utils/splitVotes.ts']);
 });

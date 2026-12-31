@@ -1,9 +1,13 @@
 ---
 export const prerender = false;
 
+import SplitPage from '../../components/admin/SplitPage.astro';
 import GenericPage from '../../layouts/GenericPage.astro';
 import { canVote } from '../../utils/flagVotes';
-import { CHANGES_MAX, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, SPLITS, TODAY_NAME, type SplitGroup } from '../../utils/splitVotes';
+import { splitSteps } from '../../utils/splitSteps';
+import { CHART_PRESETS } from '../../utils/chartPresets';
+import { STAT_SCOPES, STAT_STARTS, STATS, type Stat } from '../../utils/splitStats';
+import { CHANGES_MAX, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitPicture } from '../../utils/splitVotes';
 
 // Votes on what should be Free, Plus or Pro. src/middleware.ts keeps /admin/** to signed-in admins; what is saved
 // here is an opinion and changes nothing on the site (utils/splitVotes.ts).
@@ -13,21 +17,33 @@ if (Astro.locals.adminAuthed !== true) return new Response('Not found', { status
 
 const user = Astro.locals.adminUser;
 const voter = canVote(user) ? user! : null;
-const { questions, groups, inLine } = SPLITS;
+const { questions, groups, inLine, statPics } = SPLITS;
 const asked = questions.flatMap((s) => s.items);
 const items = groups.flatMap((g) => g.items);
-const titleOf = new Map(asked.map((q) => [q.id, q.title]));
+const titleOf = new Map([...asked.map((q) => [q.id, q.title] as const), ['stats', 'Stat by stat'] as const]);
+const itemOf = new Map(items.map((i) => [i.id, i]));
+/** A picture's name and clicks: the item's it is of, or its own. */
+const pictured = (p: SplitPicture) => { const i = itemOf.get(p.id); return { pic: p.pic, name: p.name || i!.name, steps: splitSteps(p.go || (i?.go ?? ''), i?.path ?? '') }; };
 const LEVELS = ['f', 's', 'p', 'r', '-'] as const;
 const WORD = { f: 'free', s: 'part Plus', p: 'Plus', r: 'Pro', '-': 'not set' };
 const mix = (g: SplitGroup) => LEVELS.map((l) => [g.items.filter((i) => i.level === l).length, WORD[l]] as const)
     .filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ');
-const nav = [[questions[0].id, 'Same stat, two levels'], ['all', 'Everything in preview'], ...groups.map((g) => [g.id, g.title]), ['fine', 'Already in line'], ['anything', 'Anything else']];
+const nav = [[questions[0].id, 'Two rules'], ['stats', 'Stat by stat'], ...questions.slice(1, 2).map((s) => [s.id, 'More questions']), ['all', 'Everything in preview'], ...groups.map((g) => [g.id, g.title]), ['fine', 'Already in line'], ['anything', 'Anything else']];
+const TEAM_N = STATS.filter((s) => s.side).length;
+const NOW = { f: 'free', p: 'Plus', m: 'mixed' } as const;
+const nowOf = (cells: Stat[]) => (['f', 'm', 'p'] as const).map((l) => [cells.filter((c) => c.today === l).length, NOW[l]] as const).filter(([n]) => n)
+    .map(([n, w], _, a) => (a.length === 1 ? w : `${n} ${w}`)).join(', ');
+const CUTS = [['all', 'All plays'], ['pass', 'Passes'], ['rush', 'Runs']] as const;
+const SIDES = [['net', 'Net'], ['off', 'Offense'], ['def', 'Defense']] as const;
+const names: Record<string, string> = Object.fromEntries(STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.map((r) => [r.cells.length === 1 && !r.cells[0].side ? r.cells[0].k : r.id, r.name]))));
 const blob = JSON.stringify({
     me: voter?.user ?? null,
     questions: asked.map((q) => ({ id: q.id, title: q.title, rec: q.rec, options: Object.fromEntries(q.options.map((o) => [o.id, o.title])) })),
     groups: groups.map((g) => ({ id: g.id, title: g.title })),
     items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
-    CHANGES_MAX, LEVEL_NAME, TODAY_NAME, GROUP_VOTE,
+    stats: STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.flatMap((r) => r.cells.map(({ k, base, side, cut, today, label }) => ({ k, base, side, cut, today, label, row: r.id, fam: f.id, scope: s.id }))))),
+    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names, starts: STAT_STARTS, charts: CHART_PRESETS,
+    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE,
 }).replace(/</g, '\\u003c');
 const title = 'Free, Plus and Pro splits';
 ---
@@ -35,13 +51,82 @@ const title = 'Free, Plus and Pro splits';
 <main class="container py-3 splits">
     <a class="text-reset" href="/admin">← Admin</a>
     <h1 class="my-3">What should be free, Plus or Pro?</h1>
-    <p class="mb-2">Everything in preview on Game on Paper is here: {items.length} features, stats, tools and services. First come {asked.length} questions where the same number is locked on one page and open on another.</p>
+    <p class="mb-2">Everything in preview on Game on Paper is here: {items.length} features, stats, tools and services. Before them come two rules, every stat on its own ({STATS.length} of them, one by one or in groups), and {asked.length - questions[0].items.length} questions where one page locks what another shows.</p>
     <p class="mb-2">Vote on a whole group with one tap, then open it only to change the items you disagree with. Votes and comments save as you go, and everyone with an admin account sees them. Nothing changes on the site until Saiem decides.</p>
+    <p class="mb-2">Every page has a desktop picture: click it to see it large. Under it are the clicks that lead there: the league switch at the top first, then the new menu. <a class="text-reset" href="/preview/?view_as=admin&view_menu=new" target="_blank" rel="noopener">Open the site with the new menu</a> and follow them, or use the direct link.</p>
     {!voter && <p class="warn p-2"><b>This sign-in can read the votes but not save any.</b> Sign in with your own account to vote.</p>}
 
     <nav class="jump mt-3" aria-label="Sections"><div>{nav.map(([id, t]) => <a class="p-2" href={`#${id}`}>{t}</a>)}</div></nav>
 
-    {questions.map((s) => (
+    {questions.map((s, n) => (
+        <Fragment>
+        {n === 1 && (
+        <section class="pt-4 pb-2" id="stats">
+            <h2 class="mb-1">Stat by stat</h2>
+            <p class="dim mb-2">One level per stat, wherever it ranks or charts everyone. A team’s or player’s own page follows the first rule above.</p>
+            <div class="shots my-3">{statPics.map((p) => <SplitPage {...pictured(p)} caption />)}</div>
+            <ul class="key three p-0 my-2">
+                <li><b class="F">Free</b>Open to every visitor.</li><li><b class="P">Plus</b>Locked wherever everyone is ranked or charted.</li>
+                <li><b>Mixed</b>Today it is free in the chart builder, and Plus on Team Leaders or a board. Pick one.</li>
+            </ul>
+            <h3 class="mt-4 mb-1">Start from a whole answer</h3>
+            <p class="dim mb-2">This fills in all {TEAM_N} team stats. Change any of them after.</p>
+            <div class="starts">{STAT_STARTS.map((s) => <button type="button" class="px-3 py-2" data-start={s.id}>{s.title}{s.id === 'main' && <span class="pick"> Claude’s suggestion</span>}<small>{s.free.length} free, {TEAM_N - s.free.length} Plus</small></button>)}</div>
+            <h3 class="mt-4 mb-1">Or set many at once</h3>
+            <div class="many mb-2">
+                <label for="slice" class="visually-hidden">Which stats</label>
+                <select id="slice" class="p-2">
+                    <optgroup label="Team stats"><option value="team">All team stats</option><option value="net">Net</option><option value="off">Offense</option><option value="def">Defense</option><option value="pass">Passes only</option><option value="rush">Runs only</option><option value="cuts">Every pass and run split</option><option value="charts">Stats in the ready-made charts</option></optgroup>
+                    <optgroup label="Others"><option value="player">All player stats</option><option value="coach">All coach stats</option><option value="mixed">Every mixed stat you haven’t set</option></optgroup>
+                </select>
+                <div class="btns two"><button type="button" class="px-1 py-2 F" data-slice="f">Free</button><button type="button" class="px-1 py-2 P" data-slice="p">Plus</button><button type="button" class="px-1 py-2" data-slice="">Clear</button></div>
+                <button type="button" class="t px-0 py-2" id="undo" hidden>Undo that</button>
+            </div>
+            <div class="fits my-3 p-3">
+                <h3 class="mb-1">Do your picks fit together?</h3>
+                <p class="mb-0" id="fits-none">Nothing to check in your picks so far.</p>
+                <ul class="list-unstyled mb-0" id="fits"></ul>
+            </div>
+            <label class="k"><input type="checkbox" id="apart" />Only stats where votes differ</label>
+            <p id="apart-none" hidden>No votes differ yet.</p>
+            {STAT_SCOPES.map((sc) => (
+                <div class="g mt-3 pt-3 pb-2" id={`s-${sc.id}`}>
+                    <h3 class="mb-0">{sc.title}</h3>
+                    <p class="mix mb-0">{sc.lead}</p>
+                    <p class="tally mb-1" data-tally={sc.id}></p>
+                    {sc.families.map((f) => (
+                        <details class="fam" id={f.id}>
+                            <summary class="py-2"><span class="nm"><b>{f.title}</b> <span class="dim" data-fam={f.id}></span></span></summary>
+                            <div class="fhead mb-2">
+                                <p class="dim mb-0">{f.note}</p>
+                                <div class="btns two" role="group" aria-label={`Your vote on all of ${f.title}`}><button type="button" class="px-1 py-2 F" data-f={f.id} data-v="f" aria-pressed="false">All free</button><button type="button" class="px-1 py-2 P" data-f={f.id} data-v="p" aria-pressed="false">All Plus</button></div>
+                            </div>
+                            {f.rows.map((r) => (
+                                <div class="st py-2" id={`st-${r.id}`}>
+                                    <div><b>{r.name}</b>{r.what && <span class="what">{r.what}</span>}<span class="what">Today: {nowOf(r.cells)}</span></div>
+                                    <div class="btns two" role="group" aria-label={`Your vote on ${r.name}`}><button type="button" class="px-1 py-2 F" data-r={r.id} data-v="f" aria-pressed="false">Free</button><button type="button" class="px-1 py-2 P" data-r={r.id} data-v="p" aria-pressed="false">Plus</button></div>
+                                    <div class="who" data-ws={r.id}></div>
+                                    {r.cells.length > 1 && (
+                                        <details class="cells">
+                                            <summary class="py-2">Set its {r.cells.length} parts one by one</summary>
+                                            <table><thead><tr><td></td>{SIDES.map(([, t]) => <th class="p-1" scope="col">{t}</th>)}</tr></thead><tbody>
+                                                {CUTS.filter(([c]) => r.cells.some((x) => x.cut === c)).map(([c, t]) => (
+                                                    <tr><th class="p-1" scope="row">{t}</th>{SIDES.map(([d, dt]) => { const x = r.cells.find((y) => y.cut === c && y.side === d); return <td class="p-1">{x && <button type="button" class="px-0 py-1" data-s={x.k} data-n2={`${r.name}, ${dt.toLowerCase()}, ${t.toLowerCase()}`}><span></span><small></small></button>}</td>; })}</tr>
+                                                ))}
+                                            </tbody></table>
+                                        </details>
+                                    )}
+                                </div>
+                            ))}
+                            <ul class="notes list-unstyled mt-2 mb-0" data-n={`s_${f.id}`}></ul>
+                            <button type="button" class="cb px-0 py-2" data-cb={`s_${f.id}`}>Comment on these</button>
+                            <textarea class="mt-1 p-2" id={`c-s_${f.id}`} data-c={`s_${f.id}`} rows="2" maxlength={NOTE_MAX} aria-label={`Your comment on ${f.title}`} hidden></textarea>
+                        </details>
+                    ))}
+                </div>
+            ))}
+        </section>
+        )}
         <section class="pt-4 pb-2" id={s.id}>
             <h2 class="mb-1">{s.title}</h2>
             <div class="intro mb-2"><p class="dim mb-0">{s.lead}</p><button class="t px-0 py-2" type="button" data-rec={s.items.map((q) => q.id).join(' ')}>Take Claude’s suggestions here</button></div>
@@ -54,6 +139,7 @@ const title = 'Free, Plus and Pro splits';
                             <p class="f mb-2"><b>{q.id === 'lines' ? 'Plus in' : 'Free here'}</b>{q.free}</p>
                         </div>
                         <p class="now dim mb-2">{q.now}</p>
+                        <div class="shots mb-3">{q.pics.map((p) => <SplitPage {...pictured(p)} caption />)}</div>
                         <fieldset><legend>Your vote</legend>
                             {q.options.map((o) => (
                                 <label class="opt p-2">
@@ -69,6 +155,7 @@ const title = 'Free, Plus and Pro splits';
                 </details>
             ))}
         </section>
+        </Fragment>
     ))}
 
     <section class="pt-4 pb-2" id="all">
@@ -79,7 +166,7 @@ const title = 'Free, Plus and Pro splits';
             <li><b class="P">Plus</b>For Plus. A few sample rows may show.</li><li><b class="R">Pro</b>For Pro plans.</li>
         </ul>
         <div class="find my-2" role="search">
-            <input class="p-2" type="search" id="find" placeholder="Find a feature or stat" aria-label="Find a feature or stat" />
+            <input class="p-2" type="search" id="find" placeholder="Find a feature" aria-label="Find a feature" />
             <label class="k"><input type="checkbox" id="diff" />Only items someone wants changed</label>
         </div>
         <p id="none" hidden>Nothing matches.</p>
@@ -95,12 +182,13 @@ const title = 'Free, Plus and Pro splits';
                     <summary class="py-2"><b>Open the {g.items.length} items</b></summary>
                     {g.items.map((i) => (
                         <div class="it py-3" id={`f-${i.id}`}>
+                            <SplitPage name={i.name} pic={i.pic} steps={splitSteps(i.go, i.path)} nopic={i.nopic} />
                             <div>
                                 <h4 class="mb-0">{i.name}</h4>
                                 <p class="mb-1">{i.what}.</p>
                                 <span class:list={['lv', i.level !== '-' && i.level.toUpperCase()]}>Today: {TODAY_NAME[i.level]}</span>
                                 <div class="ln">
-                                    {i.path && <a class="py-2" href={`/preview${i.path}`} target="_blank" rel="noopener">See it in preview</a>}
+                                    {i.path && <a class="py-2" href={`/preview${i.path}`} target="_blank" rel="noopener">Go straight to it</a>}
                                     {i.question && <a class="py-2" href={`#q-${i.question}`}>Question: {titleOf.get(i.question)}</a>}
                                 </div>
                             </div>
@@ -132,26 +220,37 @@ const title = 'Free, Plus and Pro splits';
         <p class="mt-4"><button id="copy" class="px-3 py-2" type="button">Copy my answers</button> <span id="copied" role="status"></span></p>
         <textarea class="mt-1 p-2" id="paste" aria-label="My answers as text" rows="8" readonly hidden></textarea>
     </section>
+    <dialog id="large" class="p-3" aria-labelledby="large-name">
+        <div class="intro mb-2"><h3 class="mb-0" id="large-name"></h3><button type="button" class="px-3 py-2" id="large-close">Close</button></div>
+        <div id="large-steps"></div>
+        <img id="large-img" class="mt-2" width="1152" height="900" alt="" />
+    </dialog>
     <p id="split-status" class="mt-4 mb-0 px-3 py-2" role="status">Loading the votes.</p>
     <script type="application/json" id="split-data" is:inline set:html={blob}></script>
 </main>
 </GenericPage>
 
 <script>
-import { blank, copyOf, draftOf, merge, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
+import { blank, copyOf, draftOf, looseEnds, merge, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
 import type { SplitAnswers, SplitChange, SplitRecord } from '../../utils/splitVotes';
 
 type Item = { id: string; level: string; group: string; name: string; find: string };
+type St = { k: string; base: string; side: string; cut: string; today: 'f' | 'p' | 'm'; label: string; row: string; fam: string; scope: string };
 type Question = { id: string; title: string; rec: string; options: Record<string, string> };
 const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
     me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
-    CHANGES_MAX: number; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
+    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; charts: { label: string; x: string; y: string }[];
+    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
 };
 const URL_ = '/admin/api/split-vote';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const all = (q: string) => [...document.querySelectorAll<HTMLElement>(`.splits ${q}`)];
 const byId = new Map(D.items.map((i) => [i.id, i]));
 const inGroup = Map.groupBy(D.items, (i) => i.group);
+const teamStats = D.stats.filter((s) => s.scope === 'team');
+const statOf = new Map(D.stats.map((s) => [s.k, s]));
+const inRow = Map.groupBy(D.stats, (s) => s.row);
+const inFam = Map.groupBy(D.stats, (s) => s.fam);
 
 // ---- what this person has answered, and what of it is not saved yet ----
 const STORE = `gop:splits:${D.me ?? 'shared'}`;
@@ -185,7 +284,8 @@ const say = (t: string) => { if ($('split-status').textContent !== t) $('split-s
 const answered = () => D.questions.filter((q) => mine.votes[q.id]).length;
 const grouped = () => D.groups.filter((g) => mine.groups[g.id] || inGroup.get(g.id)!.every((i) => mine.levels[i.id])).length;
 const singles = () => Object.keys(mine.levels).length;
-const tally = () => `${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}`;
+const picked = () => Object.keys(mine.stats).length;
+const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}`;
 const OUT = 'You are signed out. Your votes are kept in this browser: sign in again, then open this page.';
 const READ_ONLY = 'This sign-in can’t save votes. Vote anyway and use Copy my answers at the bottom, or sign in as yourself.';
 
@@ -209,8 +309,9 @@ async function save(leaving = false) {
     clearTimeout(timer);
     if (!D.me || !loaded || busy || signedOut || !(touched.size || lost.size)) return;
     busy = true;
-    const fresh = [...touched].slice(0, D.CHANGES_MAX);
-    const again = [...lost].filter((f) => !touched.has(f)).slice(0, D.CHANGES_MAX - fresh.length);
+    const notes = [...touched].filter((f) => f.startsWith('notes/')).slice(0, D.NOTES_PER_SAVE);
+    const fresh = [...notes, ...[...touched].filter((f) => !f.startsWith('notes/'))].slice(0, D.CHANGES_MAX);
+    const again = [...lost].filter((f) => !touched.has(f) && (!f.startsWith('notes/') || !notes.length)).slice(0, Math.min(D.NOTES_PER_SAVE, D.CHANGES_MAX - fresh.length));
     const changes: SplitChange[] = [...fresh.map((f) => ({ f, v: valueOf(mine, f) ?? null })), ...again.map((f) => ({ f, v: valueOf(mine, f) ?? null, at: at[f] }))];
     sending = new Set(fresh);
     for (const f of fresh) touched.delete(f);
@@ -249,12 +350,16 @@ async function save(leaving = false) {
 }
 // at least 1.2 s between saves: the store takes about one write a second from one person
 const later = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(save, Math.max(ms, lastSave + 1200 - Date.now())); };
-function changed(part: keyof SplitAnswers, key: string, value: string | undefined, wait: number) {
-    setValue(mine, `${part}/${key}`, value);
-    touched.add(`${part}/${key}`);
+function changedAll(part: keyof SplitAnswers, answers: [key: string, value: string | undefined][], wait: number) {
+    for (const [key, value] of answers) {
+        if (mine[part][key] === value) continue;
+        setValue(mine, `${part}/${key}`, value);
+        touched.add(`${part}/${key}`);
+    }
     keep();
     later(wait);
 }
+const changed = (part: keyof SplitAnswers, key: string, value: string | undefined, wait: number) => changedAll(part, [[key, value]], wait);
 
 async function load() {
     if (signedOut) return;
@@ -271,7 +376,7 @@ async function load() {
         show();
         if (!D.me) say(READ_ONLY);
         else if (touched.size || lost.size) later(0);
-        else if (first) say(answered() || grouped() || singles() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.questions.length} questions and ${D.groups.length} groups.`);
+        else if (first) say(picked() || answered() || grouped() || singles() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
     } catch {
         if (!loaded) { say('The votes didn’t load. You can vote now; it is kept in this browser and saved once they do.'); setTimeout(load, 5000); }
     }
@@ -311,6 +416,111 @@ function paint() {
         b.setAttribute('aria-pressed', String(own === b.dataset.v));
         b.classList.toggle('by', !own && wanted(mine, i) === b.dataset.v);
     }
+    paintStats();
+}
+
+// ---- the stats ----
+/** What one person wants for a stat: their vote, else today's level; null while it is mixed and they haven't said. */
+const levelIn = (a: SplitAnswers, k: string) => { const t = statOf.get(k)!.today; return (a.stats[k] as 'f' | 'p' | undefined) ?? (t === 'm' ? null : t); };
+const counts = (a: SplitAnswers, cells: St[]) => {
+    const n = { f: 0, p: 0, m: 0 };
+    for (const c of cells) n[levelIn(a, c.k) ?? 'm']++;
+    return [n.f && `${n.f} free`, n.p && `${n.p} Plus`, n.m && `${n.m} mixed`].filter(Boolean).join(', ');
+};
+const apart = (cells: St[]) => cells.some((c) => new Set([mine, ...others()].map((a) => a.stats[c.k]).filter(Boolean)).size > 1);
+let ends: { why: string; keys: string[] }[] = [];
+function paintStats() {
+    for (const [attr, map] of [['r', inRow], ['f', inFam]] as const) {
+        for (const b of all(`[data-${attr}]`)) {
+            const cells = map.get(b.dataset[attr]!)!;
+            const own = cells.every((c) => mine.stats[c.k] === b.dataset.v);
+            b.setAttribute('aria-pressed', String(own));
+            b.classList.toggle('by', !own && cells.every((c) => levelIn(mine, c.k) === b.dataset.v));
+        }
+    }
+    for (const b of all('[data-s]')) {
+        const own = mine.stats[b.dataset.s!];
+        const l = levelIn(mine, b.dataset.s!);
+        const word = l ? D.STAT_VOTE[l] : 'Mixed';
+        const said = others().filter((r) => r.stats[b.dataset.s!]).map((r) => `${r.name}: ${D.STAT_VOTE[r.stats[b.dataset.s!] as 'f' | 'p']}`);
+        b.className = `px-0 py-1 ${l ? l.toUpperCase() : ''} ${own ? 'on' : ''}`;
+        b.children[0].textContent = word;
+        b.children[1].textContent = said.length ? said.join(', ') : own ? '' : 'today';
+        b.setAttribute('aria-label', `${b.dataset.n2}: ${own ? `your vote is ${word}` : `today ${word.toLowerCase()}`}${said.length ? `. ${said.join(', ')}` : ''}. Tap to change.`);
+    }
+    for (const t of all('[data-fam]')) t.textContent = counts(mine, inFam.get(t.dataset.fam!)!);
+    for (const t of all('[data-tally]')) {
+        const cells = D.stats.filter((s) => s.scope === t.dataset.tally);
+        t.textContent = [['You', mine] as const, ...others().filter((r) => cells.some((c) => r.stats[c.k])).map((r) => [r.name, r] as const)].map(([n, a]) => `${n}: ${counts(a, cells)}`).join('. ') + '.';
+    }
+    const any = D.stats.some((s) => mine.stats[s.k]);
+    // only what a pick of theirs touches: today's own gaps are not theirs to answer for
+    ends = looseEnds(D.stats, (k) => levelIn(mine, k), D.names, D.charts).filter((e) => e.keys.some((k) => mine.stats[k]));
+    $('fits-none').hidden = ends.length > 0;
+    $('fits-none').textContent = any ? 'They do: nothing Plus can be worked out from something free, and offense matches defense.' : 'Once you pick, this points out what doesn’t fit, such as a Plus number that follows from two free ones.';
+    $('fits').replaceChildren(...ends.map((e, n) => {
+        const li = document.createElement('li');
+        li.className = 'py-2';
+        const p = Object.assign(document.createElement('p'), { className: 'mb-1', textContent: e.why });
+        const box = document.createElement('div');
+        box.className = 'btns two';
+        for (const v of ['f', 'p'] as const) {
+            const b = Object.assign(document.createElement('button'), { type: 'button', className: `px-1 py-2 ${v.toUpperCase()}`, textContent: v === 'f' ? 'Make them free' : 'Make them Plus' });
+            b.dataset.end = String(n);
+            b.dataset.v = v;
+            box.appendChild(b);
+        }
+        li.replaceChildren(p, box);
+        return li;
+    }));
+    if ($<HTMLInputElement>('apart').checked) siftStats();
+}
+function siftStats() {
+    const on = $<HTMLInputElement>('apart').checked;
+    let n = 0;
+    for (const f of D.families) {
+        let m = 0;
+        for (const r of new Set(inFam.get(f.id)!.map((c) => c.row))) { const ok = !on || apart(inRow.get(r)!); $(`st-${r}`).hidden = !ok; if (ok) m++; }
+        const el = $<HTMLDetailsElement>(f.id);
+        el.hidden = !m;
+        if (on && m) el.open = true;
+        n += m;
+    }
+    $('apart-none').hidden = n > 0;
+}
+let before: Record<string, string> | null = null;
+/** Sets many stats, and remembers what they were for Undo. */
+function setStats(cells: St[], value: (k: string) => string | undefined) {
+    before = { ...mine.stats };
+    changedAll('stats', cells.map((c) => [c.k, value(c.k)]), 700);
+    $('undo').hidden = false;
+    paint();
+}
+const SLICE: Record<string, (s: St) => boolean> = {
+    net: (s) => s.side === 'net', off: (s) => s.side === 'off', def: (s) => s.side === 'def', pass: (s) => s.cut === 'pass', rush: (s) => s.cut === 'rush', cuts: (s) => s.cut !== 'all',
+    charts: (s) => D.charts.some((c) => c.x === s.k || c.y === s.k), mixed: (s) => s.today === 'm' && !mine.stats[s.k],
+    team: (s) => s.scope === 'team', player: (s) => s.scope === 'player', coach: (s) => s.scope === 'coach',
+};
+$('apart').addEventListener('change', siftStats);
+$('undo').addEventListener('click', () => {
+    if (before) { const was = before; changedAll('stats', D.stats.map((s) => [s.k, was[s.k]]), 700); }
+    before = null;
+    $('undo').hidden = true;
+    paint();
+});
+/** The buttons of the stat section; false when the tap was on another one. */
+function statTap(d: DOMStringMap): boolean {
+    const { v } = d;
+    if (d.start) { const free = new Set(D.starts.find((s) => s.id === d.start)!.free); setStats(teamStats, (k) => (free.has(k) ? 'f' : 'p')); }
+    else if (d.slice !== undefined) setStats(D.stats.filter(SLICE[($('slice') as unknown as { value: string }).value]), () => d.slice || undefined);
+    else if (d.end) setStats(ends[Number(d.end)].keys.map((k) => statOf.get(k)!), () => v);
+    else if (d.r || d.f) { const cells = d.r ? inRow.get(d.r)! : inFam.get(d.f!)!; const off = cells.every((c) => mine.stats[c.k] === v); setStats(cells, () => (off ? undefined : v)); }
+    else if (d.s) {
+        const turns = statOf.get(d.s)!.today === 'p' ? [undefined, 'f', 'p'] : [undefined, 'p', 'f'];
+        changed('stats', d.s, turns[(turns.indexOf(mine.stats[d.s] as 'f') + 1) % 3], 700);
+        paint();
+    } else return false;
+    return true;
 }
 const chip = (who: string, what = '') => Object.assign(document.createElement('span'), { className: 'px-2', textContent: what ? `${who}: ${what}` : who });
 function show() {
@@ -332,6 +542,14 @@ function show() {
         w.replaceChildren(...o.flatMap((r) => {
             const v = wanted(r, i);
             return v && D.LEVEL_NAME[v] && (r.levels[i.id] || v !== i.level) ? [chip(r.name, D.LEVEL_NAME[v])] : [];
+        }));
+    }
+    for (const w of all('[data-ws]')) {
+        const cells = inRow.get(w.dataset.ws!)!;
+        w.replaceChildren(...o.flatMap((r) => {
+            const [f, p] = (['f', 'p'] as const).map((v) => cells.filter((c) => r.stats[c.k] === v).length);
+            const t = f === cells.length ? 'Free' : p === cells.length ? 'Plus' : [f && `${f} free`, p && `${p} Plus`].filter(Boolean).join(', ');
+            return t ? [chip(r.name, t)] : [];
         }));
     }
     for (const u of all('[data-n]')) {
@@ -380,8 +598,9 @@ document.addEventListener('input', (e) => {
 });
 document.querySelector('.splits')!.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
-    if (!b) return;
-    const { cb, rec, g, i, v } = b.dataset;
+    if (!b || statTap(b.dataset)) return;
+    const { cb, rec, g, i, v, shot } = b.dataset;
+    if (shot) enlarge(b, shot);
     if (cb) open(cb).focus();
     else if (rec) {
         for (const q of D.questions) if (rec.split(' ').includes(q.id) && !mine.votes[q.id]) changed('votes', q.id, q.rec, 700);
@@ -394,12 +613,31 @@ document.querySelector('.splits')!.addEventListener('click', (e) => {
         if ($<HTMLInputElement>('diff').checked) sift();
     }
 });
+// ---- the large picture ----
+const large = $('large') as unknown as { showModal(): void; close(): void };
+function enlarge(b: HTMLElement, name: string) {
+    $('large-name').textContent = name;
+    ($('large-img') as unknown as { src: string }).src = b.querySelector('img')!.getAttribute('src')!;
+    $('large-img').setAttribute('alt', `Desktop picture of ${name}`);
+    const steps = b.closest('.shot')!.querySelector('.steps');
+    $('large-steps').replaceChildren(...(steps ? [steps.cloneNode(true) as HTMLElement] : []));
+    large.showModal();
+}
+$('large-close').addEventListener('click', () => large.close());
+$('large').addEventListener('click', (e) => { if (e.target === e.currentTarget) large.close(); });
+
 $('find').addEventListener('input', sift);
 $('diff').addEventListener('change', sift);
 
 $('copy').addEventListener('click', async () => {
     const note = (k: string) => (mine.notes[k]?.trim() ? `\n  Comment: ${mine.notes[k].trim()}` : '');
     const lines = D.questions.map((q) => `${q.title}: ${q.options[mine.votes[q.id]] ?? 'no vote'}${note(q.id)}`);
+    for (const f of D.families) {
+        const cells = inFam.get(f.id)!;
+        const of = (v: string) => cells.filter((c) => mine.stats[c.k] === v).map((c) => c.label).join(', ');
+        const [fr, pl, n] = [of('f'), of('p'), note(`s_${f.id}`)];
+        if (fr || pl || n) lines.push('', `${f.title}${fr ? `\n  Free: ${fr}` : ''}${pl ? `\n  Plus: ${pl}` : ''}${n}`);
+    }
     for (const g of D.groups) {
         lines.push('', `${g.title}: ${D.GROUP_VOTE[mine.groups[g.id]] ?? 'no group vote'}${note(`g_${g.id}`)}`);
         for (const i of inGroup.get(g.id)!) {
@@ -484,10 +722,35 @@ load();
     .key b { display: block; font-size: 15px; }
     .key .F, .lv.F { color: var(--s-free); } .key .S, .key .P, .lv.S, .lv.P { color: var(--s-plus); }
     .find { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; }
-    .find .k { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
-    .find .k input { width: 20px; height: 20px; accent-color: var(--s-plus); }
     .g { border-top: 2px solid var(--s-ink); scroll-margin-top: 56px; }
     .mix { font-size: 15px; }
+    .key.three { grid-template-columns: repeat(3, 1fr); }
+    .starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+    .starts button { text-align: left; background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-line); line-height: 1.25; }
+    @media (hover: hover) { .starts button:hover { background: var(--s-soft); } }
+    .starts small { display: block; font-weight: 400; font-size: 14px; }
+    .many { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 300px) auto; gap: 8px 16px; align-items: center; justify-content: start; }
+    select { width: 100%; font: inherit; font-size: 16px; min-height: 46px; color: var(--s-ink); background: var(--s-bg); border: 1px solid var(--s-line); border-radius: 0; }
+    .btns.two { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+    .fits { border: 1px solid var(--s-line); }
+    .fits li { border-top: 1px solid var(--s-line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 4px 20px; align-items: center; }
+    .k { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+    .k input { width: 20px; height: 20px; accent-color: var(--s-plus); }
+    .tally { font-size: 15px; font-weight: 600; max-width: none; }
+    .fam { border-top: 1px solid var(--s-line); scroll-margin-top: 56px; }
+    .fam summary { min-height: 44px; line-height: 28px; cursor: pointer; }
+    .fhead, .st { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); gap: 4px 20px; align-items: center; }
+    .st { border-top: 1px solid var(--s-line); font-size: 15px; }
+    .st .what { display: block; font-size: 14px; color: var(--s-dim); }
+    .st .who:empty { display: none; }
+    .st .who, .cells { grid-column: 1 / -1; }
+    .cells summary { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+    .cells table { width: 100%; max-width: 560px; table-layout: fixed; font-size: 14px; }
+    .cells th { font-weight: 600; }
+    .cells button { width: 100%; background: var(--s-bg); color: var(--s-ink); border: 1px dashed var(--s-line); line-height: 1.2; }
+    .cells button small { display: block; font-weight: 400; font-size: 13px; }
+    .cells .P { border-color: var(--s-plus); } .cells .F { border-color: var(--s-free); }
+    .cells .on { border-style: solid; color: var(--s-on); } .cells .P.on { background: var(--s-plus); } .cells .F.on { background: var(--s-free); }
     .btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
     .g > .btns { max-width: 560px; }
     .btns button { background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-line); font-size: 14px; line-height: 1.2; }
@@ -498,7 +761,18 @@ load();
     .btns .F[aria-pressed='true'] { background: var(--s-free); border-color: var(--s-free); }
     .btns .R[aria-pressed='true'], .btns [data-v='as'][aria-pressed='true'] { background: var(--s-ink); border-color: var(--s-ink); }
     .g > details > summary { min-height: 44px; line-height: 28px; cursor: pointer; }
-    .it { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 8px 28px; border-top: 1px solid var(--s-line); }
+    .it { display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 310px); gap: 8px 24px; border-top: 1px solid var(--s-line); }
+    .shot { font-size: 14px; }
+    .shot button { display: block; width: 100%; background: var(--s-soft); border: 1px solid var(--s-line); cursor: zoom-in; }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px 20px; align-items: start; }
+    .steps { display: flex; flex-wrap: wrap; color: var(--s-dim); }
+    .steps li + li::before { content: '\00a0›\00a0'; }
+    .steps li:last-child { color: var(--s-ink); font-weight: 600; }
+    dialog { width: min(1180px, 96vw); max-width: none; max-height: 96vh; background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-line); font-size: 15px; }
+    dialog::backdrop { background: var(--bs-black); opacity: .75; }
+    dialog img { display: block; width: 100%; height: auto; }
+    @media (max-width: 1000px) and (min-width: 701px) { .it { grid-template-columns: 200px minmax(0, 1fr); } .it > :last-child { grid-column: 2; } }
     .it p { font-size: 15px; }
     .lv { font-size: 14px; font-weight: 600; }
     .ln { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 14px; }
@@ -507,7 +781,10 @@ load();
     .ok li { border-top: 1px solid var(--s-line); }
     #split-status { position: sticky; bottom: 0; z-index: 3; max-width: none; background: var(--s-ink); color: var(--s-on); font-size: 15px; text-align: center; }
     @media (max-width: 700px) {
-        .where, .ok, .it, .find { grid-template-columns: minmax(0, 1fr); }
+        .it .shot { max-width: 320px; }
+        .shots { grid-template-columns: 1fr 1fr; }
+        .where, .ok, .it, .find, .many, .fits li, .key.three { grid-template-columns: minmax(0, 1fr); }
+        .fhead, .st { grid-template-columns: minmax(0, 1fr) minmax(0, 136px); gap: 4px 12px; }
         .key { grid-template-columns: 1fr 1fr; }
         .opt { grid-template-columns: 22px minmax(0, 1fr); }
         .opt .who { grid-column: 2; }

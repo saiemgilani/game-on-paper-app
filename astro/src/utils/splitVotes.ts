@@ -1,5 +1,6 @@
 import type { AdminUser } from './adminSession';
 import data from '../admin/splitItems.json';
+import { STAT_SCOPES, STATS } from './splitStats';
 
 // Votes and comments on what should be Free, Plus or Pro (/admin/splits). Opinions only: no flag, lock or price reads
 // them, and splitVotes.test.ts fails if anything outside the page, its API route and its tests imports this file.
@@ -10,18 +11,22 @@ import data from '../admin/splitItems.json';
 // of its saved answers missing or older in the store sends it again with its first time (admin/splitState.ts).
 
 export type Level = 'f' | 's' | 'p' | 'r';
+/** A page's desktop picture (public/assets/img/splits), and the clicks to it (utils/splitSteps.ts). `id`: an item, whose name and clicks these are. */
+export interface SplitPicture { pic: string; name: string; go: string; id: string }
 export interface SplitOption { id: string; title: string; note: string }
-export interface SplitQuestion { id: string; title: string; locked: string; free: string; now: string; rec: string; options: SplitOption[] }
+export interface SplitQuestion { id: string; title: string; locked: string; free: string; now: string; rec: string; options: SplitOption[]; pics: SplitPicture[] }
 export interface SplitSection { id: string; title: string; lead: string; items: SplitQuestion[] }
-export interface SplitItem { id: string; level: Level | '-'; name: string; what: string; path: string; question: string }
+export interface SplitItem { id: string; level: Level | '-'; name: string; what: string; path: string; question: string; go: string; pic: string; nopic: string }
 export interface SplitGroup { id: string; title: string; items: SplitItem[] }
-export const SPLITS = data as { asOf: string; questions: SplitSection[]; groups: SplitGroup[]; inLine: string[] };
+export const SPLITS = data as { asOf: string; questions: SplitSection[]; groups: SplitGroup[]; inLine: string[]; statPics: SplitPicture[] };
 
 export const LEVEL_NAME = { f: 'Free', s: 'Part Plus', p: 'Plus', r: 'Pro' } as const;
 export const TODAY_NAME = { f: 'Free', s: 'Free with a Plus part', p: 'Plus', r: 'Pro', '-': 'Not set yet' } as const;
 export const GROUP_VOTE = { as: 'As set today', f: 'All free', p: 'All Plus', r: 'All Pro' } as const;
 
-export const PARTS = ['votes', 'notes', 'levels', 'groups'] as const;
+export const STAT_VOTE = { f: 'Free', p: 'Plus' } as const;
+
+export const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats'] as const;
 export type SplitAnswers = Record<(typeof PARTS)[number], Record<string, string>>;
 /** `at` holds `part/key`, for a cleared answer too, so an old copy never brings it back. */
 export interface SplitRecord extends SplitAnswers { user: string; name: string; role: AdminUser['role']; ts: number; at: Record<string, number> }
@@ -33,8 +38,9 @@ export const splitKey = (user: string) => `${SPLIT_PREFIX}${user}`;
 // Saves are automatic, one per burst of taps, so this allows far more than the Flags tab's limit.
 export const SPLIT_LIMIT = { perWindow: 400, windowS: 600 } as const;
 export const splitRateKey = (user: string, nowS: number) => `splitvote-rate:${user}:${Math.floor(nowS / SPLIT_LIMIT.windowS)}`;
-/** Answers in one save, so that the longest comments still fit SPLIT_BODY_MAX. The page sends the rest right after. */
-export const CHANGES_MAX = 30;
+/** Answers in one save, and comments among them, so that the longest still fit SPLIT_BODY_MAX. The page sends the rest right after. */
+export const CHANGES_MAX = 400;
+export const NOTES_PER_SAVE = 30;
 export const SPLIT_BODY_MAX = 256 * 1024;
 export const NOTE_MAX = 2000;
 export const GENERAL_MAX = 4000;
@@ -42,7 +48,9 @@ export const GENERAL_MAX = 4000;
 const choices = new Map(SPLITS.questions.flatMap((s) => s.items).map((q) => [q.id, new Set(q.options.map((o) => o.id))]));
 const itemIds = new Set(SPLITS.groups.flatMap((g) => g.items.map((i) => i.id)));
 const groupIds = new Set(SPLITS.groups.map((g) => g.id));
-const isNoteKey = (k: string) => k === 'general' || choices.has(k)
+const statKeys = new Set(STATS.map((s) => s.k));
+const familyIds = new Set(STAT_SCOPES.flatMap((s) => s.families.map((f) => f.id)));
+const isNoteKey = (k: string) => k === 'general' || choices.has(k) || (k.startsWith('s_') && familyIds.has(k.slice(2)))
     || (k.startsWith('f_') && itemIds.has(k.slice(2))) || (k.startsWith('g_') && groupIds.has(k.slice(2)));
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -61,12 +69,14 @@ export function cleanAnswers(v: unknown): SplitAnswers | null {
         notes: Object.fromEntries(notes),
         levels: keep('levels', (k, x) => itemIds.has(k) && Object.hasOwn(LEVEL_NAME, x)),
         groups: keep('groups', (k, x) => groupIds.has(k) && Object.hasOwn(GROUP_VOTE, x)),
+        stats: keep('stats', (k, x) => statKeys.has(k) && Object.hasOwn(STAT_VOTE, x)),
     };
 }
 
 const known = (f: string) => {
     const [part, key] = [f.slice(0, f.indexOf('/')), f.slice(f.indexOf('/') + 1)];
-    return part === 'votes' ? choices.has(key) : part === 'notes' ? isNoteKey(key) : part === 'levels' ? itemIds.has(key) : part === 'groups' && groupIds.has(key);
+    return part === 'votes' ? choices.has(key) : part === 'notes' ? isNoteKey(key) : part === 'levels' ? itemIds.has(key)
+        : part === 'groups' ? groupIds.has(key) : part === 'stats' && statKeys.has(key);
 };
 const time = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
 
@@ -74,12 +84,13 @@ const time = (n: unknown): n is number => Number.isSafeInteger(n) && (n as numbe
 export function readChanges(v: unknown): SplitChange[] | null {
     if (!Array.isArray(v) || v.length > CHANGES_MAX) return null;
     if (!v.every((c) => plain(c) && typeof c.f === 'string' && (c.v === null || typeof c.v === 'string') && (c.at === undefined || time(c.at)))) return null;
+    if ((v as SplitChange[]).filter((c) => c.f.startsWith('notes/')).length > NOTES_PER_SAVE) return null;
     return (v as SplitChange[]).filter((c) => known(c.f));
 }
 
 /** `had` with the changes in it. A new answer is stamped `now`; one sent again keeps its time, and loses to a newer one. */
 export function applyChanges(had: SplitRecord | null, changes: SplitChange[], now: number): SplitAnswers & { at: Record<string, number> } {
-    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups } };
+    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups }, stats: { ...had?.stats } };
     const at = { ...had?.at };
     for (const c of changes) {
         const cut = c.f.indexOf('/');
