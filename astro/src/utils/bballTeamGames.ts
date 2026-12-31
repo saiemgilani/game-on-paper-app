@@ -60,6 +60,7 @@ export const rangeOrder = (sort: RangeSort, stat: RangeStat) => (a: RangeLine, b
 export interface Tally { w: number; l: number; p: number }
 export const BET_COLUMNS = ['all', 'favorite', 'underdog', 'home', 'away'] as const;
 export type BetColumn = (typeof BET_COLUMNS)[number];
+export type BetSort = BetColumn | 'edge';
 export interface BetLine { lined: number; ats: Record<BetColumn, Tally>; totals: Tally; /** points per game better than the spread */ edge: number }
 
 const tally = (): Tally => ({ w: 0, l: 0, p: 0 });
@@ -85,6 +86,21 @@ export function teamBets(games: readonly TeamGame[], lines: ReadonlyMap<string, 
 }
 /** Wins over wins and losses, a push being neither; null without a decision. */
 export const tallyPct = (t: Tally): number | null => (t.w + t.l ? t.w / (t.w + t.l) : null);
+/** The games behind a column's record: the margin is over every game with a line, as the whole record is. */
+export const betGames = (l: BetLine, sort: BetSort): number => { const t = l.ats[sort === 'edge' ? 'all' : sort]; return t.w + t.l + t.p; };
+export const BET_MIN_GAMES = 10;
+/**
+ * Orders a board best first and puts the rows with few games in the sorted column below the rest, in the same order. Books price a minority of women's
+ * college games, so some teams have one line all season, and 1-0 is not the best record. The floor is BET_MIN_GAMES, or half the most games of any
+ * row while that is fewer (a season's first weeks), so a board always has ranked rows. `ranked` is how many come before the rest.
+ */
+export function rankBets<T extends { line: BetLine }>(rows: readonly T[], sort: BetSort): { rows: T[]; ranked: number; floor: number } {
+    const value = (l: BetLine) => (sort === 'edge' ? l.edge : tallyPct(l.ats[sort]) ?? -1);
+    const floor = Math.min(BET_MIN_GAMES, Math.ceil(Math.max(0, ...rows.map((r) => betGames(r.line, sort))) / 2));
+    const ordered = [...rows].sort((a, b) => value(b.line) - value(a.line) || b.line.edge - a.line.edge), enough = (r: T) => betGames(r.line, sort) >= floor;
+    const top = ordered.filter(enough);
+    return { rows: [...top, ...ordered.filter((r) => !enough(r))], ranked: top.length, floor };
+}
 export const tallyText = (t: Tally): string => `${t.w}-${t.l}${t.p ? `-${t.p}` : ''}`;
 
 /** One head coach of a team's season (`coach_seasons`). */

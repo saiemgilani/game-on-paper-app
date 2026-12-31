@@ -228,7 +228,7 @@ export const basketball = {
         leagues: COLLEGE, routes: ['/mbb/teams/preseason', '/wbb/teams/preseason?sort=moved'], reads: [...games(['preseason_outlook'], COLLEGE), ...stats(['team_strength'], COLLEGE)], prs: [1130],
     },
     'bball-betting-record': {
-        leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026'], reads: [...games(['schedule', 'game_lines']), ...stats(['coach_seasons'])], prs: [1033, 1034],
+        leagues: BB, routes: ['/nba/teams/betting?season=2026', '/mbb/teams/betting?season=2026', '/wbb/teams/betting?season=2026'], reads: [...games(['schedule', 'game_lines']), ...stats(['coach_seasons'])], prs: [1033, 1034],
     },
     'bball-coach-staff': {
         leagues: PRO, routes: ['/nba/coaches/staff', '/nba/coaches/staff?coach=2166'], reads: stats(['coaches'], PRO), prs: [1033],

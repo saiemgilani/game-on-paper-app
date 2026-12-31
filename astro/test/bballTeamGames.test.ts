@@ -16,7 +16,7 @@ const NETS_GAMES = [...NETS.home, ...NETS.away].map((g: any) => ({ ...g, game_da
 const PRICED = (JSON.parse(raw('game-lines.json').toString()).game_lines as any[]);
 const sdv = vi.hoisted(() => ({ rows: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
-import { coachRuns, gamesByTeam, quantile, RANGE_STATS, tallyPct, tallyText, teamBets, teamRange, type LineRow } from '../src/utils/bballTeamGames';
+import { BET_MIN_GAMES, betGames, coachRuns, gamesByTeam, quantile, rankBets, RANGE_STATS, tallyPct, tallyText, teamBets, teamRange, type LineRow } from '../src/utils/bballTeamGames';
 import { teamsThen } from '../src/basketball/seasonTeams';
 import { withoutRoot } from './helpers/astroRoot';
 import { bballOnly } from './helpers/flags';
@@ -87,6 +87,27 @@ describe('records against the spread', () => {
         expect(teamBets([game(none.game_id)], new Map([[String(none.game_id), none]]))).toBeNull();
         expect([tallyText({ w: 3, l: 2, p: 1 }), tallyText({ w: 3, l: 2, p: 0 }), tallyPct({ w: 0, l: 0, p: 2 })]).toEqual(['3-2-1', '3-2', null]);
     });
+    // the Nets' real games, cut into runs of a given length
+    const run = (from: number, n: number) => ({ from, line: teamBets(games.slice(from, from + n), lines)! });
+    test('few games in the sorted column come below the rest, in the same order: a 1-0 team does not lead', () => {
+        const won = games.findIndex((_g, i) => teamBets(games.slice(i, i + 1), lines)!.ats.all.w === 1);
+        const board = [run(won, 1), run(0, 9), run(0, 10), run(10, 20), run(30, 40)], { rows, ranked, floor } = rankBets(board, 'all');
+        expect([floor, ranked, rows.length]).toEqual([BET_MIN_GAMES, 3, 5]);
+        expect(rows.slice(0, 3).every((r) => r.line.lined >= 10)).toBe(true);
+        expect(rows.slice(3).map((r) => r.line.lined)).toEqual([1, 9]);
+        for (const part of [rows.slice(0, 3), rows.slice(3)]) expect(part.map((r) => tallyPct(r.line.ats.all)!)).toEqual(part.map((r) => tallyPct(r.line.ats.all)!).sort((a, b) => b - a));
+        expect(rankBets(board, 'edge').rows.slice(3).map((r) => r.line.edge)).toEqual([run(won, 1).line.edge, run(0, 9).line.edge].sort((a, b) => b - a));
+    });
+    test('the floor counts the sorted column\'s games, and is half the most of any row while that is under ten', () => {
+        const board = [run(0, 82), run(0, 12)], fav = board.map((r) => betGames(r.line, 'favorite'));
+        const { floor, ranked } = rankBets(board, 'favorite');
+        expect(floor).toBe(Math.min(10, Math.ceil(Math.max(...fav) / 2)));
+        expect(ranked).toBe(fav.filter((n) => n >= floor).length);
+        expect(betGames(board[1].line, 'home') + betGames(board[1].line, 'away')).toBe(12);
+        expect(rankBets([run(0, 6), run(6, 3), run(9, 2)], 'all')).toMatchObject({ floor: 3, ranked: 2 });
+        expect(rankBets([run(0, 1), run(1, 1)], 'all')).toMatchObject({ floor: 1, ranked: 2 }); // a season's first night
+        expect(rankBets([], 'all')).toEqual({ rows: [], ranked: 0, floor: 0 });
+    });
 });
 
 /** A team's row as text, cell by cell, the name left out. */
@@ -125,8 +146,16 @@ describe('the pages', () => {
         const html = await (await page('/nba/teams/betting', '?season=2026')).text();
         const by = NETS_GAMES.map((g: any) => { const l = CONTEXT.lines.find((x: any) => x.game_id === g.id); return (g.home_id === 17 ? 1 : -1) * (g.home_score - g.away_score + l.spread_home_close); });
         const w = by.filter((x: number) => x > 0).length, l = by.filter((x: number) => x < 0).length, margin = by.reduce((a: number, b: number) => a + b, 0) / 82;
-        expect(cells(html, 1610612751).slice(0, 3)).toEqual([`${w}-${l}-${82 - w - l}`, `${((100 * w) / (w + l)).toFixed(1)}%`, margin.toFixed(1)]);
+        expect(cells(html, 1610612751).slice(0, 4)).toEqual([`${w}-${l}-${82 - w - l}`, '82 of 82', `${((100 * w) / (w + l)).toFixed(1)}%`, margin.toFixed(1)]);
         expect(withoutRoot(html)).not.toMatch(/NaN|undefined/);
+        // its 29 opponents have two to four priced games each: shown below the divider, in every column's order
+        for (const sort of ['', '&sort=edge', '&sort=underdog']) {
+            const board = await (await page('/nba/teams/betting', `?season=2026${sort}`)).text(), [above, below] = board.split('data-few-lines');
+            expect(above.match(/data-team="\d+"/g)).toEqual(['data-team="1610612751"']);
+            expect(below.match(/data-team="/g)!.length).toBe(29);
+            expect(below).toMatch(/Fewer than 10 games (with a line|as the underdog): shown, not ranked\./);
+            expect(below).toMatch(/To be ranked, a team needs 10 games/);
+        }
         sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'schedule' ? NETS_GAMES : []));
         expect(await (await page('/nba/teams/betting', '?season=2026')).text()).toContain('id="team-bets-empty"');
         sdv.rows.mockRejectedValue(new Error('503'));
