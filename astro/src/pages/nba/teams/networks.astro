@@ -1,0 +1,16 @@
+---
+// src/pages/nba/teams/networks.astro: who sets up whom and who blocks whom on one team, behind 'bball-networks'
+import TeamNetworks from '../../../components/nba/TeamNetworks.astro';
+import { unavailable } from '../../../routes/basketball/cache';
+import { prepareNetworks } from '../../../routes/basketball/networks';
+
+const r = await prepareNetworks(Astro, 'nba');
+if ('unavailable' in r) {
+    return unavailable('nba', 'The assist and block networks are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<TeamNetworks data={r} />
