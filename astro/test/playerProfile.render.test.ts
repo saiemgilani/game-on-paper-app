@@ -208,3 +208,10 @@ describe('loadPlayerSections: the usage read is gated', () => {
         expect(r.degraded).toBe(true);
     });
 });
+
+test('once Plus opened, a reader without it gets the card in place of the tiles', async () => {
+    const free = await page('cfb', '5197065', hardy.seasons, hardy.usage, { ...ON, 'gop-plus': true });
+    expect(free).toContain('id="player-profile-plus"');
+    expect(free).not.toMatch(/data-profile-row|id="player-profile-rushing"/);
+    expect(await page('cfb', '5197065', hardy.seasons, hardy.usage, ON)).not.toContain('player-profile-plus');
+});

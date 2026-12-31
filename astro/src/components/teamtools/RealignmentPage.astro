@@ -1,12 +1,15 @@
 ---
 /** The realignment page (/realignment, 'cfb-realignment'): the island (Realignment.svelte) and how it counts. routes/whatIf.ts reads. */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import Realignment from './Realignment.svelte';
 import outline from '../../static/us-states.json';
 import type { RealignProps } from '../../routes/whatIf';
+import { formatNumber } from '../../utils/misc';
+import { INDEPENDENT } from '../../utils/realignment';
 
 type Props = RealignProps;
-const { season, teams, rivalries } = Astro.props;
+const { season, teams, rivalries, sample } = Astro.props;
 const title = 'Try a Realignment';
 const description = 'Move college football teams between conferences and see how far apart and how good each league becomes, and which rivalries stay league games.';
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conferences', active: false }, { title: 'Realignment', url: '/realignment', active: true }];
@@ -14,8 +17,35 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/realignment" breadcrumbs={breadcrumbs} canonicalPath="/realignment">
     <div class="container" data-flag="cfb-realignment">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-3 text-muted text-small" id="realign-lead">Start from the {season} conferences and move any team. Your moves are saved in the link.</p>
-        {teams
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="realign-lead">{sample ? `How far apart and how good the ${season} conferences are.` : `Start from the ${season} conferences and move any team. Your moves are saved in the link.`}</p>
+        {sample ? (
+            <Fragment>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="realign-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="text-left">Conference</th>
+                                <th scope="col" class="text-center">Teams</th>
+                                <th scope="col" class="text-center">Miles Apart</th>
+                                <th scope="col" class="text-center">Net EPA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {sample.map((c) => (
+                                <tr>
+                                    <td class="text-left">{c.name === INDEPENDENT ? 'Independent' : c.name}</td>
+                                    <td class="text-center numeral">{c.teams}</td>
+                                    <td class="text-center numeral">{c.miles === null ? '' : Math.round(c.miles).toLocaleString('en-US')}</td>
+                                    <td class="text-center numeral">{c.rating === null ? '' : `${c.rating > 0 ? '+' : ''}${formatNumber(c.rating, 2, 2)}`}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <PlusTeaser inPanel id="realign-plus" rest="every conference, what any team's move would change, and which rivalries stay league games," />
+                <p class="text-muted text-small" id="realign-note">Miles are straight lines between home stadiums, averaged over every pair of members. Net EPA is per play, adjusted for opponents, through the {season} regular season.</p>
+            </Fragment>
+        ) : teams
             ? <Fragment>
                 <Realignment client:load teams={teams} rivalries={rivalries}>
                     <svg viewBox={`0 0 ${outline.width} ${outline.height}`} class="d-block w-100" aria-hidden="true"><path d={outline.path} fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1" /></svg>

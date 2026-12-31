@@ -42,7 +42,8 @@ const portalTiles: [string, string][] = portal ? [
     ['From', cleanTextForTeam(portal.from_team, portal.from_team_id)],
     ['To', portal.to_team ? `${cleanTextForTeam(portal.to_team, portal.to_team_id)}${portal.status === 'Entered' ? ' (expected)' : ''}` : '—'],
     ['Stars', portal.stars === null ? '—' : String(portal.stars)],
-    ['247 / On3 rank', `${portal.rank ?? '—'} / ${portal.rank_on3 ?? '—'}`],
+    ['Transfer rank', String(portal.rank ?? '—')],
+    ['On3 rank', String(portal.rank_on3 ?? '—')],
 ] : [];
 ---
 <GenericPage title={`${p.name ?? 'Player'} | Game on Paper Pro`} subtitle={`${season} men's college basketball Pro profile`} slug={`/pro/mbb/players/${id}`}

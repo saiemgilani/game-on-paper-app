@@ -10,6 +10,7 @@ import { readSeason } from '../resources/playerScores';
 import { conferenceHistory, type ConferenceHistory, type MemberRow } from '../utils/conferenceHistory';
 import { LADDER_FIRST_SEASON } from '../utils/conferenceLadder';
 import { METRIC_YEAR } from '../utils/constants';
+import { PLUS_TEASER_ROWS, playerSectionLocked } from '../utils/plus';
 import { DEFENSE, DEFENSE_FROM, SLOTS, candidates, type Candidate, type SlotGroup } from '../utils/lineup';
 import { SCORE_FIRST_SEASON } from '../utils/playerScores';
 import { setCache, uncacheable } from './basketball/cache';
@@ -42,22 +43,24 @@ export async function prepareBallot(Astro: AstroGlobal): Promise<BallotProps> {
     }
 }
 
-export interface RosterProps { team: { id: string; name: string } | null; teams: { id: string; name: string }[]; groups: SlotGroup[]; options: Record<string, Candidate[]> | null | undefined }
+export interface RosterProps { /** Plus launched and this reader is without it: one team, with the first few of each spot */ locked: boolean; team: { id: string; name: string } | null; teams: { id: string; name: string }[]; groups: SlotGroup[]; options: Record<string, Candidate[]> | null | undefined }
 /** The team a bare address opens on. */
 const DEFAULT_TEAM = '61';
 export async function prepareAllTimeRoster(Astro: AstroGlobal): Promise<RosterProps> {
     Astro.locals.league = 'cfb';
+    const locked = playerSectionLocked(Astro.locals);
     const groups = SLOTS.map((s) => s.group).filter((g) => !DEFENSE.includes(g));
     let teams: RosterProps['teams'] = [], team: RosterProps['team'] = null;
     try {
         const names = await readSeason<{ team_id: number | string; pos_team: string }>('team_summaries', METRIC_YEAR, 'team_id,pos_team');
         teams = names.map((t) => ({ id: String(t.team_id), name: t.pos_team })).sort((a, b) => a.name.localeCompare(b.name));
-        team = teams.find((t) => t.id === Astro.url.searchParams.get('team')) ?? teams.find((t) => t.id === DEFAULT_TEAM) ?? null;
+        team = (!locked && teams.find((t) => t.id === Astro.url.searchParams.get('team'))) || (teams.find((t) => t.id === DEFAULT_TEAM) ?? null);
+        if (locked) teams = [];
         const rows = team && await retrieveRosterRows(team.id, team.name);
         if (rows) setCache(Astro, HOLD); else uncacheable(Astro);
-        return { team, teams, groups, options: rows ? candidates(rows, groups, LEADERS, true) : undefined };
+        return { team, teams, groups, locked, options: rows ? candidates(rows, groups, locked ? PLUS_TEASER_ROWS : LEADERS, true) : undefined };
     } catch (e) {
-        return { team, teams, groups, options: failed(Astro, "a team's player tables", e) };
+        return { team, teams, groups, locked, options: failed(Astro, "a team's player tables", e) };
     }
 }
 

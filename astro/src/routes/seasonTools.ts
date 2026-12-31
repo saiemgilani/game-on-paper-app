@@ -11,14 +11,15 @@ import { conferenceCompare, type ConferenceCompare } from '../utils/conferenceCo
 import { members } from '../utils/conferenceHub';
 import type { LadderTeamRow } from '../utils/conferenceLadder';
 import { METRIC_YEAR } from '../utils/constants';
+import { isFeatureEnabled } from '../utils/features';
 import { depthChart } from '../utils/depthChart';
 import { FIELD_FIRST_SEASON, fieldSide, type FieldSide } from '../utils/fieldMatchup';
-import { playerSectionLocked } from '../utils/plus';
+import { PLUS_TEASER_ROWS, playerSectionLocked, teaserCutsBoard } from '../utils/plus';
 import { positionRooms } from '../utils/positionRooms';
 import { CONTINUITY_FIRST_SEASON, CONTINUITY_SORTS, continuity, sortContinuity, type ContinuitySort, type ContinuityTeam } from '../utils/rosterContinuity';
 import { STRENGTH_FIRST_SEASON, STRENGTH_SORTS, scheduleStrength, sortStrength, type StrengthBoard, type StrengthSort } from '../utils/scheduleStrength';
 import { retrieveAllTeams, type TeamIndex } from '../utils/teams';
-import { DEFAULT_WINS, TOTALS_FIRST_SEASON, WIN_CHOICES, blendedWeeks, winBoard, type WinBoard } from '../utils/winForecast';
+import { DEFAULT_WINS, TOTALS_FIRST_SEASON, WIN_CHOICES, blendedWeeks, winBoard, type WinBoard, type WinTeam } from '../utils/winForecast';
 import { winPath, winPathSeasons, type WinPath } from '../utils/winPath';
 import { YARDS_FIRST_SEASON, YARDS_VIEWS, yardsBoard, type YardsBoard, type YardsView } from '../utils/yardsProjection';
 import { uncacheable } from './basketball/cache';
@@ -28,20 +29,26 @@ const forecastWeeks = (read: ForecastRead) => blendedWeeks(read.weeks, read.befo
 /** One of the season's conferences, by the name the URL gives. */
 const conferencesOf = (teams: readonly { conference: string | null }[]) => [...new Set(teams.map((t) => t.conference).filter((c) => c !== null))].sort();
 
+/** A team as the page gets it: without its range and its chance for a reader the Plus lock holds back. */
+export type ShownWinTeam = Omit<WinTeam, 'range' | 'chance'> & { range: WinTeam['range'] | null; chance: number | null };
 export interface WinTotalsProps {
     season: number; seasons: number[]; wins: number;
     conference: string | null; conferences: string[];
     /** null: the read failed. undefined: the season has no ratings yet */
-    board: WinBoard | null | undefined;
+    board: (Omit<WinBoard, 'teams'> & { teams: ShownWinTeam[] }) | null | undefined;
+    /** a reader without Plus once it launched: the projected wins alone, and no number to pick */
+    locked: boolean;
 }
 export async function prepareWinTotals(Astro: AstroGlobal): Promise<WinTotalsProps> {
     const { season, seasons } = seasonOf(Astro, TOTALS_FIRST_SEASON), q = Astro.url.searchParams, week = q.get('week');
-    const view = { season, seasons, wins: WIN_CHOICES.find((n) => String(n) === q.get('wins')) ?? DEFAULT_WINS };
+    const locked = playerSectionLocked(Astro.locals);
+    const view = { season, seasons, locked, wins: (locked ? undefined : WIN_CHOICES.find((n) => String(n) === q.get('wins'))) ?? DEFAULT_WINS };
     try {
         const read = await retrieveForecast(season);
         const board = held(Astro, read && winBoard(read.games, forecastWeeks(read), { week: week && /^\d{1,2}$/.test(week) ? Number(week) : null, wins: view.wins }, Date.now()));
         const conferences = conferencesOf(board?.teams ?? []), conference = conferences.find((c) => c === q.get('conference')) ?? null;
-        return { ...view, conference, conferences, board: board && { ...board, teams: board.teams.filter((t) => !conference || t.conference === conference) } };
+        const teams = (board?.teams ?? []).filter((t) => !conference || t.conference === conference);
+        return { ...view, conference, conferences, board: board && { ...board, teams: locked ? teams.map((t) => ({ ...t, range: null, chance: null, key: null })) : teams } };
     } catch (e) {
         return { ...view, conference: null, conferences: [], board: failed(Astro, `the ${season} win totals`, e) };
     }
@@ -72,17 +79,21 @@ export interface StrengthProps {
     conference: string | null; conferences: string[];
     /** null: the read failed. undefined: the season has no ratings yet */
     board: StrengthBoard | null | undefined;
+    /** Plus launched and this reader is without it: what is left and the two sides stay out of the board */
+    locked: boolean;
 }
 export async function prepareStrength(Astro: AstroGlobal): Promise<StrengthProps> {
-    const q = Astro.url.searchParams, picked = STRENGTH_SORTS.find((s) => s === q.get('sort')) ?? 'played';
-    const view = { ...seasonOf(Astro, STRENGTH_FIRST_SEASON), sort: picked as StrengthSort, ascending: q.get('dir') === 'asc' };
+    const locked = playerSectionLocked(Astro.locals), free: readonly StrengthSort[] = locked ? ['played', 'record'] : STRENGTH_SORTS;
+    const q = Astro.url.searchParams, picked = free.find((s) => s === q.get('sort')) ?? 'played';
+    const view = { ...seasonOf(Astro, STRENGTH_FIRST_SEASON), sort: picked as StrengthSort, ascending: q.get('dir') === 'asc', locked };
     try {
         const read = await retrieveStrength(view.season);
         const board = held(Astro, read && scheduleStrength(read.games, read.weeks, read.names, Date.now()));
         const conferences = conferencesOf(board?.teams ?? []), conference = conferences.find((c) => c === q.get('conference')) ?? null;
         // a finished season has nothing left to sort by
         const sort = board?.over && picked === 'left' ? 'played' : picked;
-        return { ...view, sort, conference, conferences, board: board && { ...board, teams: sortStrength(board.teams, sort, view.ascending).filter((t) => !conference || t.conference === conference) } };
+        const teams = sortStrength(board?.teams ?? [], sort, view.ascending).filter((t) => !conference || t.conference === conference);
+        return { ...view, sort, conference, conferences, board: board && { ...board, teams: locked ? teams.map((t) => ({ ...t, left: null, offense: null, defense: null })) : teams } };
     } catch (e) {
         return { ...view, conference: null, conferences: [], board: failed(Astro, `the ${view.season} schedules`, e) };
     }
@@ -94,12 +105,18 @@ export interface ContinuityProps {
     teams: ContinuityTeam[] | null | undefined;
     /** the picked team, every season it has, newest first */
     history: ContinuityTeam[] | null;
+    /** a reader without Plus, once it launched: the first teams by the score, with no history and no sort */
+    locked?: boolean;
 }
 export async function prepareContinuity(Astro: AstroGlobal): Promise<ContinuityProps> {
     const q = Astro.url.searchParams;
     const view = { ...seasonOf(Astro, CONTINUITY_FIRST_SEASON), sort: CONTINUITY_SORTS.find((s) => s === q.get('sort')) ?? 'score', ascending: q.get('dir') === 'asc' };
     try {
         const tables = await retrieveContinuity(), teams = continuity(view.season, tables);
+        if (playerSectionLocked(Astro.locals)) {
+            const shown = held(Astro, teams.length ? sortContinuity(teams, 'score', false) : null);
+            return { ...view, sort: 'score', ascending: false, teams: shown?.slice(0, PLUS_TEASER_ROWS), history: null, locked: teaserCutsBoard(teams.length) };
+        }
         const shown = held(Astro, teams.length ? sortContinuity(teams, view.sort, view.ascending) : null);
         const id = teams.find((t) => t.id === q.get('team'))?.id;
         return { ...view, teams: shown, history: id ? view.seasons.flatMap((s) => (s === view.season ? teams : continuity(s, tables)).filter((t) => t.id === id)) : null };
@@ -115,11 +132,17 @@ export interface FieldProps {
     pair: [string, string];
     /** the first team with the ball, then the second. null: the read failed. undefined: no starters yet */
     sides: [FieldSide, FieldSide] | null | undefined;
+    /** a reader without Plus once it launched: the group ranks, without the starters and the edges */
+    locked: boolean;
 }
+const ranksOnly = (side: FieldSide): FieldSide => {
+    const bare = (spots: FieldSide['offense']) => spots.map((s) => ({ ...s, players: [] }));
+    return { offense: bare(side.offense), defense: bare(side.defense), edges: [] };
+};
 /** The pair a bare address opens on (routes/whatIf.ts's). */
 const DEFAULT_PAIR = ['61', '84'] as const;
 export async function prepareField(Astro: AstroGlobal): Promise<FieldProps> {
-    const view = seasonOf(Astro, FIELD_FIRST_SEASON), q = Astro.url.searchParams;
+    const locked = playerSectionLocked(Astro.locals), view = { ...seasonOf(Astro, FIELD_FIRST_SEASON), locked }, q = Astro.url.searchParams;
     const teams = retrieveAllTeams('cfb').filter((t) => t.seasons.includes(view.season)).map((t) => ({ id: String(t.team_id), name: t.name })).sort((a, b) => a.name.localeCompare(b.name));
     const known = (id: string | null) => (teams.some((t) => t.id === id) ? id : null);
     const a = known(q.get('team')) ?? DEFAULT_PAIR[0], asked = known(q.get('opponent'));
@@ -129,7 +152,8 @@ export async function prepareField(Astro: AstroGlobal): Promise<FieldProps> {
         const rooms = read && positionRooms(read.rooms, view.season);
         const [first, second] = pair.map((id, i) => ({ groups: read ? depthChart(read.depth[i], id).groups : [], rooms: rooms?.find((t) => String(t.teamId) === id)?.rooms ?? {} }));
         const ready = first.groups.length > 0 && second.groups.length > 0;
-        return { ...view, teams, pair, sides: held<[FieldSide, FieldSide]>(Astro, ready ? [fieldSide(first, second), fieldSide(second, first)] : null) };
+        const sides: [FieldSide, FieldSide] | null = ready ? [fieldSide(first, second), fieldSide(second, first)] : null;
+        return { ...view, teams, pair, sides: held(Astro, sides && locked ? [ranksOnly(sides[0]), ranksOnly(sides[1])] satisfies typeof sides : sides) };
     } catch (e) {
         return { ...view, teams, pair, sides: failed(Astro, `the ${view.season} starters`, e) };
     }
@@ -144,6 +168,13 @@ export async function prepareConferenceCompare(rows: readonly LadderTeamRow[], s
         console.error(`ERROR while reading the games of ${conference} and ${vs}: ${e}`);
         return null;
     }
+}
+
+/** The comparison under two conferences ('cfb-conference-compare'): nothing when none was picked, a card in its place for a reader without Plus once it launched (no read), null when the read failed. */
+export async function prepareHubCompare(locals: App.Locals, conference: string, view: { rows: readonly LadderTeamRow[]; season: number; vs: string | null } | null): Promise<{ compare?: ConferenceCompare | null; compareLocked?: true }> {
+    if (!view?.vs || !isFeatureEnabled('cfb-conference-compare', locals)) return {};
+    if (playerSectionLocked(locals)) return { compareLocked: true };
+    return { compare: await prepareConferenceCompare(view.rows, view.season, conference, view.vs) };
 }
 
 export interface YardsProps {

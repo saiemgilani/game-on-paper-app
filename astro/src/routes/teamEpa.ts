@@ -4,6 +4,7 @@ import { CURRENT_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import { LEAGUES } from '../utils/league';
 import { type Game, type TeamBox, seasonsForRange, teamTimeline } from '../utils/teamEpa';
+import { playerSectionLocked } from '../utils/plus';
 import { uncacheable } from './basketball/cache';
 
 type Football = 'cfb' | 'nfl';
@@ -25,13 +26,14 @@ export async function prepareTeamEpa(Astro: AstroGlobal, league: Football) {
     Astro.locals.league = league;
     uncacheable(Astro);
     if (!isFeatureEnabled('team-epa-timeline', Astro.locals)) return null;
-    const q = Astro.url.searchParams;
+    // Plus is any team over any dates: a reader without it gets the default team's current season
+    const locked = playerSectionLocked(Astro.locals), q = locked ? new URLSearchParams() : Astro.url.searchParams;
     const team = q.get('team') ?? (league === 'cfb' ? '333' : '12');
     const from = q.get('from') ?? CURRENT_YEAR + '-08-01';
     const to = q.get('to') ?? (CURRENT_YEAR + 1) + '-02-28';
     // Game boxes open with the schedule, before the season leaderboard release.
     const seasons = seasonsForRange(from, to, LEAGUES[league].seasons);
-    const params = { league, from, to, team: Number(team) };
+    const params = { league, from, to, team: Number(team), locked };
     if (!/^[1-9]\d{0,7}$/.test(team) || !seasons.length) {
         Astro.response.status = 400;
         return { ...params, result: null, error: 'Choose a team and a valid range of up to four football seasons.' };

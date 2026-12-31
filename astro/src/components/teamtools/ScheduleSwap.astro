@@ -4,6 +4,7 @@
  * utils/scheduleSwap.ts computes; routes/whatIf.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import WhatIfNote from './WhatIfNote.astro';
 import type { SwapProps } from '../../routes/whatIf';
@@ -16,7 +17,7 @@ import { teamAbbr } from '../../utils/teams';
 import { ordinal } from '../../utils/rankDisplay';
 
 type Props = SwapProps;
-const { season, seasons, team, other, teams, swap } = Astro.props;
+const { season, seasons, team, other, teams, swap, locked } = Astro.props;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 const url = (over: { season?: number; team?: string; other?: string }) => {
@@ -95,6 +96,7 @@ const selects = [{ id: 'swap-team', label: 'First team', value: team, to: (id: s
                         </div>
                     </section>
                 ))}
+                {locked && <PlusTeaser inPanel id="swap-plus" rest="any two teams swap schedules" />}
                 <p class="text-muted text-small">A dash is a game against a team outside the FBS. It has no rating here, so it is not counted.</p>
                 <WhatIfNote />
             </Fragment>

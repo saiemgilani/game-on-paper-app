@@ -8,6 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -68,6 +69,7 @@ const { default: Pulse } = await import('../src/components/team/TeamPulse.astro'
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+const portal = (from: string | null, to: string | null) => ({ position: 'WR', from_school: from, to_school: to, status_norm: to ? 'committed' : 'entered', entered_at: '2026-12-10T12:00:00Z' });
 beforeEach(() => { feed.fail = []; feed.empty = []; feed.calls = []; feed.portal = []; });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -251,7 +253,6 @@ describe('the team page strip', () => {
         expect((await html(Pulse, { teamId: 9, pulse: { game: null, portal: null, rating: null } })).trim()).toBe('');
     });
     const ON = { flagOverrides: { 'cfb-team-pulse': true } };
-    const portal = (from: string | null, to: string | null) => ({ position: 'WR', from_school: from, to_school: to, status_norm: to ? 'committed' : 'entered', entered_at: '2026-12-10T12:00:00Z' });
     test('the way to the losses and gains by position is there only with its own flag', async () => {
         const draw = async (locals: Row) => container.renderToString(Pulse as any, {
             props: { teamId: 61, pulse: { game: null, rating: null, portal: { season: 2027, losses: 2, gains: 1, open: 1 } } } as any,
@@ -293,4 +294,33 @@ describe('the team page strip', () => {
         expect(cache.at(-1)?.maxAge ?? 0).toBe(0);
         expect(astro.response.headers.get('Cache-Control')).toBe('no-store');
     });
+});
+
+test('once Plus opened, a reader without it gets the first five role changes each way', async () => {
+    const whole = await prepareRoles(request('/roles').astro), r = request('/roles', {}, PLUS_OPEN), free = await prepareRoles(r.astro);
+    checkFreePart(await html(Roles, free, '/roles'), await html(Roles, whole, '/roles'), 'roles-plus');
+    const ids = (list: Row[]) => list.map((p) => [p.team, p.player]);
+    for (const way of ['up', 'down'] as const) {
+        expect(whole.boards![way].length).toBeGreaterThan(5);
+        expect(ids(free.boards![way])).toEqual(ids(whole.boards![way]).slice(0, 5));
+    }
+    expect(held(r.cache)).toBe(true);
+});
+
+test('once Plus opened, the team strip keeps its game and rating, and its portal count is a card where there is one', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-28T17:00:00Z'), toFake: ['Date'] });
+    const r = request('/team/61', { id: '61' }, { flagOverrides: { ...PLUS_OPEN.flagOverrides, 'cfb-team-pulse': true } });
+    feed.portal = [portal('Georgia', null)];
+    const data = await loadTeamProfile(r.astro, 'cfb') as Row;
+    expect(data.pulse.portal).toBeNull();
+    expect(data.pulse.rating).not.toBeNull();
+    const page = await html(TeamRoute, data, '/team/61');
+    expect(page).toContain('id="pulse-plus"');
+    expect(page).not.toContain('id="pulse-portal"');
+    expect(page).not.toContain('/charts/team-epa');
+    // before the portal season has a row there is nothing behind a card
+    feed.portal = [];
+    const early = await loadTeamProfile(request('/team/61', { id: '61' }, { flagOverrides: { ...PLUS_OPEN.flagOverrides, 'cfb-team-pulse': true } }).astro, 'cfb') as Row;
+    expect(early.portalLocked).toBe(false);
+    expect(await html(TeamRoute, early, '/team/61')).not.toContain('id="pulse-plus"');
 });

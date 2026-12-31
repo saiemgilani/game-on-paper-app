@@ -5,6 +5,11 @@ import { metrics, seasonsForRange, teamTimeline } from '../src/utils/teamEpa';
 import { retrieveRows } from '../src/resources/sdv';
 import cfb from './fixtures/team-epa-cfb.json';
 import nfl from './fixtures/team-epa-nfl.json';
+import TeamEpaRoute from '../src/components/routes/TeamEpaRoute.astro';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { PLUS_OPEN } from './helpers/plusLock';
 
 // The schedule can already be live in August while the ranked metrics still use the prior season.
 vi.mock('../src/utils/constants', async orig => ({
@@ -140,4 +145,24 @@ test('before ranked metrics open, the default timeline still requests the curren
     await prepareTeamEpa(ctx('', true), 'nfl');
     expect(vi.mocked(retrieveRows).mock.calls.map(([, , query]) => query.season))
         .toEqual(['2026', '2026']);
+});
+
+test('once Plus opened, a reader without it gets the default team this season, whatever the address asks for', async () => {
+    vi.mocked(retrieveRows).mockResolvedValue([]);
+    const request = ctx(`team=12&from=${from}&to=${to}`);
+    request.locals.flagOverrides = { ...PLUS_OPEN.flagOverrides, 'team-epa-timeline': true };
+    const free = await prepareTeamEpa(request, 'cfb');
+    expect(free).toMatchObject({ team: 333, locked: true });
+    expect(vi.mocked(retrieveRows).mock.calls.map(([, , query]) => query.season)).toEqual(['2026', '2026']);
+
+    const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const result = teamTimeline(nfl.schedule, nfl.boxes, 12, from, to);
+    const draw = (locked: boolean) => container.renderToString(TeamEpaRoute, {
+        props: { league: 'nfl', team: 12, from, to, result, error: '', locked } as any, locals: { league: 'nfl' } as any,
+        request: new Request('https://gameonpaper.com/nfl/charts/team-epa'),
+    });
+    expect(await draw(false)).toMatch(/<select[^>]*name="team"|<form method="get"[^>]*team-epa/);
+    const html = await draw(true);
+    expect(html).toContain('id="team-epa-plus"');
+    expect(html).not.toMatch(/<form method="get"[^>]*team-epa/);
 });

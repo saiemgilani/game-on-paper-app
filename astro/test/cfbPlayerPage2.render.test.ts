@@ -185,6 +185,12 @@ describe('the page', () => {
         expect(html).not.toMatch(/id="(similar-seasons|running-value|player-career)"/);
         expect(feed.calls).toEqual([]);
     });
+    test('the career view without Plus once it opened: the card, and no season line', async () => {
+        const html = await page(null, { ...ON, 'gop-plus': true });
+        expect(html).toContain('id="player-career-plus"');
+        expect(html).not.toContain('player-career-next');
+        expect(html).not.toContain('12th overall');
+    });
     test('the career view', async () => {
         const html = await page(null, ON);
         expect(html).toContain('id="player-career"');

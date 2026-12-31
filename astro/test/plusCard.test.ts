@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
 import { turnoverLuckGated } from '../src/utils/fiveFactors';
-import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
+import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, CFB_BOARD_PLUS_FLAGS, FOOTBALL_PLUS_PAGES, FOOTBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
 import { STAR_LEAGUES } from '../src/utils/starredPlayers';
 
 /** Every flag on (Plus launched included) except `off`. */
@@ -28,6 +28,25 @@ const pieceOff = (l: string, bballFlag: string) => {
     const off = l === 'cfb' ? [] : l === 'nfl' ? ['nfl'] : [l, bballFlag];
     return { plus: (o: readonly string[]) => !off.some((f) => o.includes(f)), off };
 };
+
+/** The page or pages that carry each part of FOOTBALL_PLUS_PARTS: the lock must hold the part on every one of them. */
+const FOOTBALL_PART_PAGES: Record<string, string[]> = {
+    'cfb-line-board': ['/lines'], 'cfb-unit-battles': ['/battles'], 'cfb-field-matchup': ['/field-matchup'], 'cfb-betting-record': ['/against-the-spread'], 'cfb-daily-games': ['/play'],
+    'cfb-win-totals': ['/win-totals'], 'cfb-schedule-strength': ['/schedule-strength'], 'cfb-role-changes': ['/roles'], 'cfb-team-styles': ['/styles'], 'cfb-travel': ['/travel'],
+    'cfb-conference-compare': ['/conference/sec'], 'cfb-all-time-roster': ['/all-time-roster'],
+    'team-epa-timeline': ['/team/61', '/nfl/team/12', '/charts/team-epa', '/nfl/charts/team-epa'], 'team-history': ['/team/61/history', '/nfl/team/12/history'],
+    'team-compare': ['/teams/compare', '/nfl/teams/compare'], 'nfl-team-tendencies': ['/nfl/year/2025/team/12'],
+    'cfb-playoff-formats': ['/playoff/formats'], 'cfb-schedule-swap': ['/schedule-swap'], 'cfb-rank-builder': ['/rankings/build'], 'cfb-realignment': ['/realignment'],
+    'cfb-title-paths': ['/conferences/paths'], 'cfb-milestones': ['/milestones'],
+    'cfb-portal-totals': ['/portal'], 'cfb-transfer-classes': ['/transfers'], 'cfb-roster-continuity': ['/continuity'], 'cfb-roster-board': ['/rosters'], 'cfb-team-pulse': ['/team/61'],
+    'cfb-coach-wins': ['/head-coaches', '/head-coaches/kirby-smart'], 'cfb-coach-recent': ['/head-coaches/recent'], 'cfb-coach-compare': ['/head-coaches/compare'],
+    'cfb-draft-pipeline': ['/draft'], 'cfb-high-schools': ['/high-schools'], 'cfb-freshman-classes': ['/recruiting'],
+    'player-pass-direction': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-careers': ['/players/4433971'], 'player-profile-tiles': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-schedule-adjustment': ['/players/4433971'],
+    // a section of the transfer classes page, so that page's own flag holds it
+    'cfb-transfer-players': ['/transfers'],
+};
+const PART_PAGE_FLAG: Record<string, string> = { 'cfb-transfer-players': 'cfb-transfer-classes' };
+const words = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 /** What Plus sells: whether it is Plus under the flags `off` leaves on, the flags that take it away, and the card's words for it. */
 const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) => boolean; off: string[]; words: RegExp }[] = [
@@ -72,8 +91,13 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'college position rooms', plus: (off) => isPlusPlayerPath('/rooms', (f) => f === 'cfb-position-rooms' && !off.includes(f)), off: ['cfb-position-rooms'], words: /^the numbers and players behind each college football position room$/ },
     { what: 'college player lists', plus: (off) => isPlusPlayerPath('/players/positions/qb', (f) => f === 'cfb-player-lists' && !off.includes(f)), off: ['cfb-player-lists'], words: /^the full lists of college football players by position$/ },
     { what: 'college movers', plus: (off) => isPlusPlayerPath('/movers', (f) => f === 'cfb-movers' && !off.includes(f)), off: ['cfb-movers'], words: /^the college football players changing most on Movers$/ },
-    { what: 'college transfers by name', plus: (off) => isPlusPlayerPath('/transfers', (f) => f === 'cfb-transfer-players' && !off.includes(f)), off: ['cfb-transfer-players'], words: /^each college football team's transfers by name, with what they did before and after$/ },
     { what: 'college players\' yards', plus: (off) => isPlusPlayerPath('/yards', (f) => f === 'cfb-yards-projections' && !off.includes(f)), off: ['cfb-yards-projections'], words: /^college football players' projected yards each week$/ },
+    // the grouped football lines: every part is on the card exactly while its page's lock holds it
+    ...Object.entries(FOOTBALL_PLUS_PARTS).flatMap(([opening, parts]) => parts.flatMap(([flag, name, needs]) => [flag, ...(needs ? [needs] : [])].map((gone) => ({
+        what: `football ${flag}, ${gone} off`,
+        plus: (off: readonly string[]) => ![flag, needs].some((f) => f && off.includes(f)) && FOOTBALL_PART_PAGES[flag].every((path) => isPlusPlayerPath(path, (f) => f === (PART_PAGE_FLAG[flag] ?? flag) && !off.includes(f))),
+        off: [gone], words: new RegExp(`^${words(opening)}(.*(, | and ))?${words(name)}(,| and |$)`),
+    })))),
     ...['nfl-coordinators', 'nfl'].map((off) => ({ what: `NFL coordinators, ${off} off`, plus: (gone: readonly string[]) => !gone.includes('nfl') && isPlusPlayerPath('/nfl/coordinators', (f) => f === 'nfl-coordinators' && !gone.includes(f)), off: [off], words: /^the talent each NFL coordinator had and how the unit did against it$/ })),
     ...([['review', 'cfb-season-review', 'cfb-win-path'], ['wins', 'cfb-win-path', 'cfb-season-review']] as const).map(([part, flag, other]) => (
         { what: `college deserved wins, /team/<id>/${part}`, base: [other], plus: (off: readonly string[]) => isPlusPlayerPath(`/team/61/${part}`, (f) => f === flag && !off.includes(f)), off: [flag], words: /^how many games each college football team deserved to win, on its season pages$/ })),
@@ -134,6 +158,16 @@ describe('the Plus card (plusCardItems)', () => {
             expect(card(flags).filter((l) => l.startsWith('basketball')).join(' | '), name).not.toMatch(new RegExp(`(basketball |, | and )${name.replace(/[/()]/g, '\\$&')}(,| and|$)`));
         }
         expect(card([...BBALL_PLUS_FLAGS, 'bball-leaderboards-v2', 'bball-playoff-scorers', 'bball-draft-board']).some((l) => l.startsWith('basketball'))).toBe(false);
+    });
+
+    test('every page the football locks hold is named on the card, and every named part has a page', () => {
+        const named = new Set(Object.values(FOOTBALL_PLUS_PARTS).flat().map(([flag]) => flag));
+        expect(Object.keys(FOOTBALL_PART_PAGES).sort()).toEqual([...named].sort());
+        // a flag that holds a page and is on no line would be a paid part the card never sold: with that flag alone, some line names it
+        for (const flag of new Set([...Object.values(CFB_BOARD_PLUS_FLAGS), ...FOOTBALL_PLUS_PAGES.flatMap(([, flags]) => flags)])) {
+            const alone = (f: string) => f === flag || f === 'nfl';
+            expect(plusCardItems(alone).join(' | '), flag).not.toBe(plusCardItems((f) => f === 'nfl').join(' | '));
+        }
     });
 
     test('the NFL drops out of the football lines with the NFL site off', () => {

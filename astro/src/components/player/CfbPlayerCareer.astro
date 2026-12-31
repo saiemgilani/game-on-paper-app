@@ -4,10 +4,12 @@
  * with it, and what came after college. The lines themselves stay in the season tables above.
  */
 import Panel from '../../layouts/panel/GenericPanel.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import { playerCareer, type CareerFormat, type CareerRows } from '../../utils/cfbPlayerCareer';
 import { leaguePath, smallTeamLogo } from '../../utils/league';
 import { cleanTextForTeam, formatNumber, formatPercent, groupCount } from '../../utils/misc';
 import { playerPath, type SeasonRow } from '../../utils/players';
+import { playerSectionLocked } from '../../utils/plus';
 import { teamAbbr } from '../../utils/teams';
 
 interface Props {
@@ -32,7 +34,8 @@ const moves = career?.seasons.filter((s) => s.moved).length ?? 0;
     <Panel id="player-career" title="Role by Season" show={true} class="mb-md-3">
         <p slot="panel-subtitle" class="m-0 text-muted text-small">How much of his team's offense ran through him, and what came of it.</p>
         <Fragment slot="panel-body">
-            {career === null ? <p class="m-0 text-muted text-small" id="player-career-unavailable">{unavailable}</p> : (
+            {career === null ? <p class="m-0 text-muted text-small" id="player-career-unavailable">{unavailable}</p>
+            : playerSectionLocked(Astro.locals) ? <PlusTeaser inPanel id="player-career-plus" rest="his role in the offense season by season" /> : (
                 <Fragment>
                     <div class="table-responsive">
                         <table class="table table-sm">

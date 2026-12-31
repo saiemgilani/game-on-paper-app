@@ -10,6 +10,7 @@ import {
     type DraftGroup, type DraftHomes, type DraftPick, type DraftRounds, type DraftSpan, type SchoolTotal,
 } from '../utils/draftPipeline';
 import { STATE_TILES } from '../utils/hometowns';
+import { PLUS_TEASER_ROWS, playerSectionLocked } from '../utils/plus';
 import { setCache, uncacheable } from './basketball/cache';
 
 const HOLD = { maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: ['season'] };
@@ -32,10 +33,14 @@ export interface DraftView {
     schools: { id: number; name: string }[];
     /** the schools in the FBS today: they have team and player pages */
     fbsIds: ReadonlySet<number>;
+    /** the picks the filters leave, their colleges, and those without one */
+    count: { picks: number; colleges: number; unlisted: number };
+    /** past the Plus paywall's edge: the newest draft's first colleges only. The filters of the address are ignored */
+    locked: boolean;
 }
 export async function prepareDraft(Astro: AstroGlobal): Promise<DraftView | null> {
     Astro.locals.league = 'cfb';
-    const q = Astro.url.searchParams;
+    const locked = playerSectionLocked(Astro.locals), q = locked ? new URLSearchParams() : Astro.url.searchParams;
     try {
         const read = await retrieveDraft();
         const known = draftSchools(read.schools), all = draftPicks(read.rows, known);
@@ -46,18 +51,25 @@ export async function prepareDraft(Astro: AstroGlobal): Promise<DraftView | null
         const filter = { from, to, group: draftGroup(q.get('group')), rounds: draftRounds(q.get('round')) };
         const picks = filterPicks(all, { ...filter, school: null });
         let homes: DraftHomes | null | undefined;
-        if (from === to && from >= DRAFT_HOME_FIRST_YEAR) {
+        if (!locked && from === to && from >= DRAFT_HOME_FIRST_YEAR) {
             homes = await retrieveDraftHomes(from).then(draftHomes, (e) => { console.error(`ERROR while reading the ${from - 1} rosters: ${e}`); return null; });
         }
         const wanted = (q.get('state') ?? '').toUpperCase(), state = homes && Object.hasOwn(STATE_TILES, wanted) ? wanted : null;
         const ofSchool = own ? picks.filter((p) => p.school?.id === own.id) : picks;
         if (homes === null) uncacheable(Astro);
         else setCache(Astro, HOLD);
+        const totals = schoolTotals(picks), count = { picks: picks.length, colleges: totals.length, unlisted: picks.filter((p) => !p.school).length };
+        if (locked) {
+            return {
+                newest, span, from, to, group: null, rounds: null, state: null, school: null, picks: [], shown: [], years: [], schools: [],
+                homes: undefined, fbsIds: known.fbs, totals: totals.slice(0, PLUS_TEASER_ROWS), count, locked,
+            };
+        }
         return {
             newest, span, from, to, group: filter.group, rounds: filter.rounds, state, picks, homes, schools, fbsIds: known.fbs,
             school: own && { ...own, fbs: known.fbs.has(own.id) },
             shown: state ? ofSchool.filter((p) => p.espnId !== null && homes!.byPlayer.get(p.espnId)?.state === state) : ofSchool,
-            totals: schoolTotals(picks),
+            totals, count, locked,
             years: own ? picksByYear(filterPicks(all, { ...filter, from: all[all.length - 1].year, to: newest, school: own.id }), all[all.length - 1].year, newest) : [],
         };
     } catch (e) {

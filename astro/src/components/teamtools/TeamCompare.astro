@@ -1,10 +1,12 @@
 ---
 /**
  * Team compare ('team-compare', both leagues), built beside player compare: one column a team-season, one row a metric, the label
- * column sticky so a phone scrolls the teams under it. The form is a plain GET, so it works without a script.
+ * column sticky so a phone scrolls the teams under it. The form is a plain GET, so it works without a script. Once Plus launched, a
+ * reader without it compares two teams, without the transfer rows (utils/plus.ts isPlusPlayerPath).
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import type { TeamCompareProps } from '../../routes/teamTools';
 import { adminParams, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
@@ -12,17 +14,17 @@ import { LEAGUES, leaguePath, teamCountOf } from '../../utils/league';
 import { cleanTextForTeam, formatNumberForMetric, formatRank, generateColorRampValue, generateTeamMetricTitle, numberOrNull, roundNumber } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { rosterColumns, rosterCount, rosterRank, type RosterColumn } from '../../utils/rosterBoard';
-import { bestOf, COMPARE_SECTIONS, comparePath, MAX_TEAMS } from '../../utils/teamCompare';
+import { bestOf, COMPARE_SECTIONS, comparePath, FREE_TEAMS, MAX_TEAMS } from '../../utils/teamCompare';
 import { retrieveAllTeams } from '../../utils/teams';
 
 type Props = TeamCompareProps;
-const { league, picks, dropped, teams, rosters } = Astro.props;
-const cfg = LEAGUES[league];
+const { league, picks, dropped, teams, rosters, locked } = Astro.props;
+const cfg = LEAGUES[league], most = locked ? FREE_TEAMS : MAX_TEAMS;
 const all = retrieveAllTeams(league);
 const seasons = [...new Set(all.flatMap((t) => t.seasons))].sort((a, b) => b - a);
 const link = (path: string) => carryAdminParams(path, Astro.url.search);
 const action = keepPreviewSurface(leaguePath(league, '/teams/compare'), Astro.originPathname ?? Astro.url.pathname);
-const rowsShown = Array.from({ length: MAX_TEAMS }, (_, i) => picks[i] ?? null);
+const rowsShown = Array.from({ length: most }, (_, i) => picks[i] ?? null);
 
 const shown = teams ?? [];
 interface Cell { text: string; rank: number | null; shade: string }
@@ -41,7 +43,7 @@ const sections: { title: string; rows: { label: string; hover?: string; cells: C
 if (league === 'cfb' && shown.some((t) => t.roster)) {
     const text = (c: RosterColumn, v: number) => (c.format === 'percent' ? `${roundNumber(v * 100, 0, 0)}%` : roundNumber(v, 0, 0));
     // a season before the transfer counts leaves those cells blank, not the row out
-    const columns = rosterColumns(Math.max(...shown.map((t) => t.season)));
+    const columns = rosterColumns(Math.max(...shown.map((t) => t.season)), !locked);
     sections.push({
         title: 'Roster',
         rows: columns.map((c) => ({
@@ -60,7 +62,7 @@ const label = (t: (typeof shown)[number]) => `${t.season} ${cleanTextForTeam(t.t
 const names = shown.map(label).join(' vs. ');
 const path = comparePath(league, picks);
 const title = names ? `${names}: Team Comparison` : `${cfg.name} Team Comparison`;
-const description = `Compare up to ${MAX_TEAMS} ${cfg.name} teams from any season side by side: opponent-adjusted EPA/play, success rate and national ranks.`;
+const description = `Compare up to ${most} ${cfg.name} teams from any season side by side: opponent-adjusted EPA/play, success rate and national ranks.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Compare', url: path, active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle="Team comparison" description={description} slug={path} canonicalPath={path} breadcrumbs={breadcrumbs}>
@@ -82,9 +84,10 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Teams', url: leaguePath(league,
             {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-secondary">Compare</button></div>
         </form>
-        {dropped > 0 && <p class="text-muted text-small" id="team-compare-dropped">{dropped === 1 ? 'One pick is' : `${dropped} picks are`} not shown: {league === 'cfb' ? 'the team was not in FBS that season, or' : 'there is no such season, or'} there were more than {MAX_TEAMS}.</p>}
+        {dropped > 0 && <p class="text-muted text-small" id="team-compare-dropped">{dropped === 1 ? 'One pick is' : `${dropped} picks are`} not shown: {league === 'cfb' ? 'the team was not in FBS that season, or' : 'there is no such season, or'} there were more than {most}.</p>}
         {teams === null && <p class="text-muted" id="team-compare-unavailable">The comparison is temporarily unavailable. Please try again shortly.</p>}
-        {teams !== null && shown.length === 0 && <p class="text-muted" id="team-compare-empty">Pick two to four teams, each from any season.</p>}
+        {teams !== null && shown.length === 0 && <p class="text-muted" id="team-compare-empty">Pick two{!locked && ' to four'} teams, each from any season.</p>}
+        {locked && <PlusTeaser inPanel id="compare-plus" rest={league === 'cfb' ? 'three or four teams side by side, with what each did in the transfer portal,' : 'three or four teams side by side'} />}
         {shown.length > 0 && (
         <Fragment>
             <div class="table-responsive mb-2" tabindex="0" role="region" aria-label="Team comparison table">
