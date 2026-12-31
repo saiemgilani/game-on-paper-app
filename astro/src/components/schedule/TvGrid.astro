@@ -9,7 +9,8 @@ import { carryAdminParams } from '../../utils/adminView';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
-import { WINDOWS, type TvGame, type TvTeam } from '../../utils/tvGrid';
+import { isFeaturePublic } from '../../utils/features';
+import { WINDOWS, splitDays, type TvGame, type TvTeam } from '../../utils/tvGrid';
 
 type Props = TvProps;
 const { league, days } = Astro.props;
@@ -20,6 +21,9 @@ const title = `${LEAGUES[league].name} on TV This Week`;
 const description = `This week's ${LEAGUES[league].name} games by day, network and kickoff time.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'TV Schedule', url: path, active: true }];
 const ranked = (t: TvTeam) => (t.rank ? `${t.rank} ` : '');
+// 'easy-read': the days already over go last, folded; with every day over they are the page, so they stay open
+const { next, earlier } = isFeaturePublic('easy-read', Astro.locals) ? splitDays(days ?? []) : { next: days ?? [], earlier: [] };
+const groups = next.length ? [{ days: next, fold: false }, ...(earlier.length ? [{ days: earlier, fold: true }] : [])] : [{ days: earlier, fold: false }];
 const top = (g: TvGame) => Boolean(g.away.rank || g.home.rank);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} breadcrumbs={breadcrumbs} canonicalPath={path}>
@@ -28,7 +32,9 @@ const top = (g: TvGame) => Boolean(g.away.rank || g.home.rank);
         <p data-intro class="m-0 mb-3 text-muted text-small" id="tv-lead">Times are Eastern. Each game is listed under its first network, with any others beside it.{league === 'cfb' && ' Games with a ranked team are in bold.'}</p>
         {days === null && <p class="text-muted" id="tv-unavailable">The schedule is unavailable right now. Try again in a minute.</p>}
         {days?.length === 0 && <p class="text-muted" id="tv-empty">No games are listed this week.</p>}
-        {days?.map((d) => {
+        {groups.map((g) => {
+            const Wrap = g.fold ? 'details' : Fragment;
+            return <Wrap {...(g.fold ? { class: 'mb-4', id: 'tv-earlier' } : {})}>{g.fold && <summary class="mb-2">Earlier this week</summary>}{g.days.map((d) => {
             // a window nobody plays in takes no column
             const used = WINDOWS.map((w, i) => ({ ...w, i })).filter((w) => d.networks.some((n) => n.windows[w.i].length));
             return (
@@ -70,6 +76,7 @@ const top = (g: TvGame) => Boolean(g.away.rank || g.home.rank);
                     </div>
                 </section>
             );
+        })}</Wrap>;
         })}
     </div>
 </GenericPage>

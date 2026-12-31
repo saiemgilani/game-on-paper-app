@@ -5,7 +5,7 @@
  * keeps each game's kickoff line. Followed conferences come first on /standings and followed rivalries on /rivalries. Nothing is hidden, and
  * unfollowing puts the page back in its own order. A game's teams are read from its logos, as My teams does (utils/myTeams.ts gamesOnPage).
  */
-import { gamesOnPage, hide } from './myTeams';
+import { gamesOnPage, hide, showFinishedLine } from './myTeams';
 
 export const FOLLOW_KEY = 'gop:follow:cfb';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -60,21 +60,26 @@ function gameLists(doc: Document, games: ReadonlyMap<HTMLElement, string[]>) {
     return (followed: (ids: readonly string[]) => boolean) => lists.forEach((order, parent) => {
         const phone = parent.classList.contains('game-compact-list');
         // a kickoff line and the games under it; the card grid and a sorted phone list have no lines, so they are one block
-        const blocks: { line: HTMLElement | null; games: HTMLElement[] }[] = [{ line: null, games: [] }];
+        const blocks: { line: HTMLElement | null; games: HTMLElement[]; over?: boolean }[] = [{ line: null, games: [] }];
         const other: HTMLElement[] = [];
+        // the phone list's "Finished" line stands over the first finished block that is left below the followed games
+        let finished: HTMLElement | null = null;
         for (const el of order) {
-            if (el.classList.contains(SLOT)) blocks.push({ line: el, games: [] });
+            if (el.id === 'finished-games') finished = el;
+            else if (el.classList.contains(SLOT)) blocks.push({ line: el, games: [], over: !!finished });
             else if (games.has(el)) blocks.at(-1)!.games.push(el);
             else other.push(el);
         }
         const first: HTMLElement[] = [], rest: HTMLElement[] = [];
-        for (const { line, games: all } of blocks) {
+        for (const { line, games: all, over } of blocks) {
             const mine = all.filter((el) => followed(games.get(el)!)), left = all.filter((el) => !mine.includes(el));
             if (mine.length) first.push(heading(line ? `Following: ${line.textContent!.trim()}` : 'Following', phone), ...mine);
+            if (left.length && over && finished && !rest.includes(finished)) rest.push(finished);
             if (left.length) rest.push(...(line ? [line] : mine.length ? [heading('Other games', phone)] : []), ...left);
         }
         parent.querySelectorAll('[data-follow-heading]').forEach((h) => h.remove());
         blocks.forEach(({ line }) => line?.remove());
+        finished?.remove();
         for (const el of first.length ? [...first, ...rest, ...other] : order) parent.appendChild(el);
         // under the My teams filter, a line shows only over a game that shows
         parent.querySelectorAll<HTMLElement>(`:scope > .${SLOT}`).forEach((h) => {
@@ -82,6 +87,7 @@ function gameLists(doc: Document, games: ReadonlyMap<HTMLElement, string[]>) {
             for (let n = h.nextElementSibling; n && !n.classList.contains(SLOT) && !any; n = n.nextElementSibling) any = games.has(n as HTMLElement) && !(n as HTMLElement).hidden;
             hide(h, !any);
         });
+        showFinishedLine(doc, games);
     });
 }
 
