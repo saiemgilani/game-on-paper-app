@@ -21,5 +21,6 @@ const sync = isFeatureEnabled('starred-players-sync', Astro.locals) && isFeature
 </style>
 <script>
   import { initStarredPlayers } from '../../utils/starredPlayers';
-  initStarredPlayers(document, () => window.localStorage);
+  import { viewStore } from '../../utils/viewStore';
+  initStarredPlayers(document, () => viewStore(document, window));
 </script>
