@@ -5,7 +5,7 @@ import Footer from "../Footer.astro";
 import SiteIcons from "../SiteIcons.astro";
 import GameCompactRow from "./GameCompactRow.astro";
 import GameThumb from "./GameThumb.astro";
-import { isFeatureEnabled } from "../../utils/features";
+import { isFeatureEnabled, isFeaturePublic } from "../../utils/features";
 import { nflPlayoffBorder, SPICE_LABEL, SPICE_WHEN, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import GamePins from "./GamePins.astro";
@@ -25,6 +25,8 @@ import { carryAdminParams } from "../../utils/adminView"
 import { SLATE_SORTS, redZoneNow, slateMetrics, sortSlate } from "../../utils/slateSort"
 import type { SlateRead } from "../../routes/scoreboard"
 import "../../styles/bootstrap-icons-subset.css";
+import EasyRead from '../EasyRead.astro';
+import EasyReadHead from '../EasyReadHead.astro';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props {
@@ -149,6 +151,13 @@ const PLAYOFF_LEGEND = ([
 // live-first order and said as such, marks the response uncacheable in time.
 const slateOn = isScoreboard === true && (league === 'cfb' || league === 'nfl') && slate !== undefined;
 const slateSort = slateOn ? slate!.sort : 'live';
+// 'easy-read': the phone rules (EasyReadHead.astro), and on the scoreboard the games still to come before the finished ones, newest
+// first. In a bowl season one "week" is a month, so in kickoff order the page would open on games two weeks old.
+const easyRead = isFeaturePublic('easy-read', Astro.locals);
+const nextFirst = easyRead && isScoreboard === true && slateSort === 'live';
+const isOver = (g: ESPNScheduleEvent) => nextFirst && (g.status?.type as { completed?: boolean } | undefined)?.completed === true;
+const byKickoff = (a: ESPNScheduleEvent, b: ESPNScheduleEvent) => Date.parse(a.date) - Date.parse(b.date);
+if (nextFirst) games = [...games.filter((g) => !isOver(g)), ...games.filter(isOver).sort((a, b) => byKickoff(b, a))];
 const slateUnavailable = slateOn && slate!.unavailable;
 // the sort itself stays here, after the live-first sort above, so ties keep the live-first order
 if (slateOn && slate!.ratings) {
@@ -176,7 +185,7 @@ const etFmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
 // two Saturdays share "12:00 PM" and would otherwise merge under one header
 // (CodeRabbit on #216). The day prefix renders only when the page actually
 // spans multiple dates, so the single-day scoreboard keeps its clean labels.
-type CompactSlot = { key: string; day: string; time: string; tbd: boolean; games: ESPNScheduleEvent[] };
+type CompactSlot = { key: string; day: string; time: string; tbd: boolean; games: ESPNScheduleEvent[]; over?: boolean };
 const compactSlots: CompactSlot[] = [];
 let compactMultiDate = false;
 // a sorted list is out of kickoff order and has no dated headers, so every scheduled row names its day
@@ -193,7 +202,7 @@ if (compactRows && slateSort !== 'live') {
     // that live-first order; the rest follow in kickoff order. So do the pages with a sort control, in their "Live first" order.
     const underWay = (g: ESPNScheduleEvent) => /IN_PROGRESS|END_OF|END_PERIOD|STATUS_HALFTIME/.test(g.status?.type?.name ?? '');
     const liveGames = games.filter(underWay);
-    const slotGames = games.filter((g) => !underWay(g)).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    const slotGames = games.filter((g) => !underWay(g)).sort((a, b) => Number(isOver(a)) - Number(isOver(b)) || (isOver(a) ? byKickoff(b, a) : byKickoff(a, b)));
     const etDay = (d: string) => etFmt(d, { weekday: 'short', month: 'numeric', day: 'numeric' });
     for (const g of slotGames) {
         // no announced kickoff: the date is a placeholder midnight, so a time
@@ -201,10 +210,11 @@ if (compactRows && slateSort !== 'live') {
         const tbd = (g.competitions?.[0] as any)?.timeValid === false;
         const day = etDay(g.date);
         const time = tbd ? 'Time TBD' : (etFmt(g.date, { hour: 'numeric', minute: '2-digit' }) || 'TBD') + ' ET';
-        const key = `${day}|${time}`;
+        const over = isOver(g);
+        const key = `${day}|${time}${over ? '|over' : ''}`;
         const last = compactSlots[compactSlots.length - 1];
         if (last && last.key === key) last.games.push(g);
-        else compactSlots.push({ key, day, time, tbd, games: [g] });
+        else compactSlots.push({ key, day, time, tbd, games: [g], ...(over ? { over } : {}) });
     }
     // the live games' days count too: the kickoff headers carry the date whenever the page's games span more than one
     compactMultiDate = new Set([...compactSlots.map((s) => s.day), ...liveGames.map((g) => etDay(g.date))]).size > 1;
@@ -249,7 +259,7 @@ if (compactRows && slateSort !== 'live') {
           window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
           plausible.init()
         </script>
-        <DarkModeLogos teamIds={allTeamIds} />
+        <DarkModeLogos teamIds={allTeamIds} />{easyRead && (<EasyReadHead />)}
     </head>
     <body>
         <Header />
@@ -280,9 +290,9 @@ if (compactRows && slateSort !== 'live') {
             {
                 (compactRows && games.length > 0) && (
                     <div class="game-compact-list d-md-none mb-3">
-                        {compactSlots.map((slot) => (
+                        {compactSlots.map((slot, i) => (
                             <Fragment>
-                                {slot.key !== 'sorted' && <h6 class="gb-slot small text-muted mt-3 mb-1 ms-1"
+                                {slot.over && i > 0 && !compactSlots[i - 1].over && <h5 class="mt-4 mb-0" id="finished-games">Finished</h5>}{slot.key !== 'sorted' && <h6 class="gb-slot small text-muted mt-3 mb-1 ms-1"
                                     data-gb-utc={slot.tbd ? undefined : slot.games[0].date}
                                     data-gb-fmt={compactMultiDate && !slot.tbd ? 'datetime' : undefined}>
                                     {compactMultiDate && slot.key !== 'live' ? `${slot.day} - ${slot.time}` : slot.time}</h6>}
@@ -396,6 +406,6 @@ if (compactRows && slateSort !== 'live') {
         render();
         setInterval(render, 10_000);
     }
-</script>
+</script>{easyRead && (<EasyRead />)}
 </body>
 </html>

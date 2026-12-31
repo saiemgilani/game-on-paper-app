@@ -16,6 +16,14 @@
         .note-more::after { content: ""; position: absolute; inset: -14px 0 -10px; }
         .is-open > .note-more { display: none; }
         .flex-wrap > select.form-select { flex: 1 1 calc(50% - .5rem); min-width: 0; }
+        /* the football scoreboard: its menus two to a line at a normal size, and the sort buttons on one line that slides */
+        .form-picker { margin-bottom: 0 !important; }
+        .form-picker .row { --bs-gutter-x: .5rem; }
+        .form-picker .row > div { width: 50%; margin-bottom: .5rem !important; }
+        .form-picker :is(.form-select-lg, .btn-lg) { width: 100%; min-height: 2.75rem; padding-top: .375rem; padding-bottom: .375rem; font-size: 1rem; }
+        #slate-sort { margin-bottom: .5rem !important; }
+        #slate-sort > div { flex-wrap: nowrap !important; overflow-x: auto; }
+        #slate-sort > div > * { flex: none; }
     }
     .table-responsive.more-right { -webkit-mask-image: linear-gradient(to left, transparent, black 2.5rem); mask-image: linear-gradient(to left, transparent, black 2.5rem); }
     @media print { .table-responsive.more-right { -webkit-mask-image: none; mask-image: none; } }
