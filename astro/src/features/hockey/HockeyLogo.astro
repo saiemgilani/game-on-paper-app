@@ -1,9 +1,9 @@
 ---
 /** A club's logo, ESPN's dark cut on a dark screen. The code beside it is the text, so the picture is decoration. */
 import { nhlTeam } from './teams';
-interface Props { team: string; size?: number }
-const { team, size = 20 } = Astro.props;
+interface Props { team: string; size?: number; alone?: boolean }
+const { team, size = 20, alone = false } = Astro.props;
 const { logo } = nhlTeam(team);
 const src = (folder: string) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nhl/${folder}/${logo}.png&h=${size * 3}&w=${size * 3}`;
 ---
-{logo && <picture><source media="(prefers-color-scheme: dark)" srcset={src('500-dark')} /><img src={src('500')} alt="" width={size} height={size} loading="lazy" class="me-1" /></picture>}
+{logo && <picture><source media="(prefers-color-scheme: dark)" srcset={src('500-dark')} /><img src={src('500')} alt="" width={size} height={size} loading="lazy" class={alone ? undefined : 'me-1'} /></picture>}

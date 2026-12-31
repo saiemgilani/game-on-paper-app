@@ -18,7 +18,7 @@ const top = (v: number) => `${((100 * (v - y.lo)) / (y.hi - y.lo)).toFixed(1)}%`
     <div class="nhl-plot border position-relative" role="img" aria-label="Every team by expected goals for and against at even strength; the table below lists the numbers">
         <span class="nhl-mean-x position-absolute border-start" style={`left:${left(x.mean)}`}></span>
         <span class="nhl-mean-y position-absolute border-top" style={`top:${top(y.mean)}`}></span>
-        {teams.map((t) => <span class="nhl-dot position-absolute" style={`left:${left(t.xgf)};top:${top(t.xga)}`} title={`${nhlTeam(t.team, season).name}: ${plain2(t.xgf)} for, ${plain2(t.xga)} against`}><HockeyLogo team={t.team} size={26} /></span>)}
+        {teams.map((t) => <span class="nhl-dot position-absolute" style={`left:${left(t.xgf)};top:${top(t.xga)}`} title={`${nhlTeam(t.team, season).name}: ${plain2(t.xgf)} for, ${plain2(t.xga)} against`}><HockeyLogo team={t.team} size={26} alone /></span>)}
         <span class="position-absolute top-0 end-0 small text-muted px-1">Good at both</span>
         <span class="position-absolute bottom-0 start-0 small text-muted px-1">Weak at both</span>
     </div>
@@ -30,5 +30,4 @@ const top = (v: number) => `${((100 * (v - y.lo)) / (y.hi - y.lo)).toFixed(1)}%`
     .nhl-mean-x { top: 0; bottom: 0; }
     .nhl-mean-y { left: 0; right: 0; }
     .nhl-dot { transform: translate(-50%, -50%); line-height: 1; }
-    .nhl-dot :global(img) { margin: 0 !important; }
 </style>
