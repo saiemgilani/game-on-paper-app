@@ -2,13 +2,14 @@
 export const prerender = false;
 
 import SplitAnswer from '../../components/admin/SplitAnswer.astro';
+import SplitPast from '../../components/admin/SplitPast.astro';
 import SplitPage from '../../components/admin/SplitPage.astro';
 import GenericPage from '../../layouts/GenericPage.astro';
 import { canVote } from '../../utils/flagVotes';
 import { splitSteps } from '../../utils/splitSteps';
 import { CHART_PRESETS } from '../../utils/chartPresets';
-import { STAT_SCOPES, STAT_STARTS, STATS, type Stat } from '../../utils/splitStats';
-import { CHANGES_MAX, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitPicture } from '../../utils/splitVotes';
+import { COACH_FOLLOWS, STAT_NAMES, STAT_SCOPES, STAT_STARTS, STATS, type Stat } from '../../utils/splitStats';
+import { CHANGES_MAX, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, PAST_VOTE, pastToday, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitPicture } from '../../utils/splitVotes';
 
 // Votes on what should be Free, Plus or Pro. src/middleware.ts keeps /admin/** to signed-in admins; what is saved
 // here is an opinion and changes nothing on the site (utils/splitVotes.ts).
@@ -36,15 +37,14 @@ const nowOf = (cells: Stat[]) => (['f', 'm', 'p'] as const).map((l) => [cells.fi
     .map(([n, w], _, a) => (a.length === 1 ? w : `${n} ${w}`)).join(', ');
 const CUTS = [['all', 'All plays'], ['pass', 'Passes'], ['rush', 'Runs']] as const;
 const SIDES = [['net', 'Net'], ['off', 'Offense'], ['def', 'Defense']] as const;
-const names: Record<string, string> = Object.fromEntries(STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.map((r) => [r.cells.length === 1 && !r.cells[0].side ? r.cells[0].k : r.id, r.name]))));
 const blob = JSON.stringify({
     me: voter?.user ?? null,
     questions: asked.map((q) => ({ id: q.id, title: q.title, rec: q.rec, options: Object.fromEntries(q.options.map((o) => [o.id, o.title])) })),
     groups: groups.map((g) => ({ id: g.id, title: g.title })),
     items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
     stats: STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.flatMap((r) => r.cells.map(({ k, base, side, cut, today, label }) => ({ k, base, side, cut, today, label, row: r.id, fam: f.id, scope: s.id }))))),
-    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names, starts: STAT_STARTS.map(({ id, free }) => ({ id, free })), charts: CHART_PRESETS,
-    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE,
+    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names: STAT_NAMES, starts: STAT_STARTS.map(({ id, free }) => ({ id, free: [...free, ...COACH_FOLLOWS.filter(([, t]) => free.includes(t)).map(([c]) => c)] })), follows: COACH_FOLLOWS.map(([c]) => c), charts: CHART_PRESETS,
+    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE, PAST_VOTE,
 }).replace(/</g, '\\u003c');
 const title = 'Free, Plus and Pro splits';
 ---
@@ -71,8 +71,8 @@ const title = 'Free, Plus and Pro splits';
                 <li><b>Mixed</b>Today it is free in the chart builder, and Plus on Team Leaders or a board. Pick one.</li>
             </ul>
             <h3 class="mt-4 mb-1">Start from a whole answer</h3>
-            <p class="dim mb-2">Five ways to split the {TEAM_N} team stats. Open one to see every stat in it. “Use this” fills your votes in, and you can change any of them after.</p>
-            <div class="starts">{STAT_STARTS.map((a) => <SplitAnswer answer={a} names={names} suggested={a.id === 'main'} />)}</div>
+            <p class="dim mb-2">Six ways to split the {TEAM_N} team stats. The {COACH_FOLLOWS.length} coach columns that repeat a team stat follow along. Open one to see every stat in it. “Use this” fills your votes in, and you can change any of them after.</p>
+            <div class="starts">{STAT_STARTS.map((a) => <SplitAnswer answer={a} suggested={a.id === 'main'} />)}</div>
             <h3 class="mt-4 mb-1">Or set many at once</h3>
             <div class="many mb-2">
                 <label for="slice" class="visually-hidden">Which stats</label>
@@ -102,12 +102,14 @@ const title = 'Free, Plus and Pro splits';
                             <div class="fhead mb-2">
                                 <p class="dim mb-0">{f.note}</p>
                                 <div class="btns two" role="group" aria-label={`Your vote on all of ${f.title}`}><button type="button" class="px-1 py-2 F" data-f={f.id} data-v="f" aria-pressed="false">All free</button><button type="button" class="px-1 py-2 P" data-f={f.id} data-v="p" aria-pressed="false">All Plus</button></div>
+                                <SplitPast of={`a_${f.id}`} name={`all of ${f.title}`} />
                             </div>
                             {f.rows.map((r) => (
                                 <div class="st py-2" id={`st-${r.id}`}>
                                     <div><b>{r.name}</b>{r.what && <span class="what">{r.what}</span>}<span class="what">Today: {nowOf(r.cells)}</span></div>
                                     <div class="btns two" role="group" aria-label={`Your vote on ${r.name}`}><button type="button" class="px-1 py-2 F" data-r={r.id} data-v="f" aria-pressed="false">Free</button><button type="button" class="px-1 py-2 P" data-r={r.id} data-v="p" aria-pressed="false">Plus</button></div>
                                     <div class="who" data-ws={r.id}></div>
+                                    <SplitPast of={`s_${r.id}`} name={r.name} parent={`a_${f.id}`} />
                                     {r.cells.length > 1 && (
                                         <details class="cells">
                                             <summary class="py-2">Set its {r.cells.length} parts one by one</summary>
@@ -180,6 +182,7 @@ const title = 'Free, Plus and Pro splits';
                     {Object.entries(GROUP_VOTE).map(([k, t]) => <button type="button" class:list={['px-1', 'py-2', k !== 'as' && k.toUpperCase()]} data-g={g.id} data-v={k} aria-pressed="false">{t}</button>)}
                 </div>
                 <div class="who mt-1" data-wg={g.id}></div>
+                {g.items.some((i) => i.seasons) && <SplitPast of={`g_${g.id}`} name={`all of ${g.title}`} />}
                 <details>
                     <summary class="py-2"><b>Open the {g.items.length} items</b></summary>
                     {g.items.map((i) => (
@@ -191,7 +194,7 @@ const title = 'Free, Plus and Pro splits';
                                 <span class:list={['lv', i.level !== '-' && i.level.toUpperCase()]}>Today: {TODAY_NAME[i.level]}</span>
                                 <div class="ln">
                                     {i.path && <a class="py-2" href={`/preview${i.path}`} target="_blank" rel="noopener">Go straight to it</a>}
-                                    {i.question && <a class="py-2" href={`#q-${i.question}`}>Question: {titleOf.get(i.question)}</a>}
+                                    {i.question && <a class="py-2" href={i.question === 'stats' ? '#stats' : `#q-${i.question}`}>Question: {titleOf.get(i.question)}</a>}
                                 </div>
                             </div>
                             <div>
@@ -199,6 +202,7 @@ const title = 'Free, Plus and Pro splits';
                                     {Object.entries(LEVEL_NAME).map(([k, t]) => <button type="button" class={`px-1 py-2 ${k.toUpperCase()}`} data-i={i.id} data-v={k} aria-pressed="false">{t}</button>)}
                                 </div>
                                 <div class="who mt-1" data-wi={i.id}></div>
+                                {i.seasons && <SplitPast of={`f_${i.id}`} name={i.name} parent={`g_${g.id}`} today={pastToday(i)} />}
                                 <ul class="notes list-unstyled mt-2 mb-0" data-n={`f_${i.id}`}></ul>
                                 <button type="button" class="cb px-0 py-2" data-cb={`f_${i.id}`}>Comment</button>
                                 <textarea class="mt-1 p-2" id={`c-f_${i.id}`} data-c={`f_${i.id}`} rows="2" maxlength={NOTE_MAX} aria-label={`Your comment on ${i.name}`} hidden></textarea>
@@ -233,7 +237,7 @@ const title = 'Free, Plus and Pro splits';
 </GenericPage>
 
 <script>
-import { blank, copyOf, draftOf, looseEnds, merge, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
+import { blank, copyOf, draftOf, looseEnds, merge, pastWanted, prune, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
 import type { SplitAnswers, SplitChange, SplitRecord } from '../../utils/splitVotes';
 
 type Item = { id: string; level: string; group: string; name: string; find: string };
@@ -241,8 +245,8 @@ type St = { k: string; base: string; side: string; cut: string; today: 'f' | 'p'
 type Question = { id: string; title: string; rec: string; options: Record<string, string> };
 const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
     me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
-    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; charts: { label: string; x: string; y: string }[];
-    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
+    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; follows: string[]; charts: { label: string; x: string; y: string }[];
+    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; PAST_VOTE: Record<string, string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
 };
 const URL_ = '/admin/api/split-vote';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -269,11 +273,15 @@ let timer = 0;
 let lastSave = 0;
 let failures = 0;
 
+const ASKED = new Set([
+    ...D.questions.map((q) => `votes/${q.id}`), ...D.groups.map((g) => `groups/${g.id}`), ...D.items.map((i) => `levels/${i.id}`), ...D.stats.map((s) => `stats/${s.k}`),
+    ...all('[data-c]').map((e) => `notes/${e.dataset.c}`), ...all('[data-p]').map((e) => `past/${e.dataset.p}`),
+]);
 const held = () => new Set([...touched, ...sending]);
 function stored(): Draft | null {
     try {
         const d = JSON.parse(localStorage.getItem(STORE) ?? 'null');
-        return d && { answers: copyOf(d.answers), at: { ...d.at }, touched: Array.isArray(d.touched) ? d.touched : [] };
+        return d && prune({ answers: copyOf(d.answers), at: { ...d.at }, touched: Array.isArray(d.touched) ? d.touched : [] }, (f) => ASKED.has(f));
     } catch { return null; /* a private window or a damaged draft: start clean */ }
 }
 const draft = stored();
@@ -287,7 +295,8 @@ const answered = () => D.questions.filter((q) => mine.votes[q.id]).length;
 const grouped = () => D.groups.filter((g) => mine.groups[g.id] || inGroup.get(g.id)!.every((i) => mine.levels[i.id])).length;
 const singles = () => Object.keys(mine.levels).length;
 const picked = () => Object.keys(mine.stats).length;
-const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}`;
+const pasts = () => Object.keys(mine.past).length;
+const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}${pasts() ? `, ${pasts()} for past seasons` : ''}`;
 const OUT = 'You are signed out. Your votes are kept in this browser: sign in again, then open this page.';
 const READ_ONLY = 'This sign-in can’t save votes. Vote anyway and use Copy my answers at the bottom, or sign in as yourself.';
 
@@ -378,7 +387,7 @@ async function load() {
         show();
         if (!D.me) say(READ_ONLY);
         else if (touched.size || lost.size) later(0);
-        else if (first) say(picked() || answered() || grouped() || singles() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
+        else if (first) say(picked() || answered() || grouped() || singles() || pasts() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
     } catch {
         if (!loaded) { say('The votes didn’t load. You can vote now; it is kept in this browser and saved once they do.'); setTimeout(load, 5000); }
     }
@@ -418,8 +427,17 @@ function paint() {
         b.setAttribute('aria-pressed', String(own === b.dataset.v));
         b.classList.toggle('by', !own && wanted(mine, i) === b.dataset.v);
     }
+    for (const s of all('[data-p]') as unknown as Past[]) {
+        const { v, from } = pastWanted(mine, s.dataset.p!, s.dataset.up ?? null);
+        const held = pastWanted({ ...mine, past: { ...mine.past, [s.dataset.p!]: '' } }, s.dataset.p!, s.dataset.up ?? null);
+        s.options[0].textContent = held.from === 'today' ? `As today${s.dataset.was ? `: ${s.dataset.was}` : ''}` : `${held.from === 'rule' ? 'Your rule' : s.dataset.p!.startsWith('f_') ? 'Group' : 'Family'}: ${D.PAST_VOTE[held.v!]}`;
+        s.value = from === 'own' ? v! : '';
+        s.classList.toggle('on', from === 'own');
+    }
     paintStats();
 }
+/** A past-seasons list. Spelled out because the site's Worker types hide the browser's own. */
+type Past = { dataset: DOMStringMap; options: { textContent: string | null }[]; value: string; classList: DOMTokenList };
 
 // ---- the stats ----
 /** What one person wants for a stat: their vote, else today's level; null while it is mixed and they haven't said. */
@@ -522,7 +540,7 @@ $('undo').addEventListener('click', () => {
 /** The buttons of the stat section; false when the tap was on another one. */
 function statTap(d: DOMStringMap): boolean {
     const { v } = d;
-    if (d.start) { const free = new Set(D.starts.find((s) => s.id === d.start)!.free); setStats(teamStats, (k) => (free.has(k) ? 'f' : 'p')); }
+    if (d.start) { const free = new Set(D.starts.find((s) => s.id === d.start)!.free); setStats([...teamStats, ...D.follows.map((k) => statOf.get(k)!)], (k) => (free.has(k) ? 'f' : 'p')); }
     else if (d.slice !== undefined) setStats(D.stats.filter(SLICE[sliceName()]), () => d.slice || undefined);
     else if (d.end) setStats(ends[Number(d.end)].keys.map((k) => statOf.get(k)!), () => v);
     else if (d.r || d.f) { const cells = d.r ? inRow.get(d.r)! : inFam.get(d.f!)!; const off = cells.every((c) => mine.stats[c.k] === v); setStats(cells, () => (off ? undefined : v)); }
@@ -555,6 +573,7 @@ function show() {
             return v && D.LEVEL_NAME[v] && (r.levels[i.id] || v !== i.level) ? [chip(r.name, D.LEVEL_NAME[v])] : [];
         }));
     }
+    for (const w of all('[data-wp]')) w.replaceChildren(...o.flatMap((r) => (r.past[w.dataset.wp!] ? [chip(r.name, D.PAST_VOTE[r.past[w.dataset.wp!]])] : [])));
     for (const w of all('[data-ws]')) {
         const cells = inRow.get(w.dataset.ws!)!;
         w.replaceChildren(...o.flatMap((r) => {
@@ -585,7 +604,7 @@ function sift() {
         const head = !!q && g.title.toLowerCase().includes(q);
         let m = 0;
         for (const i of inGroup.get(g.id)!) {
-            const ok = (!q || head || i.find.includes(q)) && (!d || [mine, ...others()].some((r) => { const w = wanted(r, i); return !!w && w !== i.level; }));
+            const ok = (!q || head || i.find.includes(q)) && (!d || [mine, ...others()].some((r) => { const w = wanted(r, i); return (!!w && w !== i.level) || !!r.past[`f_${i.id}`]; }));
             $(`f-${i.id}`).hidden = !ok;
             if (ok) m++;
         }
@@ -602,6 +621,7 @@ function sift() {
 document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.type === 'radio' && t.closest('.splits')) { changed('votes', t.name, t.value, 700); paint(); }
+    if (t.dataset.p) { changed('past', t.dataset.p, t.value || undefined, 700); paint(); if ($<HTMLInputElement>('diff').checked) sift(); }
 });
 document.addEventListener('input', (e) => {
     const t = e.target as HTMLTextAreaElement;
@@ -642,17 +662,20 @@ $('diff').addEventListener('change', sift);
 
 $('copy').addEventListener('click', async () => {
     const note = (k: string) => (mine.notes[k]?.trim() ? `\n  Comment: ${mine.notes[k].trim()}` : '');
+    const past = (k: string) => (mine.past[k] ? `\n  Past seasons: ${D.PAST_VOTE[mine.past[k]]}` : '');
     const lines = D.questions.map((q) => `${q.title}: ${q.options[mine.votes[q.id]] ?? 'no vote'}${note(q.id)}`);
     for (const f of D.families) {
         const cells = inFam.get(f.id)!;
         const of = (v: string) => cells.filter((c) => mine.stats[c.k] === v).map((c) => c.label).join(', ');
-        const [fr, pl, n] = [of('f'), of('p'), note(`s_${f.id}`)];
+        const rows = [...new Set(cells.map((c) => c.row))].filter((r) => mine.past[`s_${r}`]).map((r) => `${D.names[r] ?? cells.find((c) => c.row === r)!.label} ${D.PAST_VOTE[mine.past[`s_${r}`]]}`);
+        const old = [mine.past[`a_${f.id}`] && `all ${D.PAST_VOTE[mine.past[`a_${f.id}`]]}`, ...rows].filter(Boolean).join('; ');
+        const [fr, pl, n] = [of('f'), of('p'), (old ? `\n  Past seasons: ${old}` : '') + note(`s_${f.id}`)];
         if (fr || pl || n) lines.push('', `${f.title}${fr ? `\n  Free: ${fr}` : ''}${pl ? `\n  Plus: ${pl}` : ''}${n}`);
     }
     for (const g of D.groups) {
-        lines.push('', `${g.title}: ${D.GROUP_VOTE[mine.groups[g.id]] ?? 'no group vote'}${note(`g_${g.id}`)}`);
+        lines.push('', `${g.title}: ${D.GROUP_VOTE[mine.groups[g.id]] ?? 'no group vote'}${past(`g_${g.id}`)}${note(`g_${g.id}`)}`);
         for (const i of inGroup.get(g.id)!) {
-            const n = note(`f_${i.id}`);
+            const n = past(`f_${i.id}`) + note(`f_${i.id}`);
             const l = mine.levels[i.id];
             if (l || n) lines.push(`- ${i.name}: ${l ? D.LEVEL_NAME[l] : 'no own vote'} (today ${D.TODAY_NAME[i.level]})${n}`);
         }
@@ -758,6 +781,11 @@ load();
     .st .what { display: block; font-size: 14px; color: var(--s-dim); }
     .st .who:empty { display: none; }
     .st .who, .cells { grid-column: 1 / -1; }
+    .past { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 14px; }
+    .past label { display: flex; gap: 8px; align-items: center; }
+    .past select { width: auto; max-width: 260px; min-height: 44px; font-size: 14px; }
+    .past select.on { border-color: var(--s-plus); outline: 1px solid var(--s-plus); font-weight: 600; }
+    .fhead .past, .st .past { grid-column: 1 / -1; }
     .cells summary { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
     .cells table { width: 100%; max-width: 560px; table-layout: fixed; font-size: 14px; }
     .cells th { font-weight: 600; }
@@ -796,6 +824,7 @@ load();
     #split-status { position: sticky; bottom: 0; z-index: 3; max-width: none; background: var(--s-ink); color: var(--s-on); font-size: 15px; text-align: center; }
     @media (max-width: 700px) {
         .it .shot { max-width: 320px; }
+        .past select { max-width: 230px; }
         .shots { grid-template-columns: 1fr 1fr; }
         .where, .ok, .it, .find, .many, .fits li, .key.three, .alists { grid-template-columns: minmax(0, 1fr); }
         .fhead, .st { grid-template-columns: minmax(0, 1fr) minmax(0, 136px); gap: 4px 12px; }

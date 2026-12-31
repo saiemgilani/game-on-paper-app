@@ -6,12 +6,12 @@ const store = vi.hoisted(() => ({ kv: undefined as unknown }));
 vi.mock('cloudflare:workers', () => ({ env: { get GOP_ADMIN() { return store.kv; } } }));
 vi.mock('astro:env/server', () => ({ getSecret: () => undefined }));
 
-import { blank, COACH_IS_TEAM, draftOf, looseEnds, merge, wanted } from '../src/admin/splitState';
+import { blank, COACH_IS_TEAM, draftOf, looseEnds, merge, pastWanted, prune, wanted } from '../src/admin/splitState';
 import { CHART_PRESETS } from '../src/utils/chartPresets';
 import { GET, POST } from '../src/pages/admin/api/split-vote';
 import { splitSteps } from '../src/utils/splitSteps';
-import { familyLists, STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
-import { applyChanges, CHANGES_MAX, cleanAnswers, GENERAL_MAX, NOTE_MAX, NOTES_PER_SAVE, SPLIT_LIMIT, SPLITS, splitKey, splitRateKey, type SplitChange, type SplitRecord } from '../src/utils/splitVotes';
+import { answerGaps, familyLists, STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
+import { applyChanges, CHANGES_MAX, cleanAnswers, GENERAL_MAX, NOTE_MAX, NOTES_PER_SAVE, pastToday, SPLIT_LIMIT, SPLITS, splitKey, splitRateKey, type SplitChange, type SplitRecord } from '../src/utils/splitVotes';
 
 const items = SPLITS.groups.flatMap((g) => g.items);
 const asked = SPLITS.questions.flatMap((s) => s.items);
@@ -93,7 +93,10 @@ describe('the stats, one by one', () => {
         expect(Object.groupBy(TEAM_STATS, (s) => s.today)).toMatchObject({ f: { length: 12 }, m: { length: 150 }, p: { length: 25 } });
     });
     it('fills whole answers with the numbers it names', () => {
-        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, s.free.length]))).toEqual({ main: 12, some: 26, charts: 23, more: 135, now: 162 });
+        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, s.free.length]))).toEqual({ main: 12, some: 26, fits: 67, charts: 23, more: 135, now: 162 });
+        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, answerGaps(new Set(s.free)).length]))).toEqual({ main: 1, some: 4, fits: 0, charts: 17, more: 5, now: 1 });
+        // it takes nothing Plus holds today
+        expect(STAT_STARTS.find((s) => s.id === 'fits')!.free.filter((k) => today(k) === 'p')).toEqual([]);
     });
     it('says in words what an answer keeps', () => {
         const of = (id: string) => { const f = new Set(STAT_STARTS.find((s) => s.id === id)!.free); return familyLists((s) => f.has(s.k)); };
@@ -125,7 +128,7 @@ describe('the stats, one by one', () => {
 describe('split votes', () => {
     const [q, q2] = asked;
     const f0 = items[0].id;
-    const mine = { votes: { [q.id]: q.rec }, notes: { general: 'ok', [`f_${f0}`]: 'keep' }, levels: { [f0]: 'p' }, groups: { [SPLITS.groups[0].id]: 'as' }, stats: { EPAplay_off: 'f', 'passing:TEPA': 'p' } };
+    const mine = { votes: { [q.id]: q.rec }, notes: { general: 'ok', [`f_${f0}`]: 'keep' }, levels: { [f0]: 'p' }, groups: { [SPLITS.groups[0].id]: 'as' }, stats: { EPAplay_off: 'f', 'passing:TEPA': 'p' }, past: { 'g_g-teams': 'p', 'f_board-team-stats': 't', 's_EPAplay': 'l', 'a_t-main': 'f' } };
     const changes: SplitChange[] = Object.entries(mine).flatMap(([part, o]) => Object.entries(o).map(([k, v]) => ({ f: `${part}/${k}`, v })));
     const body = { me: 'jack', changes };
     const saved = () => JSON.parse(data.get(splitKey('jack'))!) as SplitRecord;
@@ -189,10 +192,10 @@ describe('split votes', () => {
 
     it('keeps only answers to what the page asks, and reads past a broken record', async () => {
         const c = cleanAnswers({
-            votes: { [q.id]: 'nope', gone: 'a', constructor: 'a' }, levels: { [f0]: 'toString', [items[1].id]: 'f' }, groups: { nope: 'as' }, stats: { EPAplay_off: 'r', nope: 'f', constructor: 'f' },
+            votes: { [q.id]: 'nope', gone: 'a', constructor: 'a' }, levels: { [f0]: 'toString', [items[1].id]: 'f' }, groups: { nope: 'as' }, stats: { EPAplay_off: 'r', nope: 'f', constructor: 'f' }, past: { 's_nope': 'p', 'f_cfb-stadiums': 'p', 'f_board-team-stats': 'x' },
             notes: { general: 'y'.repeat(5000), f_nope: 'x', [q.id]: '  ', [q2.id]: 3 }, extra: 1,
         })!;
-        expect(c).toEqual({ votes: {}, levels: { [items[1].id]: 'f' }, groups: {}, stats: {}, notes: { general: 'y'.repeat(GENERAL_MAX) } });
+        expect(c).toEqual({ votes: {}, levels: { [items[1].id]: 'f' }, groups: {}, stats: {}, past: {}, notes: { general: 'y'.repeat(GENERAL_MAX) } });
         await post({ me: 'jack', changes: [{ f: 'votes/gone', v: 'a' }, { f: 'constructor', v: 'a' }, { f: '__proto__/x', v: 'a' }, { f: `votes/${q.id}`, v: 'nope' }] });
         expect(saved()).toMatchObject({ ...blank(), at: {} });
         data.set('splitvote:broken', '{"user":"broken"}');
@@ -217,12 +220,45 @@ describe('split votes', () => {
     });
 });
 
+describe('past seasons', () => {
+    it('follow the page, then its group, then the rule, and otherwise stay as today', () => {
+        const a = blank();
+        expect(pastWanted(a, 'f_x', 'g_y')).toEqual({ v: null, from: 'today' });
+        a.votes.past = 'leave';
+        expect(pastWanted(a, 'f_x', 'g_y').v).toBe(null);
+        a.votes.past = 'plus';
+        expect(pastWanted(a, 'f_x', 'g_y')).toEqual({ v: 'p', from: 'rule' });
+        a.past.g_y = 't';
+        expect(pastWanted(a, 'f_x', 'g_y')).toEqual({ v: 't', from: 'parent' });
+        a.past.f_x = 'f';
+        expect(pastWanted(a, 'f_x', 'g_y')).toEqual({ v: 'f', from: 'own' });
+    });
+    it('say what each page does today', () => {
+        const now = (id: string) => pastToday(items.find((i) => i.id === id)!);
+        expect(['board-team-stats', 'board-player-stats', 'board-coaches', 'nfl-coordinators', 'team-leaders', 'nfl-player-war'].map(now)).toEqual(['t', 't', 'p', 'p', 'p', 'f']);
+        const rule = asked.find((q) => q.id === 'past')!.options.map((o) => o.id);
+        expect(rule).toEqual(expect.arrayContaining(['plus', 'seasons', 'free', 'leave']));
+    });
+});
+
 describe('two tabs of one person', () => {
     it('takes newer answers but keeps the ones not saved yet', () => {
         const here = { answers: { ...blank(), votes: { a: '2', b: '1' } }, at: { 'votes/a': 1, 'votes/b': 1 } };
         const there = { answers: { ...blank(), votes: { a: '9', b: '3' }, notes: { a: 'n' } }, at: { 'votes/a': 5, 'votes/b': 5, 'notes/a': 5 } };
         const m = merge(here, there, new Set(['votes/a']));
-        expect(m).toEqual({ answers: { ...blank(), votes: { a: '2', b: '3' }, notes: { a: 'n' } }, at: there.at, lost: [] });
+        expect(m).toEqual({ answers: { ...blank(), votes: { a: '2', b: '3' }, notes: { a: 'n' } }, at: { 'votes/a': 1, 'votes/b': 5, 'notes/a': 5 }, lost: [] });
+    });
+    it('ends on the newer answer when it arrives while an older save is still under way', () => {
+        const said = (v: string, t: number) => ({ answers: { ...blank(), votes: { a: v } }, at: { 'votes/a': t } });
+        // saved here at 200, not answered yet; the list already has another device's from 300
+        const during = merge({ answers: said('mine', 0).answers, at: {} }, said('remote', 300), new Set(['votes/a']));
+        expect(during.answers.votes.a).toBe('mine');
+        const answered = merge(during, said('mine', 200), new Set());
+        expect(merge(answered, said('remote', 300), new Set())).toEqual({ ...said('remote', 300), lost: [] });
+    });
+    it('forgets a stored answer to what the page no longer asks', () => {
+        const d = { answers: { ...blank(), votes: { a: '1', gone: '2' } }, at: { 'votes/a': 1, 'votes/gone': 2 }, touched: ['votes/gone', 'votes/a'] };
+        expect(prune(d, (f) => f === 'votes/a')).toEqual({ answers: { ...blank(), votes: { a: '1' } }, at: { 'votes/a': 1 }, touched: ['votes/a'] });
     });
     it('stores its draft beside the other tab’s, and drops what has been saved', () => {
         const one = draftOf({ answers: { ...blank(), levels: { x: 'p' } }, at: {} }, new Set(['levels/x']), null, new Set());
@@ -244,5 +280,5 @@ it('votes stay opinions: only the page and its route read them', () => {
     const src = join(import.meta.dirname, '../src');
     const users = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(ts|astro|svelte|js|mjs)$/.test(f))
         .filter((f) => /splitVotes|splitItems|\/splitStats'|splitvote:/.test(readFileSync(join(src, f), 'utf8'))).map((f) => f.replaceAll('\\', '/')).sort();
-    expect(users).toEqual(['admin/splitState.ts', 'components/admin/SplitAnswer.astro', 'pages/admin/api/split-vote.ts', 'pages/admin/splits.astro', 'utils/splitStats.ts', 'utils/splitVotes.ts']);
+    expect(users).toEqual(['admin/splitState.ts', 'components/admin/SplitAnswer.astro', 'components/admin/SplitPast.astro', 'pages/admin/api/split-vote.ts', 'pages/admin/splits.astro', 'utils/splitStats.ts', 'utils/splitVotes.ts']);
 });

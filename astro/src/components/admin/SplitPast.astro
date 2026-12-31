@@ -1,0 +1,15 @@
+---
+/** On /admin/splits: the choice for past seasons of one page, group, stat or family. The first entry follows what holds it. */
+import { PAST_VOTE } from '../../utils/splitVotes';
+interface Props { of: string; name: string; parent?: string; today?: keyof typeof PAST_VOTE }
+const { of, name, parent, today } = Astro.props;
+---
+<div class="past">
+    <label><span>Past seasons</span>
+        <select class="p-1" data-p={of} data-up={parent} data-was={today && PAST_VOTE[today]} aria-label={`Past seasons of ${name}`}>
+            <option value="">As today</option>
+            {Object.entries(PAST_VOTE).map(([k, t]) => <option value={k}>{t}</option>)}
+        </select>
+    </label>
+    <span class="who" data-wp={of}></span>
+</div>

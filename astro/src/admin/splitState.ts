@@ -2,12 +2,12 @@ import type { SplitAnswers } from '../utils/splitVotes';
 
 // What the /admin/splits page does with answers in the browser, apart from the page so it can be tested.
 
-const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats'] as const;
+const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past'] as const;
 type Part = (typeof PARTS)[number];
 
-export const blank = (): SplitAnswers => ({ votes: {}, notes: {}, levels: {}, groups: {}, stats: {} });
+export const blank = (): SplitAnswers => ({ votes: {}, notes: {}, levels: {}, groups: {}, stats: {}, past: {} });
 export const copyOf = (a?: Partial<SplitAnswers> | null): SplitAnswers =>
-    ({ votes: { ...a?.votes }, notes: { ...a?.notes }, levels: { ...a?.levels }, groups: { ...a?.groups }, stats: { ...a?.stats } });
+    ({ votes: { ...a?.votes }, notes: { ...a?.notes }, levels: { ...a?.levels }, groups: { ...a?.groups }, stats: { ...a?.stats }, past: { ...a?.past } });
 
 const split = (f: string) => { const cut = f.indexOf('/'); return [f.slice(0, cut) as Part, f.slice(cut + 1)] as const; };
 /** One answer, by its `part/key`. */
@@ -29,9 +29,9 @@ export function merge(here: Dated, there: Dated, held: ReadonlySet<string>): Dat
     const lost: string[] = [];
     for (const f of new Set([...Object.keys(here.at), ...Object.keys(there.at)])) {
         const [a, b] = [here.at[f] ?? 0, there.at[f] ?? 0];
-        if (b > a) at[f] = b;
+        // a time moves only with its value: a newer one found while a save is under way must still win once it is answered
         if (held.has(f)) continue;
-        if (b > a) setValue(answers, f, valueOf(there.answers, f));
+        if (b > a) { at[f] = b; setValue(answers, f, valueOf(there.answers, f)); }
         else if (a > b) lost.push(f);
     }
     return { answers, at, lost };
@@ -40,6 +40,12 @@ export function merge(here: Dated, there: Dated, held: ReadonlySet<string>): Dat
 /** What one tab keeps in the browser: its answers, plus those another tab has stored and not saved yet. `done` was
  *  just saved here, so it is no longer waiting, whoever stored it. */
 export interface Draft extends Dated { touched: string[] }
+/** A stored draft without what the page no longer asks, which the server would refuse and the page send forever. */
+export function prune(d: Draft, asked: (f: string) => boolean): Draft {
+    const answers = blank();
+    for (const part of PARTS) for (const [k, v] of Object.entries(d.answers[part])) if (asked(`${part}/${k}`)) answers[part][k] = v;
+    return { answers, at: Object.fromEntries(Object.entries(d.at).filter(([f]) => asked(f))), touched: d.touched.filter(asked) };
+}
 export function draftOf(here: Dated, held: ReadonlySet<string>, stored: Draft | null, done: ReadonlySet<string>): Draft {
     if (!stored) return { answers: here.answers, at: here.at, touched: [...held] };
     const { answers, at } = merge(here, stored, held);
@@ -54,6 +60,15 @@ export function wanted(a: SplitAnswers, item: { id: string; level: string; group
     return a.levels[item.id] ?? (g === 'as' ? item.level : g ?? null);
 }
 
+/** What one person wants for past seasons: their own choice for `key`, else for what holds it (`parent`), else the rule they
+ *  voted for; null when they have said nothing, so it stays as today. `from` says which of them it is. */
+export function pastWanted(a: SplitAnswers, key: string, parent: string | null): { v: string | null; from: 'own' | 'parent' | 'rule' | 'today' } {
+    if (a.past[key]) return { v: a.past[key], from: 'own' };
+    if (parent && a.past[parent]) return { v: a.past[parent], from: 'parent' };
+    const rule = ({ plus: 'p', seasons: 'p', free: 'f' } as Record<string, string>)[a.votes.past];
+    return rule ? { v: rule, from: 'rule' } : { v: null, from: 'today' };
+}
+
 export interface Cell { k: string; base: string; side: string; cut: string }
 export interface LooseEnd { why: string; keys: string[] }
 const SIDE = { net: 'net', off: 'offense', def: 'defense' } as Record<string, string>;
@@ -62,7 +77,7 @@ const CUT = { all: '', pass: ' on passes', rush: ' on runs' } as Record<string, 
 const MADE_OF: [string, ...string[]][] = [
     ['EPAgame', 'TEPA'], ['yardsgame', 'yards'], ['playsgame', 'plays'], ['drivesgame', 'drives'], ['rushrate', 'passrate'],
     ['TEPA', 'EPAplay', 'plays'], ['EPAplay', 'TEPA', 'plays'], ['EPAdrive', 'TEPA', 'drives'], ['yardsplay', 'yards', 'plays'],
-    ['yardsdrive', 'yards', 'drives'], ['playsdrive', 'plays', 'drives'], ['available_yards_pct', 'total_gained_yards', 'total_available_yards'],
+    ['yards', 'yardsplay', 'plays'], ['drives', 'yards', 'yardsdrive'], ['yardsdrive', 'yards', 'drives'], ['playsdrive', 'plays', 'drives'], ['available_yards_pct', 'total_gained_yards', 'total_available_yards'],
 ];
 const PLAYER_MADE_OF: [string, ...string[]][] = [
     ['passing:TEPA', 'passing:EPAplay', 'passing:dropbacks'], ['passing:yardsdropback', 'passing:sack_adj_yards', 'passing:dropbacks'], ['passing:comppct', 'passing:comp', 'passing:comppct_n'],

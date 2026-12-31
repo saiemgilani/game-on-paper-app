@@ -1,5 +1,6 @@
 import type { AdminUser } from './adminSession';
 import data from '../admin/splitItems.json';
+import { PLUS_BOARD_VIEWS } from './plus';
 import { STAT_SCOPES, STATS } from './splitStats';
 
 // Votes and comments on what should be Free, Plus or Pro (/admin/splits). Opinions only: no flag, lock or price reads
@@ -16,7 +17,7 @@ export interface SplitPicture { pic: string; name: string; go: string; id: strin
 export interface SplitOption { id: string; title: string; note: string }
 export interface SplitQuestion { id: string; title: string; locked: string; free: string; now: string; rec: string; options: SplitOption[]; pics: SplitPicture[] }
 export interface SplitSection { id: string; title: string; lead: string; items: SplitQuestion[] }
-export interface SplitItem { id: string; level: Level | '-'; name: string; what: string; path: string; question: string; go: string; pic: string; nopic: string }
+export interface SplitItem { id: string; level: Level | '-'; name: string; what: string; path: string; question: string; go: string; pic: string; nopic: string; seasons: boolean }
 export interface SplitGroup { id: string; title: string; items: SplitItem[] }
 export const SPLITS = data as { asOf: string; questions: SplitSection[]; groups: SplitGroup[]; inLine: string[]; statPics: SplitPicture[] };
 
@@ -26,7 +27,10 @@ export const GROUP_VOTE = { as: 'As set today', f: 'All free', p: 'All Plus', r:
 
 export const STAT_VOTE = { f: 'Free', p: 'Plus' } as const;
 
-export const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats'] as const;
+/** What a page or stat does with past seasons, whatever this season is. */
+export const PAST_VOTE = { f: 'Free', t: 'Top 25 free', l: 'Last season free, older Plus', p: 'Plus' } as const;
+
+export const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past'] as const;
 export type SplitAnswers = Record<(typeof PARTS)[number], Record<string, string>>;
 /** `at` holds `part/key`, for a cleared answer too, so an old copy never brings it back. */
 export interface SplitRecord extends SplitAnswers { user: string; name: string; role: AdminUser['role']; ts: number; at: Record<string, number> }
@@ -50,6 +54,15 @@ const itemIds = new Set(SPLITS.groups.flatMap((g) => g.items.map((i) => i.id)));
 const groupIds = new Set(SPLITS.groups.map((g) => g.id));
 const statKeys = new Set(STATS.map((s) => s.k));
 const familyIds = new Set(STAT_SCOPES.flatMap((s) => s.families.map((f) => f.id)));
+/** Past seasons are chosen for a group of pages (g_), a page (f_), a family of stats (a_) or one stat with all its parts (s_). */
+const pastKeys = new Set([
+    ...SPLITS.groups.filter((g) => g.items.some((i) => i.seasons)).flatMap((g) => [`g_${g.id}`, ...g.items.filter((i) => i.seasons).map((i) => `f_${i.id}`)]),
+    ...STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => [`a_${f.id}`, ...f.rows.map((r) => `s_${r.id}`)])),
+]);
+const boardsPlus = new Set(['board-coaches', ...Object.values(PLUS_BOARD_VIEWS).map((v) => v.flag)]);
+/** What a page's past seasons are set to today, once Plus opens. */
+export const pastToday = (i: SplitItem): keyof typeof PAST_VOTE => (i.level === 'p' || i.level === 'r' || boardsPlus.has(i.id) ? 'p'
+    : i.id === 'board-team-stats' || i.id === 'board-player-stats' ? 't' : 'f');
 const isNoteKey = (k: string) => k === 'general' || choices.has(k) || (k.startsWith('s_') && familyIds.has(k.slice(2)))
     || (k.startsWith('f_') && itemIds.has(k.slice(2))) || (k.startsWith('g_') && groupIds.has(k.slice(2)));
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -70,13 +83,14 @@ export function cleanAnswers(v: unknown): SplitAnswers | null {
         levels: keep('levels', (k, x) => itemIds.has(k) && Object.hasOwn(LEVEL_NAME, x)),
         groups: keep('groups', (k, x) => groupIds.has(k) && Object.hasOwn(GROUP_VOTE, x)),
         stats: keep('stats', (k, x) => statKeys.has(k) && Object.hasOwn(STAT_VOTE, x)),
+        past: keep('past', (k, x) => pastKeys.has(k) && Object.hasOwn(PAST_VOTE, x)),
     };
 }
 
 const known = (f: string) => {
     const [part, key] = [f.slice(0, f.indexOf('/')), f.slice(f.indexOf('/') + 1)];
     return part === 'votes' ? choices.has(key) : part === 'notes' ? isNoteKey(key) : part === 'levels' ? itemIds.has(key)
-        : part === 'groups' ? groupIds.has(key) : part === 'stats' && statKeys.has(key);
+        : part === 'groups' ? groupIds.has(key) : part === 'stats' ? statKeys.has(key) : part === 'past' && pastKeys.has(key);
 };
 const time = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
 
@@ -90,7 +104,7 @@ export function readChanges(v: unknown): SplitChange[] | null {
 
 /** `had` with the changes in it. A new answer is stamped `now`; one sent again keeps its time, and loses to a newer one. */
 export function applyChanges(had: SplitRecord | null, changes: SplitChange[], now: number): SplitAnswers & { at: Record<string, number> } {
-    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups }, stats: { ...had?.stats } };
+    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups }, stats: { ...had?.stats }, past: { ...had?.past } };
     const at = { ...had?.at };
     for (const c of changes) {
         const cut = c.f.indexOf('/');

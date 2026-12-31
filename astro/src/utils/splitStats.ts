@@ -1,3 +1,4 @@
+import { COACH_IS_TEAM, looseEnds } from '../admin/splitState';
 import { CHART_PRESETS } from './chartPresets';
 import { isPlusTeamMetric, metricTitle } from './chartBuilder';
 import { COACH_BOARDS } from './coaches';
@@ -93,6 +94,20 @@ export const STATS: Stat[] = STAT_SCOPES.flatMap((s) => s.families.flatMap((f) =
 const inCharts = new Set(CHART_PRESETS.flatMap((p) => [p.x, p.y]));
 const splitsShown = /^(EPAplay|success|yardsplay)_(off|def)_(pass|rush)$|^havoc_(off|def)$/;
 const moreLocked = /^EPA(drive|game)_|^start_position_margin$|^red_zone_success_|_strength_faced$/;
+/** Rows by the name `looseEnds` calls them. */
+export const STAT_NAMES: Record<string, string> = Object.fromEntries(STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.map((r) => [r.cells.length === 1 && !r.cells[0].side ? r.cells[0].k : r.id, r.name]))));
+/** The coach columns that repeat a team stat, which a whole answer sets to the same level. */
+export const COACH_FOLLOWS = Object.entries(COACH_IS_TEAM).map(([c, t]) => [`coach:${c}`, t] as const);
+const teamKeys = new Set(TEAM_STATS.map((s) => s.k));
+/** What doesn't fit when `free` is free and every other team stat is Plus. */
+export function answerGaps(free: ReadonlySet<string>) {
+    const coach = new Map<string, string>(COACH_FOLLOWS);
+    return looseEnds(STATS, (k) => { const t = coach.get(k) ?? k; return teamKeys.has(t) ? (free.has(t) ? 'f' : 'p') : null; }, STAT_NAMES, [...CHART_PRESETS]);
+}
+/** The main numbers and the ready-made charts, with everything opened that they give away or that would leave one side out. */
+const fitting = new Set([...boardFree, ...inCharts]);
+for (let gaps = answerGaps(fitting); gaps.length; gaps = answerGaps(fitting)) for (const k of gaps.flatMap((g) => g.keys)) fitting.add(COACH_IS_TEAM[k.replace(/^coach:/, '')] ?? k);
+
 /** Whole answers for the team stats. `free` lists what stays free; every other team stat is Plus. `good` and `cost` are why and what it takes. */
 export const STAT_STARTS = ([
     ['main', 'Only the 12 main numbers', (s) => s.today === 'f',
@@ -101,6 +116,9 @@ export const STAT_STARTS = ([
     ['some', 'The 12 main numbers, plus pass, run and havoc', (s) => s.today === 'f' || splitsShown.test(s.k),
         'Adds EPA, success rate and yards per play on passes and on runs, and havoc rate, for offense and defense: how good is the pass game, the run game, the defense against each.',
         'The Offense and Defense boards would open those seven columns each, which Plus holds back there now.'],
+    ['fits', 'The main numbers and the ready-made charts, made to fit', (s) => fitting.has(s.k),
+        'The one answer with nothing to fix. All 14 ready-made charts work for everyone, offense always matches defense, and nothing Plus can be worked out from something free.',
+        'It opens more than the charts need, because free numbers give others away: with EPA per play and plays free, total EPA is a multiplication.'],
     ['charts', 'Only what the ready-made charts use', (s) => inCharts.has(s.k),
         'All 14 ready-made charts keep working for everyone, and nothing else is free.',
         'The list is uneven, because it follows the charts. It has pass rate for the offense only, for example.'],

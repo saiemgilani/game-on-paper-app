@@ -1,12 +1,10 @@
 ---
 /** On /admin/splits: one whole answer for the team stats, with what it frees, what it locks and what does not fit. */
-import { looseEnds } from '../../admin/splitState';
 import { CHART_PRESETS } from '../../utils/chartPresets';
-import { familyLists, STATS, TEAM_STATS, type STAT_STARTS } from '../../utils/splitStats';
-interface Props { answer: (typeof STAT_STARTS)[number]; names: Record<string, string>; suggested?: boolean }
-const { answer, names, suggested } = Astro.props;
+import { answerGaps, familyLists, TEAM_STATS, type STAT_STARTS } from '../../utils/splitStats';
+interface Props { answer: (typeof STAT_STARTS)[number]; suggested?: boolean }
+const { answer, suggested } = Astro.props;
 const free = new Set(answer.free);
-const team = new Set(TEAM_STATS.map((s) => s.k));
 const lost = TEAM_STATS.filter((s) => !free.has(s.k) && s.today !== 'p').length;
 const already = TEAM_STATS.filter((s) => s.today === 'p').length;
 const lists = [
@@ -15,13 +13,13 @@ const lists = [
     { title: `Plus already (${already})`, tone: '', families: familyLists((s) => s.today === 'p') },
 ].filter((l) => l.families.length);
 const open = CHART_PRESETS.filter((c) => free.has(c.x) && free.has(c.y));
-const gaps = looseEnds(STATS, (k) => (team.has(k) ? (free.has(k) ? 'f' : 'p') : null), names);
+const gaps = answerGaps(free);
 ---
 <div class="answer p-3">
     <div class="ahead">
         <div>
             <h4 class="mb-1">{answer.title}{suggested && <> <span class="pick">Claude’s suggestion</span></>}</h4>
-            <p class="mb-1"><b class="F">{free.size} free</b>, <b class="P">{TEAM_STATS.length - free.size} Plus</b>. {lost ? `Visitors lose ${lost} they can chart today.` : 'Visitors lose nothing.'}</p>
+            <p class="mb-1"><b class="F">{free.size} free</b>, <b class="P">{TEAM_STATS.length - free.size} Plus</b>. {lost ? `Visitors lose ${lost} they can chart today.` : 'Visitors lose nothing.'} {gaps.length ? `${gaps.length} notice${gaps.length > 1 ? 's' : ''} about picks that don’t fit.` : 'Everything fits together.'}</p>
         </div>
         <button type="button" class="px-3 py-2" data-start={answer.id}>Use this</button>
     </div>
@@ -38,7 +36,7 @@ const gaps = looseEnds(STATS, (k) => (team.has(k) ? (free.has(k) ? 'f' : 'p') : 
             ))}
         </div>
         <p class="mt-3 mb-1"><b>Ready-made charts:</b> {open.length === CHART_PRESETS.length ? 'all 14 still open for everyone.' : open.length ? `${open.length} of ${CHART_PRESETS.length} still open for everyone: ${open.map((c) => c.label).join(', ')}.` : 'none would open for everyone.'}</p>
-        <p class="mb-0"><b>Does it fit together?</b> {gaps.length ? '' : 'Yes: nothing Plus can be worked out from something free.'}</p>
+        <p class="mb-0"><b>Does it fit together?</b> {gaps.length ? '' : 'Yes.'}</p>
         {gaps.length > 0 && <ul class="mb-0 ps-3">{gaps.map((g) => <li>{g.why}</li>)}</ul>}
     </details>
 </div>
