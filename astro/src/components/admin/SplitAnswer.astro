@@ -1,0 +1,44 @@
+---
+/** On /admin/splits: one whole answer for the team stats, with what it frees, what it locks and what does not fit. */
+import { CHART_PRESETS } from '../../utils/chartPresets';
+import { answerGaps, familyLists, FREE_CHARTS, TEAM_STATS, type STAT_STARTS } from '../../utils/splitStats';
+interface Props { answer: (typeof STAT_STARTS)[number]; suggested?: boolean }
+const { answer, suggested } = Astro.props;
+const free = new Set(answer.free);
+const lost = TEAM_STATS.filter((s) => !free.has(s.k) && s.today !== 'p').length;
+const already = TEAM_STATS.filter((s) => s.today === 'p').length;
+const lists = [
+    { title: `Stays free (${free.size})`, tone: 'F', families: familyLists((s) => free.has(s.k)) },
+    { title: `Turns Plus (${lost}): free in the chart builder today`, tone: 'P', families: familyLists((s) => !free.has(s.k) && s.today !== 'p') },
+    { title: `Plus already (${already})`, tone: '', families: familyLists((s) => s.today === 'p') },
+].filter((l) => l.families.length);
+const open = FREE_CHARTS.filter((c) => free.has(c.x) && free.has(c.y));
+const shut = CHART_PRESETS.filter((c) => c.plus).map((c) => c.label);
+const gaps = answerGaps(free);
+---
+<div class="answer p-3">
+    <div class="ahead">
+        <div>
+            <h4 class="mb-1">{answer.title}{suggested && <> <span class="pick">Claude’s suggestion</span></>}</h4>
+            <p class="mb-1"><b class="F">{free.size} free</b>, <b class="P">{TEAM_STATS.length - free.size} Plus</b>. {lost ? `Visitors lose ${lost} they can chart today.` : 'Visitors lose nothing.'} {gaps.length ? `${gaps.length} notice${gaps.length > 1 ? 's' : ''} about picks that don’t fit.` : 'Everything fits together.'}</p>
+        </div>
+        <button type="button" class="px-3 py-2" data-start={answer.id}>Use this</button>
+    </div>
+    <p class="mb-1">{answer.good}</p>
+    <p class="dim mb-0">{answer.cost}</p>
+    {(answer.id === 'fits' || answer.id === 'charts') && <p class="mb-0" data-live={answer.id}></p>}
+    <details>
+        <summary class="py-2">See every stat in it</summary>
+        <div class="alists">
+            {lists.map((l) => (
+                <div>
+                    <h5 class:list={['mb-1', l.tone]}>{l.title}</h5>
+                    {l.families.map((f) => <><b class="d-block mt-2">{f.title}</b><ul class="list-unstyled mb-0">{f.rows.map((r) => <li>{r.name}: <span class="dim">{r.parts}</span></li>)}</ul></>)}
+                </div>
+            ))}
+        </div>
+        <p class="mt-3 mb-1"><b>Ready-made charts:</b> {open.length === FREE_CHARTS.length ? `all ${open.length} free ones still open for everyone.` : open.length ? `${open.length} of ${FREE_CHARTS.length} free ones still open for everyone: ${open.map((c) => c.label).join(', ')}.` : 'none would open for everyone.'} Plus already: {shut.join(' and ')}.</p>
+        <p class="mb-0"><b>Does it fit together?</b> {gaps.length ? '' : 'Yes.'}</p>
+        {gaps.length > 0 && <ul class="mb-0 ps-3">{gaps.map((g) => <li>{g.why}</li>)}</ul>}
+    </details>
+</div>

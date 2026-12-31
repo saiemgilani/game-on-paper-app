@@ -52,7 +52,7 @@ const pool = league === 'nfl' ? 'NFL' : 'FBS';
         </div>
     </div>}
     {v2 && isFeatureEnabled('chart-presets', Astro.locals) && <ChartPresets league={league} season={season} x={metricX} y={metricY} points={player ? null : points} registry={registry} />}
-    <ChartBuilder client:only season={season} x={metricX} y={metricY} points={points} league={league} {...v2Props} {...registryProps} {...playerProps} {...groupProps} {...(plus ? { plus, sharedMetrics: isFeatureEnabled('team-leaders', Astro.locals) } : {})}>
+    <ChartBuilder client:only season={season} x={metricX} y={metricY} points={points} league={league} {...v2Props} {...registryProps} {...playerProps} {...groupProps} {...(plus ? { plus, sharedMetrics: isFeatureEnabled('team-leaders', Astro.locals), plusPairs: v2 && isFeatureEnabled('chart-presets', Astro.locals) } : {})}>
         <!-- The chart controls are client:only. At a viewport tall it keeps the footer below
              the fold until the builder (controls, chart and its table, always taller) replaces it: phone CLS was 0.36. -->
         <div slot="fallback" style="min-height: 100vh"><FallbackSpinner /></div>

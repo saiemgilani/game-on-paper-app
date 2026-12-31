@@ -108,6 +108,7 @@ import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
+import { CHART_PRESETS, presetUrl } from '../src/utils/chartPresets';
 import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
 import { BOX_CSV_COLUMNS, playerSectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPrices, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
@@ -639,9 +640,14 @@ describe('the public pages Plus gates', () => {
         // the six bases on every side and split the builder offers: 33 columns
         expect(SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter((c) => !c.endsWith('_rank') && isPlusBuilderMetric(c))).toHaveLength(33);
         for (const m of ['yards_off', 'EPAplay_off', 'total_available_yards_off', 'adj_off_epa', 'success_def_pass']) expect(isPlusBuilderMetric(m), m).toBe(false);
+        // the two ready-made charts Saiem put in Plus: the pair is, each stat with another isn't
+        const pairs = CHART_PRESETS.filter((c) => c.plus);
+        expect(pairs).toHaveLength(2);
         const gated = ['/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa', '/charts/builder?x=EPAplay_off&y=opportunity_rate_def_rank', '/charts/builder?x=EPAplay_off&y=havoc_def_pass',
-            '/nfl/charts/builder?x=opportunity_rate_off&y=success_def', '/charts/builder?entity=player&category=passing&season=2025'];
-        const free = ['/charts/builder', '/charts/builder?season=2025&x=EPAplay_off&y=success_def', '/nfl/charts/builder?x=adj_off_epa&y=adj_def_epa'];
+            '/nfl/charts/builder?x=opportunity_rate_off&y=success_def', '/charts/builder?entity=player&category=passing&season=2025',
+            ...pairs.flatMap((c) => [presetUrl('cfb', 2025, c), presetUrl('nfl', 2025, { ...c, x: c.y, y: c.x })])];
+        const free = ['/charts/builder', '/charts/builder?season=2025&x=EPAplay_off&y=success_def', '/nfl/charts/builder?x=adj_off_epa&y=adj_def_epa',
+            ...pairs.flatMap((c) => [`/charts/builder?x=${c.x}&y=success_def`, `/charts/builder?x=success_def&y=${c.y}`])];
         for (const p of gated) {
             const { res } = await run(p, { preview: true });
             expect(res.status, p).toBe(302);
@@ -651,6 +657,12 @@ describe('the public pages Plus gates', () => {
         for (const p of free) expect((await run(p, { preview: true })).res.headers.get('Location'), p).toBeNull();
         // flag off for the viewer: every chart is today's, cacheable
         for (const p of gated) expect((await run(p)).res.headers.get('Cache-Control'), p).toBeNull();
+        // the ready-made list off: its pairs are ordinary charts
+        const presets = FLAGS['chart-presets'];
+        try {
+            FLAGS['chart-presets'] = 'off';
+            for (const c of pairs) expect((await run(presetUrl('cfb', 2025, c), { preview: true })).res.headers.get('Location'), c.label).toBeNull();
+        } finally { FLAGS['chart-presets'] = presets; }
         // Players mode is gated only where its flags render it; off, the route draws teams, so only the axes count
         FLAGS['gop-plus'] = 'on';
         const was = FLAGS['chart-builder-players'];

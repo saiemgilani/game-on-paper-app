@@ -1,0 +1,15 @@
+---
+/** On /admin/splits: a desktop picture of a page, which opens large, and the clicks that lead there. */
+interface Props { name: string; pic: string; steps: string[]; nopic?: string; caption?: boolean }
+const { name, pic, steps, nopic, caption } = Astro.props;
+const [first, address] = steps;
+---
+<figure class="shot mb-0">
+    {pic && <button type="button" class="p-0" data-shot={name}><img src={`/assets/img/splits/${pic}.webp`} width="1152" height="900" loading="lazy" decoding="async" alt="" /><span class="visually-hidden">Open a large picture of {name}</span></button>}
+    <figcaption>
+        {caption && <b>{name}</b>}
+        {!pic && nopic && <span class="d-block">No picture. {nopic}</span>}
+        {first === 'no menu link' ? <span class="d-block">No menu link yet. Type <code>gameonpaper.com/preview{address}</code></span>
+            : <ol class="steps list-unstyled mb-0" aria-label={`How to get to ${name}`}>{steps.map((s) => <li>{s}</li>)}</ol>}
+    </figcaption>
+</figure>

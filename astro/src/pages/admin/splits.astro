@@ -1,0 +1,885 @@
+---
+export const prerender = false;
+
+import SplitAnswer from '../../components/admin/SplitAnswer.astro';
+import SplitPast from '../../components/admin/SplitPast.astro';
+import SplitPage from '../../components/admin/SplitPage.astro';
+import GenericPage from '../../layouts/GenericPage.astro';
+import { canVote } from '../../utils/flagVotes';
+import { splitSteps } from '../../utils/splitSteps';
+import { CHART_PRESETS } from '../../utils/chartPresets';
+import { CHART_COSTS, COACH_FOLLOWS, STAT_NAMES, STAT_SCOPES, STAT_STARTS, STATS, type Stat } from '../../utils/splitStats';
+import { CHANGES_MAX, CHART_VOTE, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, PAST_VOTE, pastToday, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitPicture } from '../../utils/splitVotes';
+
+// Votes on what should be Free, Plus or Pro. src/middleware.ts keeps /admin/** to signed-in admins; what is saved
+// here is an opinion and changes nothing on the site (utils/splitVotes.ts).
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+if (Astro.locals.adminAuthed !== true) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+
+const user = Astro.locals.adminUser;
+const voter = canVote(user) ? user! : null;
+const { questions, groups, inLine, statPics } = SPLITS;
+const asked = questions.flatMap((s) => s.items);
+const items = groups.flatMap((g) => g.items);
+const titleOf = new Map([...asked.map((q) => [q.id, q.title] as const), ['stats', 'Stat by stat'] as const]);
+const itemOf = new Map(items.map((i) => [i.id, i]));
+/** A picture's name and clicks: the item's it is of, or its own. */
+const pictured = (p: SplitPicture) => { const i = itemOf.get(p.id); return { pic: p.pic, name: p.name || i!.name, steps: splitSteps(p.go || (i?.go ?? ''), i?.path ?? '') }; };
+const LEVELS = ['f', 's', 'p', 'r', '-'] as const;
+const WORD = { f: 'free', s: 'part Plus', p: 'Plus', r: 'Pro', '-': 'not set' };
+const mix = (g: SplitGroup) => LEVELS.map((l) => [g.items.filter((i) => i.level === l).length, WORD[l]] as const)
+    .filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ');
+const nav = [[questions[0].id, 'Two rules'], ['stats', 'Stat by stat'], ...questions.slice(1, 2).map((s) => [s.id, 'More questions']), ['all', 'Everything in preview'], ...groups.map((g) => [g.id, g.title]), ['fine', 'Already in line'], ['anything', 'Anything else']];
+const TEAM_N = STATS.filter((s) => s.side).length;
+const NOW = { f: 'free', p: 'Plus', m: 'mixed' } as const;
+const nowOf = (cells: Stat[]) => (['f', 'm', 'p'] as const).map((l) => [cells.filter((c) => c.today === l).length, NOW[l]] as const).filter(([n]) => n)
+    .map(([n, w], _, a) => (a.length === 1 ? w : `${n} ${w}`)).join(', ');
+const CUTS = [['all', 'All plays'], ['pass', 'Passes'], ['rush', 'Runs']] as const;
+const SIDES = [['net', 'Net'], ['off', 'Offense'], ['def', 'Defense']] as const;
+const blob = JSON.stringify({
+    me: voter?.user ?? null,
+    questions: asked.map((q) => ({ id: q.id, title: q.title, rec: q.rec, options: Object.fromEntries(q.options.map((o) => [o.id, o.title])) })),
+    groups: groups.map((g) => ({ id: g.id, title: g.title })),
+    items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
+    stats: STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.flatMap((r) => r.cells.map(({ k, base, side, cut, today, label }) => ({ k, base, side, cut, today, label, row: r.id, fam: f.id, scope: s.id }))))),
+    families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names: STAT_NAMES, starts: STAT_STARTS.map(({ id, free }) => ({ id, free })), follows: COACH_FOLLOWS, charts: CHART_PRESETS,
+    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE, PAST_VOTE, CHART_VOTE,
+}).replace(/</g, '\\u003c');
+const title = 'Free, Plus and Pro splits';
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={title} slug="/admin/splits" breadcrumbs={[]} noAnalytics>
+<main class="container py-3 splits">
+    <a class="text-reset" href="/admin">← Admin</a>
+    <h1 class="my-3">What should be free, Plus or Pro?</h1>
+    <p class="mb-2">Everything in preview on Game on Paper is here: {items.length} features, stats, tools and services. Before them come two rules, every stat on its own ({STATS.length} of them, one by one or in groups), and {asked.length - questions[0].items.length} questions where one page locks what another shows.</p>
+    <p class="mb-2">Vote on a whole group with one tap, then open it only to change the items you disagree with. Votes and comments save as you go, and everyone with an admin account sees them. Nothing changes on the site until Saiem decides.</p>
+    <p class="mb-2">Every page has a desktop picture: click it to see it large. Under it are the clicks that lead there: the league switch at the top first, then the new menu. <a class="text-reset" href="/preview/?view_as=admin&view_menu=new" target="_blank" rel="noopener">Open the site with the new menu</a> and follow them, or use the direct link.</p>
+    {!voter && <p class="warn p-2"><b>This sign-in can read the votes but not save any.</b> Sign in with your own account to vote.</p>}
+
+    <nav class="jump mt-3" aria-label="Sections"><div>{nav.map(([id, t]) => <a class="p-2" href={`#${id}`}>{t}</a>)}</div></nav>
+
+    {questions.map((s, n) => (
+        <Fragment>
+        {n === 1 && (
+        <section class="pt-4 pb-2" id="stats">
+            <h2 class="mb-1">Stat by stat</h2>
+            <p class="dim mb-2">One level per stat, wherever it ranks or charts everyone. A team’s or player’s own page follows the first rule above.</p>
+            <div class="shots my-3">{statPics.map((p) => <SplitPage {...pictured(p)} caption />)}</div>
+            <ul class="key three p-0 my-2">
+                <li><b class="F">Free</b>Open to every visitor.</li><li><b class="P">Plus</b>Locked wherever everyone is ranked or charted.</li>
+                <li><b>Mixed</b>Today it is free in the chart builder, and Plus on Team Leaders or a board. Pick one.</li>
+            </ul>
+            <h3 class="mt-4 mb-1">Which ready-made charts stay free?</h3>
+            <p class="dim mb-1">A chart everyone can open needs its two stats free, and those give others away. Two of them are Plus already, by Saiem’s choice on December 31. They stay in the chart builder’s list, marked (Plus). Vote on any of them here, then let “made to fit” set the stats.</p>
+            <details class="cells" id="charts">
+                <summary class="py-2" id="charts-n">The {CHART_COSTS.length} ready-made charts</summary>
+                {[...CHART_COSTS].sort((a, b) => b.back - a.back).map((c) => (
+                    <div class="st py-2">
+                        <div><b>{c.label}</b><span class="what">{c.draws}</span><span class="what">{c.plus ? `Plus already. Free again, it would open ${c.back} more stats.` : c.back ? `Without it, ${c.back} more stats can be Plus.` : 'Dropping it alone frees up nothing: other charts need the same stats.'}</span></div>
+                        <div class="btns two" role="group" aria-label={`Your vote on the chart ${c.label}`}>{Object.entries(CHART_VOTE).map(([k, t]) => <button type="button" class:list={['px-1', 'py-2', k === 'f' && 'F', k === 'p' && 'P', k === 'x' && 'R']} data-ch={c.key} data-v={k} aria-pressed="false">{t}</button>)}</div>
+                        <div class="who" data-wc={c.key}></div>
+                    </div>
+                ))}
+            </details>
+            <div class="answer p-3 my-3" id="made-to-fit">
+                <div class="ahead">
+                    <div>
+                        <h4 class="mb-1">Made to fit</h4>
+                        <p class="mb-1"><b class="F" id="fit-n">{CHART_COSTS.filter((c) => !c.plus).length} charts</b></p>
+                    </div>
+                    <button type="button" class="px-3 py-2" data-start="fits">Use this</button>
+                </div>
+                <p class="mb-1">One tap sets your vote on all {TEAM_N} team stats: free are the 12 main numbers and what the charts you keep need, the rest is Plus. Nothing is left that doesn’t fit.</p>
+                <p class="dim mb-0">Change a chart, then tap it again. You can still change any stat after.</p>
+                <button type="button" class="t px-0 py-2" data-undo hidden>Undo that</button>
+            </div>
+            <h3 class="mt-4 mb-1">Start from a whole answer</h3>
+            <p class="dim mb-2">Six ways to split the {TEAM_N} team stats. The {COACH_FOLLOWS.length} coach columns that repeat a team stat follow along. Open one to see every stat in it. “Use this” fills your votes in, and you can change any of them after.</p>
+            <div class="starts">{STAT_STARTS.map((a) => <SplitAnswer answer={a} suggested={a.id === 'main'} />)}</div>
+            <h3 class="mt-4 mb-1">Or set many at once</h3>
+            <div class="many mb-2">
+                <label for="slice" class="visually-hidden">Which stats</label>
+                <select id="slice" class="p-2">
+                    <optgroup label="Team stats"><option value="team">All team stats</option><option value="net">Net</option><option value="off">Offense</option><option value="def">Defense</option><option value="pass">Passes only</option><option value="rush">Runs only</option><option value="cuts">Every pass and run split</option><option value="charts">Stats in the ready-made charts</option></optgroup>
+                    <optgroup label="Others"><option value="player">All player stats</option><option value="coach">All coach stats</option><option value="mixed">Every mixed stat you haven’t set</option></optgroup>
+                </select>
+                <div class="btns two"><button type="button" class="px-1 py-2 F" data-slice="f">Free</button><button type="button" class="px-1 py-2 P" data-slice="p">Plus</button><button type="button" class="px-1 py-2" data-slice="">Clear</button></div>
+                <button type="button" class="t px-0 py-2" data-undo hidden>Undo that</button>
+            </div>
+            <details class="cells" id="slice-in"><summary class="py-2" id="slice-n"></summary><p class="dim mb-0" id="slice-list"></p></details>
+            <div class="fits my-3 p-3">
+                <h3 class="mb-1">Do your picks fit together?</h3>
+                <p class="mb-0" id="fits-none">Nothing to check in your picks so far.</p>
+                <ul class="list-unstyled mb-0" id="fits"></ul>
+            </div>
+            <label class="k"><input type="checkbox" id="apart" />Only stats where votes differ</label>
+            <p id="apart-none" hidden>No votes differ yet.</p>
+            {STAT_SCOPES.map((sc) => (
+                <div class="g mt-3 pt-3 pb-2" id={`s-${sc.id}`}>
+                    <h3 class="mb-0">{sc.title}</h3>
+                    <p class="mix mb-0">{sc.lead}</p>
+                    <p class="tally mb-1" data-tally={sc.id}></p>
+                    {sc.families.map((f) => (
+                        <details class="fam" id={f.id}>
+                            <summary class="py-2"><span class="nm"><b>{f.title}</b> <span class="dim" data-fam={f.id}></span></span></summary>
+                            <div class="fhead mb-2">
+                                <p class="dim mb-0">{f.note}</p>
+                                <div class="btns two" role="group" aria-label={`Your vote on all of ${f.title}`}><button type="button" class="px-1 py-2 F" data-f={f.id} data-v="f" aria-pressed="false">All free</button><button type="button" class="px-1 py-2 P" data-f={f.id} data-v="p" aria-pressed="false">All Plus</button></div>
+                                <SplitPast of={`a_${f.id}`} name={`all of ${f.title}`} />
+                            </div>
+                            {f.rows.map((r) => (
+                                <div class="st py-2" id={`st-${r.id}`}>
+                                    <div><b>{r.name}</b>{r.what && <span class="what">{r.what}</span>}<span class="what">Today: {nowOf(r.cells)}</span></div>
+                                    <div class="btns two" role="group" aria-label={`Your vote on ${r.name}`}><button type="button" class="px-1 py-2 F" data-r={r.id} data-v="f" aria-pressed="false">Free</button><button type="button" class="px-1 py-2 P" data-r={r.id} data-v="p" aria-pressed="false">Plus</button></div>
+                                    <div class="who" data-ws={r.id}></div>
+                                    <SplitPast of={`s_${r.id}`} name={r.name} parent={`a_${f.id}`} />
+                                    {r.cells.length > 1 && (
+                                        <details class="cells">
+                                            <summary class="py-2">Set its {r.cells.length} parts one by one</summary>
+                                            <table><thead><tr><td></td>{SIDES.map(([, t]) => <th class="p-1" scope="col">{t}</th>)}</tr></thead><tbody>
+                                                {CUTS.filter(([c]) => r.cells.some((x) => x.cut === c)).map(([c, t]) => (
+                                                    <tr><th class="p-1" scope="row">{t}</th>{SIDES.map(([d, dt]) => { const x = r.cells.find((y) => y.cut === c && y.side === d); return <td class="p-1">{x && <button type="button" class="px-0 py-1" data-s={x.k} data-n2={`${r.name}, ${dt.toLowerCase()}, ${t.toLowerCase()}`}><span></span><small></small></button>}</td>; })}</tr>
+                                                ))}
+                                            </tbody></table>
+                                        </details>
+                                    )}
+                                </div>
+                            ))}
+                            <ul class="notes list-unstyled mt-2 mb-0" data-n={`s_${f.id}`}></ul>
+                            <button type="button" class="cb px-0 py-2" data-cb={`s_${f.id}`}>Comment on these</button>
+                            <textarea class="mt-1 p-2" id={`c-s_${f.id}`} data-c={`s_${f.id}`} rows="2" maxlength={NOTE_MAX} aria-label={`Your comment on ${f.title}`} hidden></textarea>
+                        </details>
+                    ))}
+                </div>
+            ))}
+        </section>
+        )}
+        <section class="pt-4 pb-2" id={s.id}>
+            <h2 class="mb-1">{s.title}</h2>
+            <div class="intro mb-2"><p class="dim mb-0">{s.lead}</p><button class="t px-0 py-2" type="button" data-rec={s.items.map((q) => q.id).join(' ')}>Take Claude’s suggestions here</button></div>
+            {s.items.map((q) => (
+                <details class="q" id={`q-${q.id}`}>
+                    <summary class="py-3 pe-4"><h3 class="mb-0">{q.title}</h3><span class="mine" data-m={q.id}>No vote yet</span></summary>
+                    <div class="inside pb-4">
+                        <div class="where mt-1 mb-2">
+                            <p class="l mb-2"><b>{q.id === 'lines' ? 'Pro in' : 'Plus here'}</b>{q.locked}</p>
+                            <p class="f mb-2"><b>{q.id === 'lines' ? 'Plus in' : 'Free here'}</b>{q.free}</p>
+                        </div>
+                        <p class="now dim mb-2">{q.now}</p>
+                        <div class="shots mb-3">{q.pics.map((p) => <SplitPage {...pictured(p)} caption />)}</div>
+                        <fieldset><legend>Your vote</legend>
+                            {q.options.map((o) => (
+                                <label class="opt p-2">
+                                    <input class="mt-1" type="radio" name={q.id} id={`v-${q.id}-${o.id}`} value={o.id} />
+                                    <span>{o.title}{o.id === q.rec && <> <span class="pick">Claude’s suggestion</span></>}{o.note && <small>{o.note}</small>}</span>
+                                    <span class="who mt-1" data-w={`${q.id}/${o.id}`}></span>
+                                </label>
+                            ))}
+                        </fieldset>
+                        <ul class="notes list-unstyled mt-2 mb-0" data-n={q.id}></ul>
+                        <label class="c mt-2" for={`c-${q.id}`}>Your comment<textarea class="mt-1 p-2" id={`c-${q.id}`} data-c={q.id} rows="1" maxlength={NOTE_MAX}></textarea></label>
+                    </div>
+                </details>
+            ))}
+        </section>
+        </Fragment>
+    ))}
+
+    <section class="pt-4 pb-2" id="all">
+        <h2 class="mb-1">Everything in preview</h2>
+        <p class="dim mb-2">Each group shows where its items sit today, with Saiem’s picks from {SPLITS.asOf} in place.</p>
+        <ul class="key list-unstyled my-2">
+            <li><b class="F">Free</b>Open to every visitor.</li><li><b class="S">Part Plus</b>Free, with one part held back for Plus.</li>
+            <li><b class="P">Plus</b>For Plus. A few sample rows may show.</li><li><b class="R">Pro</b>For Pro plans.</li>
+        </ul>
+        <div class="find my-2" role="search">
+            <input class="p-2" type="search" id="find" placeholder="Find a feature" aria-label="Find a feature" />
+            <label class="k"><input type="checkbox" id="diff" />Only items someone wants changed</label>
+        </div>
+        <p id="none" hidden>Nothing matches.</p>
+        {groups.map((g) => (
+            <div class="g mt-3 pt-3 pb-2" id={g.id}>
+                <h3 class="mb-0">{g.title}</h3>
+                <p class="mix mb-2">{g.items.length} items: {mix(g)}</p>
+                <div class="btns" role="group" aria-label={`Your vote on all of ${g.title}`}>
+                    {Object.entries(GROUP_VOTE).map(([k, t]) => <button type="button" class:list={['px-1', 'py-2', k !== 'as' && k.toUpperCase()]} data-g={g.id} data-v={k} aria-pressed="false">{t}</button>)}
+                </div>
+                <div class="who mt-1" data-wg={g.id}></div>
+                {g.items.some((i) => i.seasons) && <SplitPast of={`g_${g.id}`} name={`all of ${g.title}`} />}
+                <details>
+                    <summary class="py-2"><b>Open the {g.items.length} items</b></summary>
+                    {g.items.map((i) => (
+                        <div class="it py-3" id={`f-${i.id}`}>
+                            <SplitPage name={i.name} pic={i.pic} steps={splitSteps(i.go, i.path)} nopic={i.nopic} />
+                            <div>
+                                <h4 class="mb-0">{i.name}</h4>
+                                <p class="mb-1">{i.what}.</p>
+                                <span class:list={['lv', i.level !== '-' && i.level.toUpperCase()]}>Today: {TODAY_NAME[i.level]}</span>
+                                <div class="ln">
+                                    {i.path && <a class="py-2" href={`/preview${i.path}`} target="_blank" rel="noopener">Go straight to it</a>}
+                                    {i.question && <a class="py-2" href={i.question === 'stats' ? '#stats' : `#q-${i.question}`}>Question: {titleOf.get(i.question)}</a>}
+                                </div>
+                            </div>
+                            <div>
+                                <div class="btns" role="group" aria-label={`Your vote on ${i.name}`}>
+                                    {Object.entries(LEVEL_NAME).map(([k, t]) => <button type="button" class={`px-1 py-2 ${k.toUpperCase()}`} data-i={i.id} data-v={k} aria-pressed="false">{t}</button>)}
+                                </div>
+                                <div class="who mt-1" data-wi={i.id}></div>
+                                {i.seasons && <SplitPast of={`f_${i.id}`} name={i.name} parent={`g_${g.id}`} today={pastToday(i)} />}
+                                <ul class="notes list-unstyled mt-2 mb-0" data-n={`f_${i.id}`}></ul>
+                                <button type="button" class="cb px-0 py-2" data-cb={`f_${i.id}`}>Comment</button>
+                                <textarea class="mt-1 p-2" id={`c-f_${i.id}`} data-c={`f_${i.id}`} rows="2" maxlength={NOTE_MAX} aria-label={`Your comment on ${i.name}`} hidden></textarea>
+                            </div>
+                        </div>
+                    ))}
+                </details>
+                <ul class="notes list-unstyled mt-2 mb-0" data-n={`g_${g.id}`}></ul>
+                <button type="button" class="cb t px-0 py-2" data-cb={`g_${g.id}`}>Comment on this group</button>
+                <textarea class="mt-1 p-2" id={`c-g_${g.id}`} data-c={`g_${g.id}`} rows="2" maxlength={NOTE_MAX} aria-label={`Your comment on ${g.title}`} hidden></textarea>
+            </div>
+        ))}
+    </section>
+
+    <section class="pt-4 pb-2" id="fine"><h2 class="mb-1">Already in line</h2><p class="dim mb-2">Checked and the same level everywhere.</p><ul class="ok list-unstyled my-2">{inLine.map((t) => <li class="py-2">{t}</li>)}</ul></section>
+
+    <section class="pt-4 pb-2" id="anything">
+        <h2 class="mb-1">Anything else</h2>
+        <ul class="notes list-unstyled mt-2 mb-0" data-n="general"></ul>
+        <label class="c mt-2" for="c-general">Your comment on the splits as a whole<textarea class="mt-1 p-2" id="c-general" data-c="general" rows="3" maxlength={GENERAL_MAX}></textarea></label>
+        <p class="mt-4"><button id="copy" class="px-3 py-2" type="button">Copy my answers</button> <span id="copied" role="status"></span></p>
+        <textarea class="mt-1 p-2" id="paste" aria-label="My answers as text" rows="8" readonly hidden></textarea>
+    </section>
+    <dialog id="large" class="p-3" aria-labelledby="large-name">
+        <div class="intro mb-2"><h3 class="mb-0" id="large-name"></h3><button type="button" class="px-3 py-2" id="large-close">Close</button></div>
+        <div id="large-steps"></div>
+        <img id="large-img" class="mt-2" width="1152" height="900" alt="" />
+    </dialog>
+    <p id="split-status" class="mt-4 mb-0 px-3 py-2" role="status">Loading the votes.</p>
+    <script type="application/json" id="split-data" is:inline set:html={blob}></script>
+</main>
+</GenericPage>
+
+<script>
+import { blank, chartKey, chartStart, copyOf, draftOf, keptCharts, looseEnds, makeFit, merge, pastWanted, prune, setValue, valueOf, wanted, type Chart, type Draft } from '../../admin/splitState';
+import type { SplitAnswers, SplitChange, SplitRecord } from '../../utils/splitVotes';
+
+type Item = { id: string; level: string; group: string; name: string; find: string };
+type St = { k: string; base: string; side: string; cut: string; today: 'f' | 'p' | 'm'; label: string; row: string; fam: string; scope: string };
+type Question = { id: string; title: string; rec: string; options: Record<string, string> };
+const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
+    me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
+    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; follows: [string, string][]; charts: Chart[];
+    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; PAST_VOTE: Record<string, string>; CHART_VOTE: Record<string, string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
+};
+const URL_ = '/admin/api/split-vote';
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const all = (q: string) => [...document.querySelectorAll<HTMLElement>(`.splits ${q}`)];
+const byId = new Map(D.items.map((i) => [i.id, i]));
+const inGroup = Map.groupBy(D.items, (i) => i.group);
+const teamStats = D.stats.filter((s) => s.scope === 'team');
+const startOf = new Map(D.charts.map((c) => [chartKey(c), chartStart(c)]));
+const statOf = new Map(D.stats.map((s) => [s.k, s]));
+const inRow = Map.groupBy(D.stats, (s) => s.row);
+const inFam = Map.groupBy(D.stats, (s) => s.fam);
+
+// ---- what this person has answered, and what of it is not saved yet ----
+const STORE = `gop:splits:${D.me ?? 'shared'}`;
+let mine: SplitAnswers = blank();
+let at: Record<string, number> = {};         // when each of them was saved
+let touched = new Set<string>();             // changed here, not sent yet
+let sending = new Set<string>();             // changed here, on its way
+let lost = new Set<string>();                // saved before, but gone from the store
+let rows: SplitRecord[] = [];
+let loaded = false;
+let busy = false;
+let signedOut = false;
+let timer = 0;
+let lastSave = 0;
+let failures = 0;
+
+const ASKED = new Set([
+    ...D.questions.map((q) => `votes/${q.id}`), ...D.groups.map((g) => `groups/${g.id}`), ...D.items.map((i) => `levels/${i.id}`), ...D.stats.map((s) => `stats/${s.k}`),
+    ...all('[data-c]').map((e) => `notes/${e.dataset.c}`), ...all('[data-p]').map((e) => `past/${e.dataset.p}`), ...D.charts.map((c) => `charts/${chartKey(c)}`),
+]);
+const held = () => new Set([...touched, ...sending]);
+function stored(): Draft | null {
+    try {
+        const d = JSON.parse(localStorage.getItem(STORE) ?? 'null');
+        return d && prune({ answers: copyOf(d.answers), at: { ...d.at }, touched: Array.isArray(d.touched) ? d.touched : [] }, (f) => ASKED.has(f));
+    } catch { return null; /* a private window or a damaged draft: start clean */ }
+}
+const draft = stored();
+if (draft) { mine = draft.answers; at = draft.at; touched = new Set(draft.touched); }
+function keep(done: ReadonlySet<string> = new Set()) {
+    try { localStorage.setItem(STORE, JSON.stringify(draftOf({ answers: mine, at }, held(), stored(), done))); } catch { /* full or blocked */ }
+}
+const say = (t: string) => { if ($('split-status').textContent !== t) $('split-status').textContent = t; };
+
+const answered = () => D.questions.filter((q) => mine.votes[q.id]).length;
+const grouped = () => D.groups.filter((g) => mine.groups[g.id] || inGroup.get(g.id)!.every((i) => mine.levels[i.id])).length;
+const singles = () => Object.keys(mine.levels).length;
+const picked = () => Object.keys(mine.stats).length;
+const pasts = () => Object.keys(mine.past).length;
+const charted = () => Object.keys(mine.charts).length;
+const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}${pasts() ? `, ${pasts()} for past seasons` : ''}${charted() ? `, ${charted()} charts` : ''}`;
+const OUT = 'You are signed out. Your votes are kept in this browser: sign in again, then open this page.';
+const READ_ONLY = 'This sign-in can’t save votes. Vote anyway and use Copy my answers at the bottom, or sign in as yourself.';
+
+const OTHER = 'This browser is signed in to another account now. Your last votes are kept here under your name: sign in as yourself, then open this page.';
+
+/** Takes what is newer in the stored record, and notes what the store has lost. */
+function adopt(row: SplitRecord, saved: Iterable<string> = []) {
+    const done = new Set(saved);
+    // a save whose answer never reached this page is in the record already
+    for (const f of touched) if (row.at[f] && valueOf(row, f) === valueOf(mine, f)) { touched.delete(f); done.add(f); }
+    const m = merge({ answers: mine, at }, { answers: row, at: row.at }, held());
+    mine = m.answers;
+    at = m.at;
+    lost = new Set(m.lost);
+    keep(done);
+    fill();
+    if ($<HTMLInputElement>('diff').checked) sift();
+}
+
+async function save(leaving = false) {
+    clearTimeout(timer);
+    if (!D.me || !loaded || busy || signedOut || !(touched.size || lost.size)) return;
+    busy = true;
+    const notes = [...touched].filter((f) => f.startsWith('notes/')).slice(0, D.NOTES_PER_SAVE);
+    const fresh = [...notes, ...[...touched].filter((f) => !f.startsWith('notes/'))].slice(0, D.CHANGES_MAX);
+    const again = [...lost].filter((f) => !touched.has(f) && (!f.startsWith('notes/') || !notes.length)).slice(0, Math.min(D.NOTES_PER_SAVE, D.CHANGES_MAX - fresh.length));
+    const changes: SplitChange[] = [...fresh.map((f) => ({ f, v: valueOf(mine, f) ?? null })), ...again.map((f) => ({ f, v: valueOf(mine, f) ?? null, at: at[f] }))];
+    sending = new Set(fresh);
+    for (const f of fresh) touched.delete(f);
+    lastSave = Date.now();
+    say('Saving.');
+    let retry = -1;
+    try {
+        const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ me: D.me, changes }), keepalive: leaving });
+        const b = await r.json().catch(() => ({})) as { row?: SplitRecord; error?: string };
+        if (r.ok && b.row) {
+            const done = fresh.filter((f) => !touched.has(f));
+            sending = new Set();
+            failures = 0;
+            adopt(b.row, done);
+            say(`Saved: ${tally()}.`);
+            if (touched.size) retry = 0;
+            else if (lost.size) retry = 3000;
+        } else if (r.status === 401 || r.status === 409) {
+            signedOut = true;
+            say(r.status === 401 ? OUT : OTHER);
+        } else if (r.status >= 500 || r.status === 429) {
+            retry = Math.min(60_000, 3000 * 2 ** failures++);
+            say('That didn’t save yet. It is kept in this browser and will be sent again.');
+        } else {
+            say(`That didn’t save: ${b.error ?? `error ${r.status}`}. It is kept in this browser.`);
+        }
+    } catch {
+        retry = Math.min(60_000, 3000 * 2 ** failures++);
+        say('No connection. Your votes are kept in this browser and will be sent again.');
+    }
+    touched = new Set([...sending, ...touched]);
+    sending = new Set();
+    busy = false;
+    keep();
+    if (retry >= 0) later(retry);
+}
+// at least 1.2 s between saves: the store takes about one write a second from one person
+const later = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(save, Math.max(ms, lastSave + 1200 - Date.now())); };
+function changedAll(part: keyof SplitAnswers, answers: [key: string, value: string | undefined][], wait: number) {
+    for (const [key, value] of answers) {
+        if (mine[part][key] === value) continue;
+        setValue(mine, `${part}/${key}`, value);
+        touched.add(`${part}/${key}`);
+    }
+    keep();
+    later(wait);
+}
+const changed = (part: keyof SplitAnswers, key: string, value: string | undefined, wait: number) => changedAll(part, [[key, value]], wait);
+
+async function load() {
+    if (signedOut) return;
+    try {
+        const r = await fetch(URL_, { headers: { Accept: 'application/json' } });
+        if (r.status === 401) { signedOut = true; say(OUT); return; }
+        const b = await r.json() as { rows: SplitRecord[]; error?: string };
+        if (!r.ok) throw new Error(b.error);
+        rows = b.rows;
+        const first = !loaded;
+        loaded = true;
+        const my = rows.find((x) => x.user === D.me);
+        if (my) adopt(my);
+        show();
+        if (!D.me) say(READ_ONLY);
+        else if (touched.size || lost.size) later(0);
+        else if (first) say(picked() || answered() || grouped() || singles() || pasts() || charted() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
+    } catch {
+        if (!loaded) { say('The votes didn’t load. You can vote now; it is kept in this browser and saved once they do.'); setTimeout(load, 5000); }
+    }
+}
+
+// ---- the screen ----
+function open(c: string) {
+    const t = $<HTMLTextAreaElement>(`c-${c}`);
+    t.hidden = false;
+    all(`[data-cb="${c}"]`).forEach((b) => { b.hidden = true; });
+    return t;
+}
+function fill() {
+    for (const q of D.questions) for (const o of Object.keys(q.options)) $<HTMLInputElement>(`v-${q.id}-${o}`).checked = mine.votes[q.id] === o;
+    for (const t of all('[data-c]') as HTMLTextAreaElement[]) {
+        const v = mine.notes[t.dataset.c!] ?? '';
+        // the box someone is typing in follows the saved comment too, unless it has words that aren't saved yet
+        const f = `notes/${t.dataset.c}`;
+        if (t.value !== v && (t !== document.activeElement || !(touched.has(f) || sending.has(f) || !(t.value.trim() || v)))) t.value = v;
+        if (v && t.hidden) open(t.dataset.c!);
+    }
+    paint();
+}
+const others = () => rows.filter((r) => r.user !== D.me);
+function paint() {
+    for (const q of D.questions) {
+        const m = document.querySelector<HTMLElement>(`[data-m="${q.id}"]`)!;
+        const o = q.options[mine.votes[q.id]];
+        const n = others().filter((r) => r.votes[q.id]).length;
+        m.textContent = (o ? `You: ${o}` : 'No vote yet') + (n ? `. ${n} other vote${n > 1 ? 's' : ''}` : '');
+        m.classList.toggle('y', !!o);
+    }
+    for (const b of all('[data-g]')) b.setAttribute('aria-pressed', String(mine.groups[b.dataset.g!] === b.dataset.v));
+    for (const b of all('[data-i]')) {
+        const i = byId.get(b.dataset.i!)!;
+        const own = mine.levels[i.id];
+        b.setAttribute('aria-pressed', String(own === b.dataset.v));
+        b.classList.toggle('by', !own && wanted(mine, i) === b.dataset.v);
+    }
+    for (const s of all('[data-p]') as unknown as Past[]) {
+        const { v, from } = pastWanted(mine, s.dataset.p!, s.dataset.up ?? null);
+        const held = pastWanted({ ...mine, past: { ...mine.past, [s.dataset.p!]: '' } }, s.dataset.p!, s.dataset.up ?? null);
+        s.options[0].textContent = held.from === 'today' ? `As today${s.dataset.was ? `: ${s.dataset.was}` : ''}` : `${held.from === 'rule' ? 'Your rule' : s.dataset.p!.startsWith('f_') ? 'Group' : 'Family'}: ${D.PAST_VOTE[held.v!]}`;
+        s.value = from === 'own' ? v! : '';
+        s.classList.toggle('on', from === 'own');
+    }
+    paintStats();
+}
+/** A past-seasons list. Spelled out because the site's Worker types hide the browser's own. */
+type Past = { dataset: DOMStringMap; options: { textContent: string | null }[]; value: string; classList: DOMTokenList };
+
+// ---- the stats ----
+/** What one person wants for a stat: their vote, else today's level; null while it is mixed and they haven't said. */
+const levelIn = (a: SplitAnswers, k: string) => { const t = statOf.get(k)!.today; return (a.stats[k] as 'f' | 'p' | undefined) ?? (t === 'm' ? null : t); };
+const counts = (a: SplitAnswers, cells: St[]) => {
+    const n = { f: 0, p: 0, m: 0 };
+    for (const c of cells) n[levelIn(a, c.k) ?? 'm']++;
+    return [n.f && `${n.f} free`, n.p && `${n.p} Plus`, n.m && `${n.m} mixed`].filter(Boolean).join(', ');
+};
+const apart = (cells: St[]) => cells.some((c) => new Set([mine, ...others()].map((a) => a.stats[c.k]).filter(Boolean)).size > 1);
+let ends: { why: string; keys: string[] }[] = [];
+function paintStats() {
+    for (const [attr, map] of [['r', inRow], ['f', inFam]] as const) {
+        for (const b of all(`[data-${attr}]`)) {
+            const cells = map.get(b.dataset[attr]!)!;
+            const own = cells.every((c) => mine.stats[c.k] === b.dataset.v);
+            b.setAttribute('aria-pressed', String(own));
+            b.classList.toggle('by', !own && cells.every((c) => levelIn(mine, c.k) === b.dataset.v));
+        }
+    }
+    for (const b of all('[data-s]')) {
+        const own = mine.stats[b.dataset.s!];
+        const l = levelIn(mine, b.dataset.s!);
+        const word = l ? D.STAT_VOTE[l] : 'Mixed';
+        const said = others().filter((r) => r.stats[b.dataset.s!]).map((r) => `${r.name}: ${D.STAT_VOTE[r.stats[b.dataset.s!] as 'f' | 'p']}`);
+        b.className = `px-0 py-1 ${l ? l.toUpperCase() : ''} ${own ? 'on' : ''}`;
+        b.children[0].textContent = word;
+        b.children[1].textContent = said.length ? said.join(', ') : own ? '' : 'today';
+        b.setAttribute('aria-label', `${b.dataset.n2}: ${own ? `your vote is ${word}` : `today ${word.toLowerCase()}`}${said.length ? `. ${said.join(', ')}` : ''}. Tap to change.`);
+    }
+    for (const t of all('[data-fam]')) t.textContent = counts(mine, inFam.get(t.dataset.fam!)!);
+    for (const t of all('[data-tally]')) {
+        const cells = D.stats.filter((s) => s.scope === t.dataset.tally);
+        t.textContent = [['You', mine] as const, ...others().filter((r) => cells.some((c) => r.stats[c.k])).map((r) => [r.name, r] as const)].map(([n, a]) => `${n}: ${counts(a, cells)}`).join('. ') + '.';
+    }
+    const any = D.stats.some((s) => mine.stats[s.k]);
+    // only what a pick of theirs touches: today's own gaps are not theirs to answer for
+    const kept = keptCharts(mine, D.charts);
+    for (const b of all('[data-ch]')) {
+        const own = mine.charts[b.dataset.ch!];
+        b.setAttribute('aria-pressed', String(own === b.dataset.v));
+        b.classList.toggle('by', !own && b.dataset.v === startOf.get(b.dataset.ch!));
+    }
+    $('charts-n').textContent = `The ${D.charts.length} ready-made charts: you keep ${kept.length} free`;
+    $('fit-n').textContent = `With the ${kept.length} charts you keep: ${answerFree('fits').size} free, ${teamStats.length - answerFree('fits').size} Plus`;
+    const asStarted = D.charts.every((c) => kept.includes(c) === !c.plus);
+    for (const p of all('[data-live]')) p.textContent = asStarted ? '' : `With the ${kept.length} charts you keep: ${answerFree(p.dataset.live!).size} free.`;
+    ends = looseEnds(D.stats, (k) => levelIn(mine, k), D.names, kept).filter((e) => e.keys.some((k) => mine.stats[k]));
+    $('fits-none').hidden = ends.length > 0;
+    $('fits-none').textContent = any ? 'They do: nothing Plus can be worked out from something free, and offense matches defense.' : 'Once you pick, this points out what doesn’t fit, such as a Plus number that follows from two free ones.';
+    $('fits').replaceChildren(...ends.map((e, n) => {
+        const li = document.createElement('li');
+        li.className = 'py-2';
+        const p = Object.assign(document.createElement('p'), { className: 'mb-1', textContent: e.why });
+        const box = document.createElement('div');
+        box.className = 'btns two';
+        for (const v of ['f', 'p'] as const) {
+            const b = Object.assign(document.createElement('button'), { type: 'button', className: `px-1 py-2 ${v.toUpperCase()}`, textContent: v === 'f' ? 'Make them free' : 'Make them Plus' });
+            b.dataset.end = String(n);
+            b.dataset.v = v;
+            box.appendChild(b);
+        }
+        li.replaceChildren(p, box);
+        return li;
+    }));
+    showSlice();
+    if ($<HTMLInputElement>('apart').checked) siftStats();
+}
+function siftStats() {
+    const on = $<HTMLInputElement>('apart').checked;
+    let n = 0;
+    for (const f of D.families) {
+        let m = 0;
+        for (const r of new Set(inFam.get(f.id)!.map((c) => c.row))) { const ok = !on || apart(inRow.get(r)!); $(`st-${r}`).hidden = !ok; if (ok) m++; }
+        const el = $<HTMLDetailsElement>(f.id);
+        el.hidden = !m;
+        if (on && m) el.open = true;
+        n += m;
+    }
+    $('apart-none').hidden = n > 0;
+}
+/** The team stats a whole answer frees. Two of them follow the charts this person keeps. */
+function answerFree(id: string): Set<string> {
+    const kept = keptCharts(mine, D.charts);
+    if (id === 'fits') return makeFit(D.starts.find((s) => s.id === 'main')!.free.filter((k) => statOf.get(k)!.scope === 'team'), D.stats, D.names, kept);
+    if (id === 'charts') return new Set(kept.flatMap((c) => [c.x, c.y]));
+    return new Set(D.starts.find((s) => s.id === id)!.free);
+}
+let before: Record<string, string> | null = null;
+/** Sets many stats, and remembers what they were for Undo. */
+function setStats(cells: St[], value: (k: string) => string | undefined) {
+    before = { ...mine.stats };
+    changedAll('stats', cells.map((c) => [c.k, value(c.k)]), 700);
+    for (const b of all('[data-undo]')) b.hidden = false;
+    paint();
+}
+const sliceName = () => ($('slice') as unknown as { value: string }).value;
+const SLICE: Record<string, (s: St) => boolean> = {
+    net: (s) => s.side === 'net', off: (s) => s.side === 'off', def: (s) => s.side === 'def', pass: (s) => s.cut === 'pass', rush: (s) => s.cut === 'rush', cuts: (s) => s.cut !== 'all',
+    charts: (s) => keptCharts(mine, D.charts).some((c) => c.x === s.k || c.y === s.k), mixed: (s) => s.today === 'm' && !mine.stats[s.k],
+    team: (s) => s.scope === 'team', player: (s) => s.scope === 'player', coach: (s) => s.scope === 'coach',
+};
+/** What the chosen slice holds, so nobody sets stats they can't see. */
+function showSlice() {
+    const cells = D.stats.filter(SLICE[sliceName()]);
+    $('slice-n').textContent = `See ${cells.length === 1 ? 'this stat' : `these ${cells.length} stats`}`;
+    $('slice-list').textContent = cells.map((c) => (c.scope === 'team' ? c.label : `${c.label} (${D.families.find((f) => f.id === c.fam)!.title})`)).join(', ') || 'None left.';
+}
+$('slice').addEventListener('change', showSlice);
+$('apart').addEventListener('change', siftStats);
+for (const u of all('[data-undo]')) u.addEventListener('click', () => {
+    if (before) { const was = before; changedAll('stats', D.stats.map((s) => [s.k, was[s.k]]), 700); }
+    before = null;
+    for (const b of all('[data-undo]')) b.hidden = true;
+    paint();
+});
+/** The buttons of the stat section; false when the tap was on another one. */
+function statTap(d: DOMStringMap): boolean {
+    const { v } = d;
+    if (d.start) { const free = answerFree(d.start); const as = new Map(D.follows); setStats([...teamStats, ...D.follows.map(([k]) => statOf.get(k)!)], (k) => (free.has(as.get(k) ?? k) ? 'f' : 'p')); }
+    else if (d.ch) { changed('charts', d.ch, mine.charts[d.ch] === v ? undefined : v, 700); paint(); }
+    else if (d.slice !== undefined) setStats(D.stats.filter(SLICE[sliceName()]), () => d.slice || undefined);
+    else if (d.end) setStats(ends[Number(d.end)].keys.map((k) => statOf.get(k)!), () => v);
+    else if (d.r || d.f) { const cells = d.r ? inRow.get(d.r)! : inFam.get(d.f!)!; const off = cells.every((c) => mine.stats[c.k] === v); setStats(cells, () => (off ? undefined : v)); }
+    else if (d.s) {
+        const turns = statOf.get(d.s)!.today === 'p' ? [undefined, 'f', 'p'] : [undefined, 'p', 'f'];
+        changed('stats', d.s, turns[(turns.indexOf(mine.stats[d.s] as 'f') + 1) % 3], 700);
+        paint();
+    } else return false;
+    return true;
+}
+const chip = (who: string, what = '') => Object.assign(document.createElement('span'), { className: 'px-2', textContent: what ? `${who}: ${what}` : who });
+function show() {
+    const o = others();
+    for (const w of all('[data-w]')) {
+        const [q, k] = w.dataset.w!.split('/');
+        w.replaceChildren(...o.filter((r) => r.votes[q] === k).map((r) => chip(r.name)));
+    }
+    for (const w of all('[data-wg]')) {
+        const g = w.dataset.wg!;
+        w.replaceChildren(...o.flatMap((r) => {
+            const n = inGroup.get(g)!.filter((i) => r.levels[i.id]).length;
+            const t = [D.GROUP_VOTE[r.groups[g]]?.toLowerCase().replace('plus', 'Plus').replace('pro', 'Pro'), n ? `${n} on their own` : ''].filter(Boolean).join(', ');
+            return t ? [chip(r.name, t)] : [];
+        }));
+    }
+    for (const w of all('[data-wi]')) {
+        const i = byId.get(w.dataset.wi!)!;
+        w.replaceChildren(...o.flatMap((r) => {
+            const v = wanted(r, i);
+            return v && D.LEVEL_NAME[v] && (r.levels[i.id] || v !== i.level) ? [chip(r.name, D.LEVEL_NAME[v])] : [];
+        }));
+    }
+    for (const w of all('[data-wc]')) w.replaceChildren(...o.flatMap((r) => (r.charts[w.dataset.wc!] ? [chip(r.name, D.CHART_VOTE[r.charts[w.dataset.wc!]])] : [])));
+    for (const w of all('[data-wp]')) w.replaceChildren(...o.flatMap((r) => (r.past[w.dataset.wp!] ? [chip(r.name, D.PAST_VOTE[r.past[w.dataset.wp!]])] : [])));
+    for (const w of all('[data-ws]')) {
+        const cells = inRow.get(w.dataset.ws!)!;
+        w.replaceChildren(...o.flatMap((r) => {
+            const [f, p] = (['f', 'p'] as const).map((v) => cells.filter((c) => r.stats[c.k] === v).length);
+            const t = f === cells.length ? 'Free' : p === cells.length ? 'Plus' : [f && `${f} free`, p && `${p} Plus`].filter(Boolean).join(', ');
+            return t ? [chip(r.name, t)] : [];
+        }));
+    }
+    for (const u of all('[data-n]')) {
+        u.replaceChildren(...o.filter((r) => r.notes[u.dataset.n!]).map((r) => {
+            const li = document.createElement('li');
+            li.className = 'py-2';
+            const b = document.createElement('b');
+            b.textContent = `${r.name}: `;
+            li.replaceChildren(b, r.notes[u.dataset.n!]);
+            return li;
+        }));
+    }
+    paint();
+    if ($<HTMLInputElement>('diff').checked) sift();
+}
+function sift() {
+    const q = $<HTMLInputElement>('find').value.trim().toLowerCase();
+    const d = $<HTMLInputElement>('diff').checked;
+    let n = 0;
+    for (const g of D.groups) {
+        const el = $(g.id);
+        const head = !!q && g.title.toLowerCase().includes(q);
+        let m = 0;
+        for (const i of inGroup.get(g.id)!) {
+            const ok = (!q || head || i.find.includes(q)) && (!d || [mine, ...others()].some((r) => { const w = wanted(r, i); return (!!w && w !== i.level) || !!r.past[`f_${i.id}`]; }));
+            $(`f-${i.id}`).hidden = !ok;
+            if (ok) m++;
+        }
+        const on = !!q || d;
+        el.hidden = on && !m;
+        const box = el.querySelector('details')!;
+        if (on) { box.dataset.was ??= box.open ? '1' : ''; box.open = m > 0; }
+        else if (box.dataset.was !== undefined) { box.open = !!box.dataset.was; delete box.dataset.was; }
+        n += m;
+    }
+    $('none').hidden = n > 0;
+}
+
+document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.type === 'radio' && t.closest('.splits')) { changed('votes', t.name, t.value, 700); paint(); }
+    if (t.dataset.p) { changed('past', t.dataset.p, t.value || undefined, 700); paint(); if ($<HTMLInputElement>('diff').checked) sift(); }
+});
+document.addEventListener('input', (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (t.dataset.c) changed('notes', t.dataset.c, t.value.trim() ? t.value : undefined, 1200);
+});
+document.querySelector('.splits')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b || statTap(b.dataset)) return;
+    const { cb, rec, g, i, v, shot } = b.dataset;
+    if (shot) enlarge(b, shot);
+    if (cb) open(cb).focus();
+    else if (rec) {
+        for (const q of D.questions) if (rec.split(' ').includes(q.id) && !mine.votes[q.id]) changed('votes', q.id, q.rec, 700);
+        fill();
+    } else if (g || i) {
+        const part = g ? 'groups' : 'levels';
+        const key = (g ?? i)!;
+        changed(part, key, mine[part][key] === v ? undefined : v, 700);
+        paint();
+        if ($<HTMLInputElement>('diff').checked) sift();
+    }
+});
+// ---- the large picture ----
+const large = $('large') as unknown as { showModal(): void; close(): void };
+function enlarge(b: HTMLElement, name: string) {
+    $('large-name').textContent = name;
+    ($('large-img') as unknown as { src: string }).src = b.querySelector('img')!.getAttribute('src')!;
+    $('large-img').setAttribute('alt', `Desktop picture of ${name}`);
+    const steps = b.closest('.shot')!.querySelector('.steps');
+    $('large-steps').replaceChildren(...(steps ? [steps.cloneNode(true) as HTMLElement] : []));
+    large.showModal();
+}
+$('large-close').addEventListener('click', () => large.close());
+$('large').addEventListener('click', (e) => { if (e.target === e.currentTarget) large.close(); });
+
+$('find').addEventListener('input', sift);
+$('diff').addEventListener('change', sift);
+
+$('copy').addEventListener('click', async () => {
+    const note = (k: string) => (mine.notes[k]?.trim() ? `\n  Comment: ${mine.notes[k].trim()}` : '');
+    const past = (k: string) => (mine.past[k] ? `\n  Past seasons: ${D.PAST_VOTE[mine.past[k]]}` : '');
+    const lines = D.questions.map((q) => `${q.title}: ${q.options[mine.votes[q.id]] ?? 'no vote'}${note(q.id)}`);
+    const drawn = D.charts.filter((c) => mine.charts[chartKey(c)]).map((c) => `${c.label} ${D.CHART_VOTE[mine.charts[chartKey(c)]].toLowerCase()}`);
+    if (drawn.length) lines.push('', `Ready-made charts: ${drawn.join('; ')}`);
+    for (const f of D.families) {
+        const cells = inFam.get(f.id)!;
+        const of = (v: string) => cells.filter((c) => mine.stats[c.k] === v).map((c) => c.label).join(', ');
+        const rows = [...new Set(cells.map((c) => c.row))].filter((r) => mine.past[`s_${r}`]).map((r) => `${D.names[r] ?? cells.find((c) => c.row === r)!.label} ${D.PAST_VOTE[mine.past[`s_${r}`]]}`);
+        const old = [mine.past[`a_${f.id}`] && `all ${D.PAST_VOTE[mine.past[`a_${f.id}`]]}`, ...rows].filter(Boolean).join('; ');
+        const [fr, pl, n] = [of('f'), of('p'), (old ? `\n  Past seasons: ${old}` : '') + note(`s_${f.id}`)];
+        if (fr || pl || n) lines.push('', `${f.title}${fr ? `\n  Free: ${fr}` : ''}${pl ? `\n  Plus: ${pl}` : ''}${n}`);
+    }
+    for (const g of D.groups) {
+        lines.push('', `${g.title}: ${D.GROUP_VOTE[mine.groups[g.id]] ?? 'no group vote'}${past(`g_${g.id}`)}${note(`g_${g.id}`)}`);
+        for (const i of inGroup.get(g.id)!) {
+            const n = past(`f_${i.id}`) + note(`f_${i.id}`);
+            const l = mine.levels[i.id];
+            if (l || n) lines.push(`- ${i.name}: ${l ? D.LEVEL_NAME[l] : 'no own vote'} (today ${D.TODAY_NAME[i.level]})${n}`);
+        }
+    }
+    if (mine.notes.general?.trim()) lines.push('', `Overall: ${mine.notes.general.trim()}`);
+    const box = $<HTMLTextAreaElement>('paste');
+    box.hidden = false;
+    box.value = lines.join('\n');
+    try { await navigator.clipboard.writeText(box.value); $('copied').textContent = 'Copied.'; }
+    catch { box.select(); $('copied').textContent = 'Select the text below and copy it.'; }
+});
+
+// a link to a question opens it
+const jump = () => { if (location.hash.startsWith('#q-')) { const q = document.getElementById(location.hash.slice(1)) as HTMLDetailsElement | null; if (q) { q.open = true; q.scrollIntoView({ behavior: 'instant' }); } } };
+addEventListener('hashchange', jump);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else load(); });
+setInterval(() => { if (!document.hidden && loaded) load(); }, 60_000);
+fill();
+jump();
+load();
+</script>
+
+<style is:global>
+/* the bar at the bottom says what is saved, and the section links stay in reach */
+#back-to-top { display: none; }
+#feedback-open, [data-admin-preview] { position: static !important; }
+.splits {
+    --s-line: var(--gop-rule); --s-soft: var(--bs-light); --s-dim: var(--bs-gray); --s-ink: var(--bs-dark); --s-bg: var(--bs-white); --s-on: var(--bs-white);
+    --s-free: var(--gop-ramp-text-7); --s-plus: var(--gop-ramp-text-1);
+    color: var(--s-ink); max-width: 1100px;
+    @media (prefers-color-scheme: dark) {
+        --s-line: var(--bs-gray); --s-soft: var(--bs-gray-dark); --s-dim: var(--gop-rule); --s-ink: var(--bs-light); --s-bg: var(--bs-dark); --s-on: var(--bs-dark);
+        --s-free: var(--gop-ramp-8); --s-plus: var(--gop-ramp-2);
+    }
+    [hidden] { display: none !important; }
+    h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.1; }
+    h2 { font-size: 26px; line-height: 1.15; }
+    h3 { font-size: 19px; line-height: 1.25; }
+    h4 { font-size: 16px; line-height: 1.3; font-weight: 700; }
+    p { max-width: 68ch; }
+    .dim, .mix { color: var(--s-dim); }
+    .warn { border: 1px solid var(--s-plus); }
+    > section { scroll-margin-top: 56px; }
+    .jump { position: sticky; top: 0; z-index: 2; background: var(--s-bg); border-block: 1px solid var(--s-line); }
+    .jump div { display: flex; overflow-x: auto; }
+    .jump a { flex: none; font-weight: 600; font-size: 15px; color: inherit; text-decoration: none; }
+    .jump a:hover { text-decoration: underline; }
+    .intro { display: flex; flex-wrap: wrap; gap: 4px 20px; justify-content: space-between; align-items: center; }
+    button { font: inherit; font-weight: 600; min-height: 44px; border: 0; border-radius: 0; background: var(--s-ink); color: var(--s-on); cursor: pointer; }
+    button.t, button.cb { background: none; color: var(--s-plus); text-decoration: underline; text-underline-offset: 3px; }
+    .q { border-top: 1px solid var(--s-line); scroll-margin-top: 56px; }
+    .q:last-of-type { border-bottom: 1px solid var(--s-line); }
+    .q > summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; cursor: pointer; list-style: none; position: relative; }
+    .q > summary::-webkit-details-marker { display: none; }
+    .q > summary::after { content: '+'; position: absolute; right: 4px; top: 10px; font-size: 24px; line-height: 1.2; }
+    .q[open] > summary::after { content: '−'; }
+    .mine { color: var(--s-dim); font-size: 15px; }
+    .mine.y { color: var(--s-plus); font-weight: 600; }
+    .where { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; font-size: 15px; }
+    .where b { display: block; } .where .l b { color: var(--s-plus); } .where .f b { color: var(--s-free); }
+    .now { font-size: 14px; }
+    fieldset { border: 0; display: grid; gap: 8px; }
+    legend { font-size: 15px; font-weight: 600; }
+    .opt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; border: 1px solid var(--s-line); cursor: pointer; }
+    @media (hover: hover) { .opt:hover { --s-dim: var(--s-ink); background: var(--s-soft); } }
+    .opt:has(input:checked) { border-color: var(--s-plus); outline: 1px solid var(--s-plus); --s-dim: var(--s-ink); background: var(--s-soft); }
+    .opt input { width: 18px; height: 18px; accent-color: var(--s-plus); }
+    .opt small { display: block; color: var(--s-dim); font-size: 14px; }
+    .pick { font-size: 13px; font-weight: 600; color: var(--s-dim); white-space: nowrap; }
+    .who { display: flex; flex-wrap: wrap; gap: 4px; }
+    .who span { background: var(--s-plus); color: var(--s-on); font-size: 13px; font-weight: 600; }
+    .notes { list-style: none; font-size: 15px; }
+    .notes li { border-bottom: 1px solid var(--s-line); white-space: pre-wrap; overflow-wrap: anywhere; }
+    label.c { display: block; font-size: 15px; font-weight: 600; }
+    textarea, input[type='search'] { display: block; width: 100%; font: inherit; font-weight: 400; font-size: 16px; color: var(--s-ink); background: var(--s-bg); border: 1px solid var(--s-line); border-radius: 0; min-height: 46px; }
+    :focus-visible { outline: 3px solid var(--s-plus); outline-offset: 2px; }
+    .key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 20px; list-style: none; font-size: 14px; }
+    .key b { display: block; font-size: 15px; }
+    .key .F, .lv.F { color: var(--s-free); } .key .S, .key .P, .lv.S, .lv.P { color: var(--s-plus); }
+    .find { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; }
+    .g { border-top: 2px solid var(--s-ink); scroll-margin-top: 56px; }
+    .mix { font-size: 15px; }
+    .key.three { grid-template-columns: repeat(3, 1fr); }
+    .starts { display: grid; gap: 8px; font-size: 15px; }
+    .answer { border: 1px solid var(--s-line); }
+    .answer h5 { font-size: 15px; font-weight: 700; }
+    .answer .F { color: var(--s-free); } .answer .P { color: var(--s-plus); }
+    .answer summary { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; line-height: 28px; }
+    .ahead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; }
+    .alists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 28px; }
+    .many { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 300px) auto; gap: 8px 16px; align-items: center; justify-content: start; }
+    select { width: 100%; font: inherit; font-size: 16px; min-height: 46px; color: var(--s-ink); background: var(--s-bg); border: 1px solid var(--s-line); border-radius: 0; }
+    .btns.two { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+    .fits { border: 1px solid var(--s-line); }
+    .fits li { border-top: 1px solid var(--s-line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 4px 20px; align-items: center; }
+    .k { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+    .k input { width: 20px; height: 20px; accent-color: var(--s-plus); }
+    .tally { font-size: 15px; font-weight: 600; max-width: none; }
+    .fam { border-top: 1px solid var(--s-line); scroll-margin-top: 56px; }
+    .fam summary { min-height: 44px; line-height: 28px; cursor: pointer; }
+    #charts .st { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
+    .fhead, .st { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); gap: 4px 20px; align-items: center; }
+    .st { border-top: 1px solid var(--s-line); font-size: 15px; }
+    .st .what { display: block; font-size: 14px; color: var(--s-dim); }
+    .st .who:empty { display: none; }
+    .st .who, .cells { grid-column: 1 / -1; }
+    .past { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 14px; }
+    .past label { display: flex; gap: 8px; align-items: center; }
+    .past select { width: auto; max-width: 260px; min-height: 44px; font-size: 14px; }
+    .past select.on { border-color: var(--s-plus); outline: 1px solid var(--s-plus); font-weight: 600; }
+    .fhead .past, .st .past { grid-column: 1 / -1; }
+    .cells summary { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+    .cells table { width: 100%; max-width: 560px; table-layout: fixed; font-size: 14px; }
+    .cells th { font-weight: 600; }
+    .cells button { width: 100%; background: var(--s-bg); color: var(--s-ink); border: 1px dashed var(--s-line); line-height: 1.2; }
+    .cells button small { display: block; font-weight: 400; font-size: 13px; }
+    .cells .P { border-color: var(--s-plus); } .cells .F { border-color: var(--s-free); }
+    .cells .on { border-style: solid; color: var(--s-on); } .cells .P.on { background: var(--s-plus); } .cells .F.on { background: var(--s-free); }
+    .btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .g > .btns { max-width: 560px; }
+    .btns button { background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-line); font-size: 14px; line-height: 1.2; }
+    @media (hover: hover) { .btns button:hover { background: var(--s-soft); } }
+    .btns .by { border: 2px dashed var(--s-plus); }
+    .btns .F.by { border-color: var(--s-free); } .btns .R.by { border-color: var(--s-ink); }
+    .btns [aria-pressed='true'] { background: var(--s-plus); border-color: var(--s-plus); color: var(--s-on); }
+    .btns .F[aria-pressed='true'] { background: var(--s-free); border-color: var(--s-free); }
+    .btns .R[aria-pressed='true'], .btns [data-v='as'][aria-pressed='true'] { background: var(--s-ink); border-color: var(--s-ink); }
+    .g > details > summary { min-height: 44px; line-height: 28px; cursor: pointer; }
+    .it { display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 310px); gap: 8px 24px; border-top: 1px solid var(--s-line); }
+    .shot { font-size: 14px; }
+    .shot button { display: block; width: 100%; background: var(--s-soft); border: 1px solid var(--s-line); cursor: zoom-in; }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px 20px; align-items: start; }
+    .steps { display: flex; flex-wrap: wrap; color: var(--s-dim); }
+    .steps li + li::before { content: '\00a0›\00a0'; }
+    .steps li:last-child { color: var(--s-ink); font-weight: 600; }
+    dialog { width: min(1180px, 96vw); max-width: none; max-height: 96vh; background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-line); font-size: 15px; }
+    dialog::backdrop { background: var(--bs-black); opacity: .75; }
+    dialog img { display: block; width: 100%; height: auto; }
+    @media (max-width: 1000px) and (min-width: 701px) { .it { grid-template-columns: 200px minmax(0, 1fr); } .it > :last-child { grid-column: 2; } }
+    .it p { font-size: 15px; }
+    .lv { font-size: 14px; font-weight: 600; }
+    .ln { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 14px; }
+    .ln a { color: inherit; }
+    .ok { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; list-style: none; font-size: 15px; }
+    .ok li { border-top: 1px solid var(--s-line); }
+    #split-status { position: sticky; bottom: 0; z-index: 3; max-width: none; background: var(--s-ink); color: var(--s-on); font-size: 15px; text-align: center; }
+    @media (max-width: 700px) {
+        .it .shot { max-width: 320px; }
+        .past select { max-width: 230px; }
+        #charts .st { grid-template-columns: minmax(0, 1fr); }
+        .shots { grid-template-columns: 1fr 1fr; }
+        .where, .ok, .it, .find, .many, .fits li, .key.three, .alists { grid-template-columns: minmax(0, 1fr); }
+        .fhead, .st { grid-template-columns: minmax(0, 1fr) minmax(0, 136px); gap: 4px 12px; }
+        .key { grid-template-columns: 1fr 1fr; }
+        .opt { grid-template-columns: 22px minmax(0, 1fr); }
+        .opt .who { grid-column: 2; }
+    }
+}
+</style>

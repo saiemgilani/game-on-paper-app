@@ -15,12 +15,13 @@
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
     import { freeFirst } from '../../utils/freeFirst';
+    import { isPlusPreset } from '../../utils/chartPresets';
 
     // `league` comes from the SSR page; the FBS group/conference filters and
     // copy only make sense for college football
     // `players` / `player` ('chart-builder-players', S4.2): the Teams / Players select, and player mode's data
     // `group` ('football-count-grouping', ACC-2026-0382): player mode's counts (Pass Yds, Dropbacks, ...) grouped by thousands
-    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false, sharedMetrics = false, group = false } = $props();
+    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false, sharedMetrics = false, plusPairs = false, group = false } = $props();
     // player mode: every title, format and flip below reads the category's columns instead of the team ones
     const isPaidMetric = $derived(sharedMetrics ? isPlusTeamMetric : isPlusBuilderMetric);
     const cat = $derived(player?.category);
@@ -51,7 +52,9 @@
     let formY = $derived(y);
     function onRandom() {
         // once 'gop-plus' is on, Random draws from the free stats only, for everyone: the page is one cached render
-        const [nx, ny] = randomAxes(plus && formEntity === 'team' ? metricKeys.filter((k) => !isPaidMetric(k)) : metricKeys);
+        const keys = plus && formEntity === 'team' ? metricKeys.filter((k) => !isPaidMetric(k)) : metricKeys;
+        let [nx, ny] = randomAxes(keys);
+        while (plusPairs && formEntity === 'team' && isPlusPreset(nx, ny)) [nx, ny] = randomAxes(keys);
         formX = nx;
         formY = ny;
     }
@@ -692,7 +695,7 @@
         </div>
         <div class="col-auto mb-3 d-flex gap-2">
             <button type="button" class="btn btn-md btn-outline-secondary" id="random-axes" onclick={onRandom}>Random</button>
-            <button type="submit" class="btn btn-md btn-primary" id="plot-chart">Plot</button>
+            <button type="submit" class="btn btn-md btn-primary" id="plot-chart">Plot{plusPairs && formEntity === 'team' && isPlusPreset(formX, formY) ? ' (Plus)' : ''}</button>
         </div>
     </form>
 </div>
