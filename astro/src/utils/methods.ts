@@ -71,7 +71,7 @@ export const METHODS: readonly Method[] = [
         source: 'tools/models/nba_epv/epv_{nba,wnba,mbb,wbb}_holdout.json paired_vs_cell_mean (upper bounds all below 0)' },
     { id: 'shot-quality', name: 'Points over expected', leagues: ALL,
         what: 'How many points a player\'s or team\'s field goals should have brought, and how many more or fewer they did.',
-        how: 'Each shot is priced at the league\'s make rate from that spot, distance and shot value over the year before the game. A spot with few shots is pulled toward the rate at its distance.',
+        how: 'Each shot is priced at the league\'s make rate from that spot, distance and shot value over the year before the game. A spot with few shots is pulled toward the rate at its distance. POE/100 expresses the difference between scored and expected points per 100 attempts. The typical swing assumes independent shots with fixed make chances. The z-score divides total POE by that swing. For 2025–27, adjusted player rates use a league prior fitted on 2022–24 to pull noisier estimates toward zero.',
         // Brier scores are the holdout seasons' weighted by shots; "within" is the worst season's sum(xpts) / sum(pts)
         test: {
             nba: 'On 657,388 shots from 2023-24 to 2025-26 its Brier score was 0.230, against 0.241 for the league\'s rates on twos and threes alone. Lower is better. It was only a little better than distance alone. Expected points came within 0.4% of the points scored in every season. The size of a spot was chosen after seeing these seasons, so the college tests are the cleaner ones.',

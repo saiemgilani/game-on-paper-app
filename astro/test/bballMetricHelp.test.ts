@@ -22,7 +22,7 @@ expect_('Season impact and current impact', 'current current_o current_d season 
 expect_('Impact ratings (RAPM, SPM, BPM, BOBAN)', 'adj_rapm rapm o_rapm d_rapm spm ospm dspm boban');
 expect_('Box plus-minus (BPM)', 'bpm obpm dbpm');
 expect_('Wins above replacement (WAR)', 'war war_rapm war_bpm war_boban war_lo war_hi vorp rating');
-expect_('Points over expected (POE)', 'poe poe_per_shot poe_se xpts xpps fg_pct_oe');
+expect_('Points over expected (POE)', 'poe poe_per_100 poe_z poe_se xpts xpps fg_pct_oe');
 expect_('Offensive rating (ORtg)', 'off');
 expect_('Defensive rating (DRtg)', 'def');
 expect_('Net rating (Net)', 'net');
@@ -46,6 +46,8 @@ describe('the basketball column map', () => {
         const h = metricHelp('poe', 'basketball');
         expect(h?.term).toBe('Points over expected (POE)');
         expect(metricHelp('poe')).toBeNull();
+        // Retired display column, still accepted in old per-shot links.
+        expect(metricHelp('poe_per_shot', 'basketball')?.term).toBe(h?.term);
         // null while the leagues are in preview (the page does not carry the term); its anchor once it does
         expect([null, `/glossary/#${h?.slug}`]).toContain(h?.href);
         expect(metricHelp('EPAplay')?.href).toMatch(/^\/glossary\/#/);

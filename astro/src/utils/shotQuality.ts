@@ -1,13 +1,38 @@
 /**
  * Points over expected's pure steps (BB-G15): pick a game's two team rows, split a team-season into its team row and its
- * shooters, and the one model note every surface shows. Nothing here aggregates: each number is sdv-db's (BB-D9).
+ * shooters, and the one model note every surface shows. Rates and z-scores use unrounded producer values (BB-D9).
  */
+import { roundNumber } from './numberDisplay';
 import { BASKETBALL } from '../basketball/config';
 import type { ShotQualityRow } from '../resources/shotQuality';
 import type { BasketballLeague } from './league';
 
 /** What xPTS is, and is not: sdv-db #195's cell, in page copy. */
-export const XPTS_NOTE = "Expected points (xPTS) price each field goal at the league's make rate from that spot and shot value over the year before the game; shot type and the defender are not in the model. Field goals only, no free throws. ± is one standard error.";
+export const XPTS_NOTE = "Expected points (xPTS) use the league’s make rate from the same spot and shot value over the previous year. Field goals only, no free throws. Shot type and the defender are not in the model. One standard deviation (SD) is a typical swing from makes and misses. The z-score measures the gap in SDs.";
+
+type PoeInput = Partial<Pick<ShotQualityRow, 'poe' | 'poe_se'>> & { attempts?: number | null };
+
+// poe_se is the standard deviation of points for independent attempts with
+// fixed make probabilities. The reference band is centered on zero POE.
+export function poeStats({ attempts, poe, poe_se }: PoeInput) {
+    const n = attempts != null && Number.isSafeInteger(attempts) && attempts > 0 ? attempts : null;
+    const total = poe != null && Number.isFinite(poe) ? poe : null;
+    const spread = poe_se != null && Number.isFinite(poe_se) && poe_se >= 0 ? poe_se : null;
+    return {
+        per100: n && total != null ? 100 * total / n : null,
+        spread,
+        spread100: n && spread != null ? 100 * spread / n : null,
+        z: n && total != null && spread ? total / spread : null,
+    };
+}
+
+export function signedZ(z: number | null): string {
+    if (z == null || !Number.isFinite(z)) return '—';
+    const magnitude = roundNumber(Math.abs(z), 2, 2);
+    return magnitude === '0.00' ? magnitude : (z < 0 ? '−' : '+') + magnitude;
+}
+
+export const ADJUSTED_NOTE = 'Adjusted POE/100 pulls noisy player rates toward zero. It reflects role and shot selection as well as shooting ability.';
 
 /** The stats team id the NBA/WNBA shot tables use for an ESPN team; college tables use ESPN's id. */
 function shotTeamId(league: BasketballLeague, espnId: number): number | null {
@@ -36,7 +61,7 @@ export function teamShooters(rows: ShotQualityRow[]): { team: ShotQualityRow | n
 
 /** +12.3 / −4.0, one decimal, the minus sign fmtPts writes beside it (a value that rounds to zero is +0.0); a dash when absent. */
 export function signed1(v: number | null | undefined): string {
-    if (v == null) return '—';
-    const r = Math.round(v * 10) / 10;
-    return `${r >= 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}`;
+    if (v == null || !Number.isFinite(v)) return '—';
+    const magnitude = roundNumber(Math.abs(v), 1, 1);
+    return (v < 0 && magnitude !== '0.0' ? '−' : '+') + magnitude;
 }

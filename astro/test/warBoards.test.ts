@@ -33,7 +33,7 @@ import { retrieveBoard, selectFor, BOARD_CAP, IMPACT_FLOOR, POE_FLOOR, POE_IDENT
 import { NBA_READ_TIMEOUT_MS } from '../src/resources/nbaGames';
 import { prepareLeaderboards } from '../src/routes/basketball/leaderboards';
 import BasketballLeaderboardsRoute from '../src/components/routes/BasketballLeaderboardsRoute.astro';
-import { BOARDS, boardSpec, boardsFor, IMPACT_QUALIFIED_POSS, isQualified, parseControls, POE_QUALIFIED_FGA, WAR_BOARDS } from '../src/utils/leaderboards';
+import { BOARDS, boardSpec, boardsFor, cellOf, IMPACT_QUALIFIED_POSS, isQualified, parseControls, POE_QUALIFIED_FGA, WAR_BOARDS } from '../src/utils/leaderboards';
 import { FLAGS } from '../src/utils/features';
 import { leagueSource, type BasketballLeague } from '../src/utils/league';
 import { withoutRoot } from './helpers/astroRoot';
@@ -207,10 +207,16 @@ describe('the WAR and VORP board', () => {
 });
 
 describe('the points over expected board', () => {
-    test('most POE first, qualified by FGA, named and linked, unshaded (the producer ranks none)', async () => {
+    test('most POE per 100 shots first, qualified by FGA, named and linked, unshaded (the producer ranks none)', async () => {
         const { data, html } = await board('nba', '?season=2026&board=poe');
         expect(data.rows!.length).toBe(WB.nbaPoe.filter((r) => r.attempts >= POE_QUALIFIED_FGA.nba).length);
-        expect(data.rows!.map((r) => r.poe)).toEqual([...data.rows!.map((r) => r.poe)].sort((a, b) => Number(b) - Number(a)));
+        const rates = data.rows!.map(r => 100 * Number(r.poe) / Number(r.attempts));
+        expect(data.controls.sort).toBe('poe_per_100');
+        expect(html).not.toContain('data-col="poe_per_shot"');
+        const legacy = await board('nba', '?season=2026&board=poe&sort=poe_per_shot');
+        expect(legacy.data.controls.sort).toBe('poe_per_100');
+        expect(legacy.data.rows).toEqual(data.rows);
+        expect(rates).toEqual([...rates].sort((a, b) => b - a));
         expect(data.pctAvailable).toBe(false);
         expect(html).not.toContain('hulk-bg-level');
         const named = new Map(LB.nbaNames.map((p) => [String(p.person_id), p.player_name]));
@@ -219,8 +225,32 @@ describe('the points over expected board', () => {
         expect(row[0]).toContain(named.get(String(top.person_id)) ?? `#${top.person_id}`);
         expect(row[0]).toContain(top.team_tricode);
         expect(row[col(data, 'poe')]).toMatch(/^\+\d/);
-        expect(html).toContain('Field goals only: free throws are not shots in the model.');
+        expect(html).toContain('Field goals only.');
+        expect(html).toContain('The typical swing (1 SD) measures how much makes and misses alone can move the total.');
+        expect(row[col(data, 'poe_per_100')]).toBe('+' + rates[0].toFixed(1));
+        expect(row[col(data, 'poe_z')]).toBe('+' + (Number(top.poe) / Number(top.poe_se)).toFixed(2));
+        expect(row[col(data, 'poe_se')]).toBe(Number(top.poe_se).toFixed(1));
+        expect(html).toMatch(/href="[^"]*sort=poe"[^>]*data-col="poe"/);
         expect(withoutRoot(html)).not.toMatch(/undefined|NaN/);
+    });
+    test('total POE links keep the original order, and the z-score sorts by the unrounded standardized gap', async () => {
+        const total = await board('nba', '?season=2026&board=poe&sort=poe');
+        const totals = total.data.rows!.map(r => Number(r.poe));
+        expect(totals).toEqual([...totals].sort((a, b) => b - a));
+        const z = await board('nba', '?season=2026&board=poe&sort=poe_z');
+        const scores = z.data.rows!.map(r => Number(r.poe) / Number(r.poe_se));
+        expect(scores).toEqual([...scores].sort((a, b) => b - a));
+        expect(z.html).toMatch(/aria-sort="descending"[^>]*>\s*<a[^>]*data-col="poe_z"/);
+    });
+    test('invalid or zero spread keeps the rate but cannot produce a z-score or a ranking', () => {
+        const row = WB.nbaPoe[0];
+        const cols = boardSpec('poe', 'nba', 'ratings').cols;
+        for (const poe_se of [0, -1, null, undefined]) {
+            const sample = { ...row, poe_se };
+            expect(cellOf(sample, cols.find(c => c.key === 'poe_se')!, 'totals').value).toBe(poe_se === 0 ? 0 : null);
+            expect(cellOf(sample, cols.find(c => c.key === 'poe_z')!, 'totals')).toEqual({ src: null, value: null, rank: null, pct: null });
+            expect(cellOf(sample, cols.find(c => c.key === 'poe_per_100')!, 'totals').value).toBeCloseTo(100 * row.poe / row.attempts);
+        }
     });
     test("FG% over expected in percentage points, as the player page's line prints it", async () => {
         const { data, html } = await board('nba', '?season=2026&board=poe&sort=fg_pct_oe');
