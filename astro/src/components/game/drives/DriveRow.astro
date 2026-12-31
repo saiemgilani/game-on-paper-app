@@ -4,6 +4,7 @@ import type { ESPNTeam } from "../../../resources/espn"
 import { teamLogoUrl } from '../../../utils/league';
 import type { ProcessedDrive, ProcessedPlay } from "../../../resources/python"
 import { formatDistance, formatYardline, roundNumber, cleanAbbreviation, type ThemedGameColors } from "../../../utils/misc"
+import { wpPercent } from "../../../utils/numberDisplay"
 import { isScrimmage } from "../../../utils/situational"
 import FallbackSpinner from "../../FallbackSpinner.astro"
 import DriveChart from "./DriveChart.svelte"
@@ -65,7 +66,7 @@ const classText = group === 'turnover' ? " table-danger" : group === 'score' ? "
 
 const maxEPA = drivePlays.reduce((prev, current) => prev.EPA > current.EPA ? prev : current)
 let epaDownText = (maxEPA.penalty_assessed_on_kickoff && maxEPA.penalty_assessed_on_kickoff == true) ? "Assessed on Kickoff" : `${formatDistance(maxEPA.period, maxEPA.start.down, maxEPA.type.text, maxEPA.start.distance, maxEPA.start.yardsToEndzone)} at ${ formatYardline(maxEPA.start.yardsToEndzone, cleanAbbreviation(offense), cleanAbbreviation(defense), maxEPA.type.text) }`;
-const maxWPA = drivePlays.reduce((prev, current) => prev.wpa > current.wpa ? prev : current)
+const maxWPA = drivePlays.reduce((prev, current) => (prev.wpa ?? -Infinity) > (current.wpa ?? -Infinity) ? prev : current)
 let wpaDownText = (maxWPA.penalty_assessed_on_kickoff && maxWPA.penalty_assessed_on_kickoff == true) ? "Assessed on Kickoff" : `${formatDistance(maxWPA.period, maxWPA.start.down, maxWPA.type.text, maxWPA.start.distance, maxWPA.start.yardsToEndzone)} at ${ formatYardline(maxWPA.start.yardsToEndzone, cleanAbbreviation(offense), cleanAbbreviation(defense), maxWPA.type.text) }`;
 
 // Seeded with 0: an unseeded reduce throws outright on a drive with no plays,
@@ -100,8 +101,8 @@ const filterAttrs = order === undefined ? {} : driveDataAttributes({
         <span class="text-muted text-small" style="display: block;">{roundNumber(avgEPA, 2, 2)}/play</span>
     </td>
     <td class="numeral d-none d-xl-table-cell" style="text-align: center;vertical-align:center;" title={`Best play on the drive by EPA: ${epaDownText}`}>{Number.isFinite(maxEPA.EPA) ? roundNumber(maxEPA.EPA, 2, 2) : "-"}</td>
-    <td class="d-none d-xl-table-cell" style="text-align: center;vertical-align:center;">{roundNumber(startWP * 100, 3, 1)}%</td>
-    <td class="d-none d-xl-table-cell" style="text-align: center;vertical-align:center;">{roundNumber(endWP * 100, 3, 1)}%</td>
+    <td class="numeral d-none d-xl-table-cell" style="text-align: center;vertical-align:center;">{wpPercent(startWP)}</td>
+    <td class="numeral d-none d-xl-table-cell" style="text-align: center;vertical-align:center;">{wpPercent(endWP)}</td>
 </tr>
 <tr>
     <td colspan="9" class="hiddenRow">
@@ -117,7 +118,7 @@ const filterAttrs = order === undefined ? {} : driveDataAttributes({
             <p class="m-0"><strong>EPA/Play:</strong> <span>{roundNumber(avgEPA, 2, 2)}</span></p>
             <p class="m-0"><strong>Success Rate:</strong> <span>{roundNumber(avgSR * 100, 3, 1)}%</span></p>
             <p class="m-0"><strong>Biggest Play:</strong> <span>({epaDownText}) {maxEPA.text} - EPA: {roundNumber(maxEPA.EPA, 2, 2)}</span></p>
-            <p class="m-0"><strong>Most Important Play:</strong> <span>({wpaDownText}) {maxWPA.text} - WPA: {roundNumber(maxWPA.winProbability.added * 100, 3, 1)}%</span></p>
+            <p class="m-0"><strong>Most Important Play:</strong> <span>{maxWPA.winProbability.added == null ? "-" : `(${wpaDownText}) ${maxWPA.text} - WPA: ${wpPercent(maxWPA.winProbability.added)}`}</span></p>
             </div>
         </div>
     </td>

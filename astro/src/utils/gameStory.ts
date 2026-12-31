@@ -149,7 +149,7 @@ export const storyMatchesHeader = (s: StorySummary, h: StoryHeader): boolean =>
         .every(([a, b]) => String(a ?? '') !== '' && String(b ?? '') !== '' && Number(a) === Number(b));
 
 interface MomentPlay {
-    game_id: number | string; id: number | string; game_play_number: number; pos_team: number; wpa: number
+    game_id: number | string; id: number | string; game_play_number: number; pos_team: number; wpa: number | null
 }
 
 /** CFB stories and the page's plays may come from different model revisions.
