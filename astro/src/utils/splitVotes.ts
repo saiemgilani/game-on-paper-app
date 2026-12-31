@@ -4,8 +4,10 @@ import data from '../admin/splitItems.json';
 // Votes and comments on what should be Free, Plus or Pro (/admin/splits). Opinions only: no flag, lock or price reads
 // them, and splitVotes.test.ts fails if anything outside the page, its API route and its tests imports this file.
 //
-// One record per voter in the GOP_ADMIN KV namespace. A record is written whole, so two people never overwrite each
-// other; two tabs of one person are kept apart by `base` (see the API route).
+// One record per voter in the GOP_ADMIN KV namespace, so two people never overwrite each other. KV has no conditional
+// write, and another location can read a minute-old record, so one person's two devices can still drop each other's
+// answers. Every answer therefore carries the time it was saved (`at`): the newer one wins, and a page that finds one
+// of its saved answers missing or older in the store sends it again with its first time (admin/splitState.ts).
 
 export type Level = 'f' | 's' | 'p' | 'r';
 export interface SplitOption { id: string; title: string; note: string }
@@ -21,13 +23,19 @@ export const GROUP_VOTE = { as: 'As set today', f: 'All free', p: 'All Plus', r:
 
 export const PARTS = ['votes', 'notes', 'levels', 'groups'] as const;
 export type SplitAnswers = Record<(typeof PARTS)[number], Record<string, string>>;
-export interface SplitRecord extends SplitAnswers { user: string; name: string; role: AdminUser['role']; ts: number }
+/** `at` holds `part/key`, for a cleared answer too, so an old copy never brings it back. */
+export interface SplitRecord extends SplitAnswers { user: string; name: string; role: AdminUser['role']; ts: number; at: Record<string, number> }
+/** One answer to save; `v` null clears it. `at` only when it was saved before and the store has lost it. */
+export interface SplitChange { f: string; v: string | null; at?: number }
 
 export const SPLIT_PREFIX = 'splitvote:';
 export const splitKey = (user: string) => `${SPLIT_PREFIX}${user}`;
 // Saves are automatic, one per burst of taps, so this allows far more than the Flags tab's limit.
 export const SPLIT_LIMIT = { perWindow: 400, windowS: 600 } as const;
 export const splitRateKey = (user: string, nowS: number) => `splitvote-rate:${user}:${Math.floor(nowS / SPLIT_LIMIT.windowS)}`;
+/** Answers in one save, so that the longest comments still fit SPLIT_BODY_MAX. The page sends the rest right after. */
+export const CHANGES_MAX = 30;
+export const SPLIT_BODY_MAX = 256 * 1024;
 export const NOTE_MAX = 2000;
 export const GENERAL_MAX = 4000;
 
@@ -56,12 +64,44 @@ export function cleanAnswers(v: unknown): SplitAnswers | null {
     };
 }
 
+const known = (f: string) => {
+    const [part, key] = [f.slice(0, f.indexOf('/')), f.slice(f.indexOf('/') + 1)];
+    return part === 'votes' ? choices.has(key) : part === 'notes' ? isNoteKey(key) : part === 'levels' ? itemIds.has(key) : part === 'groups' && groupIds.has(key);
+};
+const time = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
+
+/** The changes in a request body, or null when it isn't a list of them. Ones this page doesn't ask for are dropped. */
+export function readChanges(v: unknown): SplitChange[] | null {
+    if (!Array.isArray(v) || v.length > CHANGES_MAX) return null;
+    if (!v.every((c) => plain(c) && typeof c.f === 'string' && (c.v === null || typeof c.v === 'string') && (c.at === undefined || time(c.at)))) return null;
+    return (v as SplitChange[]).filter((c) => known(c.f));
+}
+
+/** `had` with the changes in it. A new answer is stamped `now`; one sent again keeps its time, and loses to a newer one. */
+export function applyChanges(had: SplitRecord | null, changes: SplitChange[], now: number): SplitAnswers & { at: Record<string, number> } {
+    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups } };
+    const at = { ...had?.at };
+    for (const c of changes) {
+        const cut = c.f.indexOf('/');
+        const [part, key] = [c.f.slice(0, cut) as (typeof PARTS)[number], c.f.slice(cut + 1)];
+        const old = at[c.f] ?? 0;
+        if (c.at !== undefined && c.at <= old) continue;
+        const v = c.v === null ? undefined : cleanAnswers({ [part]: { [key]: c.v } })![part][key];
+        if (v !== undefined) out[part][key] = v;
+        else if (c.v === null || (part === 'notes' && !c.v.trim())) delete out[part][key];
+        else continue;
+        at[c.f] = c.at ?? Math.max(now, old + 1);
+    }
+    return { ...out, at };
+}
+
 function readRecord(v: unknown): SplitRecord | null {
     const a = cleanAnswers(v);
     if (!a) return null;
     const r = v as Record<string, unknown>;
     if (typeof r.user !== 'string' || typeof r.name !== 'string' || typeof r.ts !== 'number') return null;
-    return { user: r.user, name: r.name, role: r.role === 'owner' ? 'owner' : 'reviewer', ts: r.ts, ...a };
+    const at = Object.fromEntries(Object.entries(plain(r.at) ? r.at : {}).filter((e): e is [string, number] => known(e[0]) && time(e[1])));
+    return { user: r.user, name: r.name, role: r.role === 'owner' ? 'owner' : 'reviewer', ts: r.ts, at, ...a };
 }
 
 export const loadSplit = async (kv: KVNamespace, user: string) => readRecord(await kv.get(splitKey(user), { type: 'json' }));

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { readCapped } from '../../../utils/feedback';
 import { adminStore, canVote } from '../../../utils/flagVotes';
-import { cleanAnswers, loadSplit, loadSplits, SPLIT_LIMIT, splitKey, splitRateKey, type SplitRecord } from '../../../utils/splitVotes';
+import { applyChanges, loadSplit, loadSplits, readChanges, SPLIT_BODY_MAX, SPLIT_LIMIT, splitKey, splitRateKey, type SplitRecord } from '../../../utils/splitVotes';
 import { auditAdmin } from '../../../utils/telemetry';
 
 export const prerender = false;
@@ -9,9 +9,9 @@ export const prerender = false;
 // The votes on /admin/splits (utils/splitVotes.ts), behind /admin like every /admin/api route and checked again here.
 //
 //   GET   everyone's answers, for anyone signed in to the admin area
-//   POST  {base, votes, notes, levels, groups}   replaces the caller's own answers; a named owner or reviewer only.
-//         `base` is the `ts` of the caller's record the page last saw. When a newer one is stored (another tab or
-//         phone saved since) the answer is 409 with that record, and the page puts its own changes on top and resends.
+//   POST  {me, changes: [{f: 'votes/builder', v, at?}]}   puts the caller's changed answers into their own record and
+//         answers with it; a named owner or reviewer only. `me` is the account the page was opened with: 409 when the
+//         browser has signed in as someone else since, so one person's answers are never saved under another's name.
 //
 // CSRF: a JSON body needs a CORS preflight this route never answers, and the Origin check holds on its own.
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
@@ -42,13 +42,14 @@ export const POST: APIRoute = async ({ locals, request }) => {
     if (!kv) return reply(503, { ok: false, error: UNBOUND });
     if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) return bad('content-type must be application/json', 415);
     let raw: Uint8Array | null;
-    try { raw = request.body ? await readCapped(request.body, 256 * 1024) : new Uint8Array(0); } catch { return bad('the body did not arrive in full'); }
+    try { raw = request.body ? await readCapped(request.body, SPLIT_BODY_MAX) : new Uint8Array(0); } catch { return bad('the body did not arrive in full'); }
     if (raw === null) return bad('the body is too large', 413);
     let body: unknown;
     try { body = JSON.parse(new TextDecoder().decode(raw)); } catch { return bad('unreadable JSON'); }
-    const answers = cleanAnswers(body);
-    if (!answers) return bad('body must be {base, votes, notes, levels, groups}');
-    const base = Number((body as { base?: unknown }).base) || 0;
+    const { me, changes: sent } = (body ?? {}) as { me?: unknown; changes?: unknown };
+    const changes = readChanges(sent);
+    if (typeof me !== 'string' || !changes) return bad('body must be {me, changes}');
+    if (me !== user.user) return bad('this browser is signed in to another account now', 409);
     const now = Date.now();
 
     // A fixed-window counter like the Flags tab's: concurrent writes can pass a few extra, and a KV hiccup here must
@@ -62,13 +63,12 @@ export const POST: APIRoute = async ({ locals, request }) => {
 
     let had: SplitRecord | null;
     try { had = await loadSplit(kv, user.user); } catch { return reply(503, { ok: false, error: AGAIN }); }
-    if (had && had.ts > base) return reply(409, { ok: false, row: had, error: 'Your answers changed in another tab or on another device.' });
-    const row: SplitRecord = { user: user.user, name: user.name, role: user.role, ts: Math.max(now, (had?.ts ?? 0) + 1), ...answers };
+    const row: SplitRecord = { user: user.user, name: user.name, role: user.role, ts: now, ...applyChanges(had, changes, now) };
     // KV takes about one write a second to a key; the page keeps the change and sends it again
     try { await kv.put(splitKey(user.user), JSON.stringify(row)); } catch { return reply(503, { ok: false, error: AGAIN }); }
     if (!had || now - had.ts > SITTING_MS) {
         const n = (o: Record<string, string>) => Object.keys(o).length;
         auditAdmin(locals, 'split-vote', `${n(row.votes)} questions, ${n(row.groups)} groups, ${n(row.levels)} items, ${n(row.notes)} comments`, true);
     }
-    return reply(200, { ok: true, ts: row.ts });
+    return reply(200, { ok: true, row });
 };

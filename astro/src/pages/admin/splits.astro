@@ -3,7 +3,7 @@ export const prerender = false;
 
 import GenericPage from '../../layouts/GenericPage.astro';
 import { canVote } from '../../utils/flagVotes';
-import { GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, SPLITS, TODAY_NAME, type SplitGroup } from '../../utils/splitVotes';
+import { CHANGES_MAX, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, SPLITS, TODAY_NAME, type SplitGroup } from '../../utils/splitVotes';
 
 // Votes on what should be Free, Plus or Pro. src/middleware.ts keeps /admin/** to signed-in admins; what is saved
 // here is an opinion and changes nothing on the site (utils/splitVotes.ts).
@@ -27,7 +27,7 @@ const blob = JSON.stringify({
     questions: asked.map((q) => ({ id: q.id, title: q.title, rec: q.rec, options: Object.fromEntries(q.options.map((o) => [o.id, o.title])) })),
     groups: groups.map((g) => ({ id: g.id, title: g.title })),
     items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
-    LEVEL_NAME, TODAY_NAME, GROUP_VOTE,
+    CHANGES_MAX, LEVEL_NAME, TODAY_NAME, GROUP_VOTE,
 }).replace(/</g, '\\u003c');
 const title = 'Free, Plus and Pro splits';
 ---
@@ -138,14 +138,14 @@ const title = 'Free, Plus and Pro splits';
 </GenericPage>
 
 <script>
-import { blank, copyOf, overlay, wanted } from '../../admin/splitState';
-import type { SplitAnswers, SplitRecord } from '../../utils/splitVotes';
+import { blank, copyOf, draftOf, merge, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
+import type { SplitAnswers, SplitChange, SplitRecord } from '../../utils/splitVotes';
 
 type Item = { id: string; level: string; group: string; name: string; find: string };
 type Question = { id: string; title: string; rec: string; options: Record<string, string> };
 const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
     me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
-    LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
+    CHANGES_MAX: number; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
 };
 const URL_ = '/admin/api/split-vote';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -156,9 +156,10 @@ const inGroup = Map.groupBy(D.items, (i) => i.group);
 // ---- what this person has answered, and what of it is not saved yet ----
 const STORE = `gop:splits:${D.me ?? 'shared'}`;
 let mine: SplitAnswers = blank();
-let ts = 0;                                  // of the saved record `mine` is built on
+let at: Record<string, number> = {};         // when each of them was saved
 let touched = new Set<string>();             // changed here, not sent yet
 let sending = new Set<string>();             // changed here, on its way
+let lost = new Set<string>();                // saved before, but gone from the store
 let rows: SplitRecord[] = [];
 let loaded = false;
 let busy = false;
@@ -167,13 +168,18 @@ let timer = 0;
 let lastSave = 0;
 let failures = 0;
 
-try {
-    const d = JSON.parse(localStorage.getItem(STORE) ?? 'null');
-    if (d) { mine = copyOf(d.mine); ts = Number(d.ts) || 0; touched = new Set(Array.isArray(d.touched) ? d.touched : []); }
-} catch { /* a private window or a damaged draft: start clean */ }
-const keep = () => {
-    try { localStorage.setItem(STORE, JSON.stringify({ mine, ts, touched: [...touched, ...sending] })); } catch { /* full or blocked */ }
-};
+const held = () => new Set([...touched, ...sending]);
+function stored(): Draft | null {
+    try {
+        const d = JSON.parse(localStorage.getItem(STORE) ?? 'null');
+        return d && { answers: copyOf(d.answers), at: { ...d.at }, touched: Array.isArray(d.touched) ? d.touched : [] };
+    } catch { return null; /* a private window or a damaged draft: start clean */ }
+}
+const draft = stored();
+if (draft) { mine = draft.answers; at = draft.at; touched = new Set(draft.touched); }
+function keep(done: ReadonlySet<string> = new Set()) {
+    try { localStorage.setItem(STORE, JSON.stringify(draftOf({ answers: mine, at }, held(), stored(), done))); } catch { /* full or blocked */ }
+}
 const say = (t: string) => { if ($('split-status').textContent !== t) $('split-status').textContent = t; };
 
 const answered = () => D.questions.filter((q) => mine.votes[q.id]).length;
@@ -183,38 +189,48 @@ const tally = () => `${answered()} of ${D.questions.length} questions, ${grouped
 const OUT = 'You are signed out. Your votes are kept in this browser: sign in again, then open this page.';
 const READ_ONLY = 'This sign-in can’t save votes. Vote anyway and use Copy my answers at the bottom, or sign in as yourself.';
 
-function adopt(row: SplitRecord) {
-    if (row.ts <= ts) return;
-    mine = overlay(row, mine, [...touched, ...sending]);
-    ts = row.ts;
-    keep();
+const OTHER = 'This browser is signed in to another account now. Your last votes are kept here under your name: sign in as yourself, then open this page.';
+
+/** Takes what is newer in the stored record, and notes what the store has lost. */
+function adopt(row: SplitRecord, saved: Iterable<string> = []) {
+    const done = new Set(saved);
+    // a save whose answer never reached this page is in the record already
+    for (const f of touched) if (row.at[f] && valueOf(row, f) === valueOf(mine, f)) { touched.delete(f); done.add(f); }
+    const m = merge({ answers: mine, at }, { answers: row, at: row.at }, held());
+    mine = m.answers;
+    at = m.at;
+    lost = new Set(m.lost);
+    keep(done);
     fill();
+    if ($<HTMLInputElement>('diff').checked) sift();
 }
 
 async function save(leaving = false) {
     clearTimeout(timer);
-    if (!D.me || !loaded || busy || signedOut || !touched.size) return;
+    if (!D.me || !loaded || busy || signedOut || !(touched.size || lost.size)) return;
     busy = true;
-    sending = touched;
-    touched = new Set();
+    const fresh = [...touched].slice(0, D.CHANGES_MAX);
+    const again = [...lost].filter((f) => !touched.has(f)).slice(0, D.CHANGES_MAX - fresh.length);
+    const changes: SplitChange[] = [...fresh.map((f) => ({ f, v: valueOf(mine, f) ?? null })), ...again.map((f) => ({ f, v: valueOf(mine, f) ?? null, at: at[f] }))];
+    sending = new Set(fresh);
+    for (const f of fresh) touched.delete(f);
     lastSave = Date.now();
     say('Saving.');
     let retry = -1;
     try {
-        const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: ts, ...mine }), keepalive: leaving });
-        const b = await r.json().catch(() => ({})) as { ts?: number; row?: SplitRecord; error?: string };
-        if (r.ok && b.ts) {
-            ts = b.ts;
+        const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ me: D.me, changes }), keepalive: leaving });
+        const b = await r.json().catch(() => ({})) as { row?: SplitRecord; error?: string };
+        if (r.ok && b.row) {
+            const done = fresh.filter((f) => !touched.has(f));
             sending = new Set();
             failures = 0;
+            adopt(b.row, done);
             say(`Saved: ${tally()}.`);
             if (touched.size) retry = 0;
-        } else if (r.status === 409 && b.row) {
-            adopt(b.row);
-            retry = 0;
-        } else if (r.status === 401) {
+            else if (lost.size) retry = 3000;
+        } else if (r.status === 401 || r.status === 409) {
             signedOut = true;
-            say(OUT);
+            say(r.status === 401 ? OUT : OTHER);
         } else if (r.status >= 500 || r.status === 429) {
             retry = Math.min(60_000, 3000 * 2 ** failures++);
             say('That didn’t save yet. It is kept in this browser and will be sent again.');
@@ -234,7 +250,7 @@ async function save(leaving = false) {
 // at least 1.2 s between saves: the store takes about one write a second from one person
 const later = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(save, Math.max(ms, lastSave + 1200 - Date.now())); };
 function changed(part: keyof SplitAnswers, key: string, value: string | undefined, wait: number) {
-    if (value === undefined) delete mine[part][key]; else mine[part][key] = value;
+    setValue(mine, `${part}/${key}`, value);
     touched.add(`${part}/${key}`);
     keep();
     later(wait);
@@ -254,7 +270,7 @@ async function load() {
         if (my) adopt(my);
         show();
         if (!D.me) say(READ_ONLY);
-        else if (touched.size) later(0);
+        else if (touched.size || lost.size) later(0);
         else if (first) say(answered() || grouped() || singles() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.questions.length} questions and ${D.groups.length} groups.`);
     } catch {
         if (!loaded) { say('The votes didn’t load. You can vote now; it is kept in this browser and saved once they do.'); setTimeout(load, 5000); }
@@ -272,7 +288,9 @@ function fill() {
     for (const q of D.questions) for (const o of Object.keys(q.options)) $<HTMLInputElement>(`v-${q.id}-${o}`).checked = mine.votes[q.id] === o;
     for (const t of all('[data-c]') as HTMLTextAreaElement[]) {
         const v = mine.notes[t.dataset.c!] ?? '';
-        if (document.activeElement !== t) t.value = v;
+        // the box someone is typing in follows the saved comment too, unless it has words that aren't saved yet
+        const f = `notes/${t.dataset.c}`;
+        if (t.value !== v && (t !== document.activeElement || !(touched.has(f) || sending.has(f) || !(t.value.trim() || v)))) t.value = v;
         if (v && t.hidden) open(t.dataset.c!);
     }
     paint();
@@ -373,6 +391,7 @@ document.querySelector('.splits')!.addEventListener('click', (e) => {
         const key = (g ?? i)!;
         changed(part, key, mine[part][key] === v ? undefined : v, 700);
         paint();
+        if ($<HTMLInputElement>('diff').checked) sift();
     }
 });
 $('find').addEventListener('input', sift);
