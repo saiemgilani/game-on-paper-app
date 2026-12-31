@@ -1,10 +1,12 @@
 ---
 /**
  * Two to four head coaches side by side (/head-coaches/compare, 'cfb-coach-compare'): records, wins above expected, style and fourth downs, then every
- * season lined up by calendar year or by year on the job. A plain GET form with typed names. routes/headCoaches.ts reads.
+ * season lined up by calendar year or by year on the job. A plain GET form with typed names. routes/headCoaches.ts reads. Once Plus launched, a
+ * reader without it gets two coaches' records and the Plus card.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import HeadCoachName from './HeadCoachName.astro';
 import HeadCoachStops from './HeadCoachStops.astro';
 import HeadCoachViews from './HeadCoachViews.astro';
@@ -19,7 +21,8 @@ import { cleanTextForTeam, formatNumber, numberOrNull } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 
 type Props = CoachCompareProps;
-const { by, names, coaches, lines, dropped, styles } = Astro.props;
+const { locked, by, names, coaches, lines, dropped, styles } = Astro.props;
+const most = locked ? 2 : COMPARE_MAX;
 const shown = coaches ?? [];
 const stamp = shown.length ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const action = keepPreviewSurface('/head-coaches/compare', Astro.originPathname ?? Astro.url.pathname);
@@ -31,7 +34,7 @@ function comparisonLink(people: typeof shown) {
     if (by === 'year') params.set('by', by);
     return action + (params.size ? '?' + params.toString() : '');
 }
-const wins = isFeatureEnabled('cfb-coach-wins', Astro.locals);
+const wins = !locked && isFeatureEnabled('cfb-coach-wins', Astro.locals);
 
 interface Line { label: string; hover?: string; value: (c: ComparedCoach) => number | null; text: (c: ComparedCoach, v: number) => string; best?: 'high' | 'low' }
 const tally = (label: string, of: (c: ComparedCoach) => Tally, hover?: string): Line => ({ label, hover, value: (c) => (of(c).wins + of(c).losses ? winRate(of(c)) : null), text: (c) => record(of(c)), best: 'high' });
@@ -65,7 +68,8 @@ const bestOf = (values: (number | null)[], way: Line['best']) => { const own = v
 const title = shown.length ? `${shown.map((c) => c.coach).join(' vs. ')}: Coach Comparison` : 'College Football Coach Comparison';
 const query = new URLSearchParams([...shown.map((c) => ['coach', c.slug]), ...(by === 'year' ? [['by', by]] : [])]).toString();
 const path = `/head-coaches/compare${query && `?${query}`}`;
-const description = `Compare up to ${COMPARE_MAX} college football head coaches side by side: records, wins above expected, style and fourth downs, season by season.`;
+const description = locked ? 'Compare two college football head coaches side by side by their records.'
+    : `Compare up to ${COMPARE_MAX} college football head coaches side by side: records, wins above expected, style and fourth downs, season by season.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: false }, { title: 'Compare', url: path, active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} canonicalPath={path} breadcrumbs={breadcrumbs}>
@@ -78,21 +82,21 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
         {coaches === null && <p class="text-muted" id="coach-compare-unavailable">The comparison is temporarily unavailable. Please try again shortly.</p>}
         {coaches !== null && (
             <form method="get" action={action} class="row g-2 mb-3" id="coach-compare-form">
-                {Array.from({ length: COMPARE_MAX }, (_, i) => (
+                {Array.from({ length: most }, (_, i) => (
                     <div class="col-6 col-lg-3"><input type="text" name="coach" list="coach-names" autocomplete="off" class="form-control form-control-sm" style="min-height: 44px" placeholder={i < 2 ? 'Type a coach' : 'Add a coach'} aria-label={`Coach ${i + 1}`} value={shown[i]?.coach ?? ''} /></div>
                 ))}
                 <datalist id="coach-names">{names.map((n) => <option value={n}></option>)}</datalist>
-                <div class="col-auto"><select name="by" class="form-select form-select-sm" style="min-height: 44px" aria-label="Line up seasons by">
+                {!locked && <div class="col-auto"><select name="by" class="form-select form-select-sm" style="min-height: 44px" aria-label="Line up seasons by">
                     <option value="season">By calendar year</option>
                     <option value="year" selected={by === 'year'}>By year on the job</option>
-                </select></div>
+                </select></div>}
                 {adminParams(Astro.url.search).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
                 <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-secondary" style="min-height: 44px">Compare</button></div>
                 {shown.length > 0 && <div class="col-auto"><a class="btn btn-sm btn-link" style="min-height: 44px; align-content: center" href={comparisonLink([])}>Clear coaches</a></div>}
             </form>
         )}
         {dropped > 0 && <p class="text-muted text-small" id="coach-compare-dropped">{`${dropped === 1 ? 'One name is' : `${dropped} names are`} not shown: no FBS head coach since ${COACH_FIRST_SEASON} has the name, or there were more than ${COMPARE_MAX}.`}</p>}
-        {coaches !== null && shown.length === 0 && <p class="text-muted" id="coach-compare-empty">Pick two to four coaches.</p>}
+        {coaches !== null && shown.length === 0 && <p class="text-muted" id="coach-compare-empty">{locked ? 'Pick two coaches.' : 'Pick two to four coaches.'}</p>}
         {shown.length === 1 && <p class="text-muted text-small">Add another coach to compare records side by side.</p>}
         {shown.length > 0 && (
             <Fragment>
@@ -119,7 +123,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                                 })}
                             </tbody>
                         ))}
-                        <tbody id="coach-compare-seasons">
+                        {!locked && <tbody id="coach-compare-seasons">
                             <tr><th scope="rowgroup" class="text-left pt-3">{by === 'year' ? 'Year on the job' : 'Season'}</th><td colspan={shown.length}></td></tr>
                             {lines.map((l) => (
                                 <tr>
@@ -127,10 +131,11 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                                     {l.cells.map((c) => <td class="text-center text-nowrap">{c === null ? '—' : <Fragment><span class="numeral">{record(c.all)}</span>{wins && c.measure && <span class="numeral text-muted">{` (${signed(c.measure.above)})`}</span>}<small class="d-block" style="opacity: 50%">{`${by === 'year' ? `${c.season} ` : ''}${c.schools.map((s) => cleanTextForTeam(s.name, s.team)).join(', ')}`}</small></Fragment>}</td>)}
                                 </tr>
                             ))}
-                        </tbody>
+                        </tbody>}
                     </table>
                 </div>
-                <p class="text-muted text-small" id="coach-compare-note">{`Games as head coach of an FBS team since ${COACH_FIRST_SEASON}: a coach already on the job then starts from ${COACH_FIRST_SEASON}, so that is year 1 here. ${by === 'year' ? 'Seasons only as an interim are left out of the years. ' : ''}${wins ? 'The number beside a record is the wins above expected. ' : ''}The best number in a row is bold where more or less is better.${styles ? ' Style and fourth downs count a whole season for the coach of at least 80% of its games. A season with no such coach is left out.' : ' Style and fourth downs are temporarily unavailable.'}`}</p>
+                {locked && <PlusTeaser id="coach-compare-plus" rest="up to four coaches by wins above expected, style, fourth downs and every season" />}
+                <p class="text-muted text-small" id="coach-compare-note">{`Games as head coach of an FBS team since ${COACH_FIRST_SEASON}: a coach already on the job then starts from ${COACH_FIRST_SEASON}, so that is year 1 here. ${by === 'year' ? 'Seasons only as an interim are left out of the years. ' : ''}${wins ? 'The number beside a record is the wins above expected. ' : ''}The best number in a row is bold where more or less is better.${styles ? ' Style and fourth downs count a whole season for the coach of at least 80% of its games. A season with no such coach is left out.' : locked ? '' : ' Style and fourth downs are temporarily unavailable.'}`}</p>
             </Fragment>
         )}
     </div>

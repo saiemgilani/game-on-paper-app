@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { StylesProps } from '../../routes/programBoards';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -18,7 +19,7 @@ import { AXES, STYLES_H, STYLES_W, STYLE_MIN_GAMES, STYLE_SORTS, STYLE_VIEWS, so
 import { teamAbbr } from '../../utils/teams';
 
 type Props = StylesProps;
-const { season, seasons, view, sort, board } = Astro.props;
+const { season, seasons, view, sort, board, total, locked } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'team_tendencies')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -44,7 +45,7 @@ const pct = (v: number | null) => (v === null ? '-' : `${formatNumber(v * 100, 0
 const abbr = (id: number, name: string) => cleanTextForTeam(teamAbbr('cfb', id, name), id);
 const clean = (t: { id: number; name: string }) => cleanTextForTeam(t.name, t.id);
 const rows = board ? sortStyles(board.teams, view, sort) : [];
-const n = rows.length;
+const n = total;
 const shaded = (rank: number | null) => (rank === null ? null : generateColorRampValue(rank, n, true));
 /** The fastest, slowest, most pass-heavy and most run-heavy teams carry their abbreviation on the chart. */
 const EDGE = 4;
@@ -68,15 +69,15 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
                 <p data-intro class="m-0 mb-2 text-muted text-small" id="styles-lead">{LEAD[view]}</p>
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
-                    <select id="styles-view" class="form-select form-select-sm w-auto" aria-label="View" onchange={SELECT_NAV}>
+                    {!locked && <select id="styles-view" class="form-select form-select-sm w-auto" aria-label="View" onchange={SELECT_NAV}>
                         {STYLE_VIEWS.map((v) => <option value={url({ view: v, sort: STYLE_SORTS[v][0] })} selected={v === view}>{VIEWS[v]}</option>)}
-                    </select>
+                    </select>}
                     <select id="styles-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                         {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
                     </select>
-                    <select id="styles-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
+                    {!locked && <select id="styles-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
                         {STYLE_SORTS[view].map((k) => <option value={url({ sort: k })} selected={k === sort}>{SORTS[view][k]}</option>)}
-                    </select>
+                    </select>}
                 </div>
             </div>
         </div>
@@ -220,6 +221,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
                 </p>
             </Fragment>
         )}
+        {board && locked && <PlusTeaser id="styles-plus" rest={`all ${total} offenses, their tempo, and which teams play alike`} />}
         {board && board.short.length > 0 && <p class="text-muted text-small" id="styles-short">Fewer than {STYLE_MIN_GAMES} games: {board.short.join(', ')}.</p>}
     </div>
 </GenericPage>

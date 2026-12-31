@@ -12,10 +12,11 @@ import { retrieveSeasonReview } from '../resources/seasonReview';
 import { retrieveSeriesRows, retrieveTeamGameRows } from '../resources/teamGames';
 import { METRIC_YEAR } from '../utils/constants';
 import { depthChart, depthSeasons } from '../utils/depthChart';
-import { ROSTER_FIRST_SEASON, rosterSort, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
+import { ROSTER_FIRST_SEASON, ROSTER_PORTAL_FIRST_SEASON, rosterSort, withoutPortal, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
 import { REVIEW_FIRST_SEASON, seasonReview, type NameOf, type SeasonReview } from '../utils/seasonReview';
-import { COMPARE_COLUMNS, parsePicks, type TeamPick } from '../utils/teamCompare';
+import { COMPARE_COLUMNS, FREE_TEAMS, parsePicks, type TeamPick } from '../utils/teamCompare';
 import { cleanTextForTeam } from '../utils/misc';
+import { playerSectionLocked } from '../utils/plus';
 import { retrieveAllTeams, type TeamIndex } from '../utils/teams';
 import { recordOf, teamGames, type FootballLeague, type TeamGame } from '../utils/teamGames';
 import { setCache, uncacheable } from './basketball/cache';
@@ -39,18 +40,21 @@ export interface RosterBoardProps {
     ascending: boolean;
     /** null: the read failed. Empty: the season has no rows yet */
     teams: RosterTeam[] | null;
+    /** a reader without Plus, once it launched: no transfer columns, in a season that has them */
+    locked?: boolean;
 }
 export async function prepareRosterBoard(Astro: AstroGlobal): Promise<RosterBoardProps> {
     Astro.locals.league = 'cfb';
     const params = Astro.url.searchParams;
     const seasons = Array.from({ length: METRIC_YEAR - ROSTER_FIRST_SEASON + 1 }, (_, i) => METRIC_YEAR - i);
     const season = seasons.find((s) => String(s) === params.get('season')) ?? METRIC_YEAR;
-    const view = { season, seasons, sort: rosterSort(params.get('sort'), season), ascending: params.get('dir') === 'asc' };
+    const locked = season >= ROSTER_PORTAL_FIRST_SEASON && playerSectionLocked(Astro.locals);
+    const view = { season, seasons, locked, sort: rosterSort(params.get('sort'), season, !locked), ascending: params.get('dir') === 'asc' };
     try {
         const teams = await retrieveRosterTeams(season) ?? [];
         if (teams.length) setCache(Astro, { ...HOLD, tags: ['season'] });
         else uncacheable(Astro);
-        return { ...view, teams };
+        return { ...view, teams: locked ? teams.map(withoutPortal) : teams };
     } catch (e) {
         return { ...view, teams: failed(Astro, `the ${season} roster tables`, e) };
     }
@@ -73,11 +77,14 @@ export interface TeamCompareProps {
     teams: CompareTeam[] | null;
     /** college only: each season's teams, which the roster ranks are counted among */
     rosters: Record<number, RosterTeam[]>;
+    /** a reader without Plus, once it launched: the first two teams, without the transfer rows */
+    locked?: boolean;
 }
 export async function prepareTeamCompare(Astro: AstroGlobal, league: FootballLeague): Promise<TeamCompareProps> {
     Astro.locals.league = league;
-    const { picks, dropped } = parsePicks(Astro.url.searchParams, league);
-    const base = { league, picks, dropped };
+    const { picks: asked, dropped } = parsePicks(Astro.url.searchParams, league), locked = playerSectionLocked(Astro.locals);
+    const picks = locked ? asked.slice(0, FREE_TEAMS) : asked;
+    const base = { league, picks, dropped, locked };
     if (picks.length === 0) {
         setCache(Astro, { ...HOLD, tags: ['season', league] });
         return { ...base, teams: [], rosters: {} };
@@ -92,7 +99,7 @@ export async function prepareTeamCompare(Astro: AstroGlobal, league: FootballLea
             Promise.all(seasons.map((s) => retrieveRosterTeams(s))),
         ]);
         const played = new Map(ids.map((id, i) => [id, teamGames(games[i].rows, id)]));
-        const rosters = Object.fromEntries(seasons.map((s, i) => [s, rosterRows[i] ?? []]));
+        const rosters = Object.fromEntries(seasons.map((s, i) => [s, locked ? (rosterRows[i] ?? []).map(withoutPortal) : rosterRows[i] ?? []]));
         // a team-season without its numbers or its games may be a table the API could not answer for: shown, not kept
         const whole = games.every((g) => g.held && g.rows.length > 0) && summaries.every((s) => s.length > 0);
         if (whole) setCache(Astro, { ...HOLD, tags: ['season', league] });
@@ -149,6 +156,8 @@ export interface TeamHistoryProps {
     team: TeamIndex;
     /** oldest first; null: the read failed */
     games: TeamGame[] | null;
+    /** Plus is live and this reader lacks it: the record by season only */
+    locked: boolean;
 }
 export async function prepareTeamHistory(Astro: AstroGlobal, league: FootballLeague): Promise<TeamHistoryProps | { notFound: true }> {
     Astro.locals.league = league;
@@ -157,6 +166,7 @@ export async function prepareTeamHistory(Astro: AstroGlobal, league: FootballLea
         uncacheable(Astro);
         return { notFound: true };
     }
+    const locked = playerSectionLocked(Astro.locals);
     try {
         const id = String(team.team_id);
         const { rows, held } = await retrieveTeamGameRows(league, id);
@@ -165,9 +175,9 @@ export async function prepareTeamHistory(Astro: AstroGlobal, league: FootballLea
         if (games.length === 0) throw new Error('the schedule table answered without a game');
         if (held) setCache(Astro, { ...HOLD, tags: ['season', league] });
         else uncacheable(Astro);
-        return { league, team, games };
+        return { league, team, games, locked };
     } catch (e) {
-        return { league, team, games: failed(Astro, `the ${league} history of team ${team.team_id}`, e) };
+        return { league, team, locked, games: failed(Astro, `the ${league} history of team ${team.team_id}`, e) };
     }
 }
 

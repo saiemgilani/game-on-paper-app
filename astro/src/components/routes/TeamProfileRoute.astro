@@ -28,7 +28,7 @@ import { winPathSeasons } from "../../utils/winPath";
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
 // season tables and made the not-found decision; this renders.
 type Props = TeamProfileData;
-const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons, pulse } = Astro.props;
+const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons, pulse, portalLocked } = Astro.props;
 // the flag's prop reaches the island only for a viewer the flag admits, so the public island is unchanged
 const bandProps = seasonBands ? { seasonBands } : {};
 const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${team.id}`), Astro.originPathname ?? Astro.url.pathname);
@@ -137,7 +137,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             </div>
         </div>
     </div>
-    {pulse && <TeamPulse pulse={pulse} teamId={team.id} />}
+    {pulse && <TeamPulse pulse={pulse} teamId={team.id} portalLocked={portalLocked} />}
     {/* the client:only charts render nothing on the server: each slot holds its island's final height (<style> below) */}
     {/* A metric switch can require LOESS even when the initial selection has percentile bands.
         Load before the client-only team chart hydrates. National Trends has no team series. */}

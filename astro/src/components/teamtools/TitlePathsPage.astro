@@ -2,15 +2,21 @@
 /** The title paths page (/conferences/paths, 'cfb-title-paths'): the selects and the island (TitlePaths.svelte). routes/whatIf.ts reads. */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import TeamLink from './TeamLink.astro';
 import TitlePaths from './TitlePaths.svelte';
 import type { PathsProps } from '../../routes/whatIf';
-import { SELECT_NAV } from '../../utils/adminView';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { footballTeamHref } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 import { DRAWS, pathConferences, pathDefault } from '../../utils/titlePaths';
 
 type Props = PathsProps;
-const { season, seasons, conference, weeks, board } = Astro.props;
+const { season, seasons, conference, weeks, board, sample } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const href = (id: string) => keepPreviewSurface(carryAdminParams(footballTeamHref('cfb', id, season), Astro.url.search), here);
 const url = (over: { season?: number; conference?: string; week?: number }) => {
     const to = { season, conference, ...over };
     // a league that season has no page for opens the season's own first one
@@ -24,16 +30,16 @@ const description = "Pick the league games that are left, see the standings with
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conferences', active: false }, { title: 'Title Paths', url: '/conferences/paths', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/conferences/paths" breadcrumbs={breadcrumbs} canonicalPath={url({})}>
-    {board && <DarkModeLogos teamIds={board.teams.map((t) => t.id)} />}
+    {(board || sample) && <DarkModeLogos teamIds={(board?.teams ?? sample!.places).map((t) => t.id)} />}
     <div class="container" data-flag="cfb-title-paths">
         <h1 class="fs-3 m-0">{title}</h1>
         <p class="m-0 mb-2 text-muted text-small" id="paths-lead">
-            {board ? `The league after Week ${board.week}. ` : ''}<span data-intro>Choose a winner in any game left, and the standings and chances follow. Your picks are saved in the link.</span>
+            {board || sample ? `The league after Week ${board?.week ?? sample!.week}. ` : ''}{!sample && <span data-intro>Choose a winner in any game left, and the standings and chances follow. Your picks are saved in the link.</span>}
         </p>
         <div class="d-flex flex-wrap gap-2 mb-3">
-            <select id="paths-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+            {!sample && <select id="paths-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
                 {pathConferences(season).map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
-            </select>
+            </select>}
             <select id="paths-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
             </select>
@@ -43,7 +49,25 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Conferences', url: '/conference
                 </select>
             )}
         </div>
-        {board ? (
+        {sample ? (
+            <Fragment>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="paths-table">
+                        <thead><tr><th scope="col" class="text-center">Place</th><th scope="col" class="text-left">Team</th><th scope="col" class="text-center">League Record</th></tr></thead>
+                        <tbody>
+                            {sample.places.map((t, i) => (
+                                <tr>
+                                    <td class="text-center numeral">{i + 1}</td>
+                                    <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={href(t.id)} /></td>
+                                    <td class="text-center numeral">{t.wins}-{t.losses}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <PlusTeaser inPanel id="paths-plus" rest="every conference's standings, the chances as you pick the games left, and the results that help your team," />
+            </Fragment>
+        ) : board ? (
             <Fragment>
                 <TitlePaths client:load board={board} abbrs={abbrs} />
                 <p class="text-muted text-small" id="paths-note">

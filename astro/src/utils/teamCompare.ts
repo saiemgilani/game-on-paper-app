@@ -6,6 +6,8 @@ import { leaguePath } from './league';
 import { retrieveAllTeams } from './teams';
 import type { FootballLeague } from './teamGames';
 
+/** The teams a reader without Plus compares, once Plus launched. */
+export const FREE_TEAMS = 2;
 export const MAX_TEAMS = 4;
 
 export interface TeamPick { id: string; season: number }

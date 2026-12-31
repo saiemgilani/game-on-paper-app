@@ -1,24 +1,28 @@
 ---
 /**
  * How each season's transfers turned out (/transfers, 'cfb-transfer-classes'): the class in four numbers, how often a big role survived
- * the move beside the players who stayed, and every team by what its transfers gave it. Totals only.
+ * the move beside the players who stayed, and every team by what its transfers gave it. Once Plus launched, a reader without it gets
+ * the season's totals, the first teams and the Plus card (utils/plus.ts CFB_BOARD_PLUS_FLAGS).
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import TransferPlayers from './TransferPlayers.astro';
 import type { TransferClassProps } from '../../routes/programBoards';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
 import { freshnessStamp } from '../../utils/freshness';
 import { formatNumber } from '../../utils/misc';
+import { listPhrase } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 import { TACKLES_FIRST_SEASON, backShare, classSort, classSorts, sortClasses, type ClassSort, type Kept } from '../../utils/transferClasses';
 
 type Props = TransferClassProps;
-const { season, seasons, sort, sorts, board, players } = Astro.props;
+const { season, seasons, sort, sorts, board, players, locked } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'usage_players')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -92,6 +96,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                     )}
                 </div>
                 {players && <TransferPlayers season={season} teams={players.teams} picked={players.picked} href={(team) => url({ team })} />}
+                {!locked && (<Fragment>
                 <h2 class="fs-5">Keeping a Big Role</h2>
                 <div class="table-responsive" tabindex="0" role="region" aria-label="How often a big role lasted, for transfers and for players who stayed">
                     <table class="table table-sm mb-2" id="transfers-roles">
@@ -111,18 +116,19 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                     </table>
                 </div>
                 <p class="text-muted text-small">The share who reached the same mark again in {season}. Players who left college football are not counted.{season === 2020 && ' Most teams played a short season in 2020.'}</p>
+                </Fragment>)}
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                     <h2 class="fs-5 m-0">What Transfers Gave Each Team</h2>
-                    <select id="transfers-sort" class="form-select form-select-sm w-auto mw-100" style="min-height: 44px" aria-label="Sort by" onchange={SELECT_NAV}>
+                    {!locked && <select id="transfers-sort" class="form-select form-select-sm w-auto mw-100" style="min-height: 44px" aria-label="Sort by" onchange={SELECT_NAV}>
                         {sorts.map((s) => <option value={url({ sort: s })} selected={s === sort}>{LABEL[s].option}</option>)}
-                    </select>
+                    </select>}
                 </div>
                 <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by what their transfers gave them">
                     <table class="table table-sm table-fix-first-col mb-2" id="transfers-teams">
                         <thead><tr>
                             <th class="text-left">Team</th>
                             {sorts.map((s) => <th scope="col" class="text-center" aria-sort={s === sort ? 'descending' : undefined}>
-                                <a class="text-reset" href={keep(url({ sort: s }) + '#transfers-teams')} aria-label={`${LABEL[s].head}, sort by ${LABEL[s].option.toLowerCase()}`}><abbr title={LABEL[s].title}>{LABEL[s].head}</abbr></a>
+                                {locked ? <abbr title={LABEL[s].title}>{LABEL[s].head}</abbr> : <a class="text-reset" href={keep(url({ sort: s }) + '#transfers-teams')} aria-label={`${LABEL[s].head}, sort by ${LABEL[s].option.toLowerCase()}`}><abbr title={LABEL[s].title}>{LABEL[s].head}</abbr></a>}
                             </th>)}
                         </tr></thead>
                         <tbody>
@@ -139,7 +145,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Transfer Classes', url: '/trans
                         </tbody>
                     </table>
                 </div>
-                <p class="text-muted text-small">Linemen and specialists count as transfers but have no share here.{season < TACKLES_FIRST_SEASON && ` Tackles are listed from ${TACKLES_FIRST_SEASON}: too many name nobody before it.`}{board.fbs > board.teams.length && ' A team without a transfer is not listed.'}</p>
+                {locked && <PlusTeaser inPanel id="classes-plus" rest={listPhrase([`what transfers gave all ${board.fbs} teams`, 'how often a big role lasted', ...(isFeatureEnabled('cfb-transfer-players', Astro.locals) ? ["each team's transfers by name"] : [])])} />}
+                <p class="text-muted text-small">Linemen and specialists count as transfers but have no share here.{season < TACKLES_FIRST_SEASON && ` Tackles are listed from ${TACKLES_FIRST_SEASON}: too many name nobody before it.`}{!locked && board.fbs > board.teams.length && ' A team without a transfer is not listed.'}</p>
             </Fragment>
         )}
     </div>

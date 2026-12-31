@@ -198,16 +198,58 @@ export function isBasketballPath(path: string): boolean {
     return /^\/(nba|wnba|mbb|wbb)(\/|$)/.test(path);
 }
 
-/** The college player page's Plus sections: Value, Running Value, Similar Seasons past the first few, and what a Player Score is made of. */
-export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cfb-similar-seasons', 'cfb-player-scores'];
-/** Boards whose depth is Plus and whose ranks are free: a college room's inputs and players, the players on Movers, a team's transfers by name, the players' yards, and what NFL coordinators had to work with. */
-export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = { '/rooms': 'cfb-position-rooms', '/movers': 'cfb-movers', '/transfers': 'cfb-transfer-players', '/yards': 'cfb-yards-projections', '/nfl/coordinators': 'nfl-coordinators' };
-/** The college team pages with a Deserved Wins section, by the last part of /team/<id>/<part>. */
-const CFB_TEAM_PLUS_FLAGS: Record<string, string> = { review: 'cfb-season-review', wins: 'cfb-win-path' };
-/** A position's players (/players/positions/<key>): the first rows are free, the rest and the page's filters are Plus. */
-const PLAYER_LIST_PAGE = /^\/players\/positions\/[a-z]+\/?$/;
-/** A football team's season page (/year/<y>/team/<id> and the NFL's), whose Similar Seasons past the first few are Plus. */
-const SEASON_TEAM_PAGE = /^(\/nfl)?\/year\/\d{4}\/team\/\d+\/?$/;
+/**
+ * The college player page's Plus sections: Value, Running Value, Similar Seasons past the first few, what a Player Score is made of,
+ * and what the schedule-adjusted number is made of.
+ */
+export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cfb-similar-seasons', 'cfb-player-scores', 'cfb-player-schedule-adjustment'];
+/**
+ * Free pages whose depth is Plus, by path. To add one: a line here (the middleware and the shared cache read it), its part's name in
+ * plusGatedPageNames, and in the page's prepare step `playerSectionLocked(Astro.locals)` taking the Plus part out of the props.
+ */
+export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = {
+    '/rooms': 'cfb-position-rooms', // a room's inputs and players; the ranks are free
+    '/movers': 'cfb-movers', // the players
+    // the transfer portal: what each school lost and gained is Plus past the first teams
+    '/transfers': 'cfb-transfer-classes', // and a team's transfers by name
+    '/portal': 'cfb-portal-totals', // and by position, by day and by team; the season's totals are free
+    '/continuity': 'cfb-roster-continuity', // and one team's history
+    '/rosters': 'cfb-roster-board', // the transfer columns; the rest of the board is free
+    // the program boards and the coaches: the first rows free
+    '/head-coaches': 'cfb-coach-wins', '/head-coaches/compare': 'cfb-coach-compare', '/head-coaches/recent': 'cfb-coach-recent',
+    '/draft': 'cfb-draft-pipeline', '/high-schools': 'cfb-high-schools', '/recruiting': 'cfb-freshman-classes', '/styles': 'cfb-team-styles',
+    '/travel': 'cfb-travel', '/all-time-roster': 'cfb-all-time-roster',
+    '/teams/compare': 'team-compare', '/nfl/teams/compare': 'team-compare', // past two teams
+    '/schedule-strength': 'cfb-schedule-strength', // by side of the ball and what is left; the overall ranks are free
+    '/play': 'cfb-daily-games', // the past days; today's games are free
+    '/yards': 'cfb-yards-projections', // the players' yards
+    '/nfl/coordinators': 'nfl-coordinators', // what they had to work with
+    '/lines': 'cfb-line-board', // games still to come; graded games and the season's record are free
+    '/battles': 'cfb-unit-battles', // games still to come, as on /lines
+    '/against-the-spread': 'cfb-betting-record', // the coaches and the situations; the teams' records are free
+    '/win-totals': 'cfb-win-totals', // the likely range and the pick-a-number odds; the projected wins are free
+    '/roles': 'cfb-role-changes', // past the first five of each list
+    '/field-matchup': 'cfb-field-matchup', // the starters and the edges; the group ranks are free
+    // the What-If tools: one fixed answer free, the building and the full tables Plus
+    '/playoff/formats': 'cfb-playoff-formats', '/schedule-swap': 'cfb-schedule-swap', '/rankings/build': 'cfb-rank-builder',
+    '/realignment': 'cfb-realignment', '/conferences/paths': 'cfb-title-paths', '/milestones': 'cfb-milestones',
+};
+/** Football pages addressed by an id or a name, with the flags of their Plus parts; the first pattern a path matches is its own. */
+export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
+    [/^\/players\/positions\/[a-z]+\/?$/, ['cfb-player-lists']], // the first rows are free, the rest and the page's filters are Plus
+    [/^\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles', 'cfb-player-careers', ...CFB_PLAYER_PLUS_FLAGS]],
+    [/^\/nfl\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles']],
+    [/^\/team\/\d+\/review\/?$/, ['cfb-season-review']], // Deserved Wins
+    [/^\/team\/\d+\/wins\/?$/, ['cfb-win-path']], // Deserved Wins
+    [/^(\/nfl)?\/team\/\d+\/history\/?$/, ['team-history']], // the situations and the rest; the record by season is free
+    [/^\/team\/\d+\/?$/, ['team-epa-timeline', 'cfb-team-pulse']], // of the pulse, the portal's losses and gains
+    [/^\/nfl\/team\/\d+\/?$/, ['team-epa-timeline']],
+    [/^(\/nfl)?\/charts\/team-epa\/?$/, ['team-epa-timeline']],
+    [/^\/year\/\d{4}\/team\/\d+\/?$/, ['similar-team-seasons']], // past the first few
+    [/^\/nfl\/year\/\d{4}\/team\/\d+\/?$/, ['similar-team-seasons', 'nfl-team-tendencies']],
+    [/^\/conference\/[^/]+\/?$/, ['cfb-conference-compare']],
+    [/^\/head-coaches\/(?!records\/?$)[^/]+\/?$/, ['cfb-coach-wins']], // a career's wins above expected
+];
 
 /**
  * A football player page (/players/<id>, /nfl/players/<id>) with a Plus section live: the Passing Direction panel in both
@@ -215,18 +257,12 @@ const SEASON_TEAM_PAGE = /^(\/nfl)?\/year\/\d{4}\/team\/\d+\/?$/;
  * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; the NFL's is not Plus). Once Plus launched, a reader
  * without Plus gets the section's header and the Plus card, a Plus reader its numbers (playerSectionLocked). The middleware
  * reads the entitlement here while a flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the
- * shared copy once one is 'on'. The college boards of CFB_BOARD_PLUS_FLAGS, team pages of CFB_TEAM_PLUS_FLAGS and player lists are read the same way, and
- * so is a football team's season page (ACC-2026-0688).
+ * shared copy once one is 'on'. The boards of CFB_BOARD_PLUS_FLAGS and the other pages of FOOTBALL_PLUS_PAGES are read the same way (ACC-2026-0688).
  */
 export function isPlusPlayerPath(path: string, live: (flag: string) => boolean): boolean {
     const board = CFB_BOARD_PLUS_FLAGS[path.replace(/\/$/, '')];
     if (board) return live(board);
-    if (PLAYER_LIST_PAGE.test(path)) return live('cfb-player-lists');
-    const team = CFB_TEAM_PLUS_FLAGS[/^\/team\/\d+\/([a-z]+)\/?$/.exec(path)?.[1] ?? ''];
-    if (team) return live(team);
-    if (SEASON_TEAM_PAGE.test(path)) return live('similar-team-seasons');
-    const m = /^(\/nfl)?\/players\/\d+\/?$/.exec(path);
-    return !!m && (live('player-pass-direction') || (!m[1] && CFB_PLAYER_PLUS_FLAGS.some(live)));
+    return FOOTBALL_PLUS_PAGES.find(([page]) => page.test(path))?.[1].some(live) ?? false;
 }
 
 /** Whether a Plus section of the free football player page (Passing Direction, the college Value block) shows this viewer its header and the Plus card instead of its numbers. */
@@ -421,11 +457,18 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled(FORM_FLAG) ? ['the Form page'] : []),
         ...(enabled('cfb-running-value') ? ['running value by game on college football player pages'] : []),
         ...(enabled('cfb-player-scores') ? ['what each college football player score is made of'] : []),
+        ...(enabled('cfb-player-schedule-adjustment') ? ["the defenses behind each college football player's schedule-adjusted number"] : []),
         ...(enabled('cfb-player-lists') ? ['the full lists of college football players by position'] : []),
         ...(enabled('cfb-position-rooms') ? ['the numbers and players behind each college football position room'] : []),
         ...(enabled('cfb-movers') ? ['the college football players changing most on Movers'] : []),
         ...(enabled('cfb-transfer-players') ? ["each college football team's transfers by name, with what they did before and after"] : []),
         ...(enabled('cfb-yards-projections') ? ["college football players' projected yards each week"] : []),
+        ...(enabled('cfb-line-board') ? ['our college football lines for the games still to come'] : []),
+        ...(enabled('cfb-unit-battles') ? ['the run and pass battles of the college football games still to come'] : []),
+        ...(enabled('cfb-betting-record') ? ["college football coaches' records against the spread, and records by situation"] : []),
+        ...(enabled('cfb-win-totals') ? ["the likely range of each college football team's wins, and the chance they reach a number you pick"] : []),
+        ...(enabled('cfb-role-changes') ? ['every college football player whose role grew or shrank'] : []),
+        ...(enabled('cfb-field-matchup') ? ['the starters across from each other in any college football matchup'] : []),
         ...(enabled('nfl-coordinators') && enabled('nfl') ? ['the talent each NFL coordinator had and how the unit did against it'] : []),
         ...(enabled('cfb-season-review') || enabled('cfb-win-path') ? ['how many games each college football team deserved to win, on its season pages'] : []),
         ...(enabled('similar-team-seasons') ? ['the longer list of similar seasons on football team pages'] : []),

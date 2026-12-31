@@ -2,7 +2,8 @@
 /**
  * The Transfer Portal totals page (ACC-2026-0483, 'cfb-portal-totals'). Built beside the Form page (URL-valued selects, no
  * island for the controls) and the coach boards (sort links in the headers). utils/portalTotals.ts counts; only counts reach
- * this markup, and the player rows are the Pro board's (PortalBoardTeaser).
+ * this markup, and the player rows are the Pro board's (PortalBoardTeaser). Once Plus launched, a reader without it gets the
+ * season's totals, the teams with the most losses and the Plus card (utils/plus.ts CFB_BOARD_PLUS_FLAGS).
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import Panel from "../../layouts/panel/GenericPanel.astro";
@@ -10,6 +11,7 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import TeamLogoPicture from "../TeamLogoPicture.astro";
 import PortalDayChart from "../charts/PortalDayChart.svelte";
 import PortalBoardTeaser from "./PortalBoardTeaser.astro";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import type { PortalParams } from "../../routes/portalTotals";
 import { sdvIngestStamp } from "../../resources/sdv";
 import { withParams } from "../../nba/links";
@@ -27,8 +29,8 @@ import { teamAbbr } from "../../utils/teams";
 import "../../styles/bootstrap-icons-subset.css";
 
 type Props = PortalParams;
-const { season, seasons, fallback, today, position, sort, ascending, totals, team } = Astro.props;
-const teamView = isFeatureEnabled('cfb-portal-team', Astro.locals);
+const { season, seasons, fallback, today, position, sort, ascending, totals, team, locked = false } = Astro.props;
+const teamView = !locked && isFeatureEnabled('cfb-portal-team', Astro.locals);
 // The local season index still knows the teams during a feed outage. Keep the filter
 // available without treating unavailable counts as zero.
 const teamOptions = teamView ? totals?.teams ?? portalTeams(season).map(t => ({ id: t.team_id, name: t.name })) : [];
@@ -73,7 +75,7 @@ const teams = totals ? sortPortalTeams(totals.teams, sort, ascending) : [];
 // Net is the one column with a good end. Until the teams have added a player each (of the position shown) it is mostly
 // losses again, so it stays plain, and so does a net of zero. The shade is the rank's, as on the other boards, but only on its
 // own side of zero: with most teams below it, a small loss can still rank in the green half.
-const settled = !!totals && totals.total.gains >= teams.length;
+const settled = !locked && !!totals && totals.total.gains >= teams.length;
 const netShade = (net: number) => {
     const level = settled && net !== 0 ? generateColorRampValue(1 + teams.filter((t) => t.net > net).length, teams.length, true) : null;
     return level && (Number(level.slice(-1)) > 5) === (net > 0) ? level : '';
@@ -114,10 +116,10 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                     <select id="portal-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                         {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
                     </select>
-                    <select id="portal-position" class="form-select form-select-md w-auto" aria-label="Position" onchange={SELECT_NAV}>
+                    {!locked && <select id="portal-position" class="form-select form-select-md w-auto" aria-label="Position" onchange={SELECT_NAV}>
                         <option value={href({ position: null })} selected={position === null}>All Positions</option>
                         {PORTAL_POSITIONS.map((p) => <option value={href({ position: p })} selected={p === position}>{p}</option>)}
-                    </select>
+                    </select>}
                     {teamView && <select id="portal-team" class="form-select form-select-md w-auto" aria-label="Team" data-flag="cfb-portal-team" onchange={SELECT_NAV}>
                         <option value={href({ team: null })} selected={selectedTeam === undefined}>All Teams</option>
                         {teamOptions.map((t) => ({ id: t.id, name: cleanTextForTeam(t.name, t.id) })).sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option value={href({ team: t.id })} selected={t.id === selectedTeam}>{t.name}</option>)}
@@ -183,14 +185,14 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
                     </Panel>
                 </div>}
                 {hasMoves && <div class="col-12 col-lg-7 mb-3">
-                    <Panel id="portal-teams" title={position ? `By Team (${position})` : 'By Team'} show={true}>
+                    <Panel id="portal-teams" title={locked ? 'Most Losses' : position ? `By Team (${position})` : 'By Team'} show={true}>
                         <div slot="panel-body" class="table-responsive" tabindex="0" role="region" aria-label="Portal totals by team">
                             <table class="table table-sm table-fix-first-col mb-0" id="portal-team-table">
                                 <thead><tr>
                                     <th class="text-left">Team</th>
                                     {COLUMNS.map((c) => (
                                         <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
-                                            <a class="text-reset text-decoration-none" href={sortHref(c.key)}><abbr title={c.hover}>{c.label}</abbr></a>
+                                            {locked ? <abbr title={c.hover}>{c.label}</abbr> : <a class="text-reset text-decoration-none" href={sortHref(c.key)}><abbr title={c.hover}>{c.label}</abbr></a>}
                                             <i class={`bi bi-arrow-${ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== sort}></i>
                                         </th>
                                     ))}
@@ -210,6 +212,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
             </div>
         </Fragment>
         )}
+        {locked && hasMoves && <PlusTeaser inPanel id="portal-plus" rest="every team's losses and gains, by position and by day" />}
         <PortalBoardTeaser />
     </div>
 </GenericPage>

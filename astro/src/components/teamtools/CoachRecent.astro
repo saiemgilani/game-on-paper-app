@@ -1,10 +1,11 @@
 ---
 /**
  * Every FBS team's head coach over the last three seasons (/head-coaches/recent, 'cfb-coach-recent'): wins against expectation, and nothing about
- * anyone's job. utils/headCoaches.ts counts; routes/headCoaches.ts reads.
+ * anyone's job. utils/headCoaches.ts counts; routes/headCoaches.ts reads. Once Plus launched, a reader without it gets the first teams and the Plus card.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import HeadCoachName from './HeadCoachName.astro';
 import HeadCoachViews from './HeadCoachViews.astro';
 import type { CoachRecentProps } from '../../routes/headCoaches';
@@ -18,7 +19,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = CoachRecentProps;
-const { seasons, rows } = Astro.props;
+const { seasons, rows, total, locked } = Astro.props;
 const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -52,7 +53,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                             <tr>
                                 <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><a href={keep(`/year/${seasons[0]}/team/${r.team}`)}><span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', r.team, r.name), r.team)}</span><span class="d-none d-md-inline">{cleanTextForTeam(r.name, r.team)}</span></a></td>
                                 <td class="text-left text-nowrap"><HeadCoachName coach={r.coach} slug={r.slug} />{r.interim && <small class="ms-1" style="opacity: 50%">interim</small>}</td>
-                                <td class:list={['text-center numeral', generateColorRampValue(i + 1, rows.length, true)]}>{signed(r.measure.above)}</td>
+                                <td class:list={['text-center numeral', generateColorRampValue(i + 1, total, true)]}>{signed(r.measure.above)}</td>
                                 <td class="text-center numeral text-nowrap">{record(r.all)}</td>
                                 <td class="text-center numeral">{formatNumber(r.measure.expected, 1, 1)}</td>
                                 {r.seasons.map((c) => <td class="text-center numeral text-nowrap">{c ? `${record(c.all)}${c.measure ? ` (${signed(c.measure.above)})` : ''}` : '—'}</td>)}
@@ -61,7 +62,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         ))}</tbody>
                     </table>
                 </div>
-                <p class="text-muted text-small" id="coach-recent-note">{`${rows.length} teams. A coach in a first or second season has fewer games here than the others. The numbers count results on the field only, and luck is part of them.`}</p>
+                {locked && <PlusTeaser id="coach-recent-plus" rest="every team's head coach over the last three seasons" />}
+                <p class="text-muted text-small" id="coach-recent-note">{`${total} teams. A coach in a first or second season has fewer games here than the others. The numbers count results on the field only, and luck is part of them.`}</p>
             </Fragment>
         )}
     </div>

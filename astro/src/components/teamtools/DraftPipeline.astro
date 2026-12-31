@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import StateTileMap from './StateTileMap.astro';
 import TeamLink from './TeamLink.astro';
 import type { DraftView } from '../../routes/draftPipeline';
@@ -71,7 +72,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                 <h1 class="fs-3 m-0">{title}</h1>
                 <p data-intro class="m-0 mb-2 text-muted text-small">Every pick since {DRAFT_FIRST_YEAR}, under the school the player left for the draft. A transfer counts for his last school only.</p>
                 <FreshnessStamp stamp={stamp} />
-                {v && <div class="d-flex flex-wrap gap-2">
+                {v && !v.locked && <div class="d-flex flex-wrap gap-2">
                     <select id="draft-span" class="form-select form-select-md w-auto" aria-label="Draft" onchange={SELECT_NAV}>
                         {spans.map(([key, label]) => <option value={url({ draft: key })} selected={key === v.span}>{label}</option>)}
                     </select>
@@ -181,7 +182,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                                 <tbody>{v.totals.slice(0, SHOWN).map((t, i) => (
                                     <tr data-school={t.school.id ?? undefined}>
                                         <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{t.rank}</small>{t.school.id !== null
-                                            ? <TeamLink league="cfb" id={t.school.id} name={t.school.name} abbr={teamAbbr('cfb', t.school.id, t.school.name)} href={keep(url({ school: t.school.id }))} lazy={i > 5} />
+                                            && (!v.locked || v.fbsIds.has(t.school.id))
+                                            ? <TeamLink league="cfb" id={t.school.id} name={t.school.name} abbr={teamAbbr('cfb', t.school.id, t.school.name)} href={keep(v.locked ? `/year/${METRIC_YEAR}/team/${t.school.id}` : url({ school: t.school.id }))} lazy={i > 5} />
                                             : t.school.name}</td>
                                         <td class="text-center numeral">{t.picks}</td>
                                         {[t.first, t.early, t.late, ...(v.group ? [] : DRAFT_GROUPS.map(([key]) => t.groups[key]))].map((n) => <td class="text-center numeral">{n || <span style="opacity: 40%">0</span>}</td>)}
@@ -190,11 +192,12 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                             </table>
                         </div>
                         <p class="text-muted text-small" id="draft-note">
-                            {`${v.picks.length.toLocaleString('en-US')} picks from ${v.totals.length} colleges in ${when}.`}
+                            {`${v.count.picks.toLocaleString('en-US')} picks from ${v.count.colleges} colleges in ${when}.`}
                             {v.totals.length > SHOWN && ` The ${SHOWN} with the most are listed.`}
-                            {v.picks.some((p) => !p.school) && ` ${v.picks.filter((p) => !p.school).length} came without a listed college.`}
+                            {v.count.unlisted > 0 && ` ${v.count.unlisted} came without a listed college.`}
                             {!single && ' The source leaves out about one pick a year.'}
                         </p>
+                        {v.locked && <PlusTeaser id="draft-plus" rest="every college, every draft, the players by school, position and round, and their home states" />}
                     </Fragment>
                 )}
             </Fragment>

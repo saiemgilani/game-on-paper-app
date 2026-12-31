@@ -1,5 +1,6 @@
 ---
 import GenericPage from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import type { TeamEpaProps } from '../../routes/teamEpa';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { adminParams, carryAdminParams } from '../../utils/adminView';
@@ -7,7 +8,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { metrics, series } from '../../utils/teamEpa';
 
 type Props = TeamEpaProps;
-const { league, team, from, to, result, error } = Astro.props;
+const { league, team, from, to, result, error, locked } = Astro.props;
 // GET replaces the action query. Preserve only the override controls accepted by middleware for this request.
 const overrides = Astro.locals.adminAuthed === true ? Astro.url.search : '';
 const surface = Astro.originPathname ?? Astro.url.pathname;
@@ -33,7 +34,7 @@ const breadcrumbs = [{ title: 'Teams', url: path('/teams'), active: false },
 <GenericPage title={heading + ' | Game on Paper'} subtitle="Expected points added by game" slug={slug} breadcrumbs={breadcrumbs}>
     <main class="container" data-flag="team-epa-timeline">
         <h1 class="h3">{heading}</h1>
-        <form method="get" action={action} class="row g-2 align-items-end mb-2">
+        {!locked && <form method="get" action={action} class="row g-2 align-items-end mb-2">
             {adminParams(overrides).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
             {result?.teams.length ? (
                 <div class="col-12 col-md-4">
@@ -53,8 +54,8 @@ const breadcrumbs = [{ title: 'Teams', url: path('/teams'), active: false },
                 <input id="epa-to" class="form-control" name="to" type="date" value={to} required />
             </div>
             <div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit">Update</button></div>
-        </form>
-        <p class="text-muted">Up to four seasons, including postseason. Dates are Eastern time. Totals start at zero.</p>
+        </form>}
+        <p class="text-muted">{locked ? `${result?.name ?? 'One team'} this season, as an example.` : 'Up to four seasons, including postseason.'} Dates are Eastern time. Totals start at zero.</p>
         {error && <p role="alert">{error} <a href={carryAdminParams(action, overrides)}>Reset</a></p>}
         {result && <>
             {result.missing.length > 0 && <details class="mb-3">
@@ -95,6 +96,7 @@ const breadcrumbs = [{ title: 'Teams', url: path('/teams'), active: false },
                 </div>
             </section>}
         </>}
+        {locked && <PlusTeaser inPanel id="team-epa-plus" rest="any team's EPA by game, over up to four seasons" />}
     </main>
 </GenericPage>
 <style>

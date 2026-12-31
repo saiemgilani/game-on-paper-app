@@ -191,3 +191,17 @@ describe('the board', () => {
         expect([props.board, astro.response.status, cache.some((c) => c.maxAge > 0)]).toEqual([null, 503, false]);
     });
 });
+
+test('once Plus launched, a reader without it gets five places of the league the page opens on', async () => {
+    const url = 'https://gameonpaper.com/conferences/paths?season=2025&conference=ACC&week=13';
+    const astro = { params: {}, url: new URL(url), locals: { flagOverrides: { 'gop-plus': true } }, cache: { set: () => {} }, response: { headers: new Headers(), status: 200 } } as any;
+    const props = await preparePaths(astro);
+    const { board } = boardOf(2025, 'SEC', null);
+    expect(props.board).toBeUndefined();
+    expect(props.weeks).toEqual([]);
+    expect(props.sample!.places.map((p) => p.name)).toEqual(pickedStandings(board, {})[0].slice(0, 5).map((p) => name(board, p.team)));
+    const h = withoutRoot(await container.renderToString(Page as any, { props: props as any, request: new Request(url), locals: { league: 'cfb' } as any }));
+    expect((h.match(/<tr[ >]/g) ?? [])).toHaveLength(6);
+    expect(h).toContain('id="paths-plus"');
+    expect(h).not.toMatch(/client="load"|path-side|NaN|undefined|Choose a winner/);
+});

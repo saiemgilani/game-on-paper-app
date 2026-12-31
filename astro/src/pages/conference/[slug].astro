@@ -8,6 +8,7 @@ import { prepareConferenceCompare } from '../../routes/seasonTools';
 import { conferenceFromSlug, parseHubRequest } from '../../utils/conferenceHub';
 import { conferenceSeasons } from '../../utils/conferenceLadder';
 import { isFeatureEnabled } from '../../utils/features';
+import { playerSectionLocked } from '../../utils/plus';
 import { freshnessStamp } from '../../utils/freshness';
 import { carryAdminParams } from '../../utils/adminView';
 import { keepPreviewSurface } from '../../utils/preview';
@@ -24,7 +25,9 @@ if (req && 'notFound' in req) return Astro.rewrite('/404');
 if (req && 'redirect' in req) return Astro.redirect(keepPreviewSurface(carryAdminParams(req.redirect, Astro.url.search), Astro.originPathname ?? Astro.url.pathname), 302);
 const view = req && !('notFound' in req) && !('redirect' in req) ? { rows: rows!, stats: stats!, ...req } : null;
 // 'cfb-conference-compare': a failed read leaves the hub as it is with a line saying so, and is never cached
-const compare = view?.vs && isFeatureEnabled('cfb-conference-compare', Astro.locals)
+const deep = Boolean(view?.vs) && isFeatureEnabled('cfb-conference-compare', Astro.locals);
+const compareLocked = deep && playerSectionLocked(Astro.locals);
+const compare = view?.vs && deep && !compareLocked
     ? await prepareConferenceCompare(view.rows, view.season, conferenceFromSlug(Astro.params.slug)!, view.vs) : undefined;
 const missed = rows === null || compare === null;
 try { (Astro as any).cache?.set(missed ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
@@ -36,4 +39,4 @@ if (missed) {
     conference={conferenceFromSlug(Astro.params.slug)!}
     view={view}
     stamp={pin?.held ? freshnessStamp(pin.version) : null}
-    {...(compare === undefined ? {} : { compare })} />
+    {...(compare === undefined ? {} : { compare })} {...(compareLocked ? { compareLocked } : {})} />

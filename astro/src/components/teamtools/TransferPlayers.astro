@@ -1,10 +1,9 @@
 ---
 /**
  * One team's transfers by name, on the transfer classes page (/transfers?team=, 'cfb-transfer-players'): who came and who left, with what
- * each did the season before the move and the season after. A Plus section: a reader without Plus sees the picker and the Plus card
- * (utils/plus.ts CFB_BOARD_PLUS_FLAGS). utils/transferMoves.ts lists.
+ * each did the season before the move and the season after. A Plus section: once Plus launched, a reader without it gets the page's
+ * Plus card instead (TransferClasses.astro). utils/transferMoves.ts lists.
  */
-import PlusTeaser from '../plus/PlusTeaser.astro';
 import type { TransferClassProps } from '../../routes/programBoards';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { shortPosition } from '../../utils/compare';
@@ -40,7 +39,6 @@ const lists = picked?.moves ? [
         </select>
     </div>
     {picked && picked.moves === undefined && <p class="text-muted" id="transfer-players-unavailable">These names are temporarily unavailable. Please try again shortly.</p>}
-    {picked && picked.moves === null && <PlusTeaser inPanel id="transfer-players-plus" rest={`who ${cleanTextForTeam(picked.name, picked.id)} gained and lost in ${season}, by name,`} />}
     {lists.length > 0 && (
         <Fragment>
             <div class="row">

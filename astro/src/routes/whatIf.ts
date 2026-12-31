@@ -20,13 +20,14 @@ import { gameRecords, type RecordList } from '../utils/gameRecords';
 import { cleanTextForTeam } from '../utils/misc';
 import { MILESTONES, MILESTONE_FIRST_SEASON, milestones, type MilestoneBoard, type MilestoneStat } from '../utils/milestones';
 import { FORMATS, FORMATS_FIRST_SEASON, newestRanking, playoffFormats, ranksGroup, type Format, type PlayoffFormats } from '../utils/playoffFormats';
-import { RANK_FIRST_SEASON, rankBoard, type RankBoard } from '../utils/rankBuilder';
-import type { RealignRivalry, RealignTeam } from '../utils/realignment';
+import { PLUS_TEASER_ROWS, playerSectionLocked, teaserCutsBoard } from '../utils/plus';
+import { EVEN, RANK_FIRST_SEASON, buildRanking, rankBoard, type RankBoard } from '../utils/rankBuilder';
+import { realign, type RealignRivalry, type RealignTeam } from '../utils/realignment';
 import { RIVALRY_SORTS, rivalries, type Rivalry, type RivalryEntry, type RivalrySort } from '../utils/rivalries';
 import { SWAP_FIRST_SEASON, scheduleSwap, type ScheduleSwap } from '../utils/scheduleSwap';
 import { STADIUM_SORTS, sortStadiums, stadiums, type Stadium, type StadiumSort } from '../utils/stadiums';
 import { teamAbbr } from '../utils/teams';
-import { PATH_FIRST_SEASON, pathBoard, pathConferences, pathDefault, type PathBoard } from '../utils/titlePaths';
+import { PATH_FIRST_SEASON, pathBoard, pathConferences, pathDefault, pickedStandings, type PathBoard } from '../utils/titlePaths';
 import { TERRITORY_FIRST_SEASON, territory, type TerritoryBoard } from '../utils/territory';
 import type { RatedTeam } from '../utils/whatIf';
 import { setCache, uncacheable } from './basketball/cache';
@@ -92,13 +93,17 @@ export async function prepareBracketPicker(Astro: AstroGlobal): Promise<PickProp
 export interface FormatsProps {
     season: number; seasons: number[]; format: Format;
     /** null: the read failed. undefined: the committee has not ranked 24 teams yet */
-    board: PlayoffFormats | null | undefined;
+    board: (Pick<PlayoffFormats, 'teams' | 'groupBy'> & Partial<Pick<PlayoffFormats, 'brackets' | 'given'>>) | null | undefined;
+    /** a reader without Plus once it launched: the top five teams' chances, no bracket and no format to pick */
+    locked: boolean;
     /** a game of the season's real playoff is over, so /playoff/history has something to show */
     played: boolean;
 }
 export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> {
     const at = seasonOf(Astro, FORMATS_FIRST_SEASON);
-    const view = { ...at, format: FORMATS.find((f) => String(f) === Astro.url.searchParams.get('format')) ?? 16, played: at.season <= CFP_LAST_KEPT };
+    const locked = playerSectionLocked(Astro.locals);
+    const asked = locked ? undefined : FORMATS.find((f) => String(f) === Astro.url.searchParams.get('format'));
+    const view = { ...at, format: asked ?? 16, played: at.season <= CFP_LAST_KEPT, locked };
     try {
         const [polls, rated, read] = await Promise.all([retrieveCommitteeRankings(view.season), retrieveSeasonRatings(view.season), playoffGames(view.season).catch(() => null)]);
         const ranking = newestRanking(polls);
@@ -112,7 +117,7 @@ export async function prepareFormats(Astro: AstroGlobal): Promise<FormatsProps> 
         if (!board) throw new Error('a ranked or playoff team has no rating');
         // a team picked by its rating stands in only until the real field is out, and a failed read of the later playoffs leaves out their link
         setCache(Astro, board.groupBy === 'rating' || !games ? { ...HOLD, maxAge: HOUR, swr: HOUR } : HOLD);
-        return { ...view, board };
+        return { ...view, board: locked ? { teams: board.teams.slice(0, PLUS_TEASER_ROWS), groupBy: board.groupBy } : board };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${view.season} committee ranking`, e) };
     }
@@ -124,12 +129,14 @@ export interface SwapProps {
     teams: RatedTeam[];
     /** null: the read failed. undefined: no pair to show (the same team twice, or a team with no games) */
     swap: ScheduleSwap | null | undefined;
+    /** a reader without Plus once it launched: one pair of teams, and no others to pick */
+    locked: boolean;
 }
 /** The pair a bare address opens on. */
 const DEFAULT_PAIR = ['61', '84'];
 export async function prepareSwap(Astro: AstroGlobal): Promise<SwapProps> {
-    const view = seasonOf(Astro, SWAP_FIRST_SEASON);
-    const asked = ['team', 'opponent'].map((k) => Astro.url.searchParams.get(k));
+    const view = { ...seasonOf(Astro, SWAP_FIRST_SEASON), locked: playerSectionLocked(Astro.locals) };
+    const asked = ['team', 'opponent'].map((k) => (view.locked ? null : Astro.url.searchParams.get(k)));
     try {
         const [rows, rated] = await Promise.all([retrieveSeasonSchedule(view.season), retrieveSeasonRatings(view.season)]);
         const teams = [...(rated?.teams ?? [])].sort((a, b) => a.name.localeCompare(b.name));
@@ -138,7 +145,7 @@ export async function prepareSwap(Astro: AstroGlobal): Promise<SwapProps> {
         const other = known(asked[1]) ?? DEFAULT_PAIR.find((id) => id !== team)!;
         const swap = scheduleSwap(rows, teams, team, other, Date.now()) ?? undefined;
         if (swap) setCache(Astro, HOLD); else uncacheable(Astro);
-        return { ...view, team, other, teams, swap };
+        return { ...view, team, other, teams: view.locked ? [] : teams, swap };
     } catch (e) {
         return { ...view, team: DEFAULT_PAIR[0], other: DEFAULT_PAIR[1], teams: [], swap: failed(Astro, `the ${view.season} schedules`, e) };
     }
@@ -168,9 +175,11 @@ export interface RankProps {
     season: number; seasons: number[];
     /** null: the read failed. undefined: too few games yet */
     board: RankBoard | null | undefined;
+    /** a reader without Plus once it launched: the top five teams at even weights, no sliders */
+    locked: boolean;
 }
 export async function prepareRankBuilder(Astro: AstroGlobal): Promise<RankProps> {
-    const view = seasonOf(Astro, RANK_FIRST_SEASON);
+    const view = { ...seasonOf(Astro, RANK_FIRST_SEASON), locked: playerSectionLocked(Astro.locals) };
     try {
         const [rows, rated, committee, ap] = await Promise.all([
             retrieveSeasonSchedule(view.season), retrieveSeasonRatings(view.season),
@@ -180,6 +189,9 @@ export async function prepareRankBuilder(Astro: AstroGlobal): Promise<RankProps>
         const ranks = (ids: string[]) => new Map(ids.map((id, i) => [id, i + 1]));
         const board = (rated && rankBoard(rows, rated.teams, cfp ? { name: 'cfp', ranks: ranks(cfp.ids) } : other ? { name: 'ap', ranks: ranks(other.ids) } : null)) ?? undefined;
         if (board) setCache(Astro, HOLD); else uncacheable(Astro);
+        if (board && view.locked) {
+            return { ...view, board: { ...board, teams: (buildRanking(board.teams, EVEN) ?? []).slice(0, PLUS_TEASER_ROWS).map((l) => l.team), bowls: [] } };
+        }
         return { ...view, board };
     } catch (e) {
         return { ...view, board: failed(Astro, `the ${view.season} ranking parts`, e) };
@@ -190,28 +202,40 @@ export interface PathsProps {
     season: number; seasons: number[]; conference: string; weeks: number[];
     /** null: the read failed. undefined: too early, or no league games yet */
     board: PathBoard | null | undefined;
+    /** a reader without Plus once it launched: the season's own first league as it stands, five places, and no board */
+    sample: PathSample | null;
 }
+export interface PathSample { week: number; divisions: boolean; places: { id: string; name: string; wins: number; losses: number }[] }
 export async function preparePaths(Astro: AstroGlobal): Promise<PathsProps> {
     const q = Astro.url.searchParams;
     const years = seasonOf(Astro, PATH_FIRST_SEASON);
-    const view = { ...years, conference: pathConferences(years.season).find((c) => c === q.get('conference')) ?? pathDefault(years.season) };
+    const locked = playerSectionLocked(Astro.locals);
+    const asked = locked ? undefined : pathConferences(years.season).find((c) => c === q.get('conference'));
+    const view = { ...years, conference: asked ?? pathDefault(years.season), sample: null };
     try {
         const [rows, ratings] = await Promise.all([retrieveSeasonSchedule(view.season), retrieveWeeklyRatings(view.season)]);
-        const found = ratings && pathBoard(rows, ratings, view.conference, Number(q.get('week')) || null, Date.now());
+        const found = ratings && pathBoard(rows, ratings, view.conference, locked ? null : Number(q.get('week')) || null, Date.now());
         if (found) setCache(Astro, HOLD); else uncacheable(Astro);
+        if (found && locked) {
+            const { board } = found;
+            const places = pickedStandings(board, {})[0].slice(0, PLUS_TEASER_ROWS)
+                .map((p) => ({ id: board.teams[p.team].id, name: board.teams[p.team].name, wins: p.wins, losses: p.losses }));
+            return { ...view, weeks: [], board: undefined, sample: { week: board.week, divisions: Boolean(board.divisions), places } };
+        }
         return { ...view, weeks: found?.weeks ?? [], board: found?.board };
     } catch (e) {
         return { ...view, weeks: [], board: failed(Astro, `the ${view.season} schedules`, e) };
     }
 }
 
-export interface RealignProps { season: number; /** by name. null: the read failed. undefined: no ratings yet */ teams: RealignTeam[] | null | undefined; /** between two of the teams, by title */ rivalries: RealignRivalry[] }
+export interface RealignProps { season: number; /** by name. null: the read failed. undefined: no ratings yet */ teams: RealignTeam[] | null | undefined; /** between two of the teams, by title */ rivalries: RealignRivalry[]; /** a reader without Plus once it launched: the first five leagues as they are, and no teams to move */ sample: RealignSample[] | null }
+export interface RealignSample { name: string; teams: number; miles: number | null; rating: number | null }
 export async function prepareRealignment(Astro: AstroGlobal): Promise<RealignProps> {
     Astro.locals.league = 'cfb';
     const season = METRIC_YEAR;
     try {
         const [rated, stadiums] = await Promise.all([retrieveSeasonRatings(season), retrieveStadiums()]);
-        if (!rated) { uncacheable(Astro); return { season, teams: undefined, rivalries: [] }; }
+        if (!rated) { uncacheable(Astro); return { season, teams: undefined, rivalries: [], sample: null }; }
         const at = new Map(stadiums.map((s) => [String(s.team_id), s]));
         const teams = rated.teams.map((t): RealignTeam => {
             const s = at.get(t.id);
@@ -219,13 +243,18 @@ export async function prepareRealignment(Astro: AstroGlobal): Promise<RealignPro
             if (s?.latitude == null || s.longitude == null || !t.conference) throw new Error(`no stadium or conference for ${t.name}`);
             return { id: t.id, name: cleanTextForTeam(t.name, t.id), abbr: cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id), conference: t.conference, rating: Math.round(t.rating * 1e4) / 1e4, lat: Number(s.latitude), lon: Number(s.longitude) };
         }).sort((a, b) => a.name.localeCompare(b.name));
+        if (playerSectionLocked(Astro.locals)) {
+            setCache(Astro, HOLD);
+            const sample = realign(teams, {}).slice(0, PLUS_TEASER_ROWS).map(({ name, now }) => ({ name, teams: now.teams.length, miles: now.miles, rating: now.rating }));
+            return { season, teams: undefined, rivalries: [], sample };
+        }
         const ids = new Set(teams.map((t) => t.id));
         const rivals = (rivalryList as unknown as { rivalries: RivalryEntry[] }).rivalries.map((r) => ({ title: r.name ?? r.trophy ?? '', a: String(r.a), b: String(r.b) }))
             .filter((r) => ids.has(r.a) && ids.has(r.b)).sort((a, b) => a.title.localeCompare(b.title));
         setCache(Astro, HOLD);
-        return { season, teams, rivalries: rivals };
+        return { season, teams, rivalries: rivals, sample: null };
     } catch (e) {
-        return { season, teams: failed(Astro, 'the conferences', e), rivalries: [] };
+        return { season, teams: failed(Astro, 'the conferences', e), rivalries: [], sample: null };
     }
 }
 
@@ -312,9 +341,11 @@ export interface MilestoneProps {
     season: number; seasons: number[];
     /** null: a read failed */
     boards: MilestoneBoard[] | null;
+    /** a reader without Plus once it launched: five players a list, and every count */
+    locked: boolean;
 }
 export async function prepareMilestones(Astro: AstroGlobal): Promise<MilestoneProps> {
-    const view = seasonOf(Astro, MILESTONE_FIRST_SEASON);
+    const view = { ...seasonOf(Astro, MILESTONE_FIRST_SEASON), locked: false };
     const stats = Object.keys(MILESTONES) as MilestoneStat[];
     try {
         const [teams, games, ...lines] = await Promise.all([retrieveListTeams(view.season), retrieveSeasonSchedule(view.season), ...stats.map((s) => retrieveYardLines(view.season, s))]);
@@ -322,7 +353,13 @@ export async function prepareMilestones(Astro: AstroGlobal): Promise<MilestonePr
         if (lines.some((l) => l.length) && !(teams.length && games.length)) throw new Error('box scores without their teams or schedule');
         const names = new Map(teams.map((t) => [String(t.team_id), t.pos_team ?? '']));
         setCache(Astro, HOLD);
-        return { ...view, boards: stats.map((s, i) => milestones(s, lines[i], names, games, Date.now())) };
+        const boards = stats.map((s, i) => milestones(s, lines[i], names, games, Date.now()));
+        if (!playerSectionLocked(Astro.locals)) return { ...view, boards };
+        const first = <T,>(list: readonly T[]) => list.slice(0, PLUS_TEASER_ROWS);
+        return {
+            ...view, locked: teaserCutsBoard(Math.max(...boards.flatMap((b) => [b.close.length, b.short.length]))),
+            boards: boards.map((b) => ({ ...b, close: first(b.close), short: first(b.short) })),
+        };
     } catch (e) {
         return { ...view, boards: failed(Astro, `the ${view.season} box scores`, e) };
     }

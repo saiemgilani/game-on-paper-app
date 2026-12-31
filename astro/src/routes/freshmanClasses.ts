@@ -5,20 +5,24 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveFreshmanRows } from '../resources/freshmanClasses';
 import { FRESHMAN_FIRST_SEASON, freshmanBoard, freshmanClasses, freshmanPick, type FreshmanBoard, type FreshmanClasses, type FreshmanPick } from '../utils/freshmanClasses';
+import { PLUS_TEASER_ROWS, playerSectionLocked } from '../utils/plus';
 import { failed, held, seasonOf } from './programBoards';
 
 export interface FreshmanProps {
     season: number; seasons: number[];
+    /** past the Plus paywall's edge: the largest classes only, without the home states or positions. The picks of the address are ignored */
+    locked: boolean;
     /** null: the read failed. undefined: the season has no rosters yet */
     view: { classes: FreshmanClasses; pick: FreshmanPick; board: FreshmanBoard } | null | undefined;
 }
 export async function prepareFreshmanClasses(Astro: AstroGlobal): Promise<FreshmanProps> {
-    const when = seasonOf(Astro, FRESHMAN_FIRST_SEASON);
+    const locked = playerSectionLocked(Astro.locals), when = { ...seasonOf(Astro, FRESHMAN_FIRST_SEASON), locked };
     try {
         const read = await retrieveFreshmanRows(when.season), classes = read && freshmanClasses(read.now, read.last, read.espn, read.teams);
         if (!held(Astro, classes && classes.players.length ? classes : null)) return { ...when, view: undefined };
-        const pick = freshmanPick(Astro.url.searchParams, classes!.teams);
-        return { ...when, view: { classes: classes!, pick, board: freshmanBoard(classes!, pick) } };
+        const pick = freshmanPick(locked ? new URLSearchParams() : Astro.url.searchParams, classes!.teams), board = freshmanBoard(classes!, pick);
+        if (locked) Object.assign(board, { positions: [], byState: new Map(), states: [], teams: board.teams.slice(0, PLUS_TEASER_ROWS) });
+        return { ...when, view: { classes: classes!, pick, board } };
     } catch (e) {
         return { ...when, view: failed(Astro, `the ${when.season} freshman classes`, e) };
     }

@@ -6,6 +6,7 @@
 import ConferenceCompareMore from "./ConferenceCompareMore.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import type { freshnessStamp } from "../../utils/freshness";
 import type { ConferenceCompare } from "../../utils/conferenceCompare";
@@ -24,9 +25,11 @@ interface Props {
     stamp: ReturnType<typeof freshnessStamp> | null
     /** 'cfb-conference-compare': the games behind the Compare section, null when their read failed; absent with the flag off or no second conference */
     compare?: ConferenceCompare | null
+    /** the Compare section's depth and head-to-head are Plus, and this reader lacks it */
+    compareLocked?: boolean
 }
 
-const { conference, view, stamp, compare } = Astro.props;
+const { conference, view, stamp, compare, compareLocked } = Astro.props;
 const season = view?.season ?? null;
 const history: HubSeason[] = view ? hubSeasons(view.stats, conference) : [];
 const current = history.find((h) => h.season === season) ?? null;
@@ -206,6 +209,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     )
                     : <p class="m-0 mb-3 text-muted text-small" id="conference-hub-compare-empty">Pick a second conference to set its {season} beside this one.</p>}
                 {other && compare !== undefined && <ConferenceCompareMore season={season!} conference={conference} vs={other.conference} compare={compare} />}
+                {other && compareLocked && <div class="mb-3" data-flag="cfb-conference-compare"><PlusTeaser inPanel id="conference-compare-plus" rest={`how deep the ${conference} and the ${other.conference} are, and every game between them`} /></div>}
 
                 <h2 class="h5">By Season</h2>
                 <div class="table-responsive mb-3" id="conference-hub-seasons">

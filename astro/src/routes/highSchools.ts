@@ -9,6 +9,7 @@ import { METRIC_YEAR } from '../utils/constants';
 import { draftPicks, draftSchools } from '../utils/draftPipeline';
 import { HIGH_SCHOOL_FIRST_SEASON, findHighSchools, highSchoolSlug, highSchools, ranked, type HighSchool } from '../utils/highSchools';
 import { STATE_TILES } from '../utils/hometowns';
+import { PLUS_TEASER_ROWS, playerSectionLocked } from '../utils/plus';
 import { setCache, uncacheable } from './basketball/cache';
 
 const HOLD = { maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: ['season'] };
@@ -31,11 +32,13 @@ export interface HighSchoolView {
     total: number;
     /** roster rows, those that name a high school, the next draft's picks, and those found among them */
     rows: number; named: number; drafted: number; picks: number;
+    /** past the Plus paywall's edge: the season's first schools only, without their players' names */
+    locked: boolean;
 }
 
 export async function prepareHighSchools(Astro: AstroGlobal): Promise<HighSchoolView | null> {
     Astro.locals.league = 'cfb';
-    const params = Astro.url.searchParams;
+    const params = Astro.url.searchParams, locked = playerSectionLocked(Astro.locals);
     const seasons = Array.from({ length: METRIC_YEAR - HIGH_SCHOOL_FIRST_SEASON + 1 }, (_, i) => METRIC_YEAR - i);
     const season = seasons.find((s) => String(s) === params.get('season')) ?? METRIC_YEAR;
     try {
@@ -57,12 +60,16 @@ export async function prepareHighSchools(Astro: AstroGlobal): Promise<HighSchool
         // a failed draft read, or rosters not loaded yet, must not stay on the page for hours
         if (next === null || !rows.length) uncacheable(Astro);
         else setCache(Astro, HOLD);
+        const base = {
+            season, seasons, ready: rows.length > 0, draft: next === null ? null : next.length ? season + 1 : undefined, locked,
+            total: board.schools.length, rows: board.rows, named: board.named, drafted: next?.length ?? 0, picks: board.picks,
+        };
+        if (locked) return { ...base, state: null, q: '', places: [], schools: board.schools.slice(0, PLUS_TEASER_ROWS), school: null };
         return {
-            season, seasons, ready: rows.length > 0, draft: next === null ? null : next.length ? season + 1 : undefined, state, q, places,
+            ...base, state, q, places,
             schools: q ? findHighSchools(inState, q) : inState,
             // a name alone finds the school with the most players of that name
             school: slug ? board.schools.find((s) => highSchoolSlug(s.key) === slug && (!state || s.state === state)) ?? null : null,
-            total: board.schools.length, rows: board.rows, named: board.named, drafted: next?.length ?? 0, picks: board.picks,
         };
     } catch (e) {
         console.error(`ERROR while reading the ${season} high schools: ${e}`);

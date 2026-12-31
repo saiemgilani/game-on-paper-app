@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { StrengthProps } from '../../routes/seasonTools';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -18,7 +19,7 @@ import { teamAbbr } from '../../utils/teams';
 import { TOTALS_FIRST_SEASON } from '../../utils/winForecast';
 
 type Props = StrengthProps;
-const { season, seasons, sort, ascending, conference, conferences, board } = Astro.props;
+const { season, seasons, sort, ascending, conference, conferences, board, locked } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'ratings_weekly')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -35,9 +36,11 @@ const url = (change: { season?: number; sort?: StrengthSort; ascending?: boolean
 const signed = (v: number) => `${Number(v.toFixed(3)) > 0 ? '+' : ''}${formatNumber(v, 3, 3)}`;
 const COLUMNS: { key: StrengthSort; head: string; title: string }[] = [
     { key: 'played', head: 'Played', title: 'The average net rating of the FBS opponents met so far, in EPA a play' },
-    ...(board?.over === false ? [{ key: 'left' as const, head: 'Left', title: 'The average net rating of the FBS opponents still to come' }] : []),
-    { key: 'offense', head: 'Defenses Faced', title: 'The average EPA a play its opponents\' defenses allow: lower is harder' },
-    { key: 'defense', head: 'Offenses Faced', title: "The average EPA a play its opponents' offenses gain: higher is harder" },
+    ...(board?.over === false && !locked ? [{ key: 'left' as const, head: 'Left', title: 'The average net rating of the FBS opponents still to come' }] : []),
+    ...(locked ? [] : [
+        { key: 'offense' as const, head: 'Defenses Faced', title: 'The average EPA a play its opponents\' defenses allow: lower is harder' },
+        { key: 'defense' as const, head: 'Offenses Faced', title: "The average EPA a play its opponents' offenses gain: higher is harder" },
+    ]),
     { key: 'record', head: 'Opponent W-L', title: "The FBS opponents' wins and losses against everyone else" },
 ];
 const ranked = Math.max(1, ...(board?.teams ?? []).map((t) => t.played?.rank ?? 0));
@@ -97,6 +100,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Schedule Strength', url: '/sche
                         </tbody>
                     </table>
                 </div>
+                {locked && <PlusTeaser id="strength-plus" rest={`the defenses and offenses each team has faced${board.over ? '' : ', and who has the hardest games left'}`} />}
                 <p class="text-muted text-small" id="strength-note">
                     {`Opponents carry their rating after Week ${board.week}, so a team met early counts as good as it turned out to be. Ratings are opponent-adjusted EPA a play. ${season >= TOTALS_FIRST_SEASON ? 'Bowls, the playoff and conference title games' : 'Bowls and the playoff'} are left out.`}
                 </p>

@@ -6,8 +6,10 @@
  * (`utils/playerProfile.ts` says which column each row reads). The team cells mirror the Team Context panel's.
  */
 import Panel from '../../layouts/panel/GenericPanel.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import { leaguePath, smallTeamLogo, type League } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
+import { playerSectionLocked } from '../../utils/plus';
 import type { ProfileTable } from '../../utils/playerProfile';
 
 interface Props {
@@ -25,12 +27,14 @@ const tables = [
 ].filter((t) => t.table !== null) as { id: string, caption: string, table: ProfileTable }[];
 // the subtitle names only the tables that render
 const parts = [rushing ? 'carries by yards gained' : null, usage ? "share of the team's offense" : null].filter(Boolean);
+const locked = tables.length > 0 && playerSectionLocked(Astro.locals);
 ---
 <div class="mb-md-3" data-flag="player-profile-tiles">
     <Panel id="player-profile" title="Player Profile" show={true}>
-        {parts.length > 0 && <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} {parts.join(', and his ')}.</p>}
+        {!locked && parts.length > 0 && <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} {parts.join(', and his ')}.</p>}
         <Fragment slot="panel-body">
-            {tables.map(({ id, caption, table }) => (
+            {locked && <PlusTeaser inPanel id="player-profile-plus" rest={`his ${season} ${parts.join(' and ')}`} />}
+            {!locked && tables.map(({ id, caption, table }) => (
                 <div class="table-responsive mb-3" id={id} role="region" aria-labelledby={`${id}-caption`} tabindex="0">
                     <table class="table table-sm">
                         <caption id={`${id}-caption`} class="caption-top fw-bold text-body">{caption} · {season}</caption>
@@ -66,7 +70,7 @@ const parts = [rushing ? 'carries by yards gained' : null, usage ? "share of the
                     </table>
                 </div>
             ))}
-            {usageFailed && <p class="m-0 text-muted text-small" id="player-profile-unavailable">His share-of-team rows are unavailable right now.</p>}
+            {usageFailed && !locked && <p class="m-0 text-muted text-small" id="player-profile-unavailable">His share-of-team rows are unavailable right now.</p>}
         </Fragment>
     </Panel>
 </div>
