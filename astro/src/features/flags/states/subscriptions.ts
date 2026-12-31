@@ -51,6 +51,11 @@ export const subscriptions = {
     // pro/<season>/budget.json. Pro and Program tiers, inside 'pro'. Off: the page is the site's 404 and ProNav and
     // /pro/methodology are as before. Promote after the owner's yes and counsel's answer on pay figures (NM-0116).
     'pro-budget': 'preview',
+    // Play Finder (/pro/plays, ACC-2026-0373 step 6): every play of one college or NFL team's season, filtered by opponent, down,
+    // distance, field position, score, play type, player and result, each with a link to its game. One bounded read of the Data
+    // API a search (features/playFinder/data.ts). Any Pro tier, inside 'pro'. Off: the page is the site's 404 and ProNav is as
+    // before. Promote after the load test passes on production (docs/play-finder-load-test.md) and the owner's yes.
+    'play-finder': 'preview',
     // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
     // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
     // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV

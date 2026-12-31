@@ -12,6 +12,7 @@ import {
 } from './utils/preview';
 import { customerKey, hasProPanels, isOpenProPath, isProMbbClassesPath, isProMbbPath, isProPath, isProWbbPath, proAllows } from './utils/pro';
 import { isProBudgetPath } from './utils/proBudget';
+import { isPlayFinderPath } from './features/playFinder/path';
 import { staffOn } from './utils/proStaff';
 import { isProFitPath } from './utils/proFit';
 import { isProMatchPath } from './utils/proPortalMatch';
@@ -350,6 +351,9 @@ const handleRequest = (async (context, next) => {
     previewRewrite = '/404';
   } else if (isProBudgetPath(effectivePath) && !isFeatureEnabled('pro-budget', context.locals)) {
     // the roster budget: its own flag inside Pro
+    previewRewrite = '/404';
+  } else if (isPlayFinderPath(effectivePath) && !isFeatureEnabled('play-finder', context.locals)) {
+    // the play search: its own flag inside Pro
     previewRewrite = '/404';
   } else if (proPath) {
     const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));

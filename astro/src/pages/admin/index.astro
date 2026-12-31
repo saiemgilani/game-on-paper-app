@@ -29,6 +29,8 @@ const showAccounts = isFeatureEnabled("admin-accounts", Astro.locals) && authCfg
 const showCustomers = isAdminOwner(Astro.locals);
 // the Queries tab: the API host's saved queries, as tables and CSV. The owner only (pages/admin/api/queries.ts)
 const showQueries = isAdminOwner(Astro.locals);
+// the Revenue tab: money by month and MRR from Stripe, and who paid without access. The owner only (pages/admin/api/revenue.ts)
+const showRevenue = isAdminOwner(Astro.locals);
 
 const title = `Admin | Game on Paper`;
 const subtitle = "Operational dashboards for Game on Paper";
@@ -62,6 +64,7 @@ const subtitle = "Operational dashboards for Game on Paper";
     <li class="nav-item"><button class="nav-link" data-t="system">System</button></li>
     <li class="nav-item"><button class="nav-link" data-t="staleness">Staleness</button></li>
     {showCustomers && <li class="nav-item"><button class="nav-link" data-t="customers">Customers</button></li>}
+    {showRevenue && <li class="nav-item"><button class="nav-link" data-t="revenue">Revenue</button></li>}
     {showQueries && <li class="nav-item"><button class="nav-link" data-t="queries">Queries</button></li>}
     {showAccounts && <li class="nav-item"><button class="nav-link" data-t="accounts">Accounts</button></li>}
     <li class="nav-item"><a class="nav-link" href="/admin/changelog">Changelog</a></li>
@@ -256,6 +259,26 @@ const subtitle = "Operational dashboards for Game on Paper";
       <p class="small admin-muted mb-1" id="cust-log-note" role="status"></p>
       <div class="card twrap"><table class="table table-sm mb-0" id="t-signins"></table></div>
       <p class="small admin-muted mt-1 mb-0">Every stored entitlement, 50 to a page, with what Stripe last said of its subscriptions and any refund or dispute hold. Select an address to open that customer: the stored row, subscriptions, the Stripe events applied in the last 30 days, sign-in attempts and errors logged while they were signed in; the form opens any address, with a row or without. This tab only reads: change an entitlement, name a seat's contract or lift a hold under Overview. Seats have no enforced limit. The sign-in log keeps the address and a coarse network (a /24 or /48), never the IP; deleting an account erases its rows, and rows older than 13 months are pruned.</p>
+    </section>
+  )}
+  {showRevenue && (
+    <section id="revenue">
+      <div class="alert alert-info py-2 small" id="rev-test" role="status" hidden></div>
+      <div class="alert alert-warning py-2 small" id="rev-note" role="status" hidden></div>
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <button class="btn btn-sm btn-outline-primary" type="button" id="rev-reload">Reload</button>
+        <span class="small admin-muted" id="rev-state" role="status"></span>
+      </div>
+      <div class="tiles mb-2" id="rev-tiles"></div>
+      <p class="small admin-muted mb-1" id="rev-mrr-note"></p>
+      <h6 class="admin-label">Revenue by month (last 12 months)</h6>
+      <div class="card twrap mb-2"><table class="table table-sm mb-0" id="t-revenue"></table></div>
+      <p class="small admin-muted mb-1" id="rev-month-note"></p>
+      <p class="small admin-muted mb-2">Paid includes sales tax, by Eastern-time month. Net takes off refunds and disputes, not Stripe's fees. MRR is list price before discounts, a yearly plan as a twelfth, without trials.</p>
+      <h6 class="admin-label">Paid without access, and access without a payment</h6>
+      <p class="small admin-muted mb-1" id="rev-check-note" role="status"></p>
+      <div class="card twrap"><table class="table table-sm mb-0" id="t-access"></table></div>
+      <p class="small admin-muted mt-1 mb-0">Out of step: paid for, but the stored row missed an upgrade or renewal. Reload does not rerun the check. Fix access under Overview.</p>
     </section>
   )}
   {showQueries && (

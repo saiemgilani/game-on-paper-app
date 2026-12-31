@@ -590,6 +590,19 @@ must carry the files (`python/Dockerfile` copies `sql/queries`). CSV cells that 
 get a leading apostrophe (`toCsv`). Logic and tests: `utils/adminQueriesTab.ts`, `test/adminQueries.test.ts`,
 `python/tests/test_gop_routes.py`.
 
+**Revenue tab** (the `/admin` *Revenue* tab, an admin tool with no flag; the owner only). It reads and changes nothing:
+GET requests to Stripe with the site's own key when the tab opens or *Reload* is pressed, and one KV read.
+- **Revenue by month:** the last 12 Eastern-time months, each currency on its own. Paid is `amount_paid` of every paid invoice on the
+  account, by the month it was paid; net takes off refunds and what disputes moved, each in its own month, but not Stripe's fees. A
+  list that can't be read leaves no net figure. Invoices not from a plan bought on the site are counted and named.
+- **MRR:** active subscriptions at list price, a yearly plan as a twelfth. Past due is shown apart; trials are in neither.
+- **Caps** (`REVENUE_PAGES`, pages of 100): a list with more is cut there, and the tab marks the months it affects.
+- **Paid without access, access without a payment:** the daily Stripe check's stored result (below), with when it ran and whether it was partial.
+- **The key** needs read access to Invoices, Subscriptions, Refunds (or Charges) and Disputes. A list it may not read is named on the tab.
+- **Logs** name the list and the HTTP status only: Stripe's own message can carry an address.
+
+Logic and tests: `utils/revenue.ts` (the sums), `resources/revenue.ts` (the reads), `utils/adminRevenueTab.ts`, `test/adminRevenue.test.ts`.
+
 **Daily digest and Stripe check** (`resources/dailyDigest.ts`, on the Worker cron in `worker.ts`).
 - **09:00 UTC, the Stripe check:** lists the subscriptions Checkout made (`metadata.gop_email`), reads every
   `pro:ent:*` row, and runs the webhook's own merge (`applySubscriptions`) without writing: access it would grant

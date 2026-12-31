@@ -1,0 +1,54 @@
+---
+import type { ShotQualityRow } from '../../resources/shotQuality';
+import { fmtDec, fmtInt, fmtPts } from '../../nba/format';
+import { poeStats, signed1, signedZ } from '../../utils/shotQuality';
+
+interface Props { row: ShotQualityRow; id: string; teamLabel?: string; adjusted?: number | null }
+const { row, id, teamLabel, adjusted } = Astro.props;
+const { per100, spread, spread100, z } = poeStats(row);
+const expected = row.xpts?.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) ?? '—';
+// Keep zero in the center and widen the scale for outliers, never pin them to an end.
+const extent = Math.max(2, Math.abs(z ?? 0) * 1.10);
+const halfBand = 50 / extent;
+---
+<div id={id} class="numeral mb-2" data-flag="bball-poe">
+  <p class="mb-1">
+    {teamLabel && <strong>{teamLabel}: </strong>}
+    <strong>{signed1(per100)} points over expected per 100 shots</strong>
+    {z != null && <span class="text-nowrap"> (z = {signedZ(z)})</span>}
+  </p>
+  <p class="mb-1">{signed1(row.poe)} total POE on {fmtInt(row.attempts)} FGA ({fmtInt(row.pts)} FG points, <span class="text-nowrap">{expected} expected</span>)</p>
+  {spread != null && spread100 != null && per100 != null && (
+    <div class="poe-scale mb-1">
+      <div class="d-flex justify-content-between small">
+        <span>Typical swing (1 SD)</span>
+        <span>± {fmtDec(spread, 1)} total points</span>
+      </div>
+      {z != null && (
+        <div class="poe-track" aria-hidden="true">
+          <span class="poe-band" style={{ left: (50 - halfBand) + '%', width: (2 * halfBand) + '%' }}></span>
+          <span class="poe-zero"></span>
+          <span class="poe-dot" style={{ left: (50 + z * halfBand) + '%' }}></span>
+        </div>
+      )}
+      <div class="small text-muted">
+        {z != null ? <>The dot shows POE/100. The band spans ± {fmtDec(spread100, 1)} points per 100 shots around zero.</> : 'No shooting variation for these attempts.'}
+      </div>
+    </div>
+  )}
+  {adjusted != null && <p class="mb-1">Adjusted POE/100 <strong>{signed1(adjusted)}</strong></p>}
+  <p class="small mb-0">{row.xpps == null ? '—' : fmtDec(row.xpps, 2)} xPTS per shot, {row.fg_pct_oe == null ? '—' : fmtPts(row.fg_pct_oe)} FG% over expected</p>
+</div>
+<style>
+  .poe-scale { max-width: 32rem; }
+  .poe-track { position: relative; height: 1.5rem; }
+  .poe-track::before, .poe-band, .poe-zero, .poe-dot {
+    position: absolute;
+    top: 50%;
+    background: currentColor;
+  }
+  .poe-track::before { content: ""; width: 100%; height: 1px; opacity: .45; }
+  .poe-band { height: .75rem; transform: translateY(-50%); opacity: .2; }
+  .poe-zero { left: 50%; width: 1px; height: 1.125rem; transform: translateY(-50%); }
+  .poe-dot { width: .75rem; height: .75rem; border-radius: 50%; transform: translate(-50%, -50%); }
+</style>

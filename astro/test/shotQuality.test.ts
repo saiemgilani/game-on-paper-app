@@ -81,7 +81,7 @@ import { prepareNbaPlayer } from '../src/routes/nba/player';
 import { prepareNbaTeam } from '../src/routes/nba/team';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
-import { gameTeams, signed1, teamShooters } from '../src/utils/shotQuality';
+import { gameTeams, poeStats, signed1, signedZ, teamShooters } from '../src/utils/shotQuality';
 
 const PID = Number(Object.keys(byPlayer)[0]); // 1629008, a Net in apiSeasonPlayerRows()
 const WNBA_ID = '401736289'; // LA at SEA, 2025-08-02T02:00Z: a 7 pm PT tip, Aug 1 on the scoreboard (ET) and in stats.wnba.com
@@ -148,6 +148,8 @@ describe('gameTeams / teamShooters', () => {
     });
     test('signed1: one decimal, a true minus, a rounded zero is +0.0, none is a dash', () => {
         expect(signed1(SQ.nbaTeam.find((r) => r.level === 'team')!.poe)).toBe('−465.8'); // the Nets 2025-26
+        expect(signed1(-0.25)).toBe('−0.3');
+        expect(signedZ(-0.125)).toBe('−0.13');
         expect(signed1(-0.04)).toBe('+0.0');
         expect(signed1(28.47)).toBe('+28.5');
         expect(signed1(null)).toBe('—');
@@ -206,18 +208,22 @@ describe('the game page', () => {
             expect(html).toContain(side.xpts.toFixed(1));
             expect(html).toContain(`± ${side.poe_se.toFixed(1)}`);
         }
-        expect(html).toContain('shot type and the defender are not in the model');
+        expect(html).toMatch(/shot type and the defender are not in the model/i);
         expect(html).not.toMatch(/undefined|NaN/);
         expect((await container.renderToString(NbaShotQuality, { props: { game: r.game, poe: {} }, locals: { league: 'wnba' } as App.Locals })).trim()).toBe('');
         expect(await container.renderToString(NbaShotQuality, { props: { game: r.game, poe: null }, locals: { league: 'wnba' } as App.Locals })).toContain('id="poe-unavailable"');
     });
-    test('only POE bolds the better side: one bold cell in the table, the higher POE', async () => {
+    test('only POE/100 bolds the better side, based on unrounded rates', async () => {
         sq.game.mockResolvedValueOnce(SQ.wnbaGameDay);
         const { r } = await game('wnba', WNBA_ID);
         const html = await container.renderToString(NbaShotQuality, { props: { game: r.game, poe: r.poe }, locals: { league: 'wnba' } as App.Locals });
-        const bold = [...html.matchAll(/<td class="text-end fw-bold"[^>]*>([^<]*)</g)].map((m) => m[1]);
-        const best = [r.poe.home, r.poe.away].sort((x: any, y: any) => y.poe - x.poe)[0];
-        expect(bold).toEqual([`${signed1(best.poe)} ± ${best.poe_se.toFixed(1)}`]);
+        const bold = [...html.matchAll(/<td class="text-center numeral fw-bold"[^>]*>([^<]*)</g)].map((m) => m[1]);
+        const best = [r.poe.home, r.poe.away].sort((x: any, y: any) => y.poe / y.attempts - x.poe / x.attempts)[0];
+        expect(bold).toEqual([signed1(100 * best.poe / best.attempts)]);
+        for (const side of [r.poe.home, r.poe.away]) {
+            expect(html).toContain(signed1(side.poe));
+            expect(html).toContain(signedZ(side.poe / side.poe_se));
+        }
     });
     test('the page: its own panel and nav entry after Four factors; none for {} or the flag off; a failed read keeps the panel', async () => {
         sq.game.mockResolvedValueOnce(SQ.wnbaGameDay);
@@ -257,6 +263,35 @@ describe('the team page', () => {
         expect(r.poe).toBeNull();
         expect(r.dashboard).not.toBeNull();
         expect(cache.at(-1)).toBe(false);
+    });
+    // NBA Stats shot_quality_game team 1610612751, 2027 through Dec 26.
+    // Sum game totals and variances for Brooklyn and the two pictured shooters.
+    test('Brooklyn separates the observed gap, the zero-centered band and adjusted shooter rates', async () => {
+        const rows = fx('poe-nets-20261226');
+        const { team, players } = teamShooters(rows);
+        expect(team?.attempts).toBe(2596);
+        const html = await container.renderToString(TeamShotQuality, {
+            props: { rows, season: 2027, seasonQuery: '?season=2027', names: new Map() },
+            locals: { league: 'nba' } as App.Locals,
+        });
+        for (const s of ['−3.0 points over expected per 100 shots', '−77.7 total POE', '± 62.1 total points', '± 2.4 points per 100', '−1.25', '+7.6', '+1.08', '+4.0', '+12.0', '+1.19', '+4.2']) {
+            expect(html).toContain(s);
+        }
+        const player = await container.renderToString(PlayerShotQuality, { props: { rows: [players[0]] }, locals: { league: 'nba' } as App.Locals });
+        expect(player).toContain('+7.6 points over expected per 100');
+        expect(player).toContain('Adjusted POE/100');
+        expect(player).toContain('+4.0');
+        expect(player).toContain('± 22.4 total points');
+        expect(player).toContain('z = +1.08');
+    });
+    test('zero attempts or missing dispersion cannot produce a z-score', () => {
+        const [row] = SQ.nbaPlayer;
+        expect(poeStats({ ...row, attempts: 0 })).toMatchObject({ per100: null, spread100: null, z: null });
+        for (const poe_se of [null, -1, 0, NaN, Infinity]) {
+            expect(poeStats({ ...row, poe_se }).z).toBeNull();
+        }
+        expect(poeStats({ ...row, poe: null })).toMatchObject({ per100: null, z: null });
+        expect(signedZ(-0.0001)).toBe('0.00');
     });
     test('the section: the team line, every shooter by POE with a player link, the model note', async () => {
         const { players } = teamShooters(SQ.nbaTeam);
@@ -299,7 +334,23 @@ describe('the player page', () => {
         expect(ok(await prepareNbaPlayer(b.astro)).poe).toBeNull();
         expect(b.cache.at(-1)).toBe(false);
     });
-    test('the line: his points over expected ± its error, shot quality and shot making', async () => {
+    test('the shooting section spans the full row and keeps the same portrait loading behavior', async () => {
+        const { default: Page } = await import('../src/components/routes/NbaPlayerRoute.astro');
+        const { astro } = fakeAstro('/nba/players', String(PID), ON);
+        const data = ok(await prepareNbaPlayer(astro));
+        const render = (withPoe: boolean) => container.renderToString(Page, {
+            props: { data: withPoe ? data : { ...data, poe: undefined } },
+            request: new Request(astro.url), params: astro.params,
+            locals: { ...ON, league: 'nba' } as App.Locals,
+        });
+        const html = await render(true);
+        expect(html).toMatch(/<img [^>]*loading="lazy"[^>]*nba-headshot/);
+        expect(html).toMatch(/<\/div>\s*<\/div>\s*<div id="nba-poe"/);
+        const off = await render(false);
+        expect(off).not.toContain('id="nba-poe"');
+        expect(off).toMatch(/<img [^>]*loading="lazy"[^>]*nba-headshot/);
+    });
+    test('the line: his typical variation, shot quality and shot making', async () => {
         const [row] = SQ.nbaPlayer;
         const html = await container.renderToString(PlayerShotQuality, { props: { rows: SQ.nbaPlayer } });
         expect(html).toContain('id="nba-poe"');

@@ -25,7 +25,7 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     // on its own: BPM is the free number, and the entry above is about the rest of the panel
     [/^[od]?bpm$/, 'Box plus-minus (BPM)'],
     [/^(war(_[a-z]+)?|vorp|rating)$/, 'Wins above replacement (WAR)'],
-    [/^(poe(_per_shot|_se)?|xpts|xpps|fg_pct_oe)$/, 'Points over expected (POE)'],
+    [/^(poe(_per_shot|_per_100|_se|_z)?|xpts|xpps|fg_pct_oe)$/, 'Points over expected (POE)'],
     [/^off$/, 'Offensive rating (ORtg)'],
     [/^def$/, 'Defensive rating (DRtg)'],
     [/^net$/, 'Net rating (Net)'],

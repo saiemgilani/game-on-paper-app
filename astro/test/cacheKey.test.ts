@@ -59,9 +59,9 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
     walk(src);
     // /plus is unkeyed (UNKEYED) and never cached like /pro; utils/fourthDownHistory.ts is read only by /plus/fourth-downs
     // and utils/proMbb.ts and utils/proMbbBuilder.ts only by /pro/mbb, routes/basketball/staffWorkspace.ts only by the /pro staff pages,
-    // utils/proPortalMatch.ts only by /pro/portal/match
+    // utils/proPortalMatch.ts only by /pro/portal/match, features/playFinder only by /pro/plays
     // /account and /billing are unkeyed too (per subscriber, never cached)
-    const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus|account|billing)\/|\/pages\/account\.astro$|\/utils\/(fourthDownHistory|proMbb|proMbbBuilder|proPortalMatch)\.ts$|\/routes\/basketball\/staffWorkspace\.ts$/.test(f.replaceAll('\\', '/')));
+    const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus|account|billing)\/|\/pages\/account\.astro$|\/utils\/(fourthDownHistory|proMbb|proMbbBuilder|proPortalMatch)\.ts$|\/routes\/basketball\/staffWorkspace\.ts$|\/features\/playFinder\//.test(f.replaceAll('\\', '/')));
     const names = new Map<string, string>();
     const read = /\b(?:searchParams|sp|q|query|params)\.(?:get|has|getAll)\(\s*['"]([\w-]+)['"]/g;
     // Cache identity depends on the value even when only its defining module reads it.
