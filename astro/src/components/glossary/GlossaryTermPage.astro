@@ -1,10 +1,12 @@
 ---
 /** One glossary term ('glossary-term-pages', ACC-2026-0120): /glossary/<slug> and its copies under each league's header. */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TermBenchmarks from './TermBenchmarks.astro';
 import type { GlossaryEntry } from '../../resources/glossary';
 import { carryAdminParams } from '../../utils/adminView';
 import { isFeatureEnabled } from '../../utils/features';
-import { fromGlossary, relatedTerms, termBoards, termDescription, termMetricLinks, termPath } from '../../utils/glossaryTerms';
+import { TERM_FILES, longTextHtml, termBenchmarks, usedInLinks } from '../../utils/glossaryLongText';
+import { fromGlossary, glossaryTerm, relatedTerms, termBoards, termDescription, termMetricLinks, termPath } from '../../utils/glossaryTerms';
 import { LEAGUES, type League } from '../../utils/league';
 import { keepPreviewSurface } from '../../utils/preview';
 import { definedTermJsonLd } from '../../utils/seo';
@@ -22,10 +24,16 @@ const sport = entry.sports?.length === 2 ? '' : entry.sports?.[0] === 'basketbal
 const description = termDescription(entry);
 const crumbs: PageBreadcrumb[] = [{ title: 'Glossary', url: glossary, active: false }, { title: entry.term, url: path, active: true }];
 
-const related = relatedTerms(entry);
+// the term's long text (static/glossary-terms/<slug>.md); a term without a file is the short page
+const file = TERM_FILES.get(entry.slug);
+const text = file && await longTextHtml(file, (p) => p.startsWith('/glossary/') ? site(p) : keep(p));
+const benchmarks = file ? termBenchmarks(entry.slug) : null;
+const related = file ? file.frontmatter.related.flatMap((slug) => glossaryTerm(slug) ?? []) : relatedTerms(entry);
 const football = league === 'nfl' ? 'nfl' : 'cfb';
 const metrics = isFeatureEnabled('metric-pages', Astro.locals) ? termMetricLinks(entry, football) : [];
-const seen = [{ title: 'Leaderboards', links: termBoards(entry, football, Astro.locals) }, { title: 'All Seasons', links: metrics }].filter((s) => s.links.length > 0);
+const boards = termBoards(entry, football, Astro.locals);
+const usedIn = usedInLinks(file, football).filter((l) => !boards.some((b) => b.path === l.path));
+const seen = [{ title: 'Leaderboards', links: boards }, { title: 'All Seasons', links: metrics }, { title: 'Also Used In', links: usedIn }].filter((s) => s.links.length > 0);
 const notes = Object.entries(entry.leagueNotes ?? {}) as [League, string][];
 ---
 
@@ -36,6 +44,8 @@ const notes = Object.entries(entry.leagueNotes ?? {}) as [League, string][];
             <ul class="list-unstyled small text-muted mt-1 mb-0">{notes.map(([lg, note]) => <li><strong>{LEAGUES[lg].shortName}:</strong> <Fragment set:html={fromGlossary(note, glossary)} /></li>)}</ul>
         )}</div>
         {entry.source && <p class="text-small"><a href={entry.source}>Where this definition comes from</a></p>}
+        {benchmarks && <TermBenchmarks table={benchmarks} />}
+        {text && <div id="term-text" class="mb-3"><Fragment set:html={text} /></div>}
         {seen.map((s) => (
             <h2 class="fs-5">{s.title}</h2>
             <ul class="list-unstyled mb-3">{s.links.map((l) => <li><a class="d-inline-block py-1" href={keep(l.path)}>{l.title}</a></li>)}</ul>
