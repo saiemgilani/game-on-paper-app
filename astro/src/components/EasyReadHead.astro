@@ -16,6 +16,12 @@
         .note-more::after { content: ""; position: absolute; inset: -14px 0 -10px; }
         .is-open > .note-more { display: none; }
         .flex-wrap > select.form-select { flex: 1 1 calc(50% - .5rem); min-width: 0; }
+        /* nothing wider than the phone: a second menu shrinks, a hidden label stays inside its table, a chart waits at its column's
+           width for its drawing, and the version's long code breaks */
+        .d-flex > select.form-select { min-width: 0; }
+        .table-responsive { position: relative; }
+        #multiples-grid canvas { max-width: 100%; }
+        .container-fluid.border-top p { overflow-wrap: anywhere; }
         /* the football scoreboard: its menus two to a line at a normal size, and the sort buttons on one line that slides */
         .form-picker { margin-bottom: 0 !important; }
         .form-picker .row { --bs-gutter-x: .5rem; }
