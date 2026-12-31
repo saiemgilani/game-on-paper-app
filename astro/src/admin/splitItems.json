@@ -1914,8 +1914,8 @@
      "path": "/games/find?pass_yds=400&from=2025&to=2025",
      "question": "",
      "go": "",
-     "pic": "",
-     "nopic": "It is being taken."
+     "pic": "game-finder",
+     "nopic": ""
     },
     {
      "id": "season-finder-v2",
@@ -1925,8 +1925,8 @@
      "path": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
      "question": "",
      "go": "",
-     "pic": "",
-     "nopic": "It is being taken."
+     "pic": "season-finder-v2",
+     "nopic": ""
     },
     {
      "id": "team-season-finder",
@@ -1936,8 +1936,8 @@
      "path": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
      "question": "",
      "go": "",
-     "pic": "",
-     "nopic": "It is being taken."
+     "pic": "team-season-finder",
+     "nopic": ""
     },
     {
      "id": "cfb-plus-fourth-downs",
@@ -2702,8 +2702,8 @@
      "path": "/nba/search/seasons",
      "question": "",
      "go": "",
-     "pic": "",
-     "nopic": "It is being taken."
+     "pic": "bball-season-search",
+     "nopic": ""
     }
    ]
   },
