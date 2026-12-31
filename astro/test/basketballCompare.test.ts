@@ -54,18 +54,27 @@ beforeEach(() => {
         (league === 'mbb' ? COLLEGE_POSITIONS[id] ?? null : nearestPosition(ROSTERS[id] ?? [], season)));
 });
 
-// the player page's own reads, for the Compare button tests (playerWar.test.ts's mocks)
+// the player page's own reads, for the Compare button tests (playerWar.test.ts's mocks) and the compare page's shot charts
 const oracle = fx('nba/league_context');
 const shots = fx('nba/shots') as any[];
+// the season's exact league squares (sdv-db #191), as every season has them
+const squares = fx('nba/league_context_squares_2026').filter((r: any) => r.kind === 'square');
+const shotReads = vi.hoisted(() => ({ context: vi.fn(), shots: vi.fn() }));
 const lite = (s: any) => ({ game_id: s.game_id, x_legacy: s.x_legacy, y_legacy: s.y_legacy, shot_distance: s.shot_distance, shot_value: s.shot_value, shot_result: s.shot_result });
+const contextRows = () => [
+    ...oracle.hexes.map((h: any) => ({ season: 2026, kind: 'hex', key1: h.i, key2: h.j, attempts: h.attempts, makes: h.makes, fg3a: 0, fg3m: 0 })),
+    { season: 2026, kind: 'total', key1: null, key2: null, attempts: 2000, makes: 890, fg3a: 0, fg3m: 0 },
+    ...squares,
+];
+beforeEach(() => {
+    shotReads.context.mockReset().mockImplementation(async () => contextRows());
+    shotReads.shots.mockReset().mockImplementation(async (_s: number, id: number) => shots.filter((s) => s.person_id === id).map(lite));
+});
 vi.mock('../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../src/resources/nbaShots')>()),
     retrieveSeasonPlayerRows: (...a: unknown[]) => reads.season(...a),
-    retrieveLeagueContextRows: async () => [
-        ...oracle.hexes.map((h: any) => ({ season: 2026, kind: 'hex', key1: h.i, key2: h.j, attempts: h.attempts, makes: h.makes, fg3a: 0, fg3m: 0 })),
-        { season: 2026, kind: 'total', key1: null, key2: null, attempts: 2000, makes: 890, fg3a: 0, fg3m: 0 },
-    ],
-    retrievePlayerShots: async (_s: number, id: number) => shots.filter((s) => s.person_id === id).map(lite),
+    retrieveLeagueContextRows: (...a: unknown[]) => shotReads.context(...a),
+    retrievePlayerShots: (...a: unknown[]) => shotReads.shots(...a),
     retrievePlayerGameRows: async () => [],
     retrievePlayerSeasons: (...a: unknown[]) => reads.seasons(...a),
     retrievePlayerPosition: (...a: unknown[]) => reads.position(...a),
@@ -86,7 +95,12 @@ import { nearestPosition } from '../src/resources/nbaShots';
 import { impactRows, shootingRows, valueRows } from '../src/utils/basketballCompare';
 import { FLAGS } from '../src/utils/features';
 import { generateColorRampValue } from '../src/utils/misc';
-import { playerSeasonsFromRows } from '../src/nba/adapters';
+import { quantile } from 'd3-array';
+import { placeholderFor } from '../src/basketball/config';
+import { leagueContextFromRows, leagueSquaresFromRows, playerSeasonsFromRows, shotsFromRows } from '../src/nba/adapters';
+import { squareCells, type SquareCell } from '../src/nba/charts/hexShotChart';
+import { SQUARE_SIDE } from '../src/nba/dashboard';
+import { LEAGUE_PRIOR_ATTEMPTS, squaresVsLeague } from '../src/nba/data/aggregate';
 
 const LEAGUES = ['nba', 'wnba', 'mbb', 'wbb'] as const;
 const OFF = bballOnly('bball-compare', 'bball-impact', 'bball-war');
@@ -244,6 +258,92 @@ describe('the page-side step', () => {
         expect('roster' in r && r.roster!.map((p) => p.person_id)).toEqual([CLOWNEY]);
         const { r: bad } = await prep('nba', `?ids=${MPJ}&season=2026&team=7`);
         expect('roster' in bad && [bad.team, bad.roster]).toEqual([null, null]);
+    });
+});
+
+describe('the shot charts: one size scale for the page (ACC-2026-0709)', () => {
+    const shotsOf = async (query: string, league: (typeof LEAGUES)[number] = 'nba') => {
+        const { r, set } = await prep(league, query);
+        return { shots: 'shots' in r ? r.shots! : null, r, set };
+    };
+    // the cap the player page's own chart uses (layoutHexes' rule): the 95th percentile of his drawn squares
+    const own = (cells: SquareCell[]) => Math.max(2, Math.ceil(quantile(cells, 0.95, (c) => c[2]) ?? 2));
+
+    test('each player is his player page\'s chart, and the scale is taken over all of them, not each his own', async () => {
+        const { shots: s, set } = await shotsOf(`?ids=${MPJ},${CLOWNEY}`);
+        expect(s!.players.map((p) => p.id)).toEqual([String(MPJ), String(CLOWNEY)]);
+        const context = contextRows() as any;
+        for (const p of s!.players) {
+            const his = shotsFromRows(shots.filter((x) => String(x.person_id) === p.id).map(lite) as any);
+            expect(his.length).toBeGreaterThan(100);
+            expect(p.attempts).toBe(his.length);
+            const chart = squaresVsLeague(his, leagueContextFromRows(context).hexIndex, SQUARE_SIDE, LEAGUE_PRIOR_ATTEMPTS, undefined, leagueSquaresFromRows(context));
+            expect(p.cells).toEqual(squareCells(chart, SQUARE_SIDE));
+            expect(p.court).toBeUndefined();
+        }
+        const caps = s!.players.map((p) => own(p.cells!));
+        expect(caps[0]).not.toBe(caps[1]); // the two pages' own scales differ, the fault being fixed
+        expect(s!.cap).toBe(own(s!.players.flatMap((p) => p.cells!)));
+        expect(set).toHaveBeenLastCalledWith(expect.objectContaining({ maxAge: 3600 }));
+    });
+
+    test("each chart is its card's season, with one league read a season", async () => {
+        reads.seasons.mockImplementation(async (id: number) => (id === MPJ ? [2025, 2026] : [2025]));
+        const { shots: s } = await shotsOf(`?ids=${MPJ},${CLOWNEY},${HARDEN}`); // Harden: no row in these seasons, so no chart
+        expect(s!.players).toHaveLength(2);
+        expect(shotReads.shots.mock.calls).toEqual([[2026, MPJ, 'nba'], [2025, CLOWNEY, 'nba']]);
+        expect(shotReads.context.mock.calls.map((c) => c[0]).sort()).toEqual([2025, 2026]);
+    });
+
+    test('a failed shot read is that chart alone, a failed league read every chart of its season; both leave the page up and uncached', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        shotReads.shots.mockImplementation(async (_s: number, id: number) => { if (id === CLOWNEY) throw new Error('down'); return shots.filter((x) => x.person_id === id).map(lite); });
+        const one = await shotsOf(`?ids=${MPJ},${CLOWNEY}`);
+        expect(one.shots!.players.map((p) => p.cells === null)).toEqual([false, true]);
+        expect(one.set).toHaveBeenLastCalledWith(false);
+        const page = await render('nba', `?ids=${MPJ},${CLOWNEY}`);
+        expect(page.match(/Shots unavailable right now\./g)).toHaveLength(1);
+        expect(page).not.toMatch(/>0 FGA/); // an unread count is not a zero
+        shotReads.context.mockRejectedValue(new Error('down'));
+        const both = await shotsOf(`?ids=${MPJ},${CLOWNEY}`);
+        expect(both.shots!.players.every((p) => p.cells === null)).toBe(true);
+        expect(both.shots!.cap).toBe(2);
+        expect('entries' in both.r && both.r.entries.every((e) => !('missing' in e))).toBe(true);
+        expect(both.set).toHaveBeenLastCalledWith(false);
+        log.mockRestore();
+    });
+
+    test('a season whose league squares are not published colours by zone, says so and is not cached', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        shotReads.context.mockImplementation(async () => contextRows().filter((r: any) => r.kind !== 'square'));
+        const { shots: s, set } = await shotsOf(`?ids=${MPJ}`);
+        expect(s!.noLeagueSquares).toBe(true);
+        expect(set).toHaveBeenLastCalledWith(false);
+        expect(await render('nba', `?ids=${MPJ}`)).toContain('coloured against their zone');
+        warn.mockRestore();
+    });
+
+    test('shots parked at a placeholder point are left off the chart and counted under it', async () => {
+        const at = placeholderFor('wnba', 2005)!;
+        const parked = [1, 2, 3].map(() => ({ ...lite(shots[0]), x_legacy: at.x, y_legacy: at.y }));
+        shotReads.shots.mockImplementation(async (_s: number, id: number) => [...parked, ...shots.filter((x) => x.person_id === id).map(lite)]);
+        const { shots: s } = await shotsOf(`?ids=${MPJ}&season=2005`, 'wnba');
+        const his = shots.filter((x) => x.person_id === MPJ), n = his.length;
+        const atPoint = his.filter((x) => x.x_legacy === at.x && x.y_legacy === at.y).length; // his own at that very point
+        expect(s!.players[0].attempts).toBe(n + 3);
+        expect(s!.players[0].note).toBe(`${atPoint + 3} of ${n + 3} shots this season have no recorded location.`);
+    });
+
+    test('the page: one chart a player under one key, linked and named; nobody to draw, no section and no read', async () => {
+        const page = await render('nba', `?ids=${MPJ},${CLOWNEY}`);
+        const section = page.split('id="player-compare-shots-heading"')[1].split('id="player-compare-provenance"')[0];
+        expect(section.match(/full size at \d+\+/g) ?? []).toHaveLength(0); // the key is drawn in the browser
+        expect(section).toContain('Every chart shares one size scale');
+        expect(section.match(/2025-26 shot chart/g)!.length).toBeGreaterThanOrEqual(2);
+        expect(section).toContain(`/nba/players/${MPJ}`);
+        shotReads.shots.mockClear();
+        expect(await render('nba', '')).not.toContain('player-compare-shots');
+        expect(shotReads.shots).not.toHaveBeenCalled();
     });
 });
 

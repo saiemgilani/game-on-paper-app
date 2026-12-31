@@ -10,7 +10,7 @@
  * the current season and the page uncached. Each player's Impact and Value reads
  * are the player page's own (readPlayerImpact / readDecorative, each behind its flag): decorative, so a failed one is that
  * card's dashes and an uncached page. So is his position read (ACC-2026-0380, retrievePlayerPosition): a failed one is his
- * team line without it. An id with no row that season keeps its card ("no line"), so a season switch
+ * team line without it. The shot charts are decorative too (compareShots.ts). An id with no row that season keeps its card ("no line"), so a season switch
  * never drops him from the comparison.
  */
 import type { AstroGlobal } from 'astro';
@@ -30,6 +30,7 @@ import { gameLine, gameStats, parseGameStat, type GameLine } from '../../utils/c
 import { closestCareers, type Closest } from '../../utils/closestCareers';
 import type { Metric } from '../../utils/playerTable';
 import { playerCache, setCache, uncacheable } from './cache';
+import { readCompareShots, type CompareShots } from './compareShots';
 import { readDecorative, readPlayerImpact } from './player';
 import { resolveBasketballSeason } from './season';
 
@@ -60,6 +61,8 @@ export interface BasketballCompareParams {
     /** `?team=`, the add control's second step: that team's players not already compared */
     roster: PlayerSeason[] | null;
     team: number | null;
+    /** each compared player's shot chart, one size scale for all; absent with nobody to draw */
+    shots?: CompareShots;
     /** how many players the page compares: one more with the career chart */
     max: number;
     /** only with 'bball-career-chart' on and a player to draw; null when a read failed, 'locked' (and nothing read) for a reader without Plus once it launched */
@@ -129,6 +132,12 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
 
     // not ingested yet: never hold the empty page for the cache window
     if ([...bySeason.values()].some((r) => r.length === 0)) degraded = true;
+    // the players with a card to draw (the entries' own test, below); started here so the reads run together
+    const shooters = ids.flatMap((id, i) => {
+        const s = cardSeasons[i];
+        return s !== null && bySeason.get(s)!.some((r) => r.person_id === Number(id)) ? [{ id, season: s }] : [];
+    });
+    const shotsP = shooters.length ? readCompareShots(league, shooters) : undefined; // never rejects
     const entries = await Promise.all(ids.map(async (id, i): Promise<BasketballCompareEntry> => {
         const s = cardSeasons[i];
         const sRows = s === null ? [] : bySeason.get(s)!;
@@ -189,7 +198,9 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
         }
     } else if (drawn.length && isFlagLive('bball-career-chart', Astro.locals)) career = 'locked';
 
+    const shots = await shotsP;
+    if (shots?.degraded) degraded = true;
     if (degraded) uncacheable(Astro);
     else setCache(Astro, playerCache(league));
-    return { season, seasons, current, entries, teams, roster, team, max, ...(career !== undefined ? { career } : {}) };
+    return { season, seasons, current, entries, teams, roster, team, max, ...(shots ? { shots: shots.shots } : {}), ...(career !== undefined ? { career } : {}) };
 }

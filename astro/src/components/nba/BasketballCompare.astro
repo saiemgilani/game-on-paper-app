@@ -6,13 +6,14 @@
  * table per section with a metric's cell shaded by its producer percentile and its producer rank faded beside it.
  *
  * Football's add box is a script over /api/search; here it is two selects of URLs (the season's teams,
- * then that team's players), so the page needs no script.
+ * then that team's players), so adding a player needs no script.
  */
 import { SELECT_NAV } from '../../utils/adminView';
 import { sitePagePath } from '../../utils/sitePages';
 import PlusReturn from '../plus/PlusReturn.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import CareerChart from './CareerChart.astro';
+import LeagueShots from './LeagueShots.svelte';
 import NbaHeadshot from './NbaHeadshot.astro';
 import type { BasketballCompareParams } from '../../routes/basketball/compare';
 import { basketball, seasonLabelFor } from '../../basketball/config';
@@ -25,7 +26,7 @@ import { LEAGUES, leaguePath, playerPhotoSrc } from '../../utils/league';
 import { formatRank, generateColorRampValue, ordinal } from '../../utils/misc';
 
 interface Props { data: BasketballCompareParams }
-const { season, seasons, current, entries, teams, roster, team, max, career } = Astro.props.data;
+const { season, seasons, current, entries, teams, roster, team, max, shots, career } = Astro.props.data;
 const league = basketball(Astro.locals.league).league;
 const college = isNcaaDashboards(league);
 // season null: each card shows the player's latest season (football's compare); a picked season is always in the URL
@@ -58,6 +59,11 @@ const cards = entries.map((e) => {
     };
 });
 const loaded = cards.filter((c) => !('missing' in c)) as Exclude<(typeof cards)[number], { missing: true }>[];
+// each player's chart under their card, in the cards' columns
+const charts = (shots?.players ?? []).flatMap((p) => {
+    const c = loaded.find((x) => x.id === p.id);
+    return c ? [{ id: Number(p.id), tricode: c.name, name: c.season, href: c.href, title: `${c.name}, ${c.season}`, attempts: p.attempts, fgPct: p.fgPct, cells: p.cells, ...(p.note ? { note: p.note } : {}), ...(p.court ? { court: p.court } : {}) }] : [];
+});
 const ranked = loaded.some((c) => c.sections.some((s) => s.rows.some((r) => r.rank != null || r.pct != null)));
 const tip = (r: CompareRow) => (r.pct != null ? `${ordinal(Math.round(Math.min(Math.max(r.pct, 0), 100)))} percentile` : undefined);
 const addRoute = (t: number) => { const u = href(ids); return `${u}${u.includes('?') ? '&' : '?'}team=${t}`; };
@@ -153,7 +159,12 @@ const breadcrumbs: PageBreadcrumb[] = [
                 </div>
             </div>
             ))}
-        </div>{career !== undefined && (<CareerChart data={career} names={new Map(loaded.map((c) => [c.id, c.name]))} league={league} href={pageUrl} add={ids.length < max ? (id: string) => href([...ids, id]) : null} />)}
+        </div>{shots && charts.length > 0 && (
+        <section class="mb-3" aria-labelledby="player-compare-shots-heading">
+            <h2 class="h5" id="player-compare-shots-heading">Shot charts</h2>
+            <p class="small text-muted mb-2">Every chart shares one size scale, so squares of the same size mean the same number of attempts for each player, up to the full size.{shots.noLeagueSquares && ' The league’s square rates are not published for one of these seasons yet, so its squares are coloured against their zone’s rate.'}</p>
+            <LeagueShots client:load teams={charts} side={shots.side} cap={shots.cap} id="player-compare-shots" row="row g-3" col={`col-6 ${cards.length > 4 ? 'col-lg' : 'col-lg-3'}`} />
+        </section>)}{career !== undefined && (<CareerChart data={career} names={new Map(loaded.map((c) => [c.id, c.name]))} league={league} href={pageUrl} add={ids.length < max ? (id: string) => href([...ids, id]) : null} />)}
 
         <p class="text-muted text-small" id="player-compare-provenance">
             Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, {label ?? 'each player’s latest season'}.{ranked && ' Ranks and shading (percentile) are the producer’s own; a shooting percentage under its attempt minimum shows no rank.'}
