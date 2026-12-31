@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nfl": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nba/scoreboard": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/wbb/scoreboard": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "task-navigation",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Preview the league directory, five desktop tasks and narrow-screen shortcuts over the gated Header links.",
  "manifest": {
@@ -55,80 +55,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/ @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; / @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nfl @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:149]; /wbb/scoreboard @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wbb/scoreboard @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:149]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:149]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/scoreboard",
@@ -150,37 +110,17 @@
      "route": "/wbb/scoreboard",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scoreboard",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -190,19 +130,19 @@
    "routes": [
     {
      "route": "/",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2081.2880000000005,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2341.7540999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/nfl",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2280.3944999999994,
+     "lcp_ms": 2177.24925,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -213,23 +153,23 @@
     {
      "route": "/nba/scoreboard",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2145.8057999999996,
+     "lcp_ms": 1866.991,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009954678299501704,
+     "cls_observed": 0.0028694324026863733,
      "status": "pass"
     },
     {
      "route": "/wbb/scoreboard",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2138.6547,
+     "cls": 0.003943239920964826,
+     "lcp_ms": 2163.3852,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -250,13 +190,14 @@
     "astro/test/pregameProjectionOff.test.ts",
     "astro/test/ratingsShelf.render.test.ts",
     "astro/test/search.test.ts",
+    "astro/test/siteSearch.dom.test.ts",
     "astro/test/taskNavigation.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -270,7 +211,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -375,6 +316,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ca4b5c2a0a1fd3cc411e38f07f532f7bff01e19f363e3b42836add8cb58b3e10"
+ "automated_state": "passing",
+ "verdict_digest": "0493bfe8a3401e482dd84c73ffe6fd4940ce7627cd69bcb7265edb68f9615389"
 }

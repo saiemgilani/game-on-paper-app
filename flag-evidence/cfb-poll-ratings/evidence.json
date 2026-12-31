@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/rankings?view=gop&poll=ap&season=2026": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-poll-ratings",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank and the betting market's (from closing point spreads, utils/marketRating.ts) from the same week, its preseason place, and the teams GoP and FPI both have above or below the poll (utils/pollRatings.ts). Part of a Plus view, and it needs 'rankings-analytics'. Off: that view as it was, without the FPI and line reads.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:01.939396+00:00",
+     "ingested_at": "2026-12-30T15:04:40.658927+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "cfb/matchup_line",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:01:08.691411+00:00",
+     "ingested_at": "2026-12-30T15:02:40.389146+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -72,44 +72,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/rankings?view=gop&poll=ap&season=2026 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]; /rankings?view=gop&poll=ap&season=2026 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
+   "status": "pass",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/rankings?view=gop&poll=ap&season=2026",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/rankings?view=gop&poll=ap&season=2026",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -119,13 +99,13 @@
    "routes": [
     {
      "route": "/rankings?view=gop&poll=ap&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2151.8863499999998,
+     "cls": 0.003943239920964826,
+     "lcp_ms": 2233.6896000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -143,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -157,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -190,6 +170,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "08a9a22ef912782930f19cb4239f4c1e05d483914e726bf54f6ce264b85ece32"
+ "automated_state": "passing",
+ "verdict_digest": "e5f7f569dc1a66abc874e4fe64349986db6f2b02560447751e849a286ba4d913"
 }

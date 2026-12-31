@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/lines": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/lines?season=2025&week=8": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-line-board",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0577: our spread, total and win chance for each game between two FBS teams with a line since 2024 beside the market's open and close, every pick graded, with the season's record (/lines, utils/lineBoard.ts; bowls: utils/bowlLines.ts). Results on a page only: the lines are never sold or served as data. Off: a 404.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "cfb/matchup_line",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:01:08.691411+00:00",
+     "ingested_at": "2026-12-30T15:02:40.389146+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -51,7 +51,7 @@
      "read": "cfb/betting_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:41:01.253404+00:00",
+     "ingested_at": "2026-12-30T15:34:57.658699+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +59,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:01.939396+00:00",
+     "ingested_at": "2026-12-30T15:04:40.658927+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:09.543007+00:00",
+     "ingested_at": "2026-12-30T15:04:48.596464+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -75,80 +75,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/lines @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /lines @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]; /lines?season=2025&week=8 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]; /lines?season=2025&week=8 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/lines",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/lines",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:4]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/lines?season=2025&week=8",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:5]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/lines?season=2025&week=8",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -158,24 +118,24 @@
    "routes": [
     {
      "route": "/lines",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2233.5415,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2329.1592,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/lines?season=2025&week=8",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2338.25385,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2492.138999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009660759319536043,
      "status": "pass"
     }
    ]
@@ -190,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -202,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -259,6 +219,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "660d9c822f57162d1413f960c3d1edeecdb17d04de166eb436ae4d4f45d1f86c"
+ "automated_state": "passing",
+ "verdict_digest": "d6241861f339d6e67f6872fe0df173128c48e56739cc8b9749571d4301287f82"
 }

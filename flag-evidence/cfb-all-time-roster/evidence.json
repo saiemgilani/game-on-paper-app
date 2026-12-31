@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/all-time-roster": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/all-time-roster?team=333": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-all-time-roster",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0599: build one team's lineup from its real player seasons since 2014 and share it as a link (/all-time-roster, utils/lineup.ts). Off: a 404.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:21.181359+00:00",
+     "ingested_at": "2026-12-30T15:04:57.387692+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -52,7 +52,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:01:19.858456+00:00",
+     "ingested_at": "2026-12-30T15:02:47.289571+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:23.403270+00:00",
+     "ingested_at": "2026-12-30T15:04:59.240522+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:23.920209+00:00",
+     "ingested_at": "2026-12-30T15:04:59.706047+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +76,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:14.477624+00:00",
+     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -84,80 +84,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/all-time-roster @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /all-time-roster @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /all-time-roster?team=333 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /all-time-roster?team=333 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/all-time-roster",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/all-time-roster",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/all-time-roster?team=333",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/all-time-roster?team=333",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -168,7 +128,7 @@
     {
      "route": "/all-time-roster",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2153.1219,
+     "lcp_ms": 2159.2799999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -178,13 +138,13 @@
     },
     {
      "route": "/all-time-roster?team=333",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2170.3049999999994,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2193.04215,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -198,8 +158,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -210,7 +170,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -267,6 +227,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "08d196b2acaf584c47fd06656001e438d719fa7b76d8f9edc427683c733a97c8"
+ "automated_state": "passing",
+ "verdict_digest": "6f790e0f21d8a8aae647880fb78ee2bffd159437b7b3b8f1fc373488a5691553"
 }

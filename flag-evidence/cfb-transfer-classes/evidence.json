@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/transfers": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/transfers?season=2025": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-transfer-classes",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Transfer classes (/transfers): how each season's transfers turned out, by team: their share of the touches, dropbacks and tackles, who came back, and how often a big role survived a move (utils/transferClasses.ts). Totals only and free. Off: a 404.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "cfb/rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:05.462162+00:00",
+     "ingested_at": "2026-12-30T15:04:47.671426+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -52,7 +52,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:21.181359+00:00",
+     "ingested_at": "2026-12-30T15:04:57.387692+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:01:19.858456+00:00",
+     "ingested_at": "2026-12-30T15:02:47.289571+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "cfb/usage_tackles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:25.648843+00:00",
+     "ingested_at": "2026-12-30T15:05:01.311803+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +76,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:14.477624+00:00",
+     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -127,24 +127,24 @@
    "routes": [
     {
      "route": "/transfers",
-     "cls": 0.008011644883765096,
-     "lcp_ms": 2082.2653,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "pass"
-    },
-    {
-     "route": "/transfers?season=2025",
-     "cls": 0,
-     "lcp_ms": 2008.5608000000002,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2306.52495,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.009323874084521623,
+     "status": "pass"
+    },
+    {
+     "route": "/transfers?season=2025",
+     "cls": 0,
+     "lcp_ms": 2336.6886000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.009660759319536043,
      "status": "pass"
     }
    ]
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

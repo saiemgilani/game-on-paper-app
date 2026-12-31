@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-player-careers",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0561: a college player's career page shows his role season by season. A Role by Season panel lists each school, his share of the offense and what came of it, marks a transfer, and says where he was drafted (utils/cfbPlayerCareer.ts). Off: no panel and no read.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:21.181359+00:00",
+     "ingested_at": "2026-12-30T15:04:57.387692+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -45,7 +45,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-29T15:18:56.743474+00:00",
+     "ingested_at": "2026-12-30T15:15:04.754456+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -80,8 +80,8 @@
    "routes": [
     {
      "route": "/players/4426338",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2453.012,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2296.7860499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

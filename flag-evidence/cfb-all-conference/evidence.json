@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/honors?award=all-conference": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/honors?award=all-conference&conference=sun-belt&season=2015": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/honors?school=alabama": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-all-conference",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0605: the all-conference teams on the honors page, from 2004: a conference's team by season with who picked each player, its schools by first-team players, and a school's own list, from Wikipedia with credit (CC BY-SA 4.0). The table is private, in R2 (resources/allConference.ts). Needs 'cfb-honors'. Off: the page as it was.",
  "manifest": {
@@ -49,116 +49,56 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/honors?award=all-conference @ mobile: 2 console errors: paid page console error; /honors?award=all-conference @ desktop: 2 console errors: paid page console error; /honors?award=all-conference&conference=sun-belt&season=2015 @ mobile: 2 console errors: paid page console error; /honors?award=all-conference&conference=sun-belt&season=2015 @ desktop: 2 console errors: paid page console error; /honors?school=alabama @ mobile: 2 console errors: paid page console error; /honors?school=alabama @ desktop: 2 console errors: paid page console error",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/honors?award=all-conference",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/honors?award=all-conference",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/honors?school=alabama",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/honors?school=alabama",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -169,7 +109,7 @@
     {
      "route": "/honors?award=all-conference",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2214.3763000000004,
+     "lcp_ms": 2245.288525,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -180,23 +120,23 @@
     {
      "route": "/honors?award=all-conference&conference=sun-belt&season=2015",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2228.5579749999997,
+     "lcp_ms": 2229.2973,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/honors?school=alabama",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2145.39045,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2174.6527500000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -212,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -225,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -319,5 +259,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "899397b41f0b81eb042e57a2ff1f35e093d7c93acebf9aa6e4b63bc00c6175da"
+ "verdict_digest": "dba5714b3dcaac93f1908f7e15e84bdf8a5364cbd2de06806f314e1f71038040"
 }

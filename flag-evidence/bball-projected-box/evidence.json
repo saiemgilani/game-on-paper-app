@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/projections": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-projected-box",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Projected box scores (ACC-2026-0426), /nba/projections: each NBA player's chance of playing, minutes and stats in the next game, kept as they were before tip-off, with how far the season's have been off (projected_box, projected_box_grades). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the site's 404.",
  "manifest": {
@@ -34,7 +34,7 @@
      "read": "nba_stats/projected_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:02:48.115130+00:00",
+     "ingested_at": "2026-12-30T16:02:36.848214+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -42,7 +42,7 @@
      "read": "nba_stats/projected_box_grades",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:02:48.202429+00:00",
+     "ingested_at": "2026-12-30T16:02:36.936652+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -77,13 +77,13 @@
    "routes": [
     {
      "route": "/nba/projections",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2290.1619000000005,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2319.622,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -111,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

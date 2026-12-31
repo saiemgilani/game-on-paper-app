@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-career-chart",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "The career chart (ACC-2026-0518) under the player comparison (inside 'bball-compare'): one stat (?career=) over every season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table (player_stats_advanced and the stat's own table, by player; college's player_season_box_rates, player_value and shot_season_players). The pros also line up by career game or by date: a rolling average of player_game_logs, or Current impact (current_impact), over the games each one missed (team_game_logs, the WNBA's shot_quality_game), and ?near= lists the careers closest to one player's, by BPM and minutes (player_impact, player_stats_advanced). Plus-only once 'gop-plus' launches (BBALL_PLUS_FLAGS): a reader without it gets the Plus card. Off: no read and the page is byte for byte what it was.",
  "manifest": {
@@ -67,7 +67,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:13:45.923804+00:00",
+     "ingested_at": "2026-12-30T15:11:42.792295+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -75,7 +75,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:13:46.420136+00:00",
+     "ingested_at": "2026-12-30T15:11:43.251925+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -83,7 +83,7 @@
      "read": "nba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:02:02.679476+00:00",
+     "ingested_at": "2026-12-30T16:01:51.316895+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -91,7 +91,7 @@
      "read": "nba_stats/player_game_logs",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:13:43.607584+00:00",
+     "ingested_at": "2026-12-30T15:11:40.298290+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -115,7 +115,7 @@
      "read": "wnba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T16:03:48.079370+00:00",
+     "ingested_at": "2026-12-30T16:03:36.390208+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -131,7 +131,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:12:39.531103+00:00",
+     "ingested_at": "2026-12-30T15:10:39.744919+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -139,7 +139,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:11:14.691060+00:00",
+     "ingested_at": "2026-12-30T15:10:10.700936+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -163,7 +163,7 @@
      "read": "nba_stats/team_game_logs",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:14:07.664511+00:00",
+     "ingested_at": "2026-12-30T15:12:02.181872+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -171,7 +171,7 @@
      "read": "wnba_stats/shot_quality_game",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T18:42:54.321290+00:00",
+     "ingested_at": "2026-12-30T16:42:40.639748+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -179,7 +179,7 @@
      "read": "mbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:09:13.394041+00:00",
+     "ingested_at": "2026-12-30T16:08:53.001061+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -187,7 +187,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:34:58.137987+00:00",
+     "ingested_at": "2026-12-30T16:35:22.219527+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -195,7 +195,7 @@
      "read": "mbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:09:53.997399+00:00",
+     "ingested_at": "2026-12-30T15:08:53.228255+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -203,7 +203,7 @@
      "read": "wbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:15:05.898294+00:00",
+     "ingested_at": "2026-12-30T16:14:20.966972+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -211,7 +211,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:39:00.080883+00:00",
+     "ingested_at": "2026-12-30T16:39:17.896095+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -219,7 +219,7 @@
      "read": "wbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:35:08.876766+00:00",
+     "ingested_at": "2026-12-30T15:28:15.764367+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -227,8 +227,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
@@ -266,37 +266,17 @@
      "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -306,19 +286,19 @@
    "routes": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2377.1846000000005,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2394.3134,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2333.592999999999,
+     "lcp_ms": 2323.589,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -329,12 +309,12 @@
     {
      "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2302.7856,
+     "lcp_ms": 2322.8972,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.009326444176768497,
      "status": "pass"
     }
    ]
@@ -353,8 +333,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -366,7 +346,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -447,6 +427,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "2a75f31fb0736f63af12b7c1553e13cd19d316a0371c216d1626cd8aeec8778b"
+ "automated_state": "passing",
+ "verdict_digest": "5f81d826e8f56321bff3521e35763cdbb787d53f27e6ea3da409ad024ae2ebc9"
 }

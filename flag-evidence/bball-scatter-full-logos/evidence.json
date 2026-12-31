@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/scatter?season=2026&view=teams&conference=sec": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/wbb/scatter?season=2026&view=teams&conference=sec": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-scatter-full-logos",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0383, inside 'bball-college-impact-scatter': the college team view's Faces mode draws each team's whole logo, unclipped, as football's scatters do, while the logos would cover at most a fifth of the plot (nba/charts/scatterChart.ts logosUncrowded: every conference; All D-I keeps the crop while more than ~107 teams are rated), the dark-mode file in dark mode; crowded, the circle crop stays. Off: the circle crop everywhere and the page is today's, byte for byte.",
  "manifest": {
@@ -42,20 +42,14 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/wbb/scatter?season=2026&view=teams&conference=sec @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /wbb/scatter?season=2026&view=teams&conference=sec @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "4 loads clean (3 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
    "loads": [
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -77,76 +71,56 @@
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb/scatter?season=2026&view=teams&conference=sec: CLS 0.012, LCP 2530 ms",
    "routes": [
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
-     "cls": 0.00793603434149474,
-     "lcp_ms": 2326.41565,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2530.299,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.009323874084521623,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2449.7131,
+     "lcp_ms": 2476.141,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009954678299501704,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -164,8 +138,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -176,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -233,6 +207,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "53f12f41d7d579b609be91b862d089defbb4bf8c51a1ab8cf00d234d6bce619c"
+ "automated_state": "passing",
+ "verdict_digest": "b28136767a44ff6f1c6cb87e2ce11a750d6452533c81da1a883c712c6b3794ba"
 }

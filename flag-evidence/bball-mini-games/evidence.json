@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/play": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/wnba/play": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-mini-games",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "The daily mini games (ACC-2026-0542): /nba/play and /wnba/play, four games a day a league (mystery player, over or under, fill the grid, perfect five), the same for everyone, dealt from finished seasons' averages (player_stats_base, player_bio). ?date= opens one of the last 30 days. Moves stay in the browser. Free. The Season menu links it. Off: the routes are the site's 404 and the menu has no link.",
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:13:46.420136+00:00",
+     "ingested_at": "2026-12-30T15:11:43.251925+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -49,7 +49,7 @@
      "read": "nba_stats/player_bio",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:13:42.188602+00:00",
+     "ingested_at": "2026-12-30T15:11:38.865819+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -116,24 +116,24 @@
    "routes": [
     {
      "route": "/nba/play",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2324.748,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "pass"
-    },
-    {
-     "route": "/wnba/play",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2456.5636,
+     "lcp_ms": 2351.2160000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.009323874084521623,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/play",
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2343.3410000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.009326444176768497,
      "status": "pass"
     }
    ]
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

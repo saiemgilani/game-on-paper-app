@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2026/players/usage": [
-   "8aa63c1e058baa1733b12094739109d73d2966d9-52812243067"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nfl/year/2026/players/usage": [
-   "8aa63c1e058baa1733b12094739109d73d2966d9-52812243067"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "usage-leaderboard",
- "generated_at": "2026-12-30T18:46:57.055Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "8aa63c1e058baa1733b12094739109d73d2966d9",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
  "manifest": {
@@ -145,24 +145,24 @@
    "routes": [
     {
      "route": "/year/2026/players/usage",
-     "cls": 0,
-     "lcp_ms": 2335.0976,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2444.60055,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009954678299501704,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2026/players/usage",
-     "cls": 0.011954884804729922,
-     "lcp_ms": 2325.2888000000003,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2408.4850000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     }
    ]
@@ -192,8 +192,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "8aa63c1e058baa1733b12094739109d73d2966d9",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52812242960"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -205,7 +205,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T18:46:57.055Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

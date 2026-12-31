@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "season-finder-v2",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Season Finder (ACC-2026-0373): a new page for football's /search/seasons and the /nfl twin that finds every player season matching up to six stats, each at least or at most a value, by season range, team, conference and position, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on, as Season Search is. Off: Season Search at the same address. Rows from sdv-db's GraphQL API (features/seasonFinder/data.ts); 'stat-search' still gates the path.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T21:31:52.027604+00:00",
+     "ingested_at": "2026-12-30T21:02:14.495112+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "nfl/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T21:31:53.103813+00:00",
+     "ingested_at": "2026-12-30T21:02:16.652927+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -64,91 +64,51 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8 @ mobile: 2 console errors: paid page console error; /search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8 @ desktop: 2 console errors: paid page console error; /nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE @ mobile: 2 console errors: paid page console error; /nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE @ desktop: 2 console errors: paid page console error",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE: CLS 0.011, LCP 2624 ms",
    "routes": [
     {
      "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
-     "cls": 0.011447231954235087,
-     "lcp_ms": 2238.6678249999995,
+     "cls": 0.011450844086510167,
+     "lcp_ms": 2347.6574999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -158,14 +118,14 @@
     },
     {
      "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
-     "cls": 0.011447231954235087,
-     "lcp_ms": 2160.603,
+     "cls": 0.011450844086510167,
+     "lcp_ms": 2623.8187749999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00922685287722907,
-     "status": "pass"
+     "cls_observed": 0.0028720024949332474,
+     "status": "warn"
     }
    ]
   },
@@ -191,8 +151,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -203,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -269,5 +229,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "7bfc5f22114c97f1f7e584be4932e550e359884379ca4ac58af37816d3c91798"
+ "verdict_digest": "561599e453bec380434ca99f977e2e711a35c1c9cc0ceb1f974bb8a44e9d6d5c"
 }

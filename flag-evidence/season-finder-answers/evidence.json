@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?ask=running+backs+with+2000+yards+since+2014": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nfl/search/team-seasons?ask=best+offenses+since+2015": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "season-finder-answers",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Written answer above a season finder's table (ACC-2026-0457): a sentence or two saying who tops the list a question found, by how much, and who was next, with links. The site writes it from the table by fixed patterns, no AI. Needs 'season-finder-ask'. Off: the table alone.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T21:31:52.027604+00:00",
+     "ingested_at": "2026-12-30T21:02:14.495112+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +59,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T03:30:30.376993+00:00",
+     "ingested_at": "2026-12-30T15:15:12.886505+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -67,80 +67,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/search/seasons?ask=running+backs+with+2000+yards+since+2014 @ mobile: 2 console errors: paid page console error; /search/seasons?ask=running+backs+with+2000+yards+since+2014 @ desktop: 2 console errors: paid page console error; /nfl/search/team-seasons?ask=best+offenses+since+2015 @ mobile: 2 console errors: paid page console error; /nfl/search/team-seasons?ask=best+offenses+since+2015 @ desktop: 2 console errors: paid page console error",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -151,23 +111,23 @@
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "cls": 0.011447231954235087,
-     "lcp_ms": 2233.676275,
+     "lcp_ms": 2226.8065,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00922685287722907,
+     "cls_observed": 0.009224282784982196,
      "status": "pass"
     },
     {
      "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
-     "cls": 0.00810373275599228,
-     "lcp_ms": 2023.9082499999997,
+     "cls": 0.003946852053239906,
+     "lcp_ms": 2217.7195000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00932215146579488,
+     "cls_observed": 0.009988224032601441,
      "status": "pass"
     }
    ]
@@ -185,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -197,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -263,5 +223,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "51360461146a791773baf7ea72bc9f51bd2e1a86d6a98d4bacebfa1314aa6e29"
+ "verdict_digest": "62bd512fa3d7d1f5dcdf9be9ef6865eb60cf57be4b190e7516064af3d2877185"
 }

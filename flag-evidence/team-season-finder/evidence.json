@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nfl/search/team-seasons?stat1=off_success&val1=48": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "team-season-finder",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Team Season Finder (ACC-2026-0373): /search/team-seasons and the /nfl twin find every college or NFL team season matching up to six efficiency stats, each at least or at most a value, by season range, team and conference, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on (utils/plus.ts isTeamSeasonFinderPage). Off: the route is the site's 404 and the Tools menu leaves it out.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:14.477624+00:00",
+     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T03:30:30.376993+00:00",
+     "ingested_at": "2026-12-30T15:15:12.886505+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -63,80 +63,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0 @ mobile: 2 console errors: paid page console error; /search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0 @ desktop: 2 console errors: paid page console error; /nfl/search/team-seasons?stat1=off_success&val1=48 @ mobile: 2 console errors: paid page console error; /nfl/search/team-seasons?stat1=off_success&val1=48 @ desktop: 2 console errors: paid page console error",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "paid page console error",
-      "paid page console error"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: paid page console error"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -146,24 +106,24 @@
    "routes": [
     {
      "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
-     "cls": 0.011447231954235087,
-     "lcp_ms": 2217.7533,
+     "cls": 0.011450844086510167,
+     "lcp_ms": 2307.4694999999992,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00922685287722907,
+     "cls_observed": 0.0028720024949332474,
      "status": "pass"
     },
     {
      "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
-     "cls": 0.011447231954235087,
-     "lcp_ms": 2244.06965,
+     "cls": 0.011450844086510167,
+     "lcp_ms": 2401.84915,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009988224032601441,
+     "cls_observed": 0.009224282784982196,
      "status": "pass"
     }
    ]
@@ -190,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -202,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -268,5 +228,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "1d734fa65a38bc99df4a05a1be8361efb275f2bbeb7187190a3daabb76e810d2"
+ "verdict_digest": "e3e165c72a113ece8468092c39829cefbefc5a37fcb9c794c066031a62144a6f"
 }

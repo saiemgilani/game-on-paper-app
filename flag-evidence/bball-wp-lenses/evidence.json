@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/mbb/game/401920536": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-wp-lenses",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "BB-G45's WP lenses and game-flow extras on /<league>/game/[id]: the WP chart switches between our model, a score-and-clock model (prior 0.5) and a market-anchored one (closing-line prior), both sdv-db play_wp variants (sdv-db #217) read for a final, each lens shown only when it covers every play; a margin line under the WP line (hover reads a moment, click pins it, drag reads a stretch); and under the chart the 8-0 runs, the longest drought, the last 5:00, each side's peak WP, the largest swing and the winner's lowest WP. Off: no read, and the game page is today's, byte for byte.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:11:03.142197+00:00",
+     "ingested_at": "2026-12-30T15:46:45.657616+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T17:23:27.785136+00:00",
+     "ingested_at": "2026-12-30T16:10:01.859173+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "wbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:31:56.555556+00:00",
+     "ingested_at": "2026-12-30T16:32:10.770489+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -75,44 +75,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/game/401909088 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nba/game/401909088 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/game/401909088",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/game/401909088",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -134,28 +114,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.008, LCP 3233 ms; /mbb/game/401920536: CLS 0.008, LCP 3043 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3232 ms; /mbb/game/401920536: CLS 0.000, LCP 3331 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3233.2785000000003,
+     "cls": 0,
+     "lcp_ms": 3231.6777999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009954678299501704,
+     "cls_observed": 0.009326444176768497,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3042.8830500000004,
+     "cls": 0,
+     "lcp_ms": 3330.8814999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.0028720024949332474,
      "status": "warn"
     }
    ]
@@ -171,6 +151,7 @@
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "naming": [
+    "astro/test/chartRedraw.dom.test.ts",
     "astro/test/gameFlow.test.ts",
     "astro/test/impactBox.test.ts",
     "astro/test/wpLenses.test.ts",
@@ -179,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -188,12 +169,13 @@
    "prs": [
     470,
     613,
-    898
+    898,
+    1247
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -250,6 +232,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "13d0e6f7a192c9a6a79e1d67a870c1aa1d22cd284b8b7ef8316bebfe8fcd5d68"
+ "automated_state": "passing",
+ "verdict_digest": "85d5fec92f920f72d6ac1c53e18d01bc3422b4e8b0d08c015bed22ba73fd47ec"
 }

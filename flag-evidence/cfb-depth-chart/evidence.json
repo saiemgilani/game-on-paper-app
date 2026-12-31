@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/team/61/roster": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/team/62/roster?season=2025": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/team/2390/roster?season=2014": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-depth-chart",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts, then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "cfb/rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:05.462162+00:00",
+     "ingested_at": "2026-12-30T15:04:47.671426+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +59,7 @@
      "read": "cfb/game_rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:02:15.763819+00:00",
+     "ingested_at": "2026-12-30T15:02:37.359021+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:21.181359+00:00",
+     "ingested_at": "2026-12-30T15:04:57.387692+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -75,7 +75,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:01:19.858456+00:00",
+     "ingested_at": "2026-12-30T15:02:47.289571+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -83,7 +83,7 @@
      "read": "cfb/usage_tackles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:25.648843+00:00",
+     "ingested_at": "2026-12-30T15:05:01.311803+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -91,7 +91,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:23.403270+00:00",
+     "ingested_at": "2026-12-30T15:04:59.240522+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -99,7 +99,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:23.920209+00:00",
+     "ingested_at": "2026-12-30T15:04:59.706047+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -166,8 +166,8 @@
    "routes": [
     {
      "route": "/team/61/roster",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2219.7571,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2161.75725,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -178,18 +178,18 @@
     {
      "route": "/team/62/roster?season=2025",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2402.1844,
+     "lcp_ms": 2307.10995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.010009001082174417,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/team/2390/roster?season=2014",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2150.50455,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2226.1574,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -208,8 +208,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -222,7 +222,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

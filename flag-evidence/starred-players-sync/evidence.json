@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nba/players/1629008": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "starred-players-sync",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Starred basketball players kept on a Plus account, so they show in every browser the reader signs in on (/plus/api/players/<league>, ACC-2026-0509). Off, stars stay in the browser they were made in.",
  "manifest": {
@@ -46,8 +46,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/players/1629008 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:8]; /nba/players/1629008 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/nba/players",
@@ -69,71 +69,51 @@
      "route": "/nba/players/1629008",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:8]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:8]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/players/1629008",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008: CLS 0.008, LCP 2616 ms",
+   "reason": "/nba/players/1629008: CLS 0.008, LCP 2950 ms",
    "routes": [
     {
      "route": "/nba/players",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2303.7034000000003,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2429.651999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.009326444176768497,
      "status": "pass"
     },
     {
      "route": "/nba/players/1629008",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2616.036,
+     "lcp_ms": 2950.1643000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -145,22 +125,24 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "3 tests turn it on",
+   "reason": "4 tests turn it on",
    "covering": [
     "astro/test/legalPages.test.ts",
     "astro/test/plus.test.ts",
-    "astro/test/plusCard.test.ts"
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusWriteIntegrity.test.ts"
    ],
    "naming": [
     "astro/test/legalPages.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusCard.test.ts",
+    "astro/test/plusWriteIntegrity.test.ts",
     "astro/test/starSync.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -171,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -228,6 +210,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "8e8394925f48adfadb15f8e9cee74cbd545713f99dc4d712672c96e3eaa2dbaa"
+ "automated_state": "passing",
+ "verdict_digest": "89fe7e9f50aa5d89da63f89fa3bd60b0d8dcbd08a6c102482ef2225386bf4705"
 }

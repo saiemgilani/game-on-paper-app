@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/players/positions/qb": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/players/positions/lb?season=2025&conference=SEC": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/players/positions/wr?season=2023": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/players/positions/k": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-player-lists",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters, defenders and specialists included (utils/playerLists.ts). Once Plus launched a reader without it gets the first five rows and the Plus card, with no filter or sort. Off: a 404.",
  "manifest": {
@@ -53,7 +53,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:01:19.858456+00:00",
+     "ingested_at": "2026-12-30T15:02:47.289571+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -61,7 +61,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:21.181359+00:00",
+     "ingested_at": "2026-12-30T15:04:57.387692+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -69,7 +69,7 @@
      "read": "cfb/usage_tackles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:25.648843+00:00",
+     "ingested_at": "2026-12-30T15:05:01.311803+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -77,7 +77,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:23.403270+00:00",
+     "ingested_at": "2026-12-30T15:04:59.240522+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -85,7 +85,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:23.920209+00:00",
+     "ingested_at": "2026-12-30T15:04:59.706047+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -93,7 +93,7 @@
      "read": "cfb/rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:04:05.462162+00:00",
+     "ingested_at": "2026-12-30T15:04:47.671426+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -177,29 +177,29 @@
     {
      "route": "/players/positions/qb",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2472.7915999999996,
+     "lcp_ms": 2321.148,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009954678299501704,
+     "cls_observed": 0.009323874084521623,
      "status": "pass"
     },
     {
      "route": "/players/positions/lb?season=2025&conference=SEC",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2285.496,
+     "cls": 0.0118933136047006,
+     "lcp_ms": 2343.7200999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.01001157117442129,
      "status": "pass"
     },
     {
      "route": "/players/positions/wr?season=2023",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2175.3990000000003,
+     "lcp_ms": 2161.2525000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -209,8 +209,8 @@
     },
     {
      "route": "/players/positions/k",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2071.693875,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2349.4377999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -233,8 +233,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -246,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

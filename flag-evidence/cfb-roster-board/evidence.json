@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/rosters": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/rosters?season=2025&sort=transfersIn": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/rosters?season=2010": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-roster-board",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0545: /rosters, every FBS team's recruiting talent, blue-chip ratio, returning production (2004 on) and transfers in and out (2015 on), one season at a time with national ranks. College only. Values are cfb.team_talent, cfb.returning_production and cfb.team_portal (utils/rosterBoard.ts); the transfer counts come from rosters, so they differ from /portal's. Listed in the menu and the sitemap only once public. Off: the site's 404.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:18.030390+00:00",
+     "ingested_at": "2026-12-30T15:04:55.145483+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/returning_production",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:04:06.055407+00:00",
+     "ingested_at": "2026-12-30T15:04:44.615194+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -125,41 +125,41 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/rosters?season=2025&sort=transfersIn: CLS 0.012, LCP 2585 ms; /rosters?season=2010: CLS 0.012, LCP 2515 ms",
    "routes": [
     {
      "route": "/rosters",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2242.5150000000003,
+     "lcp_ms": 2297.8139999999994,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.009323874084521623,
+     "status": "pass"
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2585.0935000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.009660759319536043,
-     "status": "pass"
-    },
-    {
-     "route": "/rosters?season=2025&sort=transfersIn",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2380.2047999999995,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/rosters?season=2010",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2247.9295000000006,
+     "lcp_ms": 2514.7151250000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.009323874084521623,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -172,8 +172,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -266,5 +266,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e365ff80b3569ae8abe50dd35ae422053e6cc01882b8b3a07d9b5d84b9508fae"
+ "verdict_digest": "8829bdb52da09caa228d8a3eff8a7de96ce4d78d7068cad1529f7d3bdb8a453e"
 }

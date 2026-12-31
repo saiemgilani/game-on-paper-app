@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/shots": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/mbb/shots": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-league-shots",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:42:43.020233+00:00",
+     "ingested_at": "2026-12-30T15:36:45.511515+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:47:59.937196+00:00",
+     "ingested_at": "2026-12-30T15:42:49.997038+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T16:11:11.513692+00:00",
+     "ingested_at": "2026-12-30T15:46:55.058189+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T16:11:22.902167+00:00",
+     "ingested_at": "2026-12-30T15:47:07.253153+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:34:05.514966+00:00",
+     "ingested_at": "2026-12-30T16:34:27.591372+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:35:38.625677+00:00",
+     "ingested_at": "2026-12-30T16:36:01.366745+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:38:13.910139+00:00",
+     "ingested_at": "2026-12-30T16:38:34.403484+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +106,7 @@
      "read": "wbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:39:44.725540+00:00",
+     "ingested_at": "2026-12-30T16:39:59.245774+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -181,19 +181,19 @@
    "routes": [
     {
      "route": "/nba/shots",
-     "cls": 0.031412273161139065,
-     "lcp_ms": 2442.062,
+     "cls": 0.03902248591490587,
+     "lcp_ms": 2475.1318000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.039422458472132715,
+     "cls_observed": 0.03909974890216746,
      "status": "pass"
     },
     {
      "route": "/mbb/shots",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2318.8484999999996,
+     "cls": 0.02418910481518446,
+     "lcp_ms": 2329.076600000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -205,9 +205,10 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "9 tests turn it on",
+   "reason": "10 tests turn it on",
    "covering": [
     "astro/test/plus.test.ts",
+    "astro/test/plusBoundaries.test.ts",
     "astro/test/plusCard.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/basketball/header.test.ts",
@@ -219,6 +220,7 @@
    ],
    "naming": [
     "astro/test/plus.test.ts",
+    "astro/test/plusBoundaries.test.ts",
     "astro/test/plusCard.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/basketball/header.test.ts",
@@ -230,8 +232,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -245,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",

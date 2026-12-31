@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/mbb/team/150?season=2026&tiers=d1": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-depth-ladder-college",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "The same ladder on /mbb and /wbb /team/[id], inside 'bball-depth-ladder' (owner 2026-12-05, \"NBA only for now\"): the current season's roster_tiers leave most of Division I without one. Promote it once they cover every team. Off: no read, no section.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "mbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:07:28.744608+00:00",
+     "ingested_at": "2026-12-30T16:07:16.169521+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "mbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:07:28.869200+00:00",
+     "ingested_at": "2026-12-30T16:07:16.257843+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "wbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:13:31.458900+00:00",
+     "ingested_at": "2026-12-30T16:12:51.266750+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "wbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:13:31.557427+00:00",
+     "ingested_at": "2026-12-30T16:12:51.350150+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -75,56 +75,36 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/team/150?season=2026&tiers=d1 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /mbb/team/150?season=2026&tiers=d1 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/mbb/team/150?season=2026&tiers=d1",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/team/150?season=2026&tiers=d1",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
        "count": 1
       }
      ],
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "ok": true,
+     "problems": []
     }
    ]
   },
@@ -134,8 +114,8 @@
    "routes": [
     {
      "route": "/mbb/team/150?season=2026&tiers=d1",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2481.5202,
+     "cls": 0,
+     "lcp_ms": 2461.748,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,8 +132,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -166,7 +146,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -199,6 +179,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "14869807c0da261afe66cd7ce458f9fc0c41da619db25de940fc13a82df94700"
+ "automated_state": "passing",
+ "verdict_digest": "18b0ad8c9b325133c9af5be2ecdc15a56e07f0fdacbffe6abf79096bfdc87dc3"
 }

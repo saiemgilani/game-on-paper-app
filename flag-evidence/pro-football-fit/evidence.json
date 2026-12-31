@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/fit": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "pro-football-fit",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "One football player's transfer fit report (/pro/fit and /pro/fit/<id>, ACC-2026-0482): the ten schools the player is most likely to pick, the reasons, and what the player could expect to play there. Read from gop-pro fit.py's pro/<season>/fit/. Inside 'pro' and the Portal add-on, as the men's basketball one is. Off: both pages are the site's 404 and ProNav and /pro/methodology are as before. Promote after the owner's yes and the first upload.",
  "manifest": {
@@ -42,45 +42,34 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/pro/fit @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /pro/fit @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "reason": "2 of 2 loads not measured: /pro/fit @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/fit @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
    "loads": [
     {
      "route": "/pro/fit",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+     "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
      ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
      "shot_error": "not taken: this page requires private visual review",
-     "ok": false,
+     "ok": null,
      "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
      ]
     },
     {
      "route": "/pro/fit",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
+     "errors": [],
      "shot_error": "not taken: this page requires private visual review",
-     "ok": false,
+     "ok": null,
      "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
      ]
     }
    ]
@@ -109,8 +98,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -121,7 +110,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -159,5 +148,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "51268e4a3c878564fa656ccc888f4834b54784df5bfa6d88606d0c6733ad1ced"
+ "verdict_digest": "963ed404ffdef707d7717d8e3da0c7c4668177a6efd9a727ac06fac4b618ee45"
 }

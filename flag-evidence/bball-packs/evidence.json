@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/mbb/game/401920536": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-packs",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0458: a finished basketball game (two days old or more) opens from one stored copy, as finished football games do, instead of from seven Data API tables or ESPN and the processor; the page draws the same game either way. A page that had to do the reads stores what it read, after it has answered (resources/basketballPack.ts). Off: every render reads as before, and nothing is stored but what the bulk builder is told to build.",
  "manifest": {
@@ -75,7 +75,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:12:50.503132+00:00",
+     "ingested_at": "2026-12-30T15:10:51.311581+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -83,7 +83,7 @@
      "read": "nba/pbp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:12:35.829756+00:00",
+     "ingested_at": "2026-12-30T15:10:36.255988+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -91,7 +91,7 @@
      "read": "nba/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:12:55.806663+00:00",
+     "ingested_at": "2026-12-30T15:10:55.665423+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -99,7 +99,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:12:37.237967+00:00",
+     "ingested_at": "2026-12-30T15:10:37.685644+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -107,7 +107,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:11:03.142197+00:00",
+     "ingested_at": "2026-12-30T15:46:45.657616+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -115,7 +115,7 @@
      "read": "nba/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:11:02.278374+00:00",
+     "ingested_at": "2026-12-30T15:46:44.813248+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -123,7 +123,7 @@
      "read": "nba/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:11:02.462212+00:00",
+     "ingested_at": "2026-12-30T15:46:44.983026+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -131,7 +131,7 @@
      "read": "nba/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:11:02.551426+00:00",
+     "ingested_at": "2026-12-30T15:46:45.077574+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -203,7 +203,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:10:22.680898+00:00",
+     "ingested_at": "2026-12-30T15:09:21.245911+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -211,7 +211,7 @@
      "read": "mbb/pbp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:09:39.035952+00:00",
+     "ingested_at": "2026-12-30T15:08:39.679559+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -219,7 +219,7 @@
      "read": "mbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:10:33.213138+00:00",
+     "ingested_at": "2026-12-30T15:09:31.013204+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -227,7 +227,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:09:43.989901+00:00",
+     "ingested_at": "2026-12-30T15:08:44.663381+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -235,7 +235,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T17:23:27.785136+00:00",
+     "ingested_at": "2026-12-30T16:10:01.859173+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -243,7 +243,7 @@
      "read": "mbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T17:23:24.134738+00:00",
+     "ingested_at": "2026-12-30T16:09:58.248722+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -251,7 +251,7 @@
      "read": "mbb/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T17:23:24.983837+00:00",
+     "ingested_at": "2026-12-30T16:09:59.005060+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -259,7 +259,7 @@
      "read": "mbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T17:23:25.093434+00:00",
+     "ingested_at": "2026-12-30T16:09:59.125964+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -267,7 +267,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:35:37.038748+00:00",
+     "ingested_at": "2026-12-30T15:28:44.589892+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -275,7 +275,7 @@
      "read": "wbb/pbp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:34:57.255360+00:00",
+     "ingested_at": "2026-12-30T15:28:03.575263+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -283,7 +283,7 @@
      "read": "wbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:35:47.165940+00:00",
+     "ingested_at": "2026-12-30T15:28:53.108738+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -291,7 +291,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:35:01.306822+00:00",
+     "ingested_at": "2026-12-30T15:28:08.346358+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -299,7 +299,7 @@
      "read": "wbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:31:56.555556+00:00",
+     "ingested_at": "2026-12-30T16:32:10.770489+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -307,7 +307,7 @@
      "read": "wbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:31:53.671736+00:00",
+     "ingested_at": "2026-12-30T16:32:07.385851+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -315,7 +315,7 @@
      "read": "wbb/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:31:54.295963+00:00",
+     "ingested_at": "2026-12-30T16:32:08.061956+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -323,7 +323,7 @@
      "read": "wbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T18:31:54.398811+00:00",
+     "ingested_at": "2026-12-30T16:32:08.188205+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -331,44 +331,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba/game/401909088 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /nba/game/401909088 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "4 loads clean (no root to find: selector null)",
    "loads": [
     {
      "route": "/nba/game/401909088",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/nba/game/401909088",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -390,28 +370,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.008, LCP 3233 ms; /mbb/game/401920536: CLS 0.008, LCP 3043 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3232 ms; /mbb/game/401920536: CLS 0.000, LCP 3331 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3233.2785000000003,
+     "cls": 0,
+     "lcp_ms": 3231.6777999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009954678299501704,
+     "cls_observed": 0.009326444176768497,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3042.8830500000004,
+     "cls": 0,
+     "lcp_ms": 3330.8814999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.0028720024949332474,
      "status": "warn"
     }
    ]
@@ -427,8 +407,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -439,7 +419,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -496,6 +476,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "12792a4d5f0e2c38a133899aa0b052860537ab1ae7b197758d45151d85c635cd"
+ "automated_state": "passing",
+ "verdict_digest": "be15f9facf0de58bf8c288924fea9d3d36c2ada0a3f803ef89a6f71e279bf52b"
 }

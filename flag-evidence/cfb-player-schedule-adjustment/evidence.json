@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/players/4890973?season=2024": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/players/5079720?season=2025": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "cfb-player-schedule-adjustment",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "ACC-2026-0300: Adjusted for Schedule on a college player's season page: his EPA per play passing, rushing or receiving beside the same number with the strength of the defenses he faced taken out (utils/cfbPlayerSchedule.ts). From 2014. Receiving failed its forecast tests; the owner chose to show it labeled as evening out schedules (2026-12-26). Free. Off: no panel and no read.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/adv_passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:00:45.079251+00:00",
+     "ingested_at": "2026-12-30T15:02:11.471392+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/adv_rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:00:50.107495+00:00",
+     "ingested_at": "2026-12-30T15:02:15.187751+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/adv_receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:00:49.454380+00:00",
+     "ingested_at": "2026-12-30T15:02:14.578357+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -71,7 +71,7 @@
      "read": "cfb/adjusted_breakdowns",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T15:00:41.868431+00:00",
+     "ingested_at": "2026-12-30T15:02:08.664559+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -79,44 +79,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/players/4426338?season=2023 @ mobile: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]; /players/4426338?season=2023 @ desktop: 2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/players/4426338?season=2023",
      "device": "mobile",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/players/4426338?season=2023",
      "device": "desktop",
      "http": 200,
-     "errors": [
-      "Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]",
-      "Failed to load resource: net::ERR_FAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-     ],
-     "insights": {
-      "cors": true,
-      "failed": true,
-      "response": null
-     },
-     "ok": false,
-     "problems": [
-      "2 console errors: Access to script at 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' from origin 'https://gameonpaper.com' has been blocked by CORS policy: No 'Acce [gameonpaper.com:1]"
-     ]
+     "errors": [],
+     "ok": true,
+     "problems": []
     },
     {
      "route": "/players/4890973?season=2024",
@@ -154,34 +134,34 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/players/4426338?season=2023: CLS 0.004, LCP 2577 ms; /players/4890973?season=2024: CLS 0.012, LCP 2579 ms; /players/5079720?season=2025: CLS 0.012, LCP 2577 ms",
+   "reason": "/players/4426338?season=2023: CLS 0.012, LCP 2604 ms; /players/4890973?season=2024: CLS 0.012, LCP 2570 ms; /players/5079720?season=2025: CLS 0.008, LCP 2583 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2577.0679999999993,
+     "cls": 0.01155345267473163,
+     "lcp_ms": 2603.6004999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.009660759319536043,
      "status": "warn"
     },
     {
      "route": "/players/4890973?season=2024",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2579.105487724897,
+     "lcp_ms": 2570.3712,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00962326992116656,
+     "cls_observed": 0.009323874084521623,
      "status": "warn"
     },
     {
      "route": "/players/5079720?season=2025",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2577.335185239732,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2583.4736999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -202,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -214,7 +194,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -295,6 +275,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "51ac093a5cbb895fa992ed05b1ab1beec44c0b460f055c347411111247c802f5"
+ "automated_state": "passing",
+ "verdict_digest": "a06822b94044051224ca8ac3f678292ee93e6c57d3c1644a41cf23236f8d736e"
 }

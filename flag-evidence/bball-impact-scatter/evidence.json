@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/scatter?season=2027": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/nba/scatter?season=2027&view=teams": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ],
   "/wnba/scatter": [
-   "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215-52716280624"
+   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
   ]
  },
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-30T09:13:49.027Z",
+ "generated_at": "2026-12-30T23:10:10.479Z",
  "base": "https://gameonpaper.com",
- "commit": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
+ "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM, SPM and BPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read and the scatter page is today's, byte for byte. College has its own flag, next.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T15:12:39.531103+00:00",
+     "ingested_at": "2026-12-30T15:10:39.744919+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -65,7 +65,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-29T16:00:16.140031+00:00",
+     "ingested_at": "2026-12-30T16:00:11.773177+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -73,7 +73,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-29T16:02:56.664507+00:00",
+     "ingested_at": "2026-12-30T16:02:46.710117+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -171,13 +171,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/nba/scatter?season=2027&view=teams: CLS 0.012, LCP 2510 ms",
    "routes": [
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.01155345267473163,
-     "lcp_ms": 2296.182599999999,
+     "lcp_ms": 2486.36575,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -187,24 +187,24 @@
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2498.663,
+     "cls": 0.01155706480700671,
+     "lcp_ms": 2509.958,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
-     "status": "pass"
+     "cls_observed": 0.0028694324026863733,
+     "status": "warn"
     },
     {
      "route": "/wnba/scatter",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2318.6002000000003,
+     "cls": 0.003943239920964826,
+     "lcp_ms": 2140.257,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009957248391748578,
+     "cls_observed": 0.0028694324026863733,
      "status": "pass"
     }
    ]
@@ -230,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3fa5f74fcf57c7d8aa3d96e1fb423d5aa7c32215",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52716280666"
+    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
    }
   },
   "E6": {
@@ -246,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T09:13:49.027Z"
+   "generated_at": "2026-12-30T23:10:10.479Z"
   },
   "E5": {
    "status": "n/a",
@@ -328,5 +328,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "cdce9bc33469cd7d74318cccd21b65045ddfc02cb3e3b26b59f23073269c6616"
+ "verdict_digest": "d86c21cf64e01f73955adbbfe3708eccc49dcc14b30464770568a092f7e34fdf"
 }
