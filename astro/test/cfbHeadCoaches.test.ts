@@ -7,7 +7,8 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NFL_COACHES, NFL_COACH_FIRST_SEASON, nflCareer, nflRecord, nflTotal, type NflStintRow } from '../src/utils/coachNfl';
 import { withoutRoot } from './helpers/astroRoot';
-import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
+import { PLUS_OPEN, checkFreeColumns } from './helpers/plusLock';
+import { isPlusGatedPage } from '../src/utils/plus';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -338,28 +339,16 @@ describe('once Plus opened, a reader without it', () => {
         expect(held(free.cache)).toBe(true);
         return { props, whole: await html(Page, await prepare(request(path, params).astro), path, ON), free: await html(Page, props, asked, ON) };
     };
-    test('wins above expected: the first five careers, whatever was picked', async () => {
-        const { whole, free } = await both(Wins, prepareCoachWins, '/head-coaches?season=1999', '/head-coaches?season=2025&sort=above');
-        checkFreePart(free, whole, 'coach-wins-plus', 'coach-wins-table');
-    });
-    test('the last three seasons: the first five teams', async () => {
-        const { whole, free } = await both(Recent, prepareCoachRecent, '/head-coaches/recent');
-        checkFreePart(free, whole, 'coach-recent-plus', 'coach-recent-table');
-    });
-    test('compare: two coaches\' records, without season lines', async () => {
-        const { props, whole, free } = await both(Compare, prepareCoachCompare, '/head-coaches/compare?coach=Curt+Cignetti&coach=Lane+Kiffin&by=year');
-        checkFreePart(free, whole, 'coach-compare-plus');
-        expect([props.by, props.coaches.length, props.lines, props.styles]).toEqual(['season', 2, [], false]);
-        expect(whole).toContain('id="coach-compare-seasons"');
-        expect(free).not.toContain('id="coach-compare-seasons"');
-        const third = request('/head-coaches/compare?coach=Curt+Cignetti&coach=Lane+Kiffin&coach=Kirby+Smart');
-        third.astro.locals = { ...PLUS_OPEN };
-        expect((await prepareCoachCompare(third.astro)).coaches).toHaveLength(2);
-    });
-    test('a career: every record, and no wins above expected', async () => {
-        const { props, whole, free } = await both(Career, prepareCoachCareer, '/head-coaches/lane-kiffin', '/head-coaches/lane-kiffin', { coach: 'lane-kiffin' });
-        checkFreePart(free, whole, 'coach-career-plus');
-        expect(rowsOf(free, 'coach-career-table')).toHaveLength(rowsOf(whole, 'coach-career-table').length);
-        expect(JSON.stringify(props.career)).not.toMatch(/"(above|expected)":-?\d/);
+    test("wins above expected: this season's first five, whatever was picked", async () => {
+        const { props, whole, free } = await both(Wins, prepareCoachWins, '/head-coaches?season=2025', '/head-coaches?sort=rate');
+        checkFreeColumns(free, whole, 'coach-wins-plus', 'coach-wins-table', 5, ['Coach', 'Above expected', 'Record', 'Teams']);
+        expect([props.season, props.sort, props.locked]).toEqual([2025, 'total', true]);
+        // the bare address is this free board, so careers have an address of their own: a Plus view, and careers for a subscriber
+        const careers = /<option value="([^"]+)"[^>]*>Careers \(Plus\)<\/option>/.exec(free)?.[1] ?? '', at = new URL(careers, 'https://x.test');
+        expect(isPlusGatedPage(at.pathname, { preview: true, ...PLUS_OPEN }, at.searchParams)).toBe(true);
+        expect(isPlusGatedPage('/head-coaches', { preview: true, ...PLUS_OPEN }, new URLSearchParams())).toBe(false);
+        expect((await prepareCoachWins(request(careers).astro)).season).toBeNull();
+        expect(whole).toMatch(/<option value="\/head-coaches"[^>]*>Careers<\/option>/);
+        expect(free).not.toContain('id="coach-wins-sort"');
     });
 });

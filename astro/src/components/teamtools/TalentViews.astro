@@ -1,6 +1,7 @@
 ---
 /** The two views of talent and results (/talent, 'cfb-talent-results'): a season's teams, or the head coaches. */
 import { carryAdminParams } from '../../utils/adminView';
+import { plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 
 interface Props { view: 'team' | 'coach' }
@@ -10,6 +11,6 @@ const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.u
 ---
 <nav class="nav nav-pills mb-2" aria-label="Talent views" id="talent-views">
     {([['team', 'Teams', '/talent'], ['coach', 'Coaches', '/talent?view=coach']] as const).map(([key, label, href]) => (
-        <a class:list={['nav-link py-1', key === view && 'active']} href={keep(href)} aria-current={key === view ? 'page' : undefined}>{label}</a>
+        <a class:list={['nav-link py-1', key === view && 'active']} href={keep(href)} aria-current={key === view ? 'page' : undefined}>{label}{plusMark(href, Astro.locals)}</a>
     ))}
 </nav>

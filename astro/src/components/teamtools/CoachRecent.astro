@@ -6,7 +6,6 @@
 import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
-import PlusTeaser from '../plus/PlusTeaser.astro';
 import HeadCoachName from './HeadCoachName.astro';
 import HeadCoachViews from './HeadCoachViews.astro';
 import type { CoachRecentProps } from '../../routes/headCoaches';
@@ -20,7 +19,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = CoachRecentProps;
-const { seasons, rows, total, locked } = Astro.props;
+const { seasons, rows, total } = Astro.props;
 const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -33,7 +32,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-coach-recent">
         <h1 class="fs-3 m-0">{title}</h1>
-        <Lead text={locked ? "Head coaches by wins against expectation over the last three seasons." : description}>{`The head coach of each team's latest game, counting only games at that school from ${span}. Expected wins are those of an average coach with the same talent and schedule.`}</Lead>
+        <Lead text={description}>{`The head coach of each team's latest game, counting only games at that school from ${span}. Expected wins are those of an average coach with the same talent and schedule.`}</Lead>
         <FreshnessStamp stamp={stamp} />
         <HeadCoachViews view="recent" />
         {rows === null && <p class="text-muted" id="coach-recent-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
@@ -63,7 +62,6 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         ))}</tbody>
                     </table>
                 </div>
-                {locked && <div class="mb-3"><PlusTeaser inPanel id="coach-recent-plus" rest="every team's head coach over the last three seasons" /></div>}
                 <p class="text-muted text-small" id="coach-recent-note">{`${total} teams. A coach in a first or second season has fewer games here than the others. The numbers count results on the field only, and luck is part of them.`}</p>
             </Fragment>
         )}

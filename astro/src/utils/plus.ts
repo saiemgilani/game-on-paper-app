@@ -79,9 +79,44 @@ export const isPlusTeamBoardPath = (path: string): boolean => plusTeamBoard(path
 
 /** The rows a teaser shows before the Plus card (the board's top rows, in the order the board sorts them). */
 export const PLUS_TEASER_ROWS = 5;
+/** The rows of the talent, roster, position room and draft boards that stay free (owner 2026-12-31). */
+export const PLUS_TOP_ROWS = 10;
+/** The rows of a past season's player or team board that stay free (owner 2026-12-31); this season's boards are whole. */
+export const PLUS_PAST_ROWS = 25;
 /** A teaser cuts a board only when it has more qualifying rows than it shows; a shorter board is shown whole, with no card or paywall markup. */
-export function teaserCutsBoard(qualifyingRows: number): boolean {
-    return qualifyingRows > PLUS_TEASER_ROWS;
+export function teaserCutsBoard(qualifyingRows: number, rows = PLUS_TEASER_ROWS): boolean {
+    return qualifyingRows > rows;
+}
+
+/**
+ * The columns of the season stats boards that stay free (owner 2026-12-31, "main columns"); every other column, and sorting by it, is
+ * Plus. The first is the free board's own sort. A board that is not here has no column limit.
+ */
+export const PLAYER_MAIN_COLUMNS: Record<string, string[]> = {
+    passing: ['EPAplay', 'dropbacks', 'sack_adj_yards'], rushing: ['EPAplay', 'plays', 'yards'], receiving: ['EPAplay', 'comp', 'yards'],
+};
+export const TEAM_MAIN_COLUMNS: Record<string, string[]> = {
+    differential: ['net_adj_epa', 'EPAplay_margin', 'yardsplay_margin', 'success_margin'],
+    offensive: ['adj_off_epa', 'EPAplay_off', 'yardsplay_off', 'success_off'], defensive: ['adj_def_epa', 'EPAplay_def', 'yardsplay_def', 'success_def'],
+};
+/** The season stats boards those lists are for, in both leagues; a bare /teams or /players is the first of each. */
+const STATS_BOARD = /^(?:\/nfl)?\/year\/(\d{4})\/(?:teams(?:\/(?:differential|offensive|defensive))?|players(?:\/(?:passing|rushing|receiving))?)\/?$/;
+/** The coach boards: a season's, and the careers without a year. */
+const COACH_BOARD = /^(?:\/nfl)?(?:\/year\/\d{4})?\/coaches(?:\/[a-z-]+)?\/?$/;
+/**
+ * A coach board that is Plus whole (owner 2026-12-31): the careers, or a past season. With teasers it answers at its own address with its
+ * heading and the Plus card (CoachLeaderboardPage.astro), so what search engines list stays; this season's board keeps its first rows.
+ */
+function isClosedCoachBoard(path: string, on: (flag: string) => boolean): boolean {
+    const m = /^(\/nfl)?(?:\/year\/(\d{4}))?\/coaches\/([a-z-]+)\/?$/.exec(path);
+    return !!m && (!m[1] || on('nfl')) && on('coaches') && Number(m[2]) !== METRIC_YEAR && Object.hasOwn(COACH_BOARDS, m[3]);
+}
+/** What narrows a stats board to some of its rows: with it a past season's free top 25 would be 25 of each. */
+const STATS_FILTERS = ['conference', 'tier', 'class', 'week', 'qualified'];
+/** Where a reader without Plus goes instead of a filtered past season's board: that season's own board. Null: the page is theirs as asked. */
+export function plusFreeView(path: string, query: URLSearchParams): string | null {
+    const m = STATS_BOARD.exec(path);
+    return m && Number(m[1]) < METRIC_YEAR && STATS_FILTERS.some((f) => query.has(f)) ? path : null;
 }
 
 /**
@@ -109,7 +144,8 @@ function paidTeamSelection(path: string, query: URLSearchParams, live: (flag: st
 /**
  * The all-time views of the leaders boards (ACC-2026-0450, owner 2026-12-22, "All-time in Plus"; one season stays free): Team
  * Leaders over every season or by program, Special Teams over every season, and the coach boards' ?view=seasons (their
- * careers stay free). The page's own parser reads the query, so a season or view the page does not list, which it answers
+ * careers stay free). Team Leaders' one-season view is every column of every past season, so once Plus launched it is Plus too (owner
+ * 2026-12-31, isPlusGatedPage). The page's own parser reads the query, so a season or view the page does not list, which it answers
  * with its all-time board, is gated too.
  */
 function isAllTimeLeadersView(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
@@ -130,7 +166,7 @@ export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagO
     const on = (flag: string) => isFeatureEnabled(flag, locals);
     return on('plus-teasers') && !paidTeamSelection(path, query, on)
         && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isFormPlusPage(path, on) || isPlusRankingsView(path, query, on)
-            || isAllTimeLeadersView(path, query, on));
+            || isAllTimeLeadersView(path, query, on) || isTeamLeadersPath(path, on) || isClosedCoachBoard(path, on));
 }
 
 /**
@@ -208,32 +244,71 @@ export const CFB_PLAYER_PLUS_FLAGS = ['cfb-player-war', 'cfb-running-value', 'cf
  * plusGatedPageNames, and in the page's prepare step `playerSectionLocked(Astro.locals)` taking the Plus part out of the props.
  */
 export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = {
-    '/rooms': 'cfb-position-rooms', // a room's inputs and players; the ranks are free
+    // talent, rosters, position rooms, recruiting and the draft: this season's first rows and the main columns are free (owner 2026-12-31)
+    '/rooms': 'cfb-position-rooms', '/talent': 'cfb-talent-results', '/stay-or-go': 'cfb-stay-or-go',
+    '/stadiums': 'cfb-stadiums', '/territory': 'cfb-territory', // the maps are free, the tables past the first rows are not
     '/movers': 'cfb-movers', // the players
     // the transfer portal: what each school lost and gained is Plus past the first teams
     '/transfers': 'cfb-transfer-classes', // and a team's transfers by name
     '/portal': 'cfb-portal-totals', // and by position, by day and by team; the season's totals are free
     '/continuity': 'cfb-roster-continuity', // and one team's history
-    '/rosters': 'cfb-roster-board', // the transfer columns; the rest of the board is free
+    '/rosters': 'cfb-roster-board',
     // the program boards and the coaches: the first rows free
-    '/head-coaches': 'cfb-coach-wins', '/head-coaches/compare': 'cfb-coach-compare', '/head-coaches/recent': 'cfb-coach-recent',
+    '/head-coaches': 'cfb-coach-wins', '/hometowns': 'cfb-hometowns',
     '/draft': 'cfb-draft-pipeline', '/high-schools': 'cfb-high-schools', '/recruiting': 'cfb-freshman-classes', '/styles': 'cfb-team-styles',
     '/travel': 'cfb-travel', '/all-time-roster': 'cfb-all-time-roster',
     '/teams/compare': 'team-compare', '/nfl/teams/compare': 'team-compare', // past two teams
     '/schedule-strength': 'cfb-schedule-strength', // by side of the ball and what is left; the overall ranks are free
     '/play': 'cfb-daily-games', // the past days; today's games are free
-    '/yards': 'cfb-yards-projections', // the players' yards
     '/nfl/coordinators': 'nfl-coordinators', // what they had to work with
-    '/lines': 'cfb-line-board', // games still to come; graded games and the season's record are free
-    '/battles': 'cfb-unit-battles', // games still to come, as on /lines
-    '/against-the-spread': 'cfb-betting-record', // the coaches and the situations; the teams' records are free
-    '/win-totals': 'cfb-win-totals', // the likely range and the pick-a-number odds; the projected wins are free
+    '/battles': 'cfb-unit-battles', // games still to come; finished games are free
     '/roles': 'cfb-role-changes', // past the first five of each list
     '/field-matchup': 'cfb-field-matchup', // the starters and the edges; the group ranks are free
     // the What-If tools: one fixed answer free, the building and the full tables Plus
     '/playoff/formats': 'cfb-playoff-formats', '/schedule-swap': 'cfb-schedule-swap', '/rankings/build': 'cfb-rank-builder',
     '/realignment': 'cfb-realignment', '/conferences/paths': 'cfb-title-paths', '/milestones': 'cfb-milestones',
 };
+/**
+ * The football projections and lines, Plus from the first row: no teaser and no free part (owner 2026-12-31, "not the projections and
+ * lines, at all"), each with the flags that make it a page. A reader without Plus gets the Plus card once Plus launched (isPlusGatedPage);
+ * until then each page is as its own flag leaves it.
+ */
+export const PLUS_ONLY_PAGES: Record<string, string[]> = {
+    '/predictions': ['prediction-tracker'], '/nfl/predictions': ['prediction-tracker', 'nfl'],
+    '/lines': ['cfb-line-board'], '/against-the-spread': ['cfb-betting-record'], '/win-totals': ['cfb-win-totals'], '/yards': ['cfb-yards-projections'],
+};
+/**
+ * The views of the partly free football boards that are Plus from the first row (owner 2026-12-31): a past season, and what each of
+ * `params` picks (a team, a state, a coach's view). The board's own address, this season, keeps its free rows (CFB_BOARD_PLUS_FLAGS).
+ */
+export const PLUS_BOARD_VIEWS: Record<string, { flag: string; params: string[] }> = {
+    '/head-coaches': { flag: 'cfb-coach-wins', params: [] },
+    '/nfl/coordinators': { flag: 'nfl-coordinators', params: ['coach', 'view'] },
+    '/high-schools': { flag: 'cfb-high-schools', params: ['state', 'school', 'q'] },
+    '/hometowns': { flag: 'cfb-hometowns', params: ['state', 'team'] },
+    '/recruiting': { flag: 'cfb-freshman-classes', params: ['state', 'team', 'group'] },
+    '/talent': { flag: 'cfb-talent-results', params: ['view'] },
+    '/rosters': { flag: 'cfb-roster-board', params: [] },
+    '/continuity': { flag: 'cfb-roster-continuity', params: ['team'] },
+    '/rooms': { flag: 'cfb-position-rooms', params: ['room', 'view'] },
+    '/draft': { flag: 'cfb-draft-pipeline', params: ['draft', 'school', 'state', 'group', 'round'] },
+    '/stadiums': { flag: 'cfb-stadiums', params: ['conference'] },
+    '/territory': { flag: 'cfb-territory', params: ['week'] },
+};
+/** The head coach pages that are Plus whole: records, two to four side by side, the last three seasons, and a coach's career. */
+const COACH_PAGE = /^\/head-coaches\/([^/]+)\/?$/;
+const COACH_PAGE_FLAGS: Record<string, string> = { compare: 'cfb-coach-compare', recent: 'cfb-coach-recent' };
+/** A view of PLUS_BOARD_VIEWS, or one of the coach pages, with its page live. */
+function isPlusBoardView(path: string, query: URLSearchParams, on: (flag: string) => boolean): boolean {
+    const coach = COACH_PAGE.exec(path)?.[1];
+    if (coach) return on(Object.hasOwn(COACH_PAGE_FLAGS, coach) ? COACH_PAGE_FLAGS[coach] : 'cfb-coach-records');
+    const key = path.replace(/\/$/, ''), board = PLUS_BOARD_VIEWS[key];
+    if (!board || !on(board.flag) || (key.startsWith('/nfl/') && !on('nfl'))) return false;
+    const season = query.get('season');
+    // the default view spelled out is the board itself
+    const picks = (p: string) => { const v = query.get(p); return !!v && !(p === 'view' && ['team', 'rooms', 'season'].includes(v)); };
+    return (!!season && season !== String(METRIC_YEAR)) || board.params.some(picks);
+}
 /** Football pages addressed by an id or a name, with the flags of their Plus parts; the first pattern a path matches is its own. */
 export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
     [/^\/players\/positions\/[a-z]+\/?$/, ['cfb-player-lists']], // the first rows are free, the rest and the page's filters are Plus
@@ -248,7 +323,8 @@ export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
     [/^\/year\/\d{4}\/team\/\d+\/?$/, ['similar-team-seasons']], // past the first few
     [/^\/nfl\/year\/\d{4}\/team\/\d+\/?$/, ['similar-team-seasons', 'nfl-team-tendencies']],
     [/^\/conference\/[^/]+\/?$/, ['cfb-conference-compare']],
-    [/^\/head-coaches\/(?!records\/?$)[^/]+\/?$/, ['cfb-coach-wins']], // a career's wins above expected
+    [STATS_BOARD, ['gop-plus']], // the extra columns, and a past season past its first rows
+    [COACH_BOARD, ['coaches']], // past the first coaches and the board's own column; careers and past seasons whole
 ];
 
 /**
@@ -325,7 +401,7 @@ function isGameWatchPage(path: string, enabled: (flag: string) => boolean): bool
  * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the game watch page (isGameWatchPage), the stat search (football's and basketball's), the all-time boards (football's and
  * basketball's), the Usage boards (isUsageBoardPage), the Form page (isFormPlusPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
- * rankings views (isPlusRankingsView; the poll table stays free), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
+ * rankings views (isPlusRankingsView; the poll table stays free), the football projections and lines (PLUS_ONLY_PAGES), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
  * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
  * these pages out of Workers Caching while they are gated for everyone.
@@ -338,10 +414,14 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     // (and a category the board list lacks is the page's 404, never a sale either)
     const allTimeLeague = bballAllTimeBoardLeague(path);
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
+    const whole = PLUS_ONLY_PAGES[path.replace(/\/$/, '')];
+    if (whole) return isPlusLaunched(locals) && whole.every(on);
+    if (isPlusLaunched(locals) && (isPlusBoardView(path, query, on) || isClosedCoachBoard(path, on))) return true;
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on) || isGameWatchPage(path, on)
         || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on) || paidTeamSelection(path, query, on)
+        || (isPlusLaunched(locals) && isTeamLeadersPath(path, on))
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
@@ -433,11 +513,11 @@ export function bballPlusItems(enabled: (flag: string) => boolean): string[] {
  */
 export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, needs?: string][]> = {
     'before college football games, ': [
-        ['cfb-line-board', 'our lines'], ['cfb-unit-battles', 'the run and pass battles'], ['cfb-field-matchup', 'the starters across from each other'],
-        ['cfb-betting-record', "coaches' records against the spread and records by situation"], ['cfb-daily-games', 'the past days of the daily games'],
+        ['cfb-unit-battles', 'the run and pass battles'], ['cfb-field-matchup', 'the starters across from each other'],
+        ['cfb-daily-games', 'the past days of the daily games'],
     ],
     'for every college football team, ': [
-        ['cfb-win-totals', 'the likely range of wins and the chance of any number you pick'], ['cfb-schedule-strength', 'schedule strength by side of the ball'],
+        ['cfb-talent-results', 'results against recruiting talent'], ['cfb-schedule-strength', 'schedule strength by side of the ball'],
         ['cfb-role-changes', 'the full list of players whose role grew or shrank'], ['cfb-team-styles', 'the full table of team styles'], ['cfb-travel', 'travel miles'],
         ['cfb-conference-compare', 'conferences compared by depth and head to head'], ['cfb-all-time-roster', 'the historic roster builder'],
     ],
@@ -448,22 +528,30 @@ export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, ne
     'the college football What-If tools: ': [
         ['cfb-playoff-formats', 'playoff formats'], ['cfb-schedule-swap', 'schedule swaps'], ['cfb-rank-builder', 'build your own rankings'],
         ['cfb-realignment', 'realignment'], ['cfb-title-paths', 'conference title paths'], ['cfb-milestones', 'the full milestone watch'],
+        ['cfb-stay-or-go', 'staying in college against the NFL draft'], ['cfb-stadiums', 'every stadium in a table'], ['cfb-territory', 'the territory map week by week'],
     ],
     'the college football transfer portal: ': [
         ['cfb-portal-totals', 'losses and gains by position, day and team'], ['cfb-transfer-classes', 'every transfer class'],
         ['cfb-transfer-players', "each team's transfers by name", 'cfb-transfer-classes'], ['cfb-roster-continuity', "every team's continuity"],
-        ['cfb-roster-board', 'transfers on the roster board'], ['cfb-team-pulse', 'the portal count on team pages'],
+        ['cfb-roster-board', 'transfers and returning production on the roster board'], ['cfb-team-pulse', 'the portal count on team pages'],
     ],
     'college football coaches: ': [
-        ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'up to four coaches compared in full'],
+        ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-records', "every coach's career and record"],
+        ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'up to four coaches compared'],
     ],
     'college football recruiting and the draft: ': [
         ['cfb-draft-pipeline', "every program's draft picks"], ['cfb-high-schools', 'every high school'], ['cfb-freshman-classes', 'every freshman class'],
+        ['cfb-hometowns', 'where every team recruits'],
     ],
     'on football player pages, ': [
         ['player-pass-direction', 'passing by direction'], ['cfb-player-careers', 'the career arc'], ['player-profile-tiles', 'the percentile profile'], ['cfb-player-schedule-adjustment', 'the defenses behind a schedule-adjusted number'],
     ],
 };
+/** How the Plus card names each page of PLUS_ONLY_PAGES (test/plusCard.test.ts holds the two together). */
+export const PLUS_ONLY_NAMES: [path: string, name: string][] = [
+    ['/lines', 'our spread, total and win chance beside the market'], ['/win-totals', 'win totals'], ['/yards', 'projected yards for teams and players'],
+    ['/against-the-spread', 'records against the spread'], ['/predictions', 'how our college picks have done'], ['/nfl/predictions', 'how our NFL picks have done'],
+];
 /** The card's line for each group of FOOTBALL_PLUS_PARTS with a part live for the viewer. */
 export function footballPlusLines(enabled: (flag: string) => boolean): string[] {
     return Object.entries(FOOTBALL_PLUS_PARTS).flatMap(([opening, parts]) => {
@@ -481,7 +569,9 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
     const nflBoards = PLUS_NFL_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled, 'nfl')).map((c) => PLUS_NFL_TEAM_BOARD_NAMES[c]);
     const luck = (['cfb', 'nfl'] as const).filter((l) => teamBoardLive('turnover-luck', Number.MAX_SAFE_INTEGER, enabled, l)).map((l) => l === 'cfb' ? 'college' : 'NFL');
     const bballLive = bballPlusParts(enabled);
+    const lines = PLUS_ONLY_NAMES.filter(([path]) => PLUS_ONLY_PAGES[path].every(enabled)).map(([, name]) => name);
     return [
+        ...(lines.length ? [`football projections and lines: ${listPhrase(lines)}`] : []),
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
         // the free team pages drop these for every viewer: Plus sells them on the Turnover Luck boards, not on those pages
@@ -493,8 +583,10 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('stat-search') ? [enabled('season-finder-v2') ? 'the Season Finder' : 'Season Search'] : []),
         ...(enabled('team-season-finder') ? ['the Team Season Finder'] : []),
         ...(enabled(GAME_WATCH_FLAG) ? ['the live games page'] : []),
+        'every column of the football team and player stats boards, and past seasons in full',
+        ...(enabled('coaches') ? ['every football head coach on the coach boards, with careers and past seasons'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
-        ...(enabled('team-leaders') ? ['the all-time team and program boards'] : []),
+        ...(enabled('team-leaders') ? ['Team Leaders for one season, all time and by program'] : []),
         ...(enabled('special-teams-leaders') ? ['the all-time special teams boards'] : []),
         ...(enabled('coach-all-time') ? ['the all-time coach season boards'] : []),
         // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them
@@ -506,7 +598,6 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('cfb-player-lists') ? ['the full lists of college football players by position'] : []),
         ...(enabled('cfb-position-rooms') ? ['the numbers and players behind each college football position room'] : []),
         ...(enabled('cfb-movers') ? ['the college football players changing most on Movers'] : []),
-        ...(enabled('cfb-yards-projections') ? ["college football players' projected yards each week"] : []),
         ...footballPlusLines(enabled),
         ...(enabled('nfl-coordinators') && enabled('nfl') ? ['the talent each NFL coordinator had and how the unit did against it'] : []),
         ...(enabled('cfb-season-review') || enabled('cfb-win-path') ? ['how many games each college football team deserved to win, on its season pages'] : []),

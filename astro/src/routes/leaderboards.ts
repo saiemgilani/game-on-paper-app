@@ -10,6 +10,7 @@ import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES,
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
+import { PLAYER_MAIN_COLUMNS, TEAM_MAIN_COLUMNS, playerSectionLocked } from '../utils/plus';
 import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { ROSTER_DETAIL_FIRST_SEASON } from '../utils/depthChart';
@@ -104,7 +105,9 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     // so does one the league does not publish (?sort=fei_net on the NFL drive board, constants.ts teamBoardColumns)
     const own = teamBoardColumns(category, league) ?? {};
     const unranked = !!sort && (Object.hasOwn(own, sort) ? SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && !siteRankedColumns(Astro.locals).includes(sort) : Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort));
-    const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
+    // without Plus once it launched a main board sorts by its main columns alone
+    const main = playerSectionLocked(Astro.locals) ? TEAM_MAIN_COLUMNS[category] : undefined;
+    const metric = sort && !unranked && (!main || main.includes(sort)) ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
 }
 
@@ -176,7 +179,10 @@ export const consistencyOn = (league: League, locals: AstroGlobal['locals']): bo
  * not have opens the default one: a rate worked out on the page (the API cannot order by it), or another category's column,
  * which the category menu carries over (Sacks Taken, then Rushing).
  */
-export function playerBoardColumns(league: League, category: string, metric: string, locals: AstroGlobal['locals']): { consistency: boolean; box: boolean; metric: string } {
+export function playerBoardColumns(league: League, category: string, metric: string, locals: AstroGlobal['locals']): { consistency: boolean; box: boolean; metric: string; main?: string[] } {
+    // without Plus once it launched: the main columns, and no sort by another
+    const main = playerSectionLocked(locals) ? PLAYER_MAIN_COLUMNS[category] : undefined;
+    if (main) return { consistency: false, box: false, metric: main.includes(metric) ? metric : main[0], main };
     const consistency = consistencyOn(league, locals);
     const box = (league === 'cfb' || league === 'nfl') && isFeatureEnabled('player-box-columns', locals);
     const known = !box || Object.hasOwn(sortableMetrics(playerMetricsFor(category, consistency, box) ?? {}), metric);

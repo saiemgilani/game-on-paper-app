@@ -101,13 +101,15 @@ export interface PositionRoomsProps {
     lines: TeamLine[];
     /** the positions with a line that season */
     scored: ScorePosition[];
+    /** a reader without Plus once it launched: the first teams by average rank, with the quarterbacks' */
+    locked: boolean;
 }
 export async function preparePositionRooms(Astro: AstroGlobal): Promise<PositionRoomsProps> {
     Astro.locals.league = 'cfb';
-    const q = Astro.url.searchParams, season = seasonOf(q), view = q.get('view') === 'starters' ? 'starters' as const : 'rooms' as const;
+    const locked = playerSectionLocked(Astro.locals), q = locked ? new URLSearchParams() : Astro.url.searchParams, season = seasonOf(q), view = q.get('view') === 'starters' ? 'starters' as const : 'rooms' as const;
     const room = view === 'rooms' ? roomSpec(q.get('room')) : null, ascending = q.get('dir') === 'asc', asked = q.get('sort');
     const sort: PositionRoomsProps['sort'] = view === 'starters' ? SCORE_POSITIONS.find((p) => p === asked) ?? 'above' : room?.key ?? roomSpec(asked)?.key ?? 'average';
-    const base = { season, seasons: SEASONS, view, room, sort, ascending, before: null, lines: [], scored: [] };
+    const base = { season, seasons: SEASONS, view, room, sort, ascending, before: null, lines: [], scored: [], locked };
     try {
         const [rows, last] = await Promise.all([
             retrieveRoomRows(season),

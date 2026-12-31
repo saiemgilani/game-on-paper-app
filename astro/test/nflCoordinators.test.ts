@@ -275,15 +275,18 @@ describe('coordinators over several seasons', () => {
 });
 
 describe('Plus and failures', () => {
-    test('a reader without Plus gets ranks and names, and no paid number reaches the page', async () => {
-        for (const path of ['/nfl/coordinators', '/nfl/coordinators?sort=above&side=defense', '/nfl/coordinators?view=all', `/nfl/coordinators?coach=${ROWS.find((r) => r.coach_name === 'Eric Bieniemy')!.coach_id}`]) {
+    test('a reader without Plus gets the first five units, their ranks and names, and no paid number reaches the page', async () => {
+        for (const path of ['/nfl/coordinators', '/nfl/coordinators?sort=change', '/nfl/coordinators?sort=above&side=defense', '/nfl/coordinators?season=2025']) {
             const { astro } = request(path, LAUNCHED), props = (await prepareCoordinators(astro))!;
-            const rows = props.board!.kind === 'season' ? props.board!.units.flatMap((u) => [u.row, ...u.people]) : props.board!.kind === 'coach' ? props.board!.rows : [];
-            for (const r of rows) expect([r.talent, r.talent_rank, r.expected, r.above_expected]).toEqual([null, null, null, null]);
+            const units = props.board!.kind === 'season' ? props.board!.units : [];
+            expect(units.length).toBeGreaterThan(0);
+            expect(units.length).toBeLessThanOrEqual(5);
+            for (const r of units.flatMap((u) => [u.row, ...u.people])) expect([r.talent, r.talent_rank, r.expected, r.above_expected, r.change]).toEqual([null, null, null, null, null]);
+            expect(units.map((u) => u.row.rank)).toEqual(units.map((u) => u.row.rank).toSorted((a, b) => a! - b!));
             const { page, text } = await open(path, LAUNCHED);
             expect(page).toContain('id="coordinators-plus"');
-            expect(text).not.toMatch(/Vs\. Expected|Talent /);
-            expect(props.sort).not.toBe('above');
+            expect(text).not.toMatch(/Vs\. Expected|Talent |Change\b/);
+            expect(props.sort).toBe('rating');
         }
     });
     test('a Plus reader gets them', async () => {

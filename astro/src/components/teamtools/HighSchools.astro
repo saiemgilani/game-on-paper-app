@@ -16,6 +16,7 @@ import { freshnessStamp } from '../../utils/freshness';
 import { collegesOf, highSchoolSlug, type HighSchool } from '../../utils/highSchools';
 import { STATE_TILES } from '../../utils/hometowns';
 import { cleanTextForTeam } from '../../utils/misc';
+import { plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 
 interface Props { view: HighSchoolView | null }
@@ -43,7 +44,7 @@ const s = v?.school ?? null;
 const top = (h: HighSchool) => { const [c, next] = collegesOf(h); return c && c.n > 1 ? `${cleanTextForTeam(c.name, c.id)} ${c.n}${next && next.n === c.n ? ' (tied)' : ''}` : '—'; };
 const missing = !!v && !v.locked && !s && !!Astro.url.searchParams.get('school');
 const title = 'High Schools in College Football';
-const description = 'Which high schools send the most players to Division I college football, with their colleges and NFL Draft picks.';
+const description = `Which high schools send the most players to Division I college football${v?.locked ? '' : ', with their colleges and NFL Draft picks'}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-schools', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/high-schools" breadcrumbs={breadcrumbs} canonicalPath="/high-schools">
@@ -57,7 +58,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                 {v && (
                     <div class="d-flex flex-wrap gap-2">
                         <select id="high-school-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                            {v.seasons.map((y) => <option value={url({ season: y, school: s })} selected={y === v.season}>{y}</option>)}
+                            {v.seasons.map((y) => <option value={url({ season: y, school: s })} selected={y === v.season}>{y}{plusMark(url({ season: y, school: null }), Astro.locals)}</option>)}
                         </select>
                         {!v.locked && <Fragment><select id="high-school-state" class="form-select form-select-md w-auto mw-100" aria-label="Home state" onchange={SELECT_NAV}>
                             <option value={url({ state: null, q: '' })} selected={!v.state}>All States</option>
@@ -121,18 +122,18 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                                 <th class="text-left">High school</th>
                                 {!v.state && <th class="text-left">State</th>}
                                 <th class="text-center"><abbr title="Players on Division I rosters">Players</abbr></th>
-                                <th class="text-center"><abbr title="Players on FBS rosters">FBS</abbr></th>
-                                {drafted && <th class="text-center"><abbr title={`Players on ${v.season} rosters taken in the ${v.draft} NFL Draft`}>Drafted</abbr></th>}
-                                <th class="text-left"><abbr title="The college with the most of its players, when more than one is there">Most at</abbr></th>
+                                {!v.locked && <th class="text-center"><abbr title="Players on FBS rosters">FBS</abbr></th>}
+                                {drafted && !v.locked && <th class="text-center"><abbr title={`Players on ${v.season} rosters taken in the ${v.draft} NFL Draft`}>Drafted</abbr></th>}
+                                {!v.locked && <th class="text-left"><abbr title="The college with the most of its players, when more than one is there">Most at</abbr></th>}
                             </tr></thead>
                             <tbody>{v.schools.slice(0, SHOWN).map((h) => (
                                 <tr data-school={highSchoolSlug(h.key)}>
                                     <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{h.rank}</small>{v.locked ? h.name : <a href={keep(url({ school: h }))}>{h.name}</a>}</td>
                                     {!v.state && <td class="text-left text-nowrap">{h.state ? place(h.state) : '—'}</td>}
                                     <td class="text-center numeral">{h.players.length}</td>
-                                    <td class="text-center numeral">{h.fbs || <span style="opacity: 40%">0</span>}</td>
-                                    {drafted && <td class="text-center numeral">{h.picks || <span style="opacity: 40%">0</span>}</td>}
-                                    <td class="text-left text-nowrap">{top(h)}</td>
+                                    {!v.locked && <td class="text-center numeral">{h.fbs || <span style="opacity: 40%">0</span>}</td>}
+                                    {drafted && !v.locked && <td class="text-center numeral">{h.picks || <span style="opacity: 40%">0</span>}</td>}
+                                    {!v.locked && <td class="text-left text-nowrap">{top(h)}</td>}
                                 </tr>
                             ))}</tbody>
                         </table>

@@ -370,7 +370,7 @@ describe('all-time coach seasons', () => {
         expect(await page({ page: '2', allSeasons: rows.slice(0, 100) })).not.toContain('Pages of seasons');
     }, 60_000);
 
-    test('a reader without Plus gets five seasons and the Plus card; careers stay whole', async () => {
+    test('a reader without Plus gets five seasons and the Plus card; the careers are the card alone', async () => {
         const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
         vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [], count: 0, next: null })));
         const rows = Array.from({ length: 20 }, (_, i) => ({ season: 2020, coach: `Coach ${i}`, pos_team: 'X', pos_team_id: 5, games: 10, plays: 400, epa_per_pass: 1 - i / 100, passes: 300, rushes: 300 }));
@@ -387,7 +387,9 @@ describe('all-time coach seasons', () => {
         const five = await page({ allSeasons: rows.map((r, i) => ({ ...r, epa_per_pass: i < 5 ? r.epa_per_pass : null })) });
         expect(body(five)).toHaveLength(5);
         expect(five).not.toContain('id="plus-teaser"');
-        expect(await page({})).not.toContain('id="plus-teaser"');
+        const careers = await page({});
+        expect(careers).toContain('id="plus-teaser"');
+        expect(careers).not.toContain('<thead');
     }, 60_000);
 
     test('without the view the board keeps its divider and has no Season column', async () => {

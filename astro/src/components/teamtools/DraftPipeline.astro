@@ -178,7 +178,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                                     <th class="text-center"><abbr title="Round 1">R1</abbr></th>
                                     <th class="text-center text-nowrap"><abbr title="Rounds 2 and 3">R2-3</abbr></th>
                                     <th class="text-center text-nowrap"><abbr title="Rounds 4 to 7">R4-7</abbr></th>
-                                    {!v.group && DRAFT_GROUPS.map(([key, label]) => <th class="text-center"><abbr title={label}>{key}</abbr></th>)}
+                                    {!v.locked && !v.group && DRAFT_GROUPS.map(([key, label]) => <th class="text-center"><abbr title={label}>{key}</abbr></th>)}
                                 </tr></thead>
                                 <tbody>{v.totals.slice(0, SHOWN).map((t, i) => (
                                     <tr data-school={t.school.id ?? undefined}>
@@ -187,7 +187,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                                             ? <TeamLink league="cfb" id={t.school.id} name={t.school.name} abbr={teamAbbr('cfb', t.school.id, t.school.name)} href={keep(v.locked ? `/year/${METRIC_YEAR}/team/${t.school.id}` : url({ school: t.school.id }))} lazy={i > 5} />
                                             : t.school.name}</td>
                                         <td class="text-center numeral">{t.picks}</td>
-                                        {[t.first, t.early, t.late, ...(v.group ? [] : DRAFT_GROUPS.map(([key]) => t.groups[key]))].map((n) => <td class="text-center numeral">{n || <span style="opacity: 40%">0</span>}</td>)}
+                                        {[t.first, t.early, t.late, ...(v.locked || v.group ? [] : DRAFT_GROUPS.map(([key]) => t.groups[key]))].map((n) => <td class="text-center numeral">{n || <span style="opacity: 40%">0</span>}</td>)}
                                     </tr>
                                 ))}</tbody>
                             </table>

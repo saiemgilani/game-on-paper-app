@@ -45,7 +45,7 @@ describe('on', () => {
         const board = row(await render(Header, '/year/2019/teams/offensive'));
         expect([board.label, board.on]).toEqual(['Team stats', 'Offense']);
         const coaches = row(await render(Header, '/preview/head-coaches/records'));
-        expect(coaches.on).toBe('Records');
+        expect(coaches.on).toBe('Records (Plus)');
         expect(coaches.tabs).toContainEqual(['Above expected', '/head-coaches']);
         // the page's own pills give way to that row, but one coach's page and a page not listed yet have only the pills
         const pills = (view: string | null, flags: object = {}) => container.renderToString(HeadCoachViews, { props: { view }, locals: { preview: true, flagOverrides: { ...everything, ...flags } } as any, request: new Request('https://gameonpaper.com/head-coaches/records') } as any);
@@ -88,7 +88,7 @@ describe('on', () => {
     });
 
     test('a line names only the pages this league and viewer have', async () => {
-        expect(text(await render(Header, '/nfl/standings', { league: 'nfl' }))).toContain('|Coaches|Fourth downs, pace, careers, coordinators|');
+        expect(text(await render(Header, '/nfl/standings', { league: 'nfl' }))).toContain('|Coaches|Fourth downs, pace, coordinators, careers|');
         const wbb = text(await render(Header, '/wbb/standings', { league: 'wbb' }));
         expect(wbb).toContain('|WNBA draft|');
         expect(wbb).not.toContain('NBA draft|D');
@@ -101,6 +101,6 @@ describe('on', () => {
     test('/pages lists every page and year', async () => {
         const html = await render(Pages, '/pages');
         for (const href of ['/play', '/stay-or-go', '/tv', '/territory', '/stadiums', '/records', '/ballot', '/kneel', '/head-coaches/recent', '/year/2004/teams']) expect(html, href).toContain(`href="${href}"`);
-        expect(text(html)).toContain('|Coaches: Records|');
+        expect(text(html)).toContain('|Coaches: Records (Plus)|');
     });
 });

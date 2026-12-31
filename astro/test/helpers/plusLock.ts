@@ -28,3 +28,18 @@ export function checkFreePart(free: string, whole: string, card: string, table?:
     const kept = new Set(links.slice(0, rows).flat());
     for (const href of links.slice(rows).flat()) if (!kept.has(href)) expect(free.includes(`${href}"`) || free.includes(`${href}&quot;`), href).toBe(false);
 }
+
+const cells = (tr: Element) => [...tr.children].map(text);
+/**
+ * As checkFreePart, for a table that also keeps only some of its columns: the free headings are `heads`, and each free row is the whole
+ * table's row of the same place under those headings.
+ */
+export function checkFreeColumns(free: string, whole: string, card: string, table: string, rows: number, heads: string[]) {
+    checkFreePart(free, whole, card);
+    const at = (h: string) => { const t = new JSDOM(h).window.document.getElementById(table)!; return { heads: cells(t.querySelector('thead tr')!), rows: [...t.querySelectorAll('tbody tr')].map(cells) }; };
+    const a = at(free), b = at(whole), keep = heads.map((h) => b.heads.indexOf(h));
+    expect(a.heads).toEqual(heads);
+    expect(keep, 'every free heading is on the whole table').not.toContain(-1);
+    expect(b.rows.length).toBeGreaterThan(rows);
+    expect(a.rows).toEqual(b.rows.slice(0, rows).map((r) => keep.map((i) => r[i])));
+}

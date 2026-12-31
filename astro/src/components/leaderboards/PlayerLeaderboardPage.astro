@@ -5,7 +5,7 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveLeagueAverages, retrievePlayerSummaries, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from "../../utils/leagueAverages";
 import { rankedPlayerRows } from "../../utils/boardRows";
-import { ALL_TIME_MIN_SAMPLE, playerMetricsFor } from "../../utils/constants";
+import { ALL_TIME_MIN_SAMPLE, METRIC_YEAR, playerMetricsFor } from "../../utils/constants";
 import { playerBoardChartAxes, playerBuilderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
 import type { PlayerCategory } from "../../utils/players";
@@ -29,7 +29,8 @@ import { PLAYER_STAT_MINIMUMS, playerBoardSort, unqualifiedRows } from "../../ut
 import { isFeatureEnabled } from "../../utils/features";
 import { playerBoardColumns, readPlayerBoardFilter, readPlayerRows, usageBoardOn } from "../../routes/leaderboards";
 import { USAGE_FIRST_SEASON } from "../../utils/usageBoard";
-import { plusMark } from "../../utils/plus";
+import { PLAYER_MAIN_COLUMNS, PLUS_PAST_ROWS, plusMark, teaserCutsBoard } from "../../utils/plus";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import WeeklyLeaderboardTable from "./WeeklyLeaderboardTable.astro";
 import { ngsBoardPath, ngsLive } from "../../utils/ngs";
 import { weekBoard, weekMetric, weeklyMinimumLabel, WEEKLY_METRICS, type WeekRead, type WeekRow, type WeeklyCategory } from "../../resources/weeklyLeaders";
@@ -72,7 +73,9 @@ const ngsHref = league === 'nfl' && ngsLive((f) => isFeatureEnabled(f, Astro.loc
 const pin = playerRows ? playerRows.pin : week === undefined ? sdvPin(await sdvIngestStamp(league, category)) : undefined;
 // TFD-5g: the consistency columns, and ACC-2026-0450 the box-score columns, on the season boards (a week board has one game
 // per row), with the sort the route's read used
-const { consistency, box, metric: seasonMetric } = week === undefined ? playerBoardColumns(league, category, metric, Astro.locals) : { consistency: false, box: false, metric };
+const { consistency, box, metric: seasonMetric, main } = week === undefined ? playerBoardColumns(league, category, metric, Astro.locals) : { consistency: false, box: false, metric, main: undefined };
+// without Plus once it launched: the main columns (routes/leaderboards.ts), and of a past season its first rows with no menu that narrows them
+const past = main !== undefined && season < METRIC_YEAR;
 metric = seasonMetric;
 const { sortBy, ranked, filters: qualifiers } = playerBoardSort(category, metric, consistency, box);
 // ACC-2026-0092: the conference and Power / Group filter. A filtered board reads the
@@ -140,7 +143,7 @@ const BOARD_ROWS = 150;
 const rankedRead = rows !== undefined ? rankedPlayerRows(rows, metric, true).length : undefined;
 const qualifierCount = rankedRead !== undefined ? (rankedRead > 0 ? rankedRead : undefined) : averages ? leagueAverageFor(averages, category, metric)?.n : undefined;
 // a ranked metric of the board's own (an unknown ?sort= has no rank column to ask about)
-const qualifiedSelect = v2 && ranked && !playerClass && Object.hasOwn(playerMetricsFor(category, consistency, box), metric)
+const qualifiedSelect = v2 && ranked && !playerClass && !past && Object.hasOwn(playerMetricsFor(category, consistency, box), metric)
     && qualifierCount !== undefined && qualifierCount < BOARD_ROWS;
 const showAll = qualifiedSelect && Astro.url.searchParams.get('qualified') === 'all';
 const PARTIAL_READ = 100;
@@ -170,7 +173,7 @@ const filterName = playerClass ? `the ${placeName ? `${placeName} ` : ""}${CLASS
 // the Class select's links: this board with the season's filter kept (the Svelte dropdowns keep ?class= on their own)
 const classUrl = (c: string) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(filter.conference?.slug, filter.tier)}${c ? `&class=${c}` : ""}`);
 const CLASS_NAV = SELECT_NAV;
-const dropdownFilter = filterOn && !nflFilterOn ? {
+const dropdownFilter = filterOn && !nflFilterOn && !past ? {
     conferences,
     conference: filter.conference?.slug ?? '',
     tier: filter.tier ?? '',
@@ -229,8 +232,8 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
                 <BoardTools on={menuRow}>
-                <PlayerMetricDropdown client:idle {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(menuRow ? { compact: true } : {})} />
-                {classOn && season >= ROSTER_DETAIL_FIRST_SEASON && (
+                <PlayerMetricDropdown client:idle {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} {...(menuRow ? { compact: true } : {})} {...(main ? { main: PLAYER_MAIN_COLUMNS } : {})} />
+                {classOn && !past && season >= ROSTER_DETAIL_FIRST_SEASON && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
                         <div class="row">
                             <div class="col-auto mb-3 mb-sm-0">
@@ -242,7 +245,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                         </div>
                     </form>
                 )}
-                {nflFilterOn && (
+                {nflFilterOn && !past && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="nfl-leaderboard-division-filter">
                         <div class="row">
                             <div class="col-auto mb-3 mb-sm-0">
@@ -270,7 +273,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                         </div>
                     </form>
                 )}
-                {weeks.length > 0 && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} {...(league === 'nfl' ? { league } : {})} {...(nflSearch ? { filter: { conference: filter.conference!.slug, tier: '' } } : {})} />}
+                {weeks.length > 0 && !past && <WeekSelect client:idle season={season} category={category} metric={metric} weeks={weeks} week={week ?? null} {...(dropdownFilter ? { filter: { conference: dropdownFilter.conference, tier: dropdownFilter.tier } } : {})} {...(league === 'nfl' ? { league } : {})} {...(nflSearch ? { filter: { conference: filter.conference!.slug, tier: '' } } : {})} />}
                 {menuRow && !classProblem && <ColumnPicker board={week !== undefined ? `weekly/${weekCategory}` : `players/${category}`} />}
                 {chartPath && (
                     <div class="mb-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
@@ -284,5 +287,6 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
     {classProblem ? <div class="container"><p class="text-muted" id="lb-class-unavailable">{classProblem === "early" ? `Players' classes are listed from ${ROSTER_DETAIL_FIRST_SEASON} on, so the ${season} board cannot be filtered by class. ` : classProblem === "missing" ? `There is no class listing for ${season} yet, so this board cannot be filtered by class. ` : "The class lists are temporarily unavailable, so this board cannot be filtered by class right now. Please try again shortly. "}<a href={classUrl("")}>Show every class</a>.</p></div>
     : week !== undefined
         ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} picker={!menuRow} {...(filterName ? { filterName } : {})} />
-        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} picker={!menuRow} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...tableV2} />}
+        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} picker={!menuRow} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...(box ? { box: true } : {})} {...tableV2} {...(main ? { main, ...(past ? { limit: PLUS_PAST_ROWS } : {}) } : {})} />}
+    {main && !classProblem && <PlusTeaser rest={`${past && teaserCutsBoard(rankedRead ?? qualifierCount ?? Infinity, PLUS_PAST_ROWS) ? `every ranked player of ${season} and ` : ''}every column${past ? '' : ', and every past season in full,'}`} />}
 </GenericPage>

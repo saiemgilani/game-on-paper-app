@@ -18,7 +18,7 @@
     // builder's Plus options; the page passes it only when non-empty
     // Only authenticated admin overrides persist when the user replaces or clears a filter.
     // `compact` ('leaderboards-v2', season boards): shorter placeholders, which set a select's width, so the menus share lines on a phone
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], nflConference = '', keepSearch = '', compact = false } = $props()
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], nflConference = '', keepSearch = '', compact = false, main = null } = $props()
     // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
     const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
     const seasons = $derived(LEAGUES[league].seasons.filter((s) => s >= firstSeason(category)));
@@ -67,6 +67,7 @@
         for (const [key, title] of Object.entries(teamBoardColumns(c, league) ?? {})) {
             // shown on the board, but with no producer rank it is never the sort (CFBE-5g) unless the board ranks it (G25)
             if (SDV_TEAM_UNRANKED_COLUMNS.includes(key) && !siteRanked.includes(key)) continue;
+            if (main && !main.includes(key)) continue; // a reader without Plus: the board's main columns (utils/plus.ts)
             let subcat = "other"
             if (key.includes("_pass")) {
                 subcat = "passing"

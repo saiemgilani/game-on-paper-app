@@ -6,6 +6,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { describe, expect, test } from 'vitest';
+import { checkFreePart } from './helpers/plusLock';
 import Stadiums from '../src/components/teamtools/Stadiums.astro';
 import outline from '../src/static/us-states.json';
 import { onMap, sortStadiums, stadiums, type HomeGameRow, type StadiumRow } from '../src/utils/stadiums';
@@ -49,6 +50,15 @@ describe('stadiums', () => {
 });
 
 describe('the page', () => {
+    test('once Plus opened, a reader without it: the whole map, ten rows of the table and nothing to pick', async () => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const at = async (locked: boolean) => container.renderToString(Stadiums as any, { props: { season: 2026, sort: 'capacity', conference: null, conferences: [], list: sortStadiums(list, 'capacity'), locked } as any, request: new Request('https://gameonpaper.com/stadiums'), locals: { league: 'cfb' } as any });
+        const free = await at(true), doc = new JSDOM(free).window.document;
+        checkFreePart(free, await at(false), 'stadiums-plus');
+        expect(doc.querySelectorAll('#stadiums-map circle')).toHaveLength(list.length);
+        expect(doc.querySelectorAll('#stadiums-table tbody tr')).toHaveLength(10);
+        expect(doc.querySelector('#stadiums-controls')).toBeNull();
+    }, 60_000);
     test('reads map, menus, table: a conference loads at the map it changes, an order at the table it changes', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const conferences = [...new Set(list.map((s) => s.conference))].sort();

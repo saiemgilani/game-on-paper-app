@@ -627,3 +627,44 @@ describe('the current season Situations board early in the year', () => {
         }
     }, 60_000);
 });
+
+describe('once Plus opened, a reader without it (owner 2026-12-31)', () => {
+    const free = { preview: true, flagOverrides: { 'gop-plus': true } };
+    const reading = async (rows: CoachRow[], render: () => Promise<string>) => {
+        const saved = feed.season;
+        Object.assign(feed, { season: rows, calls: [] });
+        try { return await render(); } finally { feed.season = saved; }
+    };
+    const cards = (h: string) => (h.match(/id="plus-teaser"/g) ?? []).length;
+    test("this season's board: the first five coaches by the board's own column, whatever the address sorts by", async () => {
+        const got = await reading(sx.cfb_coach_tendencies_2025, () => renderBoard('cfb', 'situations', { season: METRIC_YEAR, metric: 'win_rate_opener', dir: 'asc', ...free }));
+        const whole = await reading(sx.cfb_coach_tendencies_2025, () => renderBoard('cfb', 'situations', { season: METRIC_YEAR }));
+        const teams = (h: string) => [...h.matchAll(/<td class="text-right" colspan="1">[^<]*<\/td>\s*<td[^>]*>\s*(?:<strong>)?([^<]+)/g)].map((m) => m[1].trim());
+        expect(teams(got)).toHaveLength(5);
+        expect(teams(got)).toEqual(teams(whole).slice(0, 5));
+        // nobody below them either: not under the divider, and not in the page at all
+        expect(got).not.toMatch(/coach-partial|below the divider/);
+        const named = sx.cfb_coach_tendencies_2025.map((r) => String(r.coach));
+        expect(named.filter((n) => whole.includes(n)).length).toBeGreaterThan(100);
+        expect(named.filter((n) => got.includes(n))).toHaveLength(5);
+        expect(cards(got)).toBe(1);
+        expect(cards(whole)).toBe(0);
+        expect(got).not.toMatch(/After Bye<\/abbr>|Openers<\/abbr>|>vs Ranked<\/abbr>/);
+        expect(got).toContain('>One-Score</abbr>');
+    }, 60_000);
+    test('a coach whose number is missing is left out, not shown as a dash; the whole board keeps them', async () => {
+        const six = fx.coach_tendencies.toSorted((x, y) => Number(y.plays) - Number(x.plays)).slice(0, 6).map((r, i) => (i < 2 ? { ...r, sec_per_play: null } : r));
+        const shown = (h: string) => six.map((r) => String(r.coach)).filter((n) => h.includes(n));
+        expect(shown(await reading(six, () => renderBoard('nfl', 'pace', { season: METRIC_YEAR, ...free }))).toSorted()).toEqual(six.slice(2).map((r) => String(r.coach)).toSorted());
+        expect(shown(await reading(six, () => renderBoard('nfl', 'pace', { season: METRIC_YEAR })))).toHaveLength(6);
+    }, 60_000);
+    test('the careers and a past season: the heading and the card, with no coach read', async () => {
+        for (const opts of [{}, { season: 2019 }]) {
+            const got = await reading([], () => renderBoard('cfb', 'pace', { ...opts, ...free }));
+            expect(feed.calls).toEqual([]);
+            expect(cards(got)).toBe(1);
+            expect(got).not.toContain('<thead');
+            expect(got).toMatch(/Career \(Plus\)/);
+        }
+    }, 60_000);
+});

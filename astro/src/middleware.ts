@@ -17,7 +17,7 @@ import { staffOn } from './utils/proStaff';
 import { isProFitPath } from './utils/proFit';
 import { isProMatchPath } from './utils/proPortalMatch';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPageWithheld, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPageWithheld, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, isSharedSignInPath, playerSectionLocked, plusFreeView, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, isAdminOwner, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
@@ -443,6 +443,11 @@ const handleRequest = (async (context, next) => {
     // entitlement on an otherwise free page. Only subscribers get the extra columns or sections.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
     context.locals.plus = await readPlusViewer(context);
+    const free = playerSectionLocked(context.locals) ? plusFreeView(effectivePath, url.searchParams) : null;
+    if (free) {
+      const to = keepPreviewSurface(context.locals.adminAuthed === true ? carryAdminParams(free, url.search) : free, url.pathname);
+      return new Response(null, { status: 302, headers: { 'Cache-Control': 'no-store', Location: to } });
+    }
   } else if (capSheet && previewRewrite !== '/404') {
     // The cap sheet is Plus whether or not Plus has launched (owner D5): its route renders the sheet for Plus (or an
     // admin) and the Plus card otherwise. Every render of it is no-store (routes/nba/teamCap.ts).

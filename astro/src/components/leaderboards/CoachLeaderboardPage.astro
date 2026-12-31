@@ -7,7 +7,7 @@ import { COACH_ALL_TIME_PAGE, COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH
 import { isFeatureEnabled } from "../../utils/features";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
-import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { playerSectionLocked, PLUS_MARK, plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { groupCount } from "../../utils/statDisplay";
 import { COACH_BOARD_COPY, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import PlusTeaser from "../plus/PlusTeaser.astro";
@@ -28,12 +28,16 @@ interface Props {
     page?: string | null
 }
 
-const { season: requestedSeason, board, metric, seasonView, allSeasons, dir: askedDir, page: askedPage } = Astro.props;
+const { season: requestedSeason, board, seasonView, allSeasons, page: askedPage } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const allTime = allSeasons !== undefined;
 const careers = requestedSeason === undefined && !allTime;
 const def = COACH_BOARDS[board];
+// without Plus once it launched (owner 2026-12-31): this season's first coaches by the board's own column. A past season and the
+// careers are the heading and the Plus card, and nothing is read for them
+const locked = !allTime && playerSectionLocked(Astro.locals), closed = locked && requestedSeason !== METRIC_YEAR;
+const metric = locked ? def.defaultSort : Astro.props.metric, askedDir = locked ? undefined : Astro.props.dir;
 const copy = COACH_BOARD_COPY[board];
 
 // the page fetches so the Dataset's coverage can come from the rows themselves
@@ -42,6 +46,7 @@ const seasonRows = async (y: number) => withDerivedColumns(await retrieveCoachTe
 let season = requestedSeason;
 let rows: CoachRow[] = allTime
     ? withDerivedColumns(allSeasons ?? [])
+    : closed ? []
     : requestedSeason === undefined
     ? withDerivedColumns(await retrieveCoachCareers({ league, columns: columnKeys }))
     : await seasonRows(requestedSeason);
@@ -55,7 +60,7 @@ const qualifying = allTime ? coachRankedCount(rows.filter((r) => numericValue(r,
 const teaser = allTime && Astro.locals.plusTeaser === true && teaserCutsBoard(qualifying);
 const page = teaser ? 1 : coachPage(askedPage, Math.ceil(qualifying / COACH_ALL_TIME_PAGE));
 let early: { season: number; ranked: number } | undefined;
-if (requestedSeason === CURRENT_YEAR && def.previousSeasonEarly && seasonView !== COACH_SEASON_VIEW_CURRENT) {
+if (!closed && requestedSeason === CURRENT_YEAR && def.previousSeasonEarly && seasonView !== COACH_SEASON_VIEW_CURRENT) {
     const ranked = coachRankedCount(rows, def, sortKey, league);
     if (ranked < COACH_EARLY_SEASON_MIN_RANKED) {
         const previous = await seasonRows(requestedSeason - 1);
@@ -166,7 +171,7 @@ const earlyHref = early && spanHref(leaguePath(league, `/year/${early.season}/co
 const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
-<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? `${pageUrl}${page > 1 && ownOrder ? `&page=${page}` : ''}` : undefined}>
+<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser || locked ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? `${pageUrl}${page > 1 && ownOrder ? `&page=${page}` : ''}` : undefined}>
     <div class="container">
         {early && (
             <p class="alert alert-info coach-early-season" role="note">Early in {early.season}, only {early.ranked} {early.ranked === 1 ? 'coach has' : 'coaches have'} the {earlyFloors} a rank needs, so this shows {season}. <a href={earlyHref}>See {early.season} so far →</a></p>
@@ -178,10 +183,10 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                 <p class="m-0 text-muted text-small">
                     {allTime
                         ? <Fragment>Every head coach's season since {seasons.at(-1)}, {orderWord} first. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Ties are listed by most plays. Cells are shaded by rank among every season that qualifies.{league === 'cfb' && ' Team seasons without a credited head coach are left out.'}</Fragment>
-                        : careers
+                        : careers && !locked
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
-                        : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
-                    {floor && !allTime && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
+                        : !locked && <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
+                    {floor && !allTime && !locked && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
                     {hasRecords && (league === 'nfl' ? ' A situation shows the wins out of its games and the share won; a tie is not a win.' : ' A situation shows the record (wins–losses) and the share won; losses are games not won.')}
                     {league === 'cfb' && " Includes all games (including bowls/CFP and those against FCS opponents)."}{league === 'nfl' && " Regular season and playoffs."}
                 </p>
@@ -196,10 +201,10 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                         <div class="col-auto mb-3">
                             <label class="visually-hidden" for="coach-season">Season</label>
                             <select id="coach-season" class="form-select form-select-md" onchange={SELECT_NAV}>
-                                <option value={spanHref(careerUrl)}>Career</option>
+                                <option value={spanHref(careerUrl)}>Career{locked && PLUS_MARK}</option>
                                 {!def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={spanHref(careerUrl, 'seasons')} selected={allTime}>All-Time{plusMark(allTimeUrl, Astro.locals)}</option>}
                                 {seasons.map((y) => (
-                                    <option value={spanHref(leaguePath(league, `/year/${y}/coaches/${board}`))} selected={y === season}>{y}</option>
+                                    <option value={spanHref(leaguePath(league, `/year/${y}/coaches/${board}`))} selected={y === season}>{y}{locked && y !== METRIC_YEAR && PLUS_MARK}</option>
                                 ))}
                             </select>
                         </div>
@@ -218,7 +223,8 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
     </div>
     {allSeasons === null
         ? <div class="container"><p class="text-muted" id="coach-seasons-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
-        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser ? PLUS_TEASER_ROWS : undefined} page={page} dir={dir} />}
+        : !closed && <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} limit={teaser || locked ? PLUS_TEASER_ROWS : undefined} main={locked} page={page} dir={dir} />}
+    {locked && <PlusTeaser rest={closed ? (careers ? `every head coach's career` : `${season}, and every other past season,`) : 'every head coach, every column, past seasons and careers'} />}
     {teaser && <PlusTeaser rest={`the other ${groupCount(qualifying - PLUS_TEASER_ROWS, true)} seasons`} />}
 </GenericPage>
 

@@ -1,7 +1,8 @@
 /**
  * Page-side step of /nfl/coordinators ('nfl-coordinators'): one season's units on one side, every coordinator with three full seasons
- * (?view=all), or one coordinator's seasons (?coach=). A failed read answers 503 uncached, with null in the props. Talent and the expected
- * rating are Plus (utils/plus.ts CFB_BOARD_PLUS_FLAGS): a reader they are locked for gets rows without them.
+ * (?view=all), or one coordinator's seasons (?coach=). A failed read answers 503 uncached, with null in the props. A reader without Plus once
+ * it launched gets this season's first units by rank, without their talent, expected rating or change; every other view is Plus
+ * (utils/plus.ts PLUS_BOARD_VIEWS).
  */
 import type { AstroGlobal } from 'astro';
 import { PUBLICATION_RETRY_SECONDS } from '../resources/sdv/publication';
@@ -11,7 +12,7 @@ import {
     type CoordinatorCareer, type CoordinatorRow, type CoordinatorSort, type Side, type Unit,
 } from '../utils/nflCoordinators';
 import { LEAGUES } from '../utils/league';
-import { playerSectionLocked } from '../utils/plus';
+import { PLUS_TEASER_ROWS, playerSectionLocked } from '../utils/plus';
 import { setCache, uncacheable } from './basketball/cache';
 
 const HOLD = { maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: ['season'] };
@@ -27,13 +28,13 @@ export interface CoordinatorsProps {
     missingSeason?: number;
 }
 
-const PAID = { talent: null, talent_rank: null, expected: null, above_expected: null } as const;
+const PAID = { change: null, talent: null, talent_rank: null, expected: null, above_expected: null } as const;
 const withoutPaid = (r: CoordinatorRow): CoordinatorRow => ({ ...r, ...PAID });
 
 export async function prepareCoordinators(Astro: AstroGlobal): Promise<CoordinatorsProps | undefined> {
     const q = Astro.url.searchParams, locked = playerSectionLocked(Astro.locals);
     const side = SIDES.find((s) => s.key === q.get('side'))?.key ?? 'offense';
-    const asked = SORTS.find((s) => s === q.get('sort')) ?? (locked ? 'rating' : 'above'), sort = locked && asked === 'above' ? 'rating' : asked;
+    const sort = locked ? 'rating' : SORTS.find((s) => s === q.get('sort')) ?? 'above';
     let rows: CoordinatorRow[];
     try {
         rows = await retrieveCoordinators();
@@ -51,11 +52,11 @@ export async function prepareCoordinators(Astro: AstroGlobal): Promise<Coordinat
         const one = coordinatorHistory(rows, q.get('coach'));
         if (!one) return undefined; // the page's 404
         setCache(Astro, hold);
-        return { ...view, board: { kind: 'coach', ...one, rows: locked ? one.rows.map(withoutPaid) : one.rows } };
+        return { ...view, board: { kind: 'coach', ...one } };
     }
     if (q.get('view') === 'all') {
         setCache(Astro, hold);
-        return { ...view, board: { kind: 'all', people: locked ? [] : coordinatorCareers(rows, side) } };
+        return { ...view, board: { kind: 'all', people: coordinatorCareers(rows, side) } };
     }
     // A valid season can be missing during publication. Do not substitute
     // the latest season or cache an empty side as a completed ranking.
@@ -70,5 +71,5 @@ export async function prepareCoordinators(Astro: AstroGlobal): Promise<Coordinat
         return { ...view, board: null, missingSeason: season };
     }
     setCache(Astro, hold);
-    return { ...view, board: { kind: 'season', season, units: locked ? units.map((u) => ({ row: withoutPaid(u.row), people: u.people.map(withoutPaid) })) : units } };
+    return { ...view, board: { kind: 'season', season, units: locked ? units.slice(0, PLUS_TEASER_ROWS).map((u) => ({ row: withoutPaid(u.row), people: u.people.map(withoutPaid) })) : units } };
 }

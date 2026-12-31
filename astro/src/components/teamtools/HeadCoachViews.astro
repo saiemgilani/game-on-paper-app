@@ -2,6 +2,7 @@
 /** The head coach pages, one tab each: a page whose flag is off is left out. */
 import { carryAdminParams } from '../../utils/adminView';
 import { isFeatureEnabled, isFeaturePublic } from '../../utils/features';
+import { plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 
 interface Props { view: 'wins' | 'records' | 'compare' | 'recent' | null }
@@ -18,6 +19,6 @@ const tabs = ([
 {/* with 'site-menu' these are the tabs under the Header, once every page here is in that menu, but not on one coach's page */}
 {tabs.length > 1 && !(isFeaturePublic('site-menu', Astro.locals) && view !== null && tabs.every(([, , , flag]) => isFeaturePublic(flag, Astro.locals))) && (
     <nav class="nav nav-pills mb-2" aria-label="Head coach pages" id="head-coach-views">
-        {tabs.map(([key, label, href]) => <a class:list={['nav-link py-1', key === view && 'active']} href={keep(href)} aria-current={key === view ? 'page' : undefined}>{label}</a>)}
+        {tabs.map(([key, label, href]) => <a class:list={['nav-link py-1', key === view && 'active']} href={keep(href)} aria-current={key === view ? 'page' : undefined}>{label}{plusMark(href, Astro.locals)}</a>)}
     </nav>
 )}

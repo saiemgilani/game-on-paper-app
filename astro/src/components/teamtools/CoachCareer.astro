@@ -6,7 +6,6 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import HeadCoachViews from './HeadCoachViews.astro';
-import PlusTeaser from '../plus/PlusTeaser.astro';
 import type { CoachCareerProps } from '../../routes/headCoaches';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { carryAdminParams } from '../../utils/adminView';
@@ -20,11 +19,11 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = CoachCareerProps;
-const { slug, career, nfl, locked } = Astro.props;
+const { slug, career, nfl } = Astro.props;
 const stamp = career ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
-const winsOn = isFeatureEnabled('cfb-coach-wins', Astro.locals), wins = winsOn && !locked, compare = isFeatureEnabled('cfb-coach-compare', Astro.locals);
+const wins = isFeatureEnabled('cfb-coach-wins', Astro.locals), compare = isFeatureEnabled('cfb-coach-compare', Astro.locals);
 const none = (t: Tally) => (t.wins + t.losses ? record(t) : '—');
 const above = (m: Measure | null, key: 'above' | 'per12' = 'above') => (m ? signed(m[key]) : '—');
 const name = career?.coach ?? 'Head Coach';
@@ -56,7 +55,6 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                 <dl class="row row-cols-3 row-cols-md-5 g-2 mb-2" id="coach-career-facts">
                     {facts.map(([label, value, hover]) => <div class="col"><dt class="text-small text-muted fw-normal">{hover ? <abbr title={hover}>{label}</abbr> : label}</dt><dd class="m-0 numeral">{value}</dd></div>)}
                 </dl>
-                {winsOn && locked && <div class="mb-3"><PlusTeaser inPanel id="coach-career-plus" rest={`the wins ${name} has had above expected, by school and season,`} /></div>}
                 {compare && <p class="mb-3"><a href={keep(`/head-coaches/compare?coach=${slug}`)} id="coach-career-compare">Compare with another coach</a></p>}
                 <div class="table-responsive" tabindex="0" role="region" aria-label={`${name} by school and season`}>
                     <table class="table table-sm table-fix-first-col mb-2" id="coach-career-table">

@@ -9,7 +9,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
-import { PLUS_OPEN, checkFreePart, tableRows } from './helpers/plusLock';
+import { PLUS_OPEN, checkFreeColumns, checkFreePart, tableRows } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -447,15 +447,6 @@ describe('once Plus opened, a reader without it', () => {
         expect(held(free.cache)).toBe(true);
         return { props, whole: await html(Page, await prepare(request(path).astro), path), free: await html(Page, props, asked) };
     };
-    test('win totals: every team\'s projection, no range, no pick-a-number odds and no biggest game', async () => {
-        const { props, whole, free } = await both(TotalsPage, prepareWinTotals, '/win-totals?season=2025&week=6', '/win-totals?season=2025&week=6&wins=9');
-        checkFreePart(free, whole, 'totals-plus');
-        expect(tableRows(free, 'totals-table')).toHaveLength(tableRows(whole, 'totals-table').length);
-        expect(props.wins).toBe(8);
-        for (const t of props.board.teams) expect([t.range, t.chance, t.key]).toEqual([null, null, null]);
-        expect(shown(whole)).toMatch(/9\.2 8 to 11/);
-        expect(free).not.toMatch(/8 to 11|id="totals-wins"/);
-    });
     test('schedule strength: the overall rank and the opponents\' record for every team', async () => {
         const { props, whole, free } = await both(StrengthPage, prepareStrength, '/schedule-strength?season=2025', '/schedule-strength?season=2025&sort=defense');
         checkFreePart(free, whole, 'strength-plus');
@@ -465,9 +456,10 @@ describe('once Plus opened, a reader without it', () => {
         expect(free).not.toMatch(/sort=(left|offense|defense)/);
         expect(whole).toMatch(/sort=offense/);
     });
-    test('returning players: the first five teams by score, and no team by season', async () => {
+    test('returning players: the first ten teams by score, and no team by season', async () => {
         const { props, whole, free } = await both(ContinuityPage, prepareContinuity, '/continuity?season=2025', '/continuity?season=2025&team=61&sort=offense');
-        checkFreePart(free, whole, 'continuity-plus', 'continuity-table');
+        const plain = whole.replaceAll(' ▼', '');
+        checkFreeColumns(free, plain, 'continuity-plus', 'continuity-table', 10, ['Team', 'Continuity', 'Offense', 'Defense']);
         expect(props.history).toBeNull();
         expect(free).not.toContain('id="continuity-history"');
     });

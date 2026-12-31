@@ -63,9 +63,11 @@ export interface TalentProps {
     board: TalentResults | null | undefined;
     /** teams with a rating and no talent number: they are on neither the chart nor the table */
     missing: string[];
+    /** a reader without Plus once it launched: the teams furthest above the line, without the chart */
+    locked: boolean;
 }
 export async function prepareTalent(Astro: AstroGlobal): Promise<TalentProps> {
-    const view = seasonOf(Astro, TALENT_FIRST_SEASON);
+    const view = { ...seasonOf(Astro, TALENT_FIRST_SEASON), locked: playerSectionLocked(Astro.locals) };
     try {
         const read = await retrieveTalentResults(view.season);
         const board = held(Astro, read && talentResults(read.talent, read.results));
@@ -83,11 +85,13 @@ export interface HometownProps {
     /** the team whose players the map shows, or null for every team */
     team: HometownTeam | null;
     towns: Hometowns | null | undefined;
+    /** a reader without Plus once it launched: the map, and the first teams by in-state share */
+    locked: boolean;
 }
 export async function prepareHometowns(Astro: AstroGlobal): Promise<HometownProps> {
-    const { season, seasons } = seasonOf(Astro, HOMETOWN_FIRST_SEASON), q = Astro.url.searchParams;
+    const { season, seasons } = seasonOf(Astro, HOMETOWN_FIRST_SEASON), locked = playerSectionLocked(Astro.locals), q = locked ? new URLSearchParams() : Astro.url.searchParams;
     const picked = (q.get('state') ?? '').toUpperCase();
-    const view = { season, seasons, sort: hometownSort(q.get('sort'), season), state: Object.hasOwn(STATE_TILES, picked) ? picked : null };
+    const view = { season, seasons, locked, sort: hometownSort(q.get('sort'), season), state: Object.hasOwn(STATE_TILES, picked) ? picked : null };
     try {
         const read = await retrieveHometowns(season);
         const towns = held(Astro, read && hometowns(season, read.rows, read.campuses, read.teams.map((t) => ({ team_id: Number(t.team_id), name: t.pos_team ?? String(t.team_id) }))));

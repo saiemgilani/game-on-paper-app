@@ -10,7 +10,7 @@ import {
     type DraftGroup, type DraftHomes, type DraftPick, type DraftRounds, type DraftSpan, type SchoolTotal,
 } from '../utils/draftPipeline';
 import { STATE_TILES } from '../utils/hometowns';
-import { PLUS_TEASER_ROWS, playerSectionLocked } from '../utils/plus';
+import { PLUS_TOP_ROWS, playerSectionLocked } from '../utils/plus';
 import { setCache, uncacheable } from './basketball/cache';
 
 const HOLD = { maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: ['season'] };
@@ -62,7 +62,7 @@ export async function prepareDraft(Astro: AstroGlobal): Promise<DraftView | null
         if (locked) {
             return {
                 newest, span, from, to, group: null, rounds: null, state: null, school: null, picks: [], shown: [], years: [], schools: [],
-                homes: undefined, fbsIds: known.fbs, totals: totals.slice(0, PLUS_TEASER_ROWS), count, locked,
+                homes: undefined, fbsIds: known.fbs, totals: totals.slice(0, PLUS_TOP_ROWS), count, locked,
             };
         }
         return {

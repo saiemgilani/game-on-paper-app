@@ -35,7 +35,6 @@ const { prepareYards } = await import('../src/routes/seasonTools');
 const { default: YardsPage } = await import('../src/components/teamtools/YardsProjections.astro');
 
 const NOW = Date.parse('2026-12-24T12:00:00Z');
-const LAUNCHED = { flagOverrides: { 'cfb-yards-projections': true, 'gop-plus': true } };
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 beforeEach(() => { feed.fail = []; feed.empty = []; feed.edit = (_t, rows) => rows; feed.calls = []; vi.spyOn(Date, 'now').mockReturnValue(NOW); });
@@ -141,27 +140,13 @@ describe('the page', () => {
         for (const l of below) expect(text).toContain(` 0 to ${l.high} `);
         expect(text).not.toMatch(/ -\d+ to \d/);
     });
-    test('a list of players needs Plus, a list of teams does not', async () => {
-        const name = ORACLE.players.find((r) => r.stat === 'passing_yards')!.athlete_name;
-        const locked = await open('/yards?view=passers', LAUNCHED);
-        expect(locked.page).toContain('id="yards-plus"');
-        expect(locked.page).not.toContain('id="yards-table"');
-        expect(locked.page).not.toContain(name);
-        expect(JSON.stringify(locked.props)).not.toContain(name);
-        const reader = await open('/yards?view=passers', { ...LAUNCHED, plus: { email: 'fan@example.com', tier: 'plus' } });
-        expect(reader.page).toContain(name);
-        expect(reader.page).not.toContain('id="yards-plus"');
-        expect((await open('/yards', LAUNCHED)).page).toContain('id="yards-table"');
-    });
     test.each([['team-passing', 'teams'], ['team-rushing', 'teams'], ['passers', 'passers'], ['runners', 'runners'], ['receivers', 'receivers']])(
         'a cut %s list says so once, above the table and outside what Compact view hides', async (view, noun) => {
         const { props, page } = await open(`/yards?view=${view}`);
         expect(page).not.toContain('id="yards-more"');
         // the fixture has two games, so its real lines are repeated past the 100 that are listed
         const { lines } = props.board!, many = Array.from({ length: 120 }, (_, i) => lines[i % lines.length]);
-        const cutList = async (locked: boolean) => withoutRoot(await container.renderToString(YardsPage as any, { props: { ...props, locked, board: { ...props.board!, lines: many } } as any, request: new Request('https://gameonpaper.com/yards?view=passers'), locals: { league: 'cfb' } as any }));
-        expect(await cutList(true)).not.toContain('id="yards-more"');
-        const long = await cutList(false);
+        const long = withoutRoot(await container.renderToString(YardsPage as any, { props: { ...props, board: { ...props.board!, lines: many } } as any, request: new Request('https://gameonpaper.com/yards?view=passers'), locals: { league: 'cfb' } as any }));
         const { document } = new JSDOM(long).window, notes = document.querySelectorAll('#yards-more');
         expect([...notes].map((n) => n.textContent)).toEqual([`The 100 highest are listed, of 120. Pick a conference to see all of its ${noun}.`]);
         expect(long.match(/highest are listed/g)).toHaveLength(1);

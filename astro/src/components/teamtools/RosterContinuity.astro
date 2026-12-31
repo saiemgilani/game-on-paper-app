@@ -15,6 +15,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { isFeatureEnabled } from '../../utils/features';
 import { freshnessStamp } from '../../utils/freshness';
 import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { CONTINUITY_RECORD as R, POINTS, type ContinuitySort, type ContinuityTeam } from '../../utils/rosterContinuity';
 import { teamAbbr } from '../../utils/teams';
@@ -37,13 +38,14 @@ const url = (change: { season?: number; sort?: ContinuitySort; ascending?: boole
 };
 const share = (v: number) => `${formatNumber(v * 100, 0, 0)}%`;
 const signed = (v: number, digits: number) => `${Number(v.toFixed(digits)) > 0 ? '+' : ''}${formatNumber(v, digits, digits)}`;
-const COLUMNS: { key: ContinuitySort; head: string; title: string; cell: (t: ContinuityTeam) => string }[] = [
+const ALL: { key: ContinuitySort; head: string; title: string; cell: (t: ContinuityTeam) => string }[] = [
     { key: 'score', head: 'Continuity', title: 'Where the three shares together place the team, from 100 for the most settled roster down to 1', cell: (t) => String(t.score) },
     { key: 'offense', head: 'Offense', title: "Share of last season's offensive production on this season's roster", cell: (t) => share(t.offense) },
     { key: 'defense', head: 'Defense', title: "Share of last season's defensive production on this season's roster", cell: (t) => share(t.defense) },
     { key: 'transfers', head: 'Transfers', title: 'Share of the roster that came as transfers', cell: (t) => share(t.transfers) },
     { key: 'change', head: 'Change', title: 'Opponent-adjusted net EPA a play, less the season before', cell: (t) => (t.change === null ? '—' : signed(t.change, 3)) },
 ];
+const COLUMNS = locked ? ALL.slice(0, 3) : ALL;
 const FIFTHS = ['Most continuity', 'Second', 'Middle', 'Fourth', 'Least continuity'];
 const byName = [...(teams ?? [])].sort((a, b) => a.name.localeCompare(b.name));
 const title = `${season} College Football Roster Continuity`;
@@ -54,11 +56,11 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/cont
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-roster-continuity">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">How much of last season's production came back on each side of the ball, and how much of the roster is new from the portal.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small">How much of last season's production came back on each side of the ball{!locked && ', and how much of the roster is new from the portal'}.</p>
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="continuity-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}{plusMark(url({ season: s }), Astro.locals)}</option>)}
             </select>
             {teams && !locked && (
                 <select id="continuity-team" class="form-select form-select-sm w-auto" aria-label="Team history" onchange={SELECT_NAV}>
@@ -136,7 +138,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/cont
                         </tbody>
                     </table>
                 </div>
-                {locked && <PlusTeaser inPanel id="continuity-plus" rest="every team, sorted by any of these numbers, and each team's history" />}
+                {locked && <PlusTeaser inPanel id="continuity-plus" rest="every team, transfers, the change in results, each team's history and past seasons" />}
                 <p class="text-muted text-small" id="continuity-note">Each share is measured against that season's average team, since rosters turn over far more than they did before 2021. A dash means the team has no rating to compare, such as its first FBS season.</p>
             </Fragment>
         )}

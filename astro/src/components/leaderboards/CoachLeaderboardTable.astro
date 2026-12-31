@@ -21,16 +21,18 @@ interface Props {
     allTime?: boolean
     /** the all-time view cut shorter, for its Plus teaser */
     limit?: number
+    /** without Plus (set by the page): the sorted column alone */
+    main?: boolean
     /** the all-time view's page, from 1 */
     page?: number
     /** 'coach-sort-dir': the order the rows are listed in; absent with the flag off (best first, one way) */
     dir?: CoachSortDir
 }
 
-const { season, board, metric, rows, seasonView, allTime = false, limit, page = 1, dir } = Astro.props;
+const { season, board, metric, rows, seasonView, allTime = false, limit, main = false, page = 1, dir } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const careers = season === undefined && !allTime;
-const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league, allTime) };
+const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league, allTime).filter((c) => !main || c.key === COACH_BOARDS[board].defaultSort) };
 const sortKey = resolveCoachSort(board, metric, league, allTime);
 const sortColumn = def.columns.find((c) => c.key === sortKey) ?? def.columns[0];
 
@@ -43,11 +45,11 @@ const gamesLabel = floor?.label;
 const ordered = allTime ? rows.toSorted((a, b) => (numericValue(b, 'plays') ?? 0) - (numericValue(a, 'plays') ?? 0)) : rows;
 const split = splitByMinPlays(sortCoachRows(ordered, sortColumn, dir), minPlays, minGames);
 const { qualified } = split;
-const partial = allTime ? [] : split.partial;
+const partial = allTime || main ? [] : split.partial;
 // ranked and shaded over every season that qualifies, then cut to one page
-const valued = allTime ? qualified.filter((r) => numericValue(r, sortKey) !== null) : qualified;
+const valued = allTime || main ? qualified.filter((r) => numericValue(r, sortKey) !== null) : qualified;
 const from = allTime && limit === undefined ? (page - 1) * COACH_ALL_TIME_PAGE : 0;
-const listed = allTime ? valued.slice(from, from + (limit ?? COACH_ALL_TIME_PAGE)) : qualified;
+const listed = allTime ? valued.slice(from, from + (limit ?? COACH_ALL_TIME_PAGE)) : valued.slice(0, limit);
 // a new sort starts at the first page: only these links carry one
 const pageHref = (p: number) => `?view=${COACH_VIEW_SEASONS}&sort=${sortKey}${dir ? `&dir=${dir}` : ''}${p > 1 ? `&page=${p}` : ''}`;
 // rank 1 is the best whichever way the rows are listed

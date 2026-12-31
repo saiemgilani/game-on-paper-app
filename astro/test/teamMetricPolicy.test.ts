@@ -93,18 +93,20 @@ test('raw numeric order retains stable ties and puts missing or invalid values l
     expect(sorted(false)).toEqual(['10.001', '10.000', '10', '-1', '', null, 'NaN', 'Infinity', undefined]);
 });
 
-test('paid URLs bypass the shared cache, an ordinary season only for a subscriber', async () => {
+test('every Team Leaders URL bypasses the shared cache once Plus is on, and none does before', async () => {
     const before = { 'gop-plus': FLAGS['gop-plus'], 'team-leaders': FLAGS['team-leaders'], nfl: FLAGS.nfl };
     try {
         FLAGS['gop-plus'] = FLAGS['team-leaders'] = FLAGS.nfl = 'on';
         for (const prefix of ['', '/nfl']) {
             const url = 'https://gameonpaper.com' + prefix + '/leaders/teams?season=2025';
             const req = new Request(url, { headers: { cookie: 'session=example' } });
-            expect(skipsCache(req)).toBe(false);
+            const all = ['', '&sort=line_yards_def_rush', '&sort=havoc_def'];
+            FLAGS['gop-plus'] = 'on';
+            for (const q of all) expect(skipsCache(new Request(url + q)), q).toBe(true);
             expect(await rendersForPlus(req, async () => false)).toBe(false);
             expect(await rendersForPlus(req, async () => true)).toBe(true);
-            expect(skipsCache(new Request(url + '&sort=line_yards_def_rush'))).toBe(true);
-            expect(skipsCache(new Request(url + '&sort=havoc_def'))).toBe(false);
+            FLAGS['gop-plus'] = 'off';
+            for (const q of all) expect(skipsCache(new Request(url + q)), q).toBe(false);
         }
     } finally {
         Object.assign(FLAGS, before);

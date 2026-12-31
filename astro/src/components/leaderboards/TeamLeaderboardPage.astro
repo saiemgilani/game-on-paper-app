@@ -9,7 +9,7 @@ import { keepPreviewSurface } from "../../utils/preview";
 import { boardOverrides, carryAdminParams, SELECT_NAV } from "../../utils/adminView";
 import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, LUCK, SITUATIONAL, SPECIAL_TEAMS, TURNOVER_LUCK, flaggedTeamCategories, readTeamRows, siteRankedColumns, type TeamBoardRead, type TeamRowsRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
-import { CFB_THIN_FUMBLE_SEASONS, teamCategoryFirstSeason } from "../../utils/constants";
+import { CFB_THIN_FUMBLE_SEASONS, METRIC_YEAR, teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -23,7 +23,7 @@ import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import { compactNote } from "../../utils/compactNote";
 import { isFeatureEnabled } from "../../utils/features";
-import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { playerSectionLocked, plusMark, PLUS_PAST_ROWS, PLUS_TEASER_ROWS, TEAM_MAIN_COLUMNS, teaserCutsBoard } from "../../utils/plus";
 import { rankedTeamRows } from "../../utils/boardRows";
 import { conferenceOptions, filterSearch, keepRow, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 
@@ -110,12 +110,15 @@ const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, 
 // "No ranked teams in the AFC East." on the NFL
 const filterName = nflFilterOn ? (filter.conference ? `the ${filter.conference.name}` : undefined)
     : filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+// a main board without Plus once it launched: its main columns, and of a past season its first rows with no menu that narrows them
+const main = playerSectionLocked(Astro.locals) ? TEAM_MAIN_COLUMNS[category] : undefined;
+const past = main !== undefined && season < METRIC_YEAR;
 // The separate NFL select replaces the filter. Only season, category and metric changes retain the active division.
 const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(slug)}`);
 const leaders = isFeatureEnabled("team-leaders", Astro.locals) && (league === "cfb" || league === "nfl")
     ? seasonBoardLink(league, season, category, metric, filter) : null;
 const nflConference = nflFilterOn ? filter.conference?.slug : undefined;
-const dropdownFilter = filterOn ? {
+const dropdownFilter = filterOn && !past ? {
     conferences,
     conference: filter.conference?.slug ?? '',
     tier: filter.tier ?? '',
@@ -153,7 +156,8 @@ const teaser = Astro.locals.plusTeaser === true;
 const teaserRows = teaser ? (rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league })) : rows;
 const shownRows = (all: any[]) => filterName ? rankedTeamRows(all, metric).filter(keepRow(filter, season)) : rankedTeamRows(all, metric);
 const teaserShown = teaser && teaserCutsBoard(shownRows(teaserRows ?? []).length);
-const teaserLimit = teaser ? { limit: PLUS_TEASER_ROWS } : {};
+const mainLess = main !== undefined && Object.keys(teamBoardColumns(category, league) ?? {}).some((c) => !main.includes(c));
+const teaserLimit = { ...(teaser ? { limit: PLUS_TEASER_ROWS } : past ? { limit: PLUS_PAST_ROWS } : {}), ...(main ? { main } : {}) };
 
 // the producer's field goal model is not centered on each season (the average 2025 team is 3 points above it), so the
 // board says where the average team sits: a plus alone does not mean better than average there
@@ -218,8 +222,8 @@ const breadcrumbs: PageBreadcrumb[] = [
             <div class="ms-auto col-lg-6 col-xs-12">
                 <BoardTools on={menuRow}>
                 <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})}
-                    {...(nflConference ? { nflConference } : {})} {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} {...(menuRow ? { compact: true } : {})} />
-                {nflFilterOn && (
+                    {...(nflConference ? { nflConference } : {})} {...boardOverrides(Astro.url.search, Astro.locals.adminAuthed)} {...(menuRow ? { compact: true } : {})} {...(main ? { main } : {})} />
+                {nflFilterOn && !past && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
                         <div class="row">
                             <div class="col-auto mb-3 mb-sm-0">
@@ -296,4 +300,5 @@ const breadcrumbs: PageBreadcrumb[] = [
         </div>
     ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} picker={!menuRow} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} {...tableV2} />}
     {teaserShown && <PlusTeaser rest={`the rest of the ${season} rankings`} />}
+    {main && <PlusTeaser rest={`${[past ? `every ranked team of ${season}` : null, mainLess ? 'every column' : null, past ? null : 'every past season in full'].filter(Boolean).join(' and ')}`} />}
 </GenericPage>

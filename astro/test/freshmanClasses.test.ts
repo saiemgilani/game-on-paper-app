@@ -7,7 +7,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
-import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
+import { PLUS_OPEN, checkFreeColumns } from './helpers/plusLock';
 import { CACHE_KEY_PARAMS } from '../src/utils/cacheKey';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -214,9 +214,10 @@ describe('the page', () => {
     });
 });
 
-test('once Plus opened, a reader without it gets the totals and five teams', async () => {
-    const whole = await at('/recruiting'), free = await at('/recruiting?team=194', { ...PLUS_OPEN });
-    checkFreePart(free.h, whole.h, 'freshman-plus', 'freshman-teams');
+test('once Plus opened, a reader without it: the five largest classes by size, whatever the address picks', async () => {
+    const free = await at('/recruiting?group=qb&state=ga&team=61', PLUS_OPEN), whole = await at('/recruiting');
+    checkFreeColumns(free.h, whole.h, 'freshman-plus', 'freshman-teams', 5, ['Team', 'Freshmen']);
+    for (const id of ['freshman-map', 'freshman-positions', 'freshman-states', 'freshman-state']) expect(free.h, id).not.toContain(`id="${id}"`);
     expect(free.held).toBe(true);
     expect(shown(part(free.h, 'freshman-summary')!)).toBe(shown(part(whole.h, 'freshman-summary')!));
 });

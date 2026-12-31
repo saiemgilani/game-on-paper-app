@@ -5,6 +5,7 @@
  */
 import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import TalentViews from './TalentViews.astro';
 import TeamLink from './TeamLink.astro';
@@ -14,6 +15,7 @@ import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { PLUS_TOP_ROWS, plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { scatterLabels } from '../../utils/scatterLabels';
 import { TALENT_H, TALENT_W } from '../../utils/talentResults';
@@ -21,7 +23,8 @@ import { teamAbbr } from '../../utils/teams';
 
 /** `picks`: players drafted the next spring, by team id; null leaves the column out (routes/coachTalent.ts). */
 type Props = TalentProps & { picks?: ReadonlyMap<number, number> | null };
-const { season, seasons, board, missing, picks = null } = Astro.props;
+const { season, seasons, board, missing, locked, picks: drafted = null } = Astro.props;
+const picks = locked ? null : drafted;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'team_summaries')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -47,7 +50,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
                 <FreshnessStamp stamp={stamp} />
                 <TalentViews view="team" />
                 <select id="talent-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                    {seasons.map((s) => <option value={s === seasons[0] ? '/talent' : `/talent?season=${s}`} selected={s === season}>{s}</option>)}
+                    {seasons.map((s) => <option value={s === seasons[0] ? '/talent' : `/talent?season=${s}`} selected={s === season}>{s}{plusMark(s === seasons[0] ? '/talent' : `/talent?season=${s}`, Astro.locals)}</option>)}
                 </select>
             </div>
         </div>
@@ -58,7 +61,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
                 <p class="mb-2" id="talent-summary">
                     Talent accounts for {formatNumber(board.share * 100, 0, 0)}% of the difference between teams in {season}. Furthest above the line: {clean(board.teams[0])}. Furthest below: {clean(board.teams[board.teams.length - 1])}.
                 </p>
-                <div class="row mb-3"><div class="col-lg-8">
+                {!locked && <div class="row mb-3"><div class="col-lg-8">
                     <svg viewBox={`0 0 ${TALENT_W} ${TALENT_H}`} role="img" aria-labelledby="talent-chart-title" aria-describedby="talent-summary" class="w-100 h-auto d-block" id="talent-chart">
                         <title id="talent-chart-title">{`Talent and adjusted net EPA a play, ${season}`}</title>
                         {board.yTicks.map((t) => (
@@ -78,34 +81,35 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
                             <text x={l.end ? l.right - 14 : l.left + 14} y={l.y + 4} text-anchor={l.end ? 'end' : 'start'} font-size="13" fill="currentColor">{l.text}</text>
                         ))}
                     </svg>
-                </div></div>
+                </div></div>}
                 <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by result against talent">
                     <table class="table table-sm table-fix-first-col mb-2" id="talent-table">
                         <thead><tr>
                             <th class="text-left">Team</th>
                             <th class="text-center"><abbr title="Adjusted net EPA a play, less what the line expects at that talent">Vs. talent</abbr></th>
-                            <th class="text-center">Talent</th>
+                            {!locked && <Fragment><th class="text-center">Talent</th>
                             <th class="text-center"><abbr title="Opponent-adjusted net EPA a play">Net EPA</abbr></th>
-                            <th class="text-center"><abbr title="Net EPA a play the line gives a team of that talent">Expected</abbr></th>
+                            <th class="text-center"><abbr title="Net EPA a play the line gives a team of that talent">Expected</abbr></th></Fragment>}
                             {picks && <th class="text-center"><abbr title={`Players drafted in the ${season + 1} NFL Draft`}>NFL picks</abbr></th>}
                         </tr></thead>
                         <tbody>
-                            {board.teams.map((t, i) => (
+                            {(locked ? board.teams.slice(0, PLUS_TOP_ROWS) : board.teams).map((t, i) => (
                                 <tr data-team={t.id}>
                                     <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={abbr(t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 15} /></td>
                                     <td class:list={['text-center numeral', generateColorRampValue(i + 1, board.teams.length, true)]}>{signed(t.over)}</td>
-                                    <td class="text-center numeral text-nowrap">{formatNumber(t.talent, 0, 0)} <small style="opacity: 50%">#{t.talentRank}</small></td>
+                                    {!locked && <Fragment><td class="text-center numeral text-nowrap">{formatNumber(t.talent, 0, 0)} <small style="opacity: 50%">#{t.talentRank}</small></td>
                                     <td class="text-center numeral text-nowrap">{signed(t.net)} <small style="opacity: 50%">#{t.netRank}</small></td>
-                                    <td class="text-center numeral">{signed(t.expected)}</td>
+                                    <td class="text-center numeral">{signed(t.expected)}</td></Fragment>}
                                     {picks && <td class="text-center numeral">{picks.get(t.id) ?? 0}</td>}
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
+                {locked && <PlusTeaser inPanel id="talent-plus" rest="every team, the chart, the numbers behind it, head coaches and past seasons" />}
                 <p class="text-muted text-small" id="talent-note">
                     One season is a small sample: luck, injuries and transfers all move a team off the line, and teams far from it tend to come part of the way back the next year.
-                    {missing.length > 0 && <span id="talent-missing"> No talent number: {missing.join(', ')}.</span>}
+                    {!locked && missing.length > 0 && <span id="talent-missing"> No talent number: {missing.join(', ')}.</span>}
                 </p>
             </Fragment>
         )}

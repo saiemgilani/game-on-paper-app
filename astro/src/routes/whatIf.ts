@@ -263,17 +263,19 @@ export interface StadiumProps {
     conference: string | null; conferences: string[];
     /** null: the read failed */
     list: Stadium[] | null;
+    /** a reader without Plus once it launched: the whole map, the first rows of the table, and nothing to pick */
+    locked: boolean;
 }
 export async function prepareStadiums(Astro: AstroGlobal): Promise<StadiumProps> {
     Astro.locals.league = 'cfb';
-    const asked = Astro.url.searchParams.get('sort') ?? '';
-    const view = { season: METRIC_YEAR, sort: (Object.hasOwn(STADIUM_SORTS, asked) ? asked : 'capacity') as StadiumSort };
+    const locked = playerSectionLocked(Astro.locals), q = locked ? new URLSearchParams() : Astro.url.searchParams, asked = q.get('sort') ?? '';
+    const view = { season: METRIC_YEAR, locked, sort: (Object.hasOwn(STADIUM_SORTS, asked) ? asked : 'capacity') as StadiumSort };
     try {
         const [rows, games] = await Promise.all([retrieveFbsStadiums(), retrieveHomeCrowds(METRIC_YEAR)]);
         if (!rows.length) throw new Error('no FBS team');
         const all = stadiums(rows, games);
         const conferences = [...new Set(all.map((s) => s.conference))].sort();
-        const conference = conferences.find((c) => c === Astro.url.searchParams.get('conference')) ?? null;
+        const conference = conferences.find((c) => c === q.get('conference')) ?? null;
         setCache(Astro, HOLD);
         return { ...view, conference, conferences, list: sortStadiums(all.filter((s) => !conference || s.conference === conference), view.sort) };
     } catch (e) {
@@ -285,12 +287,14 @@ export interface TerritoryProps {
     season: number; seasons: number[];
     /** null: the read failed. undefined: no schedule yet */
     board: TerritoryBoard | null | undefined;
+    /** a reader without Plus once it launched: this season's newest map and the teams with the most of it */
+    locked: boolean;
 }
 export async function prepareTerritory(Astro: AstroGlobal): Promise<TerritoryProps> {
-    const view = seasonOf(Astro, TERRITORY_FIRST_SEASON);
+    const view = { ...seasonOf(Astro, TERRITORY_FIRST_SEASON), locked: playerSectionLocked(Astro.locals) };
     try {
         const [rows, places] = await Promise.all([retrieveFbsGames(view.season), retrieveTeamPlaces()]);
-        const board = territory(rows, places, Astro.url.searchParams.get('week')) ?? undefined;
+        const board = territory(rows, places, view.locked ? null : Astro.url.searchParams.get('week')) ?? undefined;
         if (board) setCache(Astro, HOLD); else uncacheable(Astro);
         return { ...view, board };
     } catch (e) {

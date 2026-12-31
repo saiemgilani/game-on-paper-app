@@ -28,16 +28,18 @@ interface Props {
     filterName?: string
     /** 'plus-teasers': only the board's first `limit` rows reach the page (sorted and shaded as on the full board) */
     limit?: number
+    /** without Plus (set by the page): the only metric columns shown */
+    main?: string[]
     /** 'leaderboards-v2' (the page sets it on the boards it reads from team_summaries): the league's averages for the
      *  average row, and `sample`, the producer's `<metric>_n` column the read carries for the Plays column */
     v2?: { averages: LeagueAverageIndex; sample?: string }
 }
 
-const { season, category, metric, rows, filter, filterName, limit, v2, picker = true } = Astro.props;
+const { season, category, metric, rows, filter, filterName, limit, main, v2, picker = true } = Astro.props;
 const pool = LEAGUES[Astro.locals.league ?? 'cfb'].pool;
 const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, 'team_summaries', m) : undefined);
 // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
-const columns = teamBoardColumns(category, Astro.locals.league) ?? {};
+const columns = Object.fromEntries(Object.entries(teamBoardColumns(category, Astro.locals.league) ?? {}).filter(([k]) => !main || main.includes(k)));
 // the glossary's copy is the college one, so the NFL boards have their own ('nfl-metric-help', utils/nflMetricHelp.ts)
 const nfl = Astro.locals.league === 'nfl';
 const help = isFeatureEnabled('metric-help', Astro.locals) && (!nfl || isFeatureEnabled('nfl-metric-help', Astro.locals));

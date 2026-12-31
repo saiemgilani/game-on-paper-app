@@ -5,6 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { describe, expect, test } from 'vitest';
+import { checkFreePart, tableRows } from './helpers/plusLock';
 import { withoutRoot } from './helpers/astroRoot';
 import Territory from '../src/components/teamtools/Territory.astro';
 import { homeAreas, logoSpots, mapPaths, territory, usMap, type Holder, type TerritoryGameRow, type TerritoryPlaceRow } from '../src/utils/territory';
@@ -125,8 +126,8 @@ describe('territory', () => {
 });
 
 describe('the page', () => {
-    const page = async (board: unknown) => (await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) })).renderToString(Territory as any, {
-        props: { season: 2025, seasons: [2026, 2025], board } as any, request: new Request('https://gameonpaper.com/territory?season=2025'), locals: { league: 'cfb' } as any,
+    const page = async (board: unknown, locked = false) => (await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) })).renderToString(Territory as any, {
+        props: { season: 2025, seasons: [2026, 2025], board, locked } as any, request: new Request('https://gameonpaper.com/territory?season=2025'), locals: { league: 'cfb' } as any,
     });
     test('draws every holding, and says so when there is no map to draw', async () => {
         const board = territory(data.games['2025'], data.places, '5')!;
@@ -137,6 +138,15 @@ describe('the page', () => {
         expect(failed).toContain('The map is unavailable right now.');
         expect(early).toContain('The 2025 schedule is not out yet.');
         for (const html of [failed, early]) expect(html).not.toContain('id="territory-map"');
+    }, 60_000);
+    test('once Plus opened, a reader without it: the whole map and the ten teams with the most of it', async () => {
+        const board = territory(data.games['2025'], data.places, null)!, free = await page(board, true), whole = await page(board);
+        checkFreePart(free, whole, 'territory-plus');
+        const map = (h: string) => withoutRoot(h).split('id="territory-map"')[1].split('</svg>')[0];
+        expect(map(free)).toBe(map(whole));
+        expect(tableRows(free, 'territory-holders')).toEqual(tableRows(whole, 'territory-holders').slice(0, 10));
+        expect(whole).toContain('id="territory-captures"');
+        expect(free).not.toMatch(/id="territory-(captures|week|next|previous)"/);
     }, 60_000);
     test('the map\'s logos are low priority, and no file is smaller than its logo on a 2x screen', async () => {
         const map = withoutRoot(await page(territory(data.games['2025'], data.places, '0')!)).split('id="territory-map"')[1].split('<section')[0];

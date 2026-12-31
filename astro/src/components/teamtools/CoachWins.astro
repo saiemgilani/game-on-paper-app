@@ -1,7 +1,7 @@
 ---
 /**
  * Head coaches by wins above expected (/head-coaches, 'cfb-coach-wins'): over careers or in one season. utils/headCoaches.ts counts;
- * routes/headCoaches.ts reads. Once Plus launched, a reader without it gets the first careers and the Plus card.
+ * routes/headCoaches.ts reads. Once Plus launched, a reader without it gets this season's first coaches and the Plus card.
  */
 import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
@@ -16,12 +16,15 @@ import { SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { BEFORE_MIN_GAMES, CAREER_MIN_GAMES, COACH_FIRST_SEASON, EXPECTED_WINS_CHECK, SEASON_MIN_GAMES, SPLIT_MIN_GAMES, record, signed, type Measure } from '../../utils/headCoaches';
+import { PLUS_MARK } from '../../utils/plus';
 import { formatNumber, generateColorRampValue } from '../../utils/misc';
 
 type Props = CoachWinsProps;
 const { season, sort, seasons, rows, total, locked } = Astro.props;
 const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const url = (s: number | null, by: string) => { const q = new URLSearchParams({ ...(s !== null && { season: String(s) }), ...(by === 'rate' && { sort: by }) }).toString(); return `/head-coaches${q && `?${q}`}`; };
+// the bare address is a locked reader's free season board, so their careers need an address of their own: a Plus view, and careers once they have it
+const CAREERS_LOCKED = '/head-coaches?season=careers';
 const vs = (m: Measure | null) => (m ? signed(m.per12) : '—');
 const title = season === null ? 'College Football Coaches by Wins Above Expected' : `${season} College Football Coaches by Wins Above Expected`;
 const description = 'Which head coaches win more than an average coach would with the same roster talent against the same schedule.';
@@ -40,13 +43,13 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                 {seasons.length > 0 && (
                     <div class="d-flex gap-2">
                         <select id="coach-wins-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                            <option value={url(null, sort)} selected={season === null}>Careers</option>
-                            {seasons.map((s) => <option value={url(s, sort)} selected={s === season}>{s}</option>)}
+                            <option value={locked ? CAREERS_LOCKED : url(null, sort)} selected={season === null}>Careers{locked && PLUS_MARK}</option>
+                            {seasons.map((s) => <option value={url(s, sort)} selected={s === season}>{s}{locked && s !== season && PLUS_MARK}</option>)}
                         </select>
-                        <select id="coach-wins-sort" class="form-select form-select-md w-auto" aria-label="Order" onchange={SELECT_NAV}>
+                        {!locked && <select id="coach-wins-sort" class="form-select form-select-md w-auto" aria-label="Order" onchange={SELECT_NAV}>
                             <option value={url(season, 'total')} selected={sort === 'total'}>Most Wins Above Expected</option>
                             <option value={url(season, 'rate')} selected={sort === 'rate'}>Most Per 12 Games</option>
-                        </select>
+                        </select>}
                     </div>
                 )}
             </div>
@@ -60,9 +63,9 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                         <thead><tr>
                             <th class="text-left">Coach</th>
                             <th class="text-center"><abbr title="Wins less expected wins">Above expected</abbr></th>
-                            <th class="text-center"><abbr title="Wins above expected for each 12 games">Per 12 games</abbr></th>
+                            {!locked && <th class="text-center"><abbr title="Wins above expected for each 12 games">Per 12 games</abbr></th>}
                             <th class="text-center"><abbr title="Record in the games that have an expected chance">Record</abbr></th>
-                            <th class="text-center"><abbr title="Wins an average coach would have with the same talent and schedule">Expected</abbr></th>
+                            {!locked && <th class="text-center"><abbr title="Wins an average coach would have with the same talent and schedule">Expected</abbr></th>}
                             {season === null && <th class="text-center"><abbr title={`Wins above expected per 12 games when the coach's roster had more talent than the opponent's, from ${SPLIT_MIN_GAMES} such games`}>More talent</abbr></th>}
                             {season === null && <th class="text-center"><abbr title={`Wins above expected per 12 games when the coach's roster had less talent than the opponent's, from ${SPLIT_MIN_GAMES} such games`}>Less talent</abbr></th>}
                             {season === null && <th class="text-center"><abbr title={`Wins above expected per 12 games, less that of the last coach before with ${BEFORE_MIN_GAMES} games at the same school`}>Vs. coach before</abbr></th>}
@@ -72,9 +75,9 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                             <tr>
                                 <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><HeadCoachName coach={r.coach} slug={r.slug} /></td>
                                 <td class:list={['text-center numeral', sort === 'total' && shade(i)]}>{signed(r.measure.above)}</td>
-                                <td class:list={['text-center numeral', sort === 'rate' && shade(i)]}>{signed(r.measure.per12)}</td>
+                                {!locked && <td class:list={['text-center numeral', sort === 'rate' && shade(i)]}>{signed(r.measure.per12)}</td>}
                                 <td class="text-center numeral text-nowrap">{record(r.measure)}</td>
-                                <td class="text-center numeral">{formatNumber(r.measure.expected, 1, 1)}</td>
+                                {!locked && <td class="text-center numeral">{formatNumber(r.measure.expected, 1, 1)}</td>}
                                 {season === null && <td class="text-center numeral">{vs(r.more)}</td>}
                                 {season === null && <td class="text-center numeral">{vs(r.less)}</td>}
                                 {season === null && <td class="text-center numeral">{r.before === null ? '—' : signed(r.before)}</td>}
