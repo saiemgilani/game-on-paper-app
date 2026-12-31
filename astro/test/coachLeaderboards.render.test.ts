@@ -666,6 +666,8 @@ describe('once Plus opened, a reader without it (owner 2026-12-31)', () => {
             expect(got).not.toContain('<thead');
             // this season, the free board, leads the list
             expect(got).toMatch(new RegExp(`id="coach-season"[^>]*>\\s*<option[^>]*>${METRIC_YEAR}<[\\s\\S]*>Career \\(Plus\\)`));
+            // and the careers page says it is the one open
+            expect(/<option[^>]* selected[^>]*>Career \(Plus\)/.test(got)).toBe(!('season' in opts));
         }
     }, 60_000);
 });

@@ -208,7 +208,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                                 {seasons.map((y) => (
                                     <option value={spanHref(leaguePath(league, `/year/${y}/coaches/${board}`))} selected={y === season}>{y}{locked && y !== METRIC_YEAR && PLUS_MARK}</option>
                                 ))}
-                                {locked && <option value={spanHref(careerUrl)}>Career{PLUS_MARK}</option>}
+                                {locked && <option value={spanHref(careerUrl)} selected={careers}>Career{PLUS_MARK}</option>}
                                 {hasAllTime && allTimeMark && <option data-flag="coach-all-time" value={spanHref(careerUrl, 'seasons')} selected={allTime}>All-Time{allTimeMark}</option>}
                             </select>
                         </div>
