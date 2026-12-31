@@ -188,7 +188,7 @@
   {
    "id": "player",
    "title": "Player stats",
-   "lead": "Jack's starting point, player charts in the chart builder as Plus, is already how it's built.",
+   "lead": "Player charts in the chart builder are already built as Plus.",
    "items": [
     {
      "id": "weekly",
@@ -347,7 +347,7 @@
   {
    "id": "proj",
    "title": "Projections",
-   "lead": "Projections and lines are Plus from the first row. No line or record against the spread goes on sale until counsel answers.",
+   "lead": "Projections and lines are Plus from the first row. No line or record against the spread is for sale yet.",
    "items": [
     {
      "id": "schedule",
@@ -442,7 +442,7 @@
       {
        "id": "plus",
        "title": "Make the basketball ones Plus too",
-       "note": "The same rule for every sport. Spread records still wait on counsel before they can be sold."
+       "note": "The same rule for every sport. Spread records are not for sale yet."
       },
       {
        "id": "free",
@@ -493,7 +493,7 @@
      "title": "Our number beside the market's",
      "locked": "Basketball: our price beside the market's on game pages is Pro, with player props and every book's odds.",
      "free": "Football: the same comparison is Plus, on Lines.",
-     "now": "Public today: no, and none of it is for sale until counsel answers.",
+     "now": "Public today: no, and none of it is for sale yet.",
      "rec": "plus",
      "options": [
       {
@@ -905,7 +905,7 @@
      "id": "nfl-ngs",
      "level": "s",
      "name": "NFL Next Gen Stats boards",
-     "what": "The season board is free, one week's board is Plus. Waits on counsel, since the NFL owns the data",
+     "what": "The season board is free, one week's board is Plus. Not for sale yet",
      "path": "/nfl/year/2026/ngs/passing",
      "question": "weekly"
     },
@@ -2213,7 +2213,7 @@
      "id": "pro-budget",
      "level": "r",
      "name": "Roster budget",
-     "what": "Split an amount by position beside what schools usually spend. Waits on counsel for the pay figures",
+     "what": "Split an amount by position beside what schools usually spend. Not for sale yet",
      "path": "",
      "question": ""
     },
