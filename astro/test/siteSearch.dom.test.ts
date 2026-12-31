@@ -81,3 +81,38 @@ test('Ctrl+K does not escape an active ARIA modal', async () => {
         expect(document.activeElement).toBe(button);
     } finally { await unmount(app); }
 });
+
+test("with the regrouped menu the search finds the league's pages, asked for once", async () => {
+    vi.useFakeTimers();
+    const list = `<main id="all-pages"><section><h2>Season</h2><ul>
+        <li><a href="/stadiums">Travel: Stadiums</a></li><li><a href="/territory">Travel: Territory</a></li></ul></section>
+        <section><h2>Scores</h2><ul><li><a href="/tv">TV schedule</a></li><li><a href="/scoreboard">Scoreboard</a></li></ul></section>
+        <section><h2>Every year</h2><ul><li><a href="/year/2025/teams">2025</a></li></ul></section></main>`;
+    const fetcher = vi.fn(async (url: string, _init?: RequestInit) => url === '/pages'
+        ? new Response(list) : Response.json([], { headers: { 'X-GOP-Search': 'ok' } }));
+    vi.stubGlobal('fetch', fetcher);
+    const header = document.body.appendChild(document.createElement('header'));
+    header.innerHTML = '<ul><li data-flag="site-menu"><a href="/pages">All pages</a></li></ul>';
+    const target = header.appendChild(document.createElement('div'));
+    const app = mount(SiteSearch, { target });
+    flushSync();
+    const input = target.querySelector('input')!;
+    expect(input.placeholder).toBe('Teams, players, pages');
+    const ask = async (q: string) => {
+        input.value = q;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(200);
+        await tick();
+        return [...target.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('href') ?? o.querySelector('a')?.getAttribute('href'));
+    };
+    try {
+        input.focus();
+        expect(await ask('stadiums')).toEqual(['/stadiums']);
+        expect(target.textContent).toContain('Pages');
+        expect(target.textContent).toContain('CFB · Season');
+        expect(await ask('tv')).toEqual(['/tv']);
+        expect(await ask('travel')).toEqual(['/stadiums', '/territory']);
+        expect(await ask('zzz')).toEqual([]);
+        expect(fetcher.mock.calls.filter(([url]) => url === '/pages')).toHaveLength(1);
+    } finally { await unmount(app); }
+});

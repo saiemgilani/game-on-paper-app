@@ -9,7 +9,7 @@
 
 <script lang="ts">
     import { onMount, tick } from 'svelte';
-    import { toolSearch } from './toolSearch';
+    import { allPagesLink, toolSearch } from './toolSearch';
     import { carryAdminParams } from '../../utils/adminView';
     import { keepPreviewSurface } from '../../utils/preview';
 
@@ -22,8 +22,9 @@
 
     let q = $state('');
     let hits: Hit[] = $state([]);
+    let pages: { doc: Document; league: string } | undefined = $state.raw(); // the regrouped menu's page list
     // No placeholder for another group on public pages or before a matching query.
-    const groups = $derived(hits[0]?.type === 'tool' ? [['tool', 'Tools'] as const, ...GROUPS] : GROUPS);
+    const groups = $derived(hits[0]?.type === 'tool' ? [['tool', pages ? 'Pages' : 'Tools'] as const, ...GROUPS] : GROUPS);
     let failed = $state(false);
     let returnTo: HTMLElement | null = null;
     let answered = $state(''); // the query `hits` answers
@@ -43,7 +44,22 @@
     let form: HTMLFormElement;
     let input: HTMLInputElement;
 
+    // The regrouped menu's list of every page, asked for once, when the box is first used.
+    let asked: Promise<void> | undefined;
+    function readPages(): Promise<void> | undefined {
+        const link = allPagesLink(document);
+        if (!link || pages) return;
+        return (asked ??= (async () => {
+            try {
+                const res = await fetch(keepPreviewSurface(link.getAttribute('href')!, window.location.pathname), { signal: AbortSignal.timeout(4000) });
+                if (res.ok) pages = { doc: new DOMParser().parseFromString(await res.text(), 'text/html'), league };
+            } catch { /* the next search asks again */ }
+            asked = undefined;
+        })());
+    }
+
     onMount(() => {
+        if (allPagesLink(document)) input.placeholder = 'Teams, players, pages';
         if (document.querySelector('.task-ready #task-navigation')) {
             input.placeholder = 'Teams, players, tools';
             for (const control of [input, toggle]) {
@@ -97,7 +113,12 @@
             failed = false;
             open = true;
         }
-        const tools = toolSearch(document, term).map(h => ({ ...h, href: carryAdminParams(h.href, page) }));
+        const reading = readPages();
+        if (reading) {
+            await reading;
+            if (request.signal.aborted) return;
+        }
+        const tools = toolSearch(document, term, pages).map(h => ({ ...h, href: carryAdminParams(h.href, page) }));
         if (tools.length) {
             hits = tools;
             answered = term;
@@ -246,7 +267,7 @@
     data-bs-popper={panel ? 'none' : undefined}
     bind:this={form}
     onsubmit={onsubmit}
-    onfocusin={() => (open = true)}
+    onfocusin={() => { open = true; void readPages(); }}
     {onfocusout}
 >
     <!-- 16px text (no zoom on focus) and 50px tall in the phone menu, 34px on a desktop row.
