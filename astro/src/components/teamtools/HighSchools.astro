@@ -44,7 +44,7 @@ const s = v?.school ?? null;
 const top = (h: HighSchool) => { const [c, next] = collegesOf(h); return c && c.n > 1 ? `${cleanTextForTeam(c.name, c.id)} ${c.n}${next && next.n === c.n ? ' (tied)' : ''}` : '—'; };
 const missing = !!v && !v.locked && !s && !!Astro.url.searchParams.get('school');
 const title = 'High Schools in College Football';
-const description = 'Which high schools send the most players to Division I college football, with their colleges and NFL Draft picks.';
+const description = `Which high schools send the most players to Division I college football${v?.locked ? '' : ', with their colleges and NFL Draft picks'}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-schools', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/high-schools" breadcrumbs={breadcrumbs} canonicalPath="/high-schools">
