@@ -44,6 +44,8 @@ export function fault({ status, body }) {
     if (!Array.isArray(games?.nodes)) return 'no games list';
     if (games.pageInfo?.hasNextPage !== false) return 'more than 25 games';
     if (!games.nodes.length) return 'no games';
+    const bad = games.nodes.findIndex((g) => !Array.isArray(g?.plays?.nodes) || g.plays.nodes.some((p) => p === null || typeof p !== 'object'));
+    if (bad >= 0) return `game ${games.nodes[bad]?.id ?? bad + 1} has no list of plays`;
     const long = games.nodes.find((g) => g.plays?.pageInfo?.hasNextPage !== false);
     return long ? `game ${long.id} has more than 300 plays` : null;
 }

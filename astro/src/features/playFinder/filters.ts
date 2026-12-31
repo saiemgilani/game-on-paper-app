@@ -153,7 +153,8 @@ const RESULT: Record<Exclude<PlayFilter['result'], ''>, (p: FinderPlay) => boole
     first: (p) => isSnap(p) && !p.turnover && (/touchdown/i.test(p.type) || (p.yards !== null && p.distance !== null && p.yards >= p.distance)),
     short: (p) => isSnap(p) && !p.turnover && !/touchdown/i.test(p.type) && p.yards !== null && p.distance !== null && p.yards < p.distance,
     big: (p) => isSnap(p) && !p.turnover && p.yards !== null && p.yards >= 20,
-    loss: (p) => isSnap(p) && !p.turnover && p.yards !== null && p.yards < 0,
+    // a turnover's yards can be the return's, but a sack's are the sack's
+    loss: (p) => isSnap(p) && (!p.turnover || RESULT.sack(p)) && p.yards !== null && p.yards < 0,
     // a sack that ends in a fumble has the recovery's type: only its text says sacked
     sack: (p) => /\bsack/i.test(p.type) || (p.pass && !isPenalty(p) && /\bsacked\b/i.test(p.text ?? '')),
     inc: (p) => /incompletion/i.test(p.type),
@@ -185,6 +186,34 @@ const SCORE: Record<Exclude<PlayFilter['score'], ''>, (lead: number) => boolean>
 /** A name as it is compared: no accents, no punctuation, lower case ("Ja'Marr" and "JaMarr" are one). */
 export const foldName = (name: string): string => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
+const SUFFIX = / (jr|sr|ii|iii|iv|v)$/;
+/** "G.Bernard" or "Ja.Smith", but not "T.J. Hockenson": the start of a first name and the rest. */
+const SHORT_NAME = /^(\p{L}{1,3})\.\s*(?!\p{L}\.)(.+)$/u;
+const namesOf = (p: FinderPlay): string[] => [p.passer, p.rusher, p.receiver].filter((n): n is string => !!n);
+
+/**
+ * Some rows shorten a player's first name to an initial. This gives the full name the same team's other plays use,
+ * and the name as it is when none or more than one of them fits.
+ */
+export function fullNames(games: readonly FinderGame[]): (name: string, offense: FinderPlay['offense']) => string {
+    // by team and last name: each full name, keyed without its suffix so "Luther Burden" and "Luther Burden III" are one
+    const known = new Map<string, Map<string, string>>();
+    for (const { plays } of games) for (const p of plays) for (const n of namesOf(p)) {
+        const plain = foldName(n).replace(SUFFIX, ''), space = plain.indexOf(' ');
+        if (space < 0 || SHORT_NAME.test(n)) continue;
+        const key = `${p.offense}:${plain.slice(space + 1)}`;
+        const mine = known.get(key) ?? new Map<string, string>();
+        known.set(key, mine);
+        if (n.length > (mine.get(plain)?.length ?? 0)) mine.set(plain, n);
+    }
+    return (name, offense) => {
+        const [, first, last] = SHORT_NAME.exec(name) ?? [];
+        if (!first) return name;
+        const fits = [...(known.get(`${offense}:${foldName(last).replace(SUFFIX, '')}`) ?? [])].filter(([plain]) => plain.startsWith(foldName(first)));
+        return fits.length === 1 ? fits[0][1] : name;
+    };
+}
+
 /** A down, a distance or a spot is a scrimmage play's: a kickoff's row says 1st and 10 and a try's says nothing real. */
 const isScrimmage = (p: FinderPlay) => p.down !== null && p.down > 0 && !TRY.test(p.type) && !/kickoff|extra point/i.test(p.type);
 
@@ -194,6 +223,7 @@ export const opponentOf = (game: FinderGame, team: number): FinderSide => (game.
 export function findPlays(games: readonly FinderGame[], team: number, filter: PlayFilter): FoundPlay[] {
     const found: FoundPlay[] = [];
     const name = foldName(filter.player);
+    const full = name ? fullNames(games) : null;
     for (const game of games) {
         if (filter.opp !== null && opponentOf(game, team).id !== filter.opp) continue;
         const isHome = game.home.id === team;
@@ -211,7 +241,7 @@ export function findPlays(games: readonly FinderGame[], team: number, filter: Pl
             if (filter.dist && (play.distance === null || !DISTANCE[filter.dist](play.distance))) continue;
             if (filter.spot && (play.toGoal === null || !SPOT[filter.spot](play.toGoal))) continue;
             if (filter.score && !SCORE[filter.score](before)) continue;
-            if (name && ![play.passer, play.rusher, play.receiver].some((n) => n !== null && foldName(n).includes(name))) continue;
+            if (full && !namesOf(play).some((n) => foldName(n).includes(name) || foldName(full(n, play.offense)).includes(name))) continue;
             found.push({ play, game });
         }
     }
@@ -225,10 +255,10 @@ export function findPlays(games: readonly FinderGame[], team: number, filter: Pl
 
 /** The passers, runners and receivers of a team's plays, for the name box's suggestions. */
 export function playersOf(games: readonly FinderGame[], team: number, side: PlayFilter['side']): string[] {
-    const names = new Set<string>();
+    const names = new Set<string>(), full = fullNames(games);
     for (const { plays } of games) for (const p of plays) {
         if (side !== 'both' && (p.offense === team) !== (side === '')) continue;
-        for (const n of [p.passer, p.rusher, p.receiver]) if (n) names.add(n);
+        for (const n of namesOf(p)) names.add(full(n, p.offense));
     }
     return [...names].sort((a, b) => a.localeCompare(b));
 }

@@ -5,13 +5,15 @@ import type { RevenueAnswer } from '../resources/revenue';
 import { add, byId, el, fill, type Cell } from './adminCustomersTab';
 import { easternMonth, type MonthRow } from './revenue';
 
-/** An amount in the currency's minor unit, as money. */
+// The decimals in Stripe's amounts (docs.stripe.com/currencies): two but for these. Not Intl's, which has none for HUF, COP or ISK.
+const NO_DECIMALS = /^(bif|clp|djf|gnf|jpy|kmf|krw|mga|pyg|rwf|vnd|vuv|xaf|xof|xpf)$/i;
+const THREE_DECIMALS = /^(bhd|jod|kwd|omr|tnd)$/i;
+
+/** An amount in Stripe's minor unit, as money. */
 export function amountText(amount: number, currency: string): string {
+    const places = NO_DECIMALS.test(currency) ? 0 : THREE_DECIMALS.test(currency) ? 3 : 2;
     try {
-        const f = new Intl.NumberFormat('en-US', { style: 'currency', currency });
-        // Stripe sends these two with two decimals though they have none
-        const places = /^(isk|ugx)$/i.test(currency) ? 2 : f.resolvedOptions().maximumFractionDigits ?? 2;
-        return f.format(amount / 10 ** places);
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount / 10 ** places);
     } catch { return `${(amount / 100).toFixed(2)} ${currency.toUpperCase()}`; }  // a code Intl does not know
 }
 
@@ -39,6 +41,7 @@ export function revenueNotes(r: Good<RevenueAnswer['revenue']>): string[] {
     const out: string[] = [];
     if (r.unread.length) out.push(`${r.unread.join(' ')} No net figure is shown without it.`);
     if (r.capped.length) out.push(`There are more ${r.capped.join(' and ')} than this page reads, so the months marked incomplete are missing some.`);
+    if (r.capped.includes('invoices')) out.push('An invoice paid more than 90 days after it was made can be missing from a later month too.');
     for (const h of r.byHand) out.push(`${amountText(h.amount, h.currency)} of the ${h.currency.toUpperCase()} paid, on ${count(h.invoices, 'invoice')}, is not from a plan bought on the site.`);
     if (r.outside) out.push(`${count(r.outside, 'invoice')} ${r.outside === 1 ? 'has' : 'have'} money marked as paid outside Stripe. Check ${r.outside === 1 ? 'it' : 'those'} in Stripe.`);
     return out;

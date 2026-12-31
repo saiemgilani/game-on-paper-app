@@ -31,7 +31,7 @@ import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { PLAY_FINDER_DOCUMENT, PLAY_FINDER_GAMES, PLAY_FINDER_PLAYS, teamSeasonPlays } from '../src/features/playFinder/data';
-import { findPlays, foldName, parsePlayFilter, playersOf, playHref, PLAYER_MAX, type PlayLeague } from '../src/features/playFinder/filters';
+import { findPlays, foldName, fullNames, parsePlayFilter, playersOf, playHref, PLAYER_MAX, type PlayLeague } from '../src/features/playFinder/filters';
 import { DOCUMENT as LOAD_DOCUMENT, fault, grade, limitMs } from '../scripts/play-finder-load.mjs';
 
 const expires = new Date(Date.now() + 30 * 86_400_000).toISOString();
@@ -225,6 +225,39 @@ describe('which plays match (real rows)', () => {
         expect(await find('player=nobody')).toHaveLength(0);
     });
 
+    test('a shortened name is the player whose full name the team\'s other plays use', async () => {
+        const bernard = await find('side=def&player=Germie%20Bernard');
+        expect(bernard).toHaveLength(11);
+        expect(bernard.find(({ play, game }) => game.id === 401777351 && play.number === 147)?.play).toMatchObject({ offense: ALABAMA });
+        const { data } = await teamSeasonPlays('cfb', 2025, GEORGIA, 2026), listed = playersOf(data, GEORGIA, 'def');
+        expect(listed).toContain('Germie Bernard');
+        expect(listed).not.toContain('G.Bernard');
+        const bears = playersOf((await teamSeasonPlays('nfl', 2025, PACKERS, 2026)).data, PACKERS, 'def');
+        expect(bears).toEqual(expect.arrayContaining(['Cole Kmet', 'Luther Burden III']));
+        expect(bears.filter((n) => /^\p{L}\./u.test(n))).toEqual([]);
+    });
+
+    test('a shortened name that fits two players, or none, or another team\'s, stays as it is', async () => {
+        const [game] = (await teamSeasonPlays('cfb', 2025, GEORGIA, 2026)).data;
+        const row = (offense: number, receiver: string) => ({ ...game.plays[0], offense, passer: null, rusher: null, receiver });
+        const full = fullNames([{ ...game, plays: [row(61, 'Jaylen Smith'), row(61, 'Jordan Smith Jr.'), row(61, 'T.J. Moore'), row(61, 'Luther Burden'), row(61, 'Luther Burden III'), row(333, 'Chris Jones')] }]);
+        expect(full('J.Smith', 61)).toBe('J.Smith');
+        expect(full('Jo.Smith', 61)).toBe('Jordan Smith Jr.');
+        expect(full('C.Jones', 61)).toBe('C.Jones');
+        expect(full('C.Jones', 333)).toBe('Chris Jones');
+        expect(full('T.Moore', 61)).toBe('T.J. Moore');
+        expect(full('T.J. Moore', 61)).toBe('T.J. Moore');
+        expect(full('L.Burden', 61)).toBe('Luther Burden III');
+    });
+
+    test('a sack that ends in a turnover lost yards; a turnover\'s return did not', async () => {
+        const lost = await find('result=loss');
+        expect(lost.find(({ play, game }) => game.id === 401769073 && play.number === 143)?.play).toMatchObject({ yards: -10, turnover: true });
+        const { play, game } = lost.find(({ play }) => !play.turnover && !/sack/i.test(`${play.type} ${play.text}`))!;
+        const as = (turnover: boolean) => findPlays([{ ...game, plays: [{ ...play, turnover }] }], GEORGIA, parse('result=loss'));
+        expect([as(false).length, as(true).length]).toEqual([1, 0]);
+    });
+
     test('a down never matches a kickoff, and a timeout is never a play', async () => {
         expect((await find('side=both&down=1')).filter(({ play }) => /kickoff/i.test(play.type))).toHaveLength(0);
         expect((await find('side=both', 'nfl')).filter(({ play }) => /timeout|warning/i.test(play.type))).toHaveLength(0);
@@ -314,6 +347,8 @@ describe('the load test', () => {
         const whole = { id: '1', plays: { nodes: [], pageInfo: page(false) } };
         expect(fault(answer([whole]))).toBeNull();
         expect(fault(answer([whole, { id: '2', plays: { nodes: [], pageInfo: page(true) } }]))).toBe('game 2 has more than 300 plays');
+        for (const nodes of [undefined, null, {}, [null]]) expect(fault(answer([whole, { id: '2', plays: { nodes, pageInfo: page(false) } }]))).toBe('game 2 has no list of plays');
+        expect(fault(answer([null]))).toBe('game 1 has no list of plays');
         expect(fault(answer([whole], true))).toBe('more than 25 games');
         expect(fault(answer([]))).toBe('no games');
         expect(fault({ status: 429, body: null })).toBe('HTTP 429');

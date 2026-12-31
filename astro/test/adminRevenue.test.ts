@@ -61,7 +61,7 @@ describe('revenue by month', () => {
     test('only paid invoices with money in them count, and only refunds that were sent', () => {
         const r = revenue({
             invoices: [invoice({ amount_paid: 0 }), invoice({ status: 'open' }), invoice({ status: 'void' }), invoice({ paid: '2025-12-31T12:00:00Z' }), invoice()],
-            refunds: [refund({ status: 'failed' }), refund({ status: 'canceled' }), refund({ status: 'requires_action' }), refund({ status: 'pending', amount: 200 })],
+            refunds: [refund({ status: 'failed' }), refund({ status: 'canceled' }), refund({ status: 'requires_action' }), refund({ status: 'pending', pending_reason: 'insufficient_funds' }), refund({ status: 'pending', pending_reason: 'processing', amount: 150 }), refund({ status: 'pending', amount: 50 })],
         });
         expect(r.totals).toMatchObject([{ payments: 1, paid: 5500, refunds: 200, net: 5300 }]);
     });
@@ -101,10 +101,18 @@ describe('what a dispute moved', () => {
         expect(disputeMoves(dispute({ status: 'warning_needs_response' }))).toEqual([]);
         expect(disputeMoves(dispute({ status: 'needs_response', balance_transactions: [] }))).toEqual([]);
     });
-    test('with the withdrawal in another currency the disputed amount stands in, unless it was won', () => {
-        const other = [txn(-4000, '2026-11-21T12:00:00Z', 'usd')];
-        expect(disputeMoves(dispute({ currency: 'cad', status: 'lost', balance_transactions: other }))).toEqual([{ at: sec('2026-11-20T12:00:00Z'), amount: 5500 }]);
-        expect(disputeMoves(dispute({ currency: 'cad', status: 'won', balance_transactions: other }))).toEqual([]);
+    test('moved in another currency, the disputed amount stands in for each move, in the month of each', () => {
+        const taken = txn(-4000, '2026-09-21T12:00:00Z', 'usd'), back = txn(3900, '2026-11-21T12:00:00Z', 'usd');
+        const lost = dispute({ currency: 'cad', status: 'lost', balance_transactions: [taken] }), won = dispute({ currency: 'cad', status: 'won', balance_transactions: [taken, back] });
+        expect(disputeMoves(lost)).toEqual([{ at: sec('2026-09-21T12:00:00Z'), amount: 5500 }]);
+        expect(disputeMoves(won)).toEqual([{ at: sec('2026-09-21T12:00:00Z'), amount: 5500 }, { at: sec('2026-11-21T12:00:00Z'), amount: -5500 }]);
+        expect(revenue({ disputes: [won] }).rows.map((r) => [r.month, r.disputes])).toEqual([['2026-12', 0], ['2026-11', -5500], ['2026-10', 0], ['2026-09', 5500]]);
+    });
+    test('with no list of moves the disputed amount counts on the day it opened, unless it was won', () => {
+        for (const balance_transactions of [null, [null]]) {
+            expect(disputeMoves(dispute({ status: 'lost', balance_transactions }))).toEqual([{ at: sec('2026-11-20T12:00:00Z'), amount: 5500 }]);
+            expect(disputeMoves(dispute({ status: 'won', balance_transactions }))).toEqual([]);
+        }
     });
 });
 
@@ -133,11 +141,14 @@ const CHECK = { at: NOW - 60 * 60_000, paying: 12, started: 1, canceled: 0, hand
     paidNoAccess: [{ sub: 'sub_1A', customer: 'cus_1', why: 'active, no stored row' }], accessNoPayment: [{ sub: 'sub_2B', customer: null, why: 'canceled in Stripe' }] };
 
 describe('the words', () => {
-    test('amounts use the currency\'s own minor unit', () => {
+    test('amounts use Stripe\'s minor unit for the currency', () => {
         expect(amountText(123_456, 'usd')).toBe('$1,234.56');
         expect(amountText(-1000, 'usd')).toBe('-$10.00');
         expect(amountText(500, 'jpy')).toBe('¥500');
         expect(amountText(500, 'isk')).toMatch(/^ISK\s5$/);
+        // two decimals in Stripe, none in Intl
+        expect(amountText(17_500, 'huf')).toMatch(/^HUF\s175(\.00)?$/);
+        expect(amountText(5000, 'kwd')).toMatch(/^KWD\s5\.000$/);
         expect(amountText(500, '??')).toBe('5.00 ??');
     });
     test('the month table names the month in progress, an incomplete one and what was not read', () => {
@@ -148,6 +159,8 @@ describe('the words', () => {
             ['Total (incomplete)', 'USD', '2', '$110.00', 'not read', '0', 'not read'],
         ]);
         expect(revenueNotes({ ...r, capped: ['invoices'], unread: ['The site\'s Stripe key isn\'t allowed to read refunds.'] }).join(' ')).toContain('No net figure is shown without it.');
+        expect(revenueNotes({ ...r, capped: ['invoices'], unread: [] }).join(' ')).toContain('paid more than 90 days after it was made');
+        expect(revenueNotes({ ...r, capped: ['refunds'], unread: [] }).join(' ')).not.toContain('90 days');
     });
     test('the stored check says when it ran, when it is late, short or failed', () => {
         expect(checkLine(null, NOW)).toContain('has not run yet');
@@ -211,7 +224,9 @@ describe('POST /admin/api/revenue', () => {
         expect(calls.map((c) => c.init.method)).toEqual(Array(5).fill('GET'));
         const inv = calls.find((c) => c.url.pathname === '/v1/invoices')!.url.searchParams;
         expect(inv.get('status')).toBe('paid');
-        expect(Number(inv.get('created[gte]'))).toBe(sec('2026-01-01T00:00:00Z') - 90 * 86_400);
+        // by the day they were made, so no date: one made long before the window can be paid inside it
+        expect(inv.has('created[gte]')).toBe(false);
+        expect(Number(calls.find((c) => c.url.pathname === '/v1/refunds')!.url.searchParams.get('created[gte]'))).toBe(sec('2026-01-01T00:00:00Z'));
         expect(d).toMatchObject({ ok: true, test: false, revenue: { capped: [], unread: [], totals: [{ paid: 5500, refunds: 1000, net: 4500 }] }, mrr: { capped: false, rows: [{ active: { subscriptions: 1, amount: 458 } }] }, check: CHECK });
         expect(text).not.toMatch(/example\.com|cus_NeZ|rk_live/);
     });

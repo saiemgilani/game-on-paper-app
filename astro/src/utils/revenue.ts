@@ -55,20 +55,22 @@ export function monthsTo(now: number, n = REVENUE_MONTHS): string[] {
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const cur = (v: unknown): string => (typeof v === 'string' && v ? v.toLowerCase() : 'usd');
 
-/** Refunds that sent no money back: Stripe's failed and canceled ones, and one still waiting for the customer. */
+/** Refunds that sent no money back: Stripe's failed and canceled ones, and one still waiting for the customer or for our balance to cover it. */
 const NOT_SENT = new Set(['failed', 'canceled', 'requires_action']);
+const sent = (r: any): boolean => !NOT_SENT.has(r?.status) && !(r?.status === 'pending' && r.pending_reason === 'insufficient_funds');
 /** Disputes that took no money, or gave it back: inquiries, won, prevented and refunded ones. */
 const KEPT = new Set(['warning_needs_response', 'warning_under_review', 'warning_closed', 'won', 'prevented', 'charge_refunded']);
 
 /**
  * What a dispute moved, by the time it moved. Stripe lists the withdrawal and any return as balance transactions,
  * so a dispute on a refunded charge takes off only what was really taken. Those are in the account's own currency:
- * when it isn't the dispute's, the disputed amount stands in, by status and by the day the dispute opened.
+ * when it isn't the dispute's, the disputed amount stands in for each, on its own day. With no list to go by, the
+ * disputed amount counts by status, on the day the dispute opened.
  */
 export function disputeMoves(d: any): { at: number; amount: number }[] {
     const txns: any[] | null = Array.isArray(d?.balance_transactions) ? d.balance_transactions : null;
-    if (txns?.every((t) => t && typeof t === 'object' && cur(t.currency) === cur(d?.currency))) {
-        return txns.map((t) => ({ at: num(t.created), amount: -num(t.amount) }));
+    if (txns?.every((t) => t && typeof t === 'object')) {
+        return txns.map((t) => ({ at: num(t.created), amount: cur(t.currency) === cur(d.currency) ? -num(t.amount) : -Math.sign(num(t.amount)) * num(d.amount) }));
     }
     return KEPT.has(d?.status) ? [] : [{ at: num(d?.created), amount: num(d?.amount) }];
 }
@@ -119,7 +121,7 @@ export function monthlyRevenue(o: RevenueInput, now: number): { rows: MonthRow[]
     }
     for (const r of o.refunds ?? []) {
         const m = easternMonth(num(r?.created));
-        if (inWindow.has(m) && !NOT_SENT.has(r?.status) && num(r?.amount) > 0) at(cur(r.currency), m).refunds += r.amount;
+        if (inWindow.has(m) && sent(r) && num(r?.amount) > 0) at(cur(r.currency), m).refunds += r.amount;
     }
     for (const d of o.disputes ?? []) {
         for (const v of disputeMoves(d)) {

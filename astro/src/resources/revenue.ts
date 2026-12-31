@@ -11,7 +11,7 @@ import { monthlyRecurring, monthlyRevenue, monthsTo, type MrrResult, type Revenu
 /** Pages of 100 read from each list. A list with more is cut there, and the tab says so. */
 export const REVENUE_PAGES = { invoices: 10, refunds: 5, disputes: 3, subscriptions: 10 } as const;
 type List = keyof typeof REVENUE_PAGES;
-/** An invoice is listed by the day it was made and counted by the day it was paid: read this much further back. */
+/** When the invoice list is cut: how long after the oldest one read an unread invoice may still have been paid. */
 const PAID_LATE_S = 90 * 86_400;
 
 export type RevenueAnswer = {
@@ -70,7 +70,8 @@ export async function readRevenue(now = Date.now()): Promise<RevenueAnswer> {
     // the window's first month begins in Eastern time, after this
     const from = Date.parse(`${monthsTo(now)[0]}-01T00:00:00Z`) / 1000;
     const [invoices, refunds, disputes, active, pastDue, check] = await Promise.all([
-        read('invoices', { status: 'paid', 'created[gte]': String(from - PAID_LATE_S) }),
+        // no date: an invoice is listed by the day it was made and can be paid long after
+        read('invoices', { status: 'paid' }),
         read('refunds', { 'created[gte]': String(from) }),
         // no date: a dispute can take or return money months after it opens
         read('disputes', {}),
@@ -88,7 +89,7 @@ export async function readRevenue(now = Date.now()): Promise<RevenueAnswer> {
             invoices: invoices.data,
             refunds: 'error' in refunds ? null : refunds.data,
             disputes: 'error' in disputes ? null : disputes.data,
-            // an unread invoice can be paid up to PAID_LATE_S after it was made, and an unread dispute can move money in any month
+            // an unread invoice is taken as paid within PAID_LATE_S of the day it was made (the page says so), and an unread dispute can move money in any month
             cappedAt: capped.map(([n, l]) => (n === 'disputes' ? now / 1000 : l.data.at(-1).created + (n === 'invoices' ? PAID_LATE_S : 0))),
         };
         revenue = {
