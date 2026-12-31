@@ -83,7 +83,7 @@ const FOOTBALL: readonly SiteSection[] = [
             tab('Last three seasons', '/head-coaches/recent', 'cfb-coach-recent', CFB),
         ] },
         { label: 'Conferences', tabs: [
-            tab('Strength', '/conferences', 'cfb-conference-ladder', CFB), tab('Title paths', '/conferences/paths', 'cfb-title-paths', CFB),
+            tab('Ladder', '/conferences', 'cfb-conference-ladder', CFB), tab('Title paths', '/conferences/paths', 'cfb-title-paths', CFB),
             tab('Membership history', '/conferences/history', 'cfb-conference-history', CFB),
         ] },
     ] },
@@ -121,7 +121,7 @@ const FOOTBALL: readonly SiteSection[] = [
             tab('Against the spread', '/against-the-spread', 'cfb-betting-record', CFB), tab('Win totals', '/win-totals', 'cfb-win-totals', CFB),
             tab('Yards', '/yards', 'cfb-yards-projections', CFB),
         ] },
-        page('Prediction results', PREDICTIONS_PATH, undefined, NFL),
+        page('Prediction tracker', PREDICTIONS_PATH, undefined, NFL),
         { label: 'Past seasons', tabs: [tab('Champions', '/history/champions', CHAMPIONS_FLAG), tab('Every year', `${PAGES_PATH}#seasons`)] },
     ] },
     { label: 'Rosters', hubs: [
@@ -138,7 +138,7 @@ const FOOTBALL: readonly SiteSection[] = [
     ] },
     { label: 'Tools', hubs: [
         { label: 'Charts', tabs: [
-            tab('Trends', '/charts/trends'), tab('Builder', '/charts/builder'), tab('Team EPA', '/charts/team-epa', 'team-epa-timeline'), tab('League', '/charts/league', 'league-multiples'),
+            tab('National trends', '/charts/trends'), tab('Builder', '/charts/builder'), tab('Team EPA', '/charts/team-epa', 'team-epa-timeline'), tab('League', '/charts/league', 'league-multiples'),
         ] },
         { label: 'Finders', tabs: [
             tab('Player seasons', '/search/seasons', 'stat-search'), tab('Team seasons', '/search/team-seasons', 'team-season-finder'),
@@ -146,10 +146,10 @@ const FOOTBALL: readonly SiteSection[] = [
         ] },
         { label: 'Maps and what-ifs', tabs: [
             tab('Stadiums', '/stadiums', 'cfb-stadiums', CFB), tab('Territory', '/territory', 'cfb-territory', CFB), tab('Realignment', '/realignment', 'cfb-realignment', CFB),
-            tab('Can they kneel?', '/kneel', 'football-kneel-out', CFB),
+            tab('Kneel down clock', '/kneel', 'football-kneel-out', CFB),
         ] },
         { label: 'Build a team', tabs: [
-            tab('Award ballot', '/ballot', 'cfb-award-ballot', CFB), tab('All-time roster', '/all-time-roster', 'cfb-all-time-roster', CFB),
+            tab('All-America ballot', '/ballot', 'cfb-award-ballot', CFB), tab('All-time roster', '/all-time-roster', 'cfb-all-time-roster', CFB),
         ] },
         GUIDES,
         ALL_PAGES,
@@ -174,7 +174,7 @@ const BASKETBALL: readonly SiteSection[] = [
         page('Find a team', '/teams'),
         page('Compare teams', '/teams/compare', 'bball-team-compare'),
         { label: 'Team trends', tabs: [
-            tab('Rotations', '/teams/rotation', 'bball-rotation-minutes'), tab('Range of results', '/teams/range', 'bball-team-range'),
+            tab('Who plays when', '/teams/rotation', 'bball-rotation-minutes'), tab('Best and worst games', '/teams/range', 'bball-team-range'),
             tab('Against the spread', '/teams/betting', 'bball-betting-record'), tab('History', '/teams/history', 'bball-team-history'),
         ] },
         { label: 'Lineups', tabs: [
@@ -188,7 +188,7 @@ const BASKETBALL: readonly SiteSection[] = [
     ] },
     { label: 'Players', hubs: [
         { label: 'Player stats', tabs: [
-            board('Impact', 'impact', [], PROS), tab('Blended rating', '/players/rating', 'bball-blended-rating', COLLEGE), tab('Ranks', '/players/ranks', 'bball-player-rank-table'), tab('Skills', '/players/skills', 'bball-skills', NBA),
+            board('Impact', 'impact', [], PROS), tab('Blended rating', '/players/rating', 'bball-blended-rating', COLLEGE), tab('Ranks', '/players/ranks', 'bball-player-rank-table'), tab('Skill scores', '/players/skills', 'bball-skills', NBA),
             tab('Shot defense', '/players/shot-defense', 'bball-shot-defense', NBA),
             tab('Career', '/all-time/players/pts', 'bball-all-time'), board('Impact', 'impact', [], COLLEGE),
             tab('Ratings by date', '/players/ratings', ['bball-past-ratings', 'bball-current-impact'], NBA), tab('Ratings by date', '/players/ratings', ['bball-past-ratings', 'wnba-current-impact'], ['wnba']),
@@ -196,7 +196,7 @@ const BASKETBALL: readonly SiteSection[] = [
         ] },
         page('Find a player', '/players'),
         page('Compare players', '/players/compare', 'bball-compare'),
-        { label: 'Recent form', tabs: [tab('Last games', '/leaders'), tab('Best stretches', '/players/stretches', 'bball-best-stretches', NBA)] },
+        { label: 'Recent form', tabs: [tab('Last games', '/leaders'), tab('Best five seasons', '/players/stretches', 'bball-best-stretches', NBA)] },
         page('Shot charts', '/shots', 'bball-league-shots'),
         page('Player table', '/players/table', 'bball-player-table', PROS, 'Pick your own columns'),
     ] },
@@ -216,7 +216,7 @@ const BASKETBALL: readonly SiteSection[] = [
         { label: 'NBA draft', tabs: [
             tab('Draft board', '/draft', 'bball-draft-board', ['mbb']), tab('Pros by college', '/pros', 'bball-college-pros', ['mbb']),
         ] },
-        page('Prediction results', PREDICTIONS_PATH),
+        page('Prediction tracker', PREDICTIONS_PATH),
     ] },
     { label: 'Tools', hubs: [
         { label: 'Finders', tabs: [tab('Games', '/games/find', 'game-finder'), tab('Player seasons', '/search/seasons', 'bball-season-search')] },
@@ -254,7 +254,7 @@ export function hubNote(hub: SiteHub): string | undefined {
 }
 
 /** One page whatever its season: /year/2019/teams/offensive is the Offense tab. A one-view board keeps the query that names it. */
-const pageKey = (path: string): string => path.replace(/^\/year\/\d+(?=\/)/, '/year').replace(/(.)\/$/, '$1');
+export const pageKey = (path: string): string => path.replace(/^\/year\/\d+(?=\/)/, '/year').replace(/(.)\/$/, '$1');
 
 /**
  * The hub this page is a tab of, and which. `path` is league-relative. A tab that names a view (`?board=teams&group=flow`)

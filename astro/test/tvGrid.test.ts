@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import type { ESPNScheduleEvent } from '../src/resources/espn';
-import { tvDays, type TvDay } from '../src/utils/tvGrid';
+import { splitDays, tvDays, type TvDay } from '../src/utils/tvGrid';
 
 const board = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/scoreboard-${name}.json.gz`, import.meta.url))).toString()) as ESPNScheduleEvent[];
 const all = (days: TvDay[]) => days.flatMap((d) => d.networks.flatMap((n) => n.windows.flat().map((g) => ({ ...g, day: d.key, network: n.name }))));
@@ -48,5 +48,12 @@ describe('the TV schedule', () => {
         const late = at('2026-12-06T05:30Z');
         expect(late[0].key).toBe('2026-12-05');
         expect(all(late)[0]).toMatchObject({ time: '12:30 AM', window: 3 });
+    });
+    test("the days already over are set apart, and until 5 AM a night's games are still today's", () => {
+        const days = tvDays(board('cfb-2026-ccg')), keys = (at: string) => Object.values(splitDays(days, new Date(at))).map((d) => d.map((x) => x.key));
+        expect(keys('2026-12-04T20:00Z')).toEqual([['2026-12-04', '2026-12-05'], []]);
+        expect(keys('2026-12-05T08:30Z')).toEqual([['2026-12-04', '2026-12-05'], []]);
+        expect(keys('2026-12-05T15:00Z')).toEqual([['2026-12-05'], ['2026-12-04']]);
+        expect(keys('2026-12-07T15:00Z')).toEqual([[], ['2026-12-04', '2026-12-05']]);
     });
 });

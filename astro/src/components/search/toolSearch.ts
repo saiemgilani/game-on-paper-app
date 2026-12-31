@@ -47,9 +47,15 @@ const normalize = (text: string) => text.toLowerCase()
 
 export type ToolHit = { type: 'tool'; id: string; href: string; label: string; sublabel: string };
 
-export function toolSearch(doc: Document, phrase: string): ToolHit[] {
-    const root = doc.querySelector<HTMLElement>('.task-ready #task-navigation');
-    const league = root?.dataset.league?.toLowerCase();
+/** The regrouped menu's link to every page of the league ('site-menu'), when this viewer has that menu. */
+export const allPagesLink = (doc: Document) =>
+    doc.querySelector<HTMLAnchorElement>('header [data-flag="site-menu"] a[href*="/pages"]');
+
+/** `pages`: the league's All pages list (components/SiteMenuPages.astro), read once by SiteSearch.svelte. It holds
+ *  what this viewer may open, so it takes the task directory's place. */
+export function toolSearch(doc: Document, phrase: string, pages?: { doc: Document; league: string }): ToolHit[] {
+    const root = pages ? pages.doc.querySelector<HTMLElement>('#all-pages') : doc.querySelector<HTMLElement>('.task-ready #task-navigation');
+    const league = (pages?.league ?? root?.dataset.league)?.toLowerCase();
     if (!root || !league) return [];
     // A league name can narrow this directory, never switch leagues or invent routes.
     const term = normalize(phrase);
@@ -60,24 +66,27 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
     // The site search accepts two letters. Keep this exception to exact
     // position abbreviations, never arbitrary two-letter prefixes.
     const position = positionCode.test(query);
-    if (query.length < 3 && !position) return [];
+    // The page list also takes a whole two-letter word of a name (TV).
+    const short = query.length < 3 && !position;
+    if (query.length < 2 || (short && !pages)) return [];
     const tokens = [...new Set(termsOnly)];
     const codes = tokens.filter(token => positionCode.test(token));
     const last = termsOnly.at(-1);
 
     const found = new Map<string, ToolHit>();
     const phrases = new Set<string>();
-    for (const link of root.querySelectorAll<HTMLAnchorElement>('#task-sections a[href]')) {
+    for (const link of root.querySelectorAll<HTMLAnchorElement>(pages ? 'section li a[href]' : '#task-sections a[href]')) {
         const href = link.getAttribute('href')!;
         if (!/^\/[^/\\]/.test(href) && href !== '/') continue;
         if (link.origin !== doc.location.origin) continue;
         const route = /^\/(nfl|nba|wnba|mbb|wbb)(?=\/|$)/.exec(link.pathname);
-        if ((route?.[1] ?? 'cfb') !== league) continue;
+        if (!pages && (route?.[1] ?? 'cfb') !== league) continue; // the page list may link a page the leagues share
         const path = link.pathname.slice(route?.[0].length ?? 0) || '/';
         if (/^\/(admin|account|pro|plus|preview)(\/|$)/.test(path)) continue;
         const label = link.textContent?.trim();
         if (!label || found.has(href)) continue;
         const words = normalize(label);
+        if (short && !words.split(' ').includes(query)) continue;
         // Individual basketball boards share a route and differ only by query.
         const key = path === '/leaderboards' ? path + '?board=' + new URLSearchParams(link.search).get('board')
             : path.replace(/^\/year\/\d{4}\//, '/');
@@ -96,10 +105,11 @@ export function toolSearch(doc: Document, phrase: string): ToolHit[] {
                 (token === last && token.length >= 3 && terms.some(term => term.startsWith(token))))) continue;
         }
         if (direct) phrases.add(href);
-        const task = link.closest<HTMLElement>('[data-task]')!.dataset.task;
-        found.set(href, { type: 'tool', id: href, href, label, sublabel: root.dataset.league + ' · ' + task });
+        const task = pages ? link.closest('section')!.querySelector('h2')?.textContent?.trim() : link.closest<HTMLElement>('[data-task]')!.dataset.task;
+        found.set(href, { type: 'tool', id: href, href, label, sublabel: league.toUpperCase() + ' · ' + task });
     }
     // A named tool wins over an alias, then retain directory order.
-    const priority = (hit: ToolHit) => normalize(hit.label).startsWith(query) ? 0 : phrases.has(hit.href) ? 1 : 2;
-    return [...found.values()].sort((a, b) => priority(a) - priority(b)).slice(0, 3);
+    // ("Travel: Stadiums" is named Stadiums as well)
+    const priority = (hit: ToolHit) => hit.label.split(': ').some(name => normalize(name).startsWith(query)) ? 0 : phrases.has(hit.href) ? 1 : 2;
+    return [...found.values()].sort((a, b) => priority(a) - priority(b)).slice(0, pages ? 5 : 3);
 }
