@@ -3,6 +3,7 @@
  * Playoff formats (/playoff/formats, 'cfb-playoff-formats'): each ranked team's title chance with 4, 12, 16 and 24 teams, and one format's
  * bracket. utils/playoffFormats.ts computes; routes/whatIf.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayoffBracket from '../PlayoffBracket.astro';
@@ -46,9 +47,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
     <DarkModeLogos teamIds={teams.map((t) => t.id)} />
     <div class="container" data-flag="cfb-playoff-formats">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small" id="formats-lead">
+        <Lead text={`How the ${season} title race would look with a smaller or bigger playoff.`} id="formats-lead">
             Every field follows the committee's ranking. Past 4 teams, the top {group} team always gets a place: the last one if its rank is too low. No conference champion is guaranteed one, so the 12-team field can differ from the real one.
-        </p>
+        </Lead>
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="formats-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}

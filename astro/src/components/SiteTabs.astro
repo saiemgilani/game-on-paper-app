@@ -1,0 +1,27 @@
+---
+/**
+ * The row under the Header with 'site-menu': the pages of this page's hub, or on the scoreboard this month's shortcuts. One
+ * line that scrolls sideways on a phone, the open page's tab in view.
+ */
+interface Props { label: string; items: { label: string; href: string; active?: boolean }[] }
+const { label, items } = Astro.props;
+---
+{/* before the row, so the script below measures it as it is drawn */}
+<style is:inline>
+    .site-tabs > .container { position: relative; display: flex; overflow-x: auto; scrollbar-width: thin; }
+    .site-tabs a { display: flex; flex: none; align-items: center; min-height: 44px; text-decoration: none; border-bottom: 2px solid transparent; }
+    .site-tabs a:hover { text-decoration: underline; }
+    .site-tabs a.active { font-weight: bold; border-bottom-color: currentColor; }
+    @media print { .site-tabs { display: none; } }
+</style>
+<nav class="site-tabs border-bottom" aria-label={label} data-flag="site-menu">
+    <div class="container">
+        {items.map((i) => <a href={i.href} class:list={['link-secondary px-2 me-1', { active: i.active }]} aria-current={i.active ? 'page' : undefined}>{i.label}</a>)}
+    </div>
+</nav>
+<script is:inline>
+    (function (row) {
+        var on = row.querySelector('[aria-current]');
+        if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+    })(document.currentScript.previousElementSibling.firstElementChild);
+</script>

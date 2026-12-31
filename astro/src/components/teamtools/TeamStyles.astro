@@ -3,6 +3,7 @@
  * How college football offenses play (/styles, 'cfb-team-styles') in three views: the opening drives of each half against the rest, pace
  * in close games, and style in five numbers. utils/teamStyles.ts computes; routes/programBoards.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -66,7 +67,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Offense Styles', url: '/styles'
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small" id="styles-lead">{LEAD[view]}</p>
+                {locked ? <Lead text={LEAD[view]} /> : <Lead text={description} id="styles-lead">{LEAD[view]}</Lead>}
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     {!locked && <select id="styles-view" class="form-select form-select-sm w-auto" aria-label="View" onchange={SELECT_NAV}>

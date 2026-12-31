@@ -3,6 +3,7 @@
  * Bowl eligibility (/bowl-eligibility, 'cfb-bowl-eligibility'): after a week, the teams with six wins, the ones that can still get there and
  * their chance, and the ones that can't. utils/bowlEligibility.ts computes; routes/whatIf.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import TeamLink from './TeamLink.astro';
 import type { BowlProps } from '../../routes/whatIf';
@@ -38,9 +39,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Bowl Eligibility', url: '/bowl-
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/bowl-eligibility" breadcrumbs={breadcrumbs} canonicalPath={url({ season })}>
     <div class="container" data-flag="cfb-bowl-eligibility">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p class="m-0 mb-2 text-muted text-small" id="bowls-lead">
-            <span data-intro>A team needs {WINS_NEEDED} wins, and only one over an FCS team counts. </span>Not considered here: postseason bans, seasons that also asked for a winning or .500 record, the rules for teams new to the FBS, academic waivers and 5-7 teams filling an open spot.
-        </p>
+        <Lead text={`Which teams have the ${WINS_NEEDED} wins a bowl takes, and which can still get there.`} id="bowls-lead" warn={'Not considered here: postseason bans, seasons that also asked for a winning or .500 record, the rules for teams new to the FBS, academic waivers and 5-7 teams filling an open spot.'}>
+            A team needs {WINS_NEEDED} wins, and only one over an FCS team counts.
+        </Lead>
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="bowls-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
@@ -67,8 +68,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Bowl Eligibility', url: '/bowl-
                                         <th scope="col" class="text-left">Team</th>
                                         <th scope="col" class="text-left d-none d-md-table-cell">Conference</th>
                                         <th scope="col" class="text-center" title="Wins and losses so far">W-L</th>
-                                        <th scope="col" class="text-center" title="Wins that count toward six">Count</th>
-                                        <th scope="col" class="text-center" title="Regular-season games left">Left</th>
+                                        <th scope="col" class="text-center" title="Wins that count toward six">Wins that count</th>
+                                        <th scope="col" class="text-center" title="Regular-season games left">Games left</th>
                                         {l.alive && <th scope="col" class="text-center">Chance</th>}
                                         {l.alive && settled && <th scope="col" class="text-center" title="Whether the team got to six">Made it</th>}
                                     </tr>

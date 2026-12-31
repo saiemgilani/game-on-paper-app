@@ -1,0 +1,18 @@
+---
+/**
+ * The top of a data page: one sentence saying what it answers, then how it is worked out, folded under "About this data" at every
+ * width. A warning (a season with gaps, a week in play) goes in `warn`, which never folds. `data-intro` lets the compact
+ * view hide the fold (CompactView.astro). On paper the fold is open: there is nothing to tap.
+ */
+interface Props { text: string; id?: string; warn?: string | null }
+const { text, id, warn } = Astro.props;
+---
+<p class="m-0 mb-1" data-lead>{text}</p>
+{warn && <p class="m-0 mb-1 text-muted text-small" data-warn>{warn}</p>}
+{Astro.slots.has("default") && (
+    <details class="mb-2 text-muted text-small" data-intro>
+        <summary class="py-1">About this data</summary>
+        <p class="m-0 mb-1" id={id}><slot /></p>
+        <style is:inline>@media print { details[data-intro]::details-content { content-visibility: visible; } }</style>
+    </details>
+)}

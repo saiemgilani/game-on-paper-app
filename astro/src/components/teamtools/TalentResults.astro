@@ -3,6 +3,7 @@
  * Talent against results (/talent, 'cfb-talent-results'): a server-drawn scatter of recruiting talent and adjusted net EPA a play with the
  * season's line, and every team by its distance from it. utils/talentResults.ts fits; routes/programBoards.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import TalentViews from './TalentViews.astro';
@@ -42,7 +43,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">Talent is the roster's recruiting composite. The result is opponent-adjusted net EPA a play. The line is the average result at each talent level that season.</p>
+                <Lead text={description}>Talent is the roster's recruiting composite. The result is opponent-adjusted net EPA a play. The line is the average result at each talent level that season.</Lead>
                 <FreshnessStamp stamp={stamp} />
                 <TalentViews view="team" />
                 <select id="talent-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>

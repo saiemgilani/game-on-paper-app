@@ -196,7 +196,7 @@ describe('player lists', () => {
         expect(p.rows).toHaveLength(100);
         const h = await html(List, p, '/players/positions/qb?season=2025');
         clean(h);
-        expect(h).toMatch(/needs \d+ dropbacks/);
+        expect(h).toMatch(/A score takes \d+ dropbacks/);
         // the score comes right after the team, where a phone shows it, and the runs it counts have their own columns
         expect(p.rows!.find((r) => r.stats.rushes)!.stats.rushEpa).toEqual(expect.any(Number));
         expect(h.indexOf('>Score<')).toBeLessThan(h.indexOf('>Class<'));

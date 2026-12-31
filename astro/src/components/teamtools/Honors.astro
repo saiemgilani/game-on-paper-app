@@ -4,6 +4,7 @@
  * either, and one school's list. utils/honors.ts counts over static/cfb-honors.json, so the page reads no table. With 'cfb-all-conference', a
  * conference's teams by season as well (`allConference`, utils/allConference.ts), credited to Wikipedia.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import HonorSchoolLink from './HonorSchoolLink.astro';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
@@ -90,7 +91,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Honors', url: '/honors', active
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small">{`National award winners through ${HONORS.latest}${conferences ? ',' : ' and'} consensus All-America teams from ${first} through ${HONORS.through}${conferences ? `, and all-conference teams from ${from}` : ''}.`}</p>
+                <Lead text={description}>{`National award winners through ${HONORS.latest}${conferences ? ',' : ' and'} consensus All-America teams from ${first} through ${HONORS.through}${conferences ? `, and all-conference teams from ${from}` : ''}.`}</Lead>
                 <div class="d-flex flex-wrap gap-2">
                     <select id="honors-award" class="form-select form-select-md w-auto mw-100" aria-label="Honor" onchange={SELECT_NAV}>
                         {own && <option value={url({})} selected>All Honors</option>}

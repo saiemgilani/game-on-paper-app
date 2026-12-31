@@ -169,7 +169,7 @@ describe('the board', () => {
         expect(logos.length).toBeGreaterThan(0);
         expect(logos.every((img) => img.getAttribute('loading') === 'lazy' && img.alt === '')).toBe(true);
         expect(logos.every((img) => img.src.startsWith('/assets/') || img.src.endsWith('&w=120&h=120'))).toBe(true);
-        expect(text).toContain('The league after Week 13.');
+        expect(text).toContain('This is the league after Week 13, with the season\'s last games put back.');
         expect(text).toContain('Use the real results');
         expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
         expect((h.match(/<button[^>]*path-side[^>]*>/g) ?? []).every((b) => / disabled/.test(b))).toBe(true);

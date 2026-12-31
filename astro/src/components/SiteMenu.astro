@@ -1,0 +1,27 @@
+---
+/** The Header's sections of the regrouped menu ('site-menu'): one line for each hub (utils/siteMenu.ts). Off: not a byte. */
+import { hubNote } from '../utils/siteMenu';
+import type { siteMenuView } from '../utils/siteMenuView';
+
+interface Props { menu: ReturnType<typeof siteMenuView> }
+const { sections, href, mark, front } = Astro.props.menu;
+---
+{sections.map((s) => (
+    <li class="nav-item dropdown" data-flag="site-menu">
+        <a class="nav-link px-2 link-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">{s.label}</a>
+        <ul class="dropdown-menu site-menu">
+            {s.hubs.map((h) => {
+                const first = front(h), note = hubNote(h);
+                return <li><a class="dropdown-item" href={href(first.path)}>{h.label}{mark(first)}{note && <small>{note}</small>}</a></li>;
+            })}
+        </ul>
+    </li>
+))}
+<style is:inline>
+    .site-menu .dropdown-item { display: flex; flex-direction: column; justify-content: center; min-height: 44px; white-space: normal; }
+    .site-menu small { color: var(--bs-secondary-color); line-height: 1.25; }
+    @media (min-width: 576px) { .site-menu { width: 18rem; } }
+    /* the two lists nearest the right edge open to the left there (Header.astro does the last) */
+    @media (min-width: 576px) and (max-width: 767.98px) { #navOptions > ul > .dropdown:nth-last-child(2 of .dropdown) > .site-menu { left: auto; right: 0; } }
+    @media (max-width: 575.98px) { [data-flag="site-menu"] > .nav-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; } }
+</style>

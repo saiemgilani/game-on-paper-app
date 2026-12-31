@@ -102,8 +102,11 @@ describe('the AdjustedBreakdownsTable', () => {
         const cells = BREAKDOWNS.flatMap((b) => b.sides.map((s) => formatMetricValue(row[`${b.key}_${s}_raw`] as number, b.format)));
         hovers.forEach((h, i) => expect(h).toContain(`plays; ${cells[i]} raw`));
         expect(hovers[0]).toMatch(/ raw; \S+ before shrinking$/);
+        // a phone has no hover: a button shows the same raw values in the cells
+        expect(on).toContain('Show raw values</button>');
+        expect([...on.matchAll(/data-raw hidden[^>]*>([^<]*) raw</g)].map((m) => m[1])).toEqual(cells);
         // the rest of the table is the same
-        const bare = (h: string) => h.replaceAll(' data-flag="cfb-breakdowns-raw"', '').replace(/; [^;"]+ raw(?=[;"])/g, '').replace('Hover A or R for the raw value, and A for the value before shrinking.', 'Hover A for the value before shrinking.');
+        const bare = (h: string) => h.replace(/<button[^>]*id="breakdowns-raw"[\s\S]*?<\/script>/, '').replace(/<div class="text-small text-muted" data-raw hidden[^>]*>[^<]*<\/div>/g, '').replaceAll(' data-flag="cfb-breakdowns-raw"', '').replace(/; [^;"]+ raw(?=[;"])/g, '').replace('Before shrinking, an adjusted value is in the hover on its A.', 'Hover A for the value before shrinking.');
         expect(bare(on)).toBe(off);
     });
 

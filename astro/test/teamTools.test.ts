@@ -385,7 +385,7 @@ describe('roster and depth', () => {
         if ('notFound' in props) throw new Error('not found');
         const page = await html(TeamDepth, props, astro);
         expect(props.season).toBe(2026);
-        expect(page).toContain("not from the school's depth chart");
+        expect(page).toMatch(/data-warn[^>]*>This is not the school(&#39;|')s depth chart\./); // never folded
         expect(page).toContain('Starters are known for 11 games.');
         expect(page).toContain('/players/4685578?season=2026');
         expect(cache.at(-1)).toMatchObject({ tags: ['season', 'cfb'] });

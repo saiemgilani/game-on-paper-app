@@ -132,6 +132,7 @@ function buildEntries(): SitemapEntry[] {
             out.push({ loc: leaguePath(lg, p), lastmod: today, changefreq: p === '/scoreboard' ? 'hourly' : 'daily', priority: p === '/' ? '0.8' : '0.6' });
         }
         // D43/D47: a league with a membership table lists its current-season members (every URL a 200); others every team
+        if (FLAGS['site-menu'] === 'on') out.push({ loc: leaguePath(lg, '/pages'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (hasTeamPages(lg)) for (const id of cfg.currentMembers?.ids ?? cfg.teams.all.map((t) => t.team_id)) out.push({ loc: leaguePath(lg, `/team/${id}`), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         // the all-time career boards ('bball-all-time', ACC-2026-0360), as football's: public flag only, and out while Plus redirects
         if (FLAGS[BBALL_ALL_TIME_FLAG] === 'on' && !plusRedirects()) {
@@ -230,6 +231,7 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-game-records'] === 'on') out.push({ loc: '/records', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-rivalries'] === 'on') out.push({ loc: '/rivalries', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-milestones'] === 'on') out.push({ loc: '/milestones', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (FLAGS['site-menu'] === 'on') out.push({ loc: leaguePath(league, '/pages'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (FLAGS['football-tv-grid'] === 'on') out.push({ loc: leaguePath(league, '/tv'), lastmod: today, changefreq: 'daily', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-draft-pipeline'] === 'on') out.push({ loc: '/draft', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-freshman-classes'] === 'on') out.push({ loc: '/recruiting', lastmod: today, changefreq: 'weekly', priority: '0.5' });

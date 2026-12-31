@@ -3,6 +3,7 @@
  * Records against the closing spread and on totals (/against-the-spread, 'cfb-betting-record'), by team, head coach or situation, for one season
  * or all of them. utils/bettingRecord.ts counts; routes/lineBoard.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -61,7 +62,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Against the Spread', url: '/aga
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-betting-record">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">Games between two FBS teams, measured against the last spread and total before kickoff.</p>
+        <Lead text={locked ? 'How every college football team has done against the closing spread and total.' : description}>Games between two FBS teams, measured against the last spread and total before kickoff.</Lead>
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="bets-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

@@ -1,0 +1,22 @@
+---
+/**
+ * 'easy-read', on a phone: a note longer than two lines shows two and a More button, a row of menus sits two to a line, and a table
+ * wider than the screen fades at the edge that has more columns. In the <head>, so nothing moves after it is painted; EasyRead.astro
+ * adds the buttons and the fade. A note inside an open fold ("About this data"), a status
+ * message (most have an id: `-empty`, `-unavailable`), one an island draws and a warning (`data-warn`) are shown whole, as every note is without JavaScript.
+ */
+---
+<script is:inline>document.documentElement.setAttribute('data-easy', '');</script>
+<style is:inline>
+    .note-more { display: none; }
+    @media screen and (max-width: 767.98px) {
+        html[data-easy] :is(p.text-muted, [data-clamp]):not(details *, footer *, dialog *, astro-island *, [role], [aria-live], [data-warn], [data-story-partial], [id]:not([id$="-lead"], [id$="-note"], [id$="-provenance"], [id$="-key"]), .is-open) { position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        .note-more { display: inline; position: absolute; right: 0; bottom: 0; border: solid transparent; border-width: 0 0 0 2rem; background: linear-gradient(to right, transparent, var(--note-bg, Canvas) 1.75rem) border-box; color: inherit; font: inherit; text-decoration: underline; }
+        /* a finger's height without taking a line's place */
+        .note-more::after { content: ""; position: absolute; inset: -14px 0 -10px; }
+        .is-open > .note-more { display: none; }
+        .flex-wrap > select.form-select { flex: 1 1 calc(50% - .5rem); min-width: 0; }
+    }
+    .table-responsive.more-right { -webkit-mask-image: linear-gradient(to left, transparent, black 2.5rem); mask-image: linear-gradient(to left, transparent, black 2.5rem); }
+    @media print { .table-responsive.more-right { -webkit-mask-image: none; mask-image: none; } }
+</style>

@@ -9,6 +9,20 @@ export const platform = {
         gates: ['owner-decision'], prs: [1186],
         todo: 'Compare finding scores, team stats, a player and a research tool in each league. Verify keyboard, touch, zoom and safe areas before promotion.',
     },
+    'site-menu': {
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
+        routes: ['/', '/pages', '/nba/pages', '/wbb/pages'],
+        reads: [], sources: ['Header navigation and league configuration'], selector: null,
+        gates: ['owner-decision'], prs: [1273],
+        todo: 'In the preview switcher pick "New menu" and walk every section in each league, as Free, Plus and Pro. After promotion run purge-game-cache with tags=league-flip.',
+    },
+    'easy-read': {
+        leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
+        routes: ['/team/61', '/year/2025/team/61', '/nfl/year/2025/team/12', '/nba/leaderboards'],
+        reads: [], sources: ['Page notes and tables'], selector: null,
+        gates: ['owner-decision'], prs: [1273],
+        todo: 'On a phone open a team season in each league: tap More on a note, scroll a wide table to its end, turn the phone. Check VoiceOver or TalkBack reads a cut note whole.',
+    },
     'admin-flag-lifecycle': {
         leagues: ['site'], routes: ['/admin/flag-lifecycle?admin_view=preview'], reads: [],
         sources: ['Feature registry, policy and deployment history'], selector: null, gates: ['owner-decision'], prs: [1184],

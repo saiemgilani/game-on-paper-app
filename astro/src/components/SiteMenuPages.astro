@@ -1,0 +1,68 @@
+---
+/** Every page of a league in one list with a filter (/pages and /<league>/pages, 'site-menu'): utils/siteMenu.ts, unfolded. */
+import GenericPage from '../layouts/GenericPage.astro';
+import { METRIC_YEAR } from '../utils/constants';
+import { LEAGUES, leaguePath, type League } from '../utils/league';
+import { PAGES_PATH } from '../utils/siteMenu';
+import { siteMenuView } from '../utils/siteMenuView';
+
+interface Props { league: League }
+const { league } = Astro.props;
+const cfg = LEAGUES[league];
+const { sections, href, mark } = siteMenuView(league, Astro.locals, Astro.url.search);
+// a season has its tables once its numbers are released
+const years = cfg.sport === 'football' ? cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a) : [];
+const title = `${cfg.name} pages`;
+const description = `Every ${cfg.name} page on Game on Paper in one list: scores, teams, players, the season and tools.`;
+// a hub of one page is its own line; a hub of several names them after it
+const lines = (tabs: (typeof sections)[number]['hubs'][number]['tabs'], label: string) =>
+    tabs.filter((t) => t.path !== PAGES_PATH && !t.path.includes('#')).map((t) => ({ ...t, label: tabs.length > 1 ? `${label}: ${t.label.toLowerCase() === label.toLowerCase() ? 'current' : t.label}` : t.label }));
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={leaguePath(league, PAGES_PATH)}
+    breadcrumbs={[{ title: 'All pages', active: true }]}>
+    <main class="container py-3" id="all-pages" data-flag="site-menu">
+        <h1 class="h2">{title}</h1>
+        <label class="w-100 mb-3" hidden data-filter>Filter pages
+            <input type="search" class="form-control" maxlength="60" autocomplete="off" placeholder="coaches, portal, lineups" />
+        </label>
+        <p role="status" class="small mb-2" data-count></p>
+        <div class="row">
+            {sections.map((s) => ({ s, items: s.hubs.flatMap((h) => lines(h.tabs, h.label)) })).filter(({ items }) => items.length).map(({ s, items }) => (
+                <section class="col-12 col-md-6 col-lg-4 mb-3">
+                    <h2 class="h5">{s.label}</h2>
+                    <ul class="list-unstyled mb-0">
+                        {items.map((t) => <li><a class="d-flex align-items-center" href={href(t.path)}>{t.label}{mark(t)}</a></li>)}
+                    </ul>
+                </section>
+            ))}
+        </div>
+        {years.length > 0 && (
+            <section id="seasons" class="mb-3">
+                <h2 class="h5">Every year</h2>
+                <ul class="list-unstyled d-flex flex-wrap mb-0">
+                    {years.map((y) => <li><a class="d-flex align-items-center p-2" href={href(`/year/${y}/teams`)}>{y}</a></li>)}
+                </ul>
+            </section>
+        )}
+    </main>
+    <style is:inline>#all-pages :is(li a, input) { min-height: 44px; }</style>
+    <script is:inline>
+        (function (main) {
+            var box = main.querySelector('[data-filter]'), input = box.querySelector('input'), count = main.querySelector('[data-count]');
+            box.hidden = false;
+            input.addEventListener('input', function () {
+                var words = input.value.toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
+                main.querySelectorAll('section').forEach(function (section) {
+                    var head = section.querySelector('h2').textContent.toLowerCase(), any = false;
+                    section.querySelectorAll('li').forEach(function (li) {
+                        var text = head + ' ' + li.textContent.toLowerCase();
+                        li.hidden = !words.every(function (w) { return text.indexOf(w) >= 0; });
+                        if (!li.hidden) { any = true; shown++; }
+                    });
+                    section.hidden = !any;
+                });
+                count.textContent = !words.length ? '' : shown === 1 ? '1 page' : shown + ' pages';
+            });
+        })(document.getElementById('all-pages'));
+    </script>
+</GenericPage>

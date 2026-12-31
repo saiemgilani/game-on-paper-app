@@ -3,6 +3,7 @@
  * Every FBS team's head coach over the last three seasons (/head-coaches/recent, 'cfb-coach-recent'): wins against expectation, and nothing about
  * anyone's job. utils/headCoaches.ts counts; routes/headCoaches.ts reads. Once Plus launched, a reader without it gets the first teams and the Plus card.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -32,7 +33,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-coach-recent">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">{`The head coach of each team's latest game, counting only games at that school from ${span}. Expected wins are those of an average coach with the same talent and schedule.`}</p>
+        <Lead text={locked ? "Head coaches by wins against expectation over the last three seasons." : description}>{`The head coach of each team's latest game, counting only games at that school from ${span}. Expected wins are those of an average coach with the same talent and schedule.`}</Lead>
         <FreshnessStamp stamp={stamp} />
         <HeadCoachViews view="recent" />
         {rows === null && <p class="text-muted" id="coach-recent-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
@@ -43,7 +44,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         <thead><tr>
                             <th class="text-left">Team</th>
                             <th class="text-left">Coach</th>
-                            <th class="text-center"><abbr title="Wins less expected wins">Above</abbr></th>
+                            <th class="text-center"><abbr title="Wins less expected wins">Above expected</abbr></th>
                             <th class="text-center">Record</th>
                             <th class="text-center">Expected</th>
                             {seasons.map((s) => <th class="text-center"><abbr title={`Record in ${s}, with the wins above expected`}>{s}</abbr></th>)}

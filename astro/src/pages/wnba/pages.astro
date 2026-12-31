@@ -1,0 +1,9 @@
+---
+// Every WNBA page in one list, behind 'site-menu' (components/SiteMenuPages.astro).
+import SiteMenuPages from '../../components/SiteMenuPages.astro';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('site-menu', Astro.locals)) return Astro.rewrite('/404');
+Astro.locals.league = 'wnba';
+---
+<SiteMenuPages league="wnba" />

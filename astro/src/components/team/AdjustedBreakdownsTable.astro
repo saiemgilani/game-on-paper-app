@@ -31,16 +31,27 @@ const CFB_CAPTION = 'Each value is shrunk toward the national average by its num
     + 'best. A blank cell is not published for that side; a dash means too few games to rate. ';
 // 'cfb-breakdowns-raw': the hover also gives the number the cell started from, before any adjusting or shrinking
 const rawOn = !nfl && isFeatureEnabled('cfb-breakdowns-raw', Astro.locals);
-const caption = nfl ? NFL_CAPTION : CFB_CAPTION + (rawOn ? 'Hover A or R for the raw value, and A for the value before shrinking.' : 'Hover A for the value before shrinking.');
+const caption = nfl ? NFL_CAPTION : CFB_CAPTION + (rawOn ? 'Before shrinking, an adjusted value is in the hover on its A.' : 'Hover A for the value before shrinking.');
 // 2004-2007: ESPN play-by-play is missing 10-33% of FBS games, so the whole season is marked (as kick returns are
 // marked noisier on the Special Teams table)
 const lowCoverage = !nfl && isLowCoverageSeason(row.season);
 ---
 
-<TeamPlayerTable id={nfl ? 'team-breakdowns' : 'adjusted-breakdowns'} title={nfl ? 'Team Breakdowns' : 'Adjusted Breakdowns'} show={true} caption={caption} note={POOL_NOTE}>
+<TeamPlayerTable id={nfl ? 'team-breakdowns' : 'adjusted-breakdowns'} title={nfl ? 'Team Breakdowns' : 'Adjusted Breakdowns'} show={true} warn={lowCoverage} caption={caption} note={POOL_NOTE}>
     <Fragment slot="subtitle">EPA/play and success rate by play type, down and half, from SportsDataverse.{lowCoverage && (
         <> <span class="badge bg-secondary ms-1 text-small" title={LOW_COVERAGE_HOVER}>less reliable</span> Play-by-play covers only part of this season's games.</>
     )}</Fragment>
+    {rawOn && <Fragment slot="controls">
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-2" id="breakdowns-raw" aria-pressed="false" data-flag="cfb-breakdowns-raw">Show raw values</button>
+        <script is:inline>
+            document.getElementById('breakdowns-raw').addEventListener('click', function () {
+                var on = this.getAttribute('aria-pressed') !== 'true';
+                this.setAttribute('aria-pressed', String(on));
+                this.classList.toggle('active', on);
+                document.querySelectorAll('#adjusted-breakdowns [data-raw]').forEach(function (el) { el.hidden = !on; });
+            });
+        </script>
+    </Fragment>}
     <Fragment slot="header">
         <th scope="col" rowspan="1" colspan="1"><span class="visually-hidden">Breakdown</span></th>
         <th scope="col" rowspan="1" colspan="1" class="text-center">Offense</th>
@@ -60,6 +71,7 @@ const lowCoverage = !nfl && isLowCoverageSeason(row.season);
                         <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} data-tier={cell.tier} title={nfl && cell.plays !== null ? `${cell.plays} plays` : undefined}>
                             {formatMetricValue(cell.value, b.format)}
                             {cell.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(cell.rank)}</span>}
+                            {raw !== null && <div class="text-small text-muted" data-raw hidden>{formatMetricValue(raw, b.format)} raw</div>}
                             {!nfl && <abbr class="text-small text-muted ms-1" title={`${TIER_HOVER[cell.tier]}${cell.plays === null ? '' : `; ${cell.plays} plays`}${raw === null ? '' : `; ${formatMetricValue(raw, b.format)} raw`}${cell.adj === null ? '' : `; ${formatMetricValue(cell.adj, b.format)} before shrinking`}`} aria-label={cell.tier === 'adjusted' ? 'adjusted' : 'raw'} data-flag={rawOn ? 'cfb-breakdowns-raw' : undefined}>{cell.tier === 'adjusted' ? 'A' : 'R'}</abbr>}
                         </td>
                     );

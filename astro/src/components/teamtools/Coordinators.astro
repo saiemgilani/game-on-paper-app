@@ -4,6 +4,7 @@
  * one coordinator's seasons. The talent and expected columns are a Plus section (utils/plus.ts CFB_BOARD_PLUS_FLAGS).
  * utils/nflCoordinators.ts lists; routes/nflCoordinators.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -55,7 +56,7 @@ const note = [
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="nfl-coordinators">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">Coordinators by title. Many head coaches call the plays themselves.</p>
+        <Lead text={locked ? "How each NFL offensive and defensive coordinator's unit played." : description}>Coordinators by title. Many head coaches call the plays themselves.</Lead>
         <FreshnessStamp stamp={stamp} />
         {seasons.length > 0 && (
             <div class="d-flex flex-wrap gap-2 mb-3">

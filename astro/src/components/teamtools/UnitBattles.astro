@@ -3,6 +3,7 @@
  * Unit battles (/battles, 'cfb-unit-battles'): one week's games, each offense's chance to run and to pass better than the average game
  * against that defense, and what it did. utils/unitBattles.ts computes; routes/programBoards.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -43,9 +44,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Run and Pass Battles', url: '/b
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <p data-intro class="m-0 mb-2 text-muted text-small" id="battles-lead">
+                <Lead text={locked ? 'Which offenses won on the ground and through the air, against the chance we gave them.' : 'Which offenses should win on the ground and through the air each week, and which ones did.'} id="battles-lead">
                     Each offense's chance, set before kickoff, to play better than the average game against the defense across from it: more than {formatNumber(PAR.run, 2, 2)} EPA a run, more than {formatNumber(PAR.pass, 2, 2)} EPA a pass.
-                </p>
+                </Lead>
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="battles-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

@@ -4,6 +4,7 @@
  * should land in, the chance of the number the reader picks and the game left that moves it most. utils/winForecast.ts computes;
  * routes/seasonTools.ts reads.
  */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -48,7 +49,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Win Totals', url: '/win-totals'
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-win-totals">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">Regular-season wins, conference title games left out. Every game left is priced by the pregame model of our game pages.</p>
+        <Lead text={board?.over && board.week === opening ? `The ${season} regular season is over. This is the forecast from before it, beside how each team finished.` : description}>Regular-season wins, conference title games left out. Every game left is priced by the pregame model of our game pages.</Lead>
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="totals-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>

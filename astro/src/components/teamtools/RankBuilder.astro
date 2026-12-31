@@ -1,5 +1,6 @@
 ---
 /** The rank builder's page (/rankings/build, 'cfb-rank-builder'): the season select and the island (RankBuilder.svelte). routes/whatIf.ts reads. */
+import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PlusTeaser from '../plus/PlusTeaser.astro';
@@ -34,9 +35,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Rankings', url: '/rankings', ac
     <DarkModeLogos teamIds={teams.map((t) => t.id)} />
     <div class="container" data-flag="cfb-rank-builder">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small" id="rank-lead">
-            {locked ? 'The four parts count equally here.' : 'Move a slider and the teams reorder.'} Each part is measured in standard deviations from the FBS average, through the regular season and conference title games.{!locked && ' Your weights are saved in the link.'}
-        </p>
+        <Lead text={locked ? `Every FBS team in ${season} by results, schedule, efficiency and margin, all counted the same.` : description} id="rank-lead">
+            {locked ? 'The four parts count equally here.' : 'Move a slider and the teams reorder.'} Each part is how far a team is above or below the average FBS team, in standard deviations so the four can be added, through the regular season and conference title games.{!locked && ' Your weights are saved in the link.'}
+        </Lead>
         <select id="rank-season" class="form-select form-select-sm w-auto mb-3" aria-label="Season" onchange={SELECT_NAV}>
             {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
         </select>

@@ -1,7 +1,7 @@
 ---
 import GenericPanel from "../../../layouts/panel/GenericPanel.astro";
 import { LEAGUES } from "../../../utils/league";
-import { isFeatureEnabled } from "../../../utils/features";
+import { isFeatureEnabled, isFeaturePublic } from "../../../utils/features";
 import { seasonNote } from "../../../utils/methodNotes";
 
 interface Props {
@@ -16,20 +16,23 @@ interface Props {
     caption?: string
     /** the preview flag the table's rows render under, as its data-flag root; omitted, the table carries none */
     flag?: string
+    /** the subtitle carries a warning about gaps in the data, so 'easy-read' never cuts it */
+    warn?: boolean
 }
 
-const { id, title, show, population = true, note, caption, flag } = Astro.props;
+const { id, title, show, population = true, note, caption, flag, warn = false } = Astro.props;
+const easyRead = isFeaturePublic('easy-read', Astro.locals);
 const poolSentence = (isFeatureEnabled('method-notes', Astro.locals) && seasonNote(Astro.locals.league))
     || ((Astro.locals.league ?? 'cfb') === 'cfb' ? `Data shown is from ${LEAGUES.cfb.pool} vs ${LEAGUES.cfb.pool} games only.` : 'Data shown is from regular season games only.');
 ---
 
 <GenericPanel id={id} title={title} show={show}>
-    <p slot="panel-subtitle" class="text-small text-muted"><slot name="subtitle" />{note ? ` ${note}` : population && ` ${poolSentence}`}</p>
+    <p slot="panel-subtitle" class="text-small text-muted" data-warn={easyRead && warn ? '' : undefined}><slot name="subtitle" />{note ? ` ${note}` : population && ` ${poolSentence}`}</p>
     <div slot="panel-body">
         <slot name="controls" />
         <div class="table-responsive">
             <table class="table table-sm table-responsive" data-flag={flag}>
-                {caption && <caption class="text-small text-muted">{caption}</caption>}
+                {caption && <caption class="text-small text-muted">{easyRead ? <span data-clamp>{caption}</span> : caption}</caption>}
                 <thead>
                     <tr>
                         <slot name="header" />

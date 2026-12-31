@@ -1,8 +1,8 @@
 /**
  * The preview switcher: a verified preview viewer browses the site as a free visitor, a Plus user, a Pro user or an admin,
- * with today's menu or with every preview feature's link in it (components/PreviewBar.astro draws the control).
+ * with today's menu, with every preview feature's link in it, or with the regrouped menu ('site-menu') of them all (components/PreviewBar.astro draws the control).
  *
- *   /preview/<path>?view_as=free|plus|pro|admin&view_menu=today|open   keeps the choice in a cookie, then lands on the clean URL
+ *   /preview/<path>?view_as=free|plus|pro|admin&view_menu=today|open|new   keeps the choice in a cookie, then lands on the clean URL
  *   ?view_as=off                                                       ends it
  *
  * It simulates, it never grants. The middleware calls this only for a request whose preview or admin cookie it verified, and
@@ -19,13 +19,14 @@ import { FLAGS, PREVIEW_FLAG_NAMES } from '../features/flags/registry';
 import { isSharedSignInPath, type PlusViewer } from './plus';
 import { PREVIEW_PATH_PREFIX, VIEW_AS_PARAM, VIEW_MENU_PARAM, VIEW_PARAMS, readCookie, sessionCookie } from './preview';
 import type { ProViewer } from './pro';
+import { SITE_MENU_FLAG } from './siteMenu';
 
 export const VIEW_AS_COOKIE = 'gop_view';
 const VIEW_AS_TTL_S = 30 * 24 * 60 * 60; // as long as the preview cookie it depends on
 
 export const VIEWS = ['free', 'plus', 'pro', 'admin'] as const;
 export type View = typeof VIEWS[number];
-export const MENUS = ['today', 'open'] as const;
+export const MENUS = ['today', 'open', 'new'] as const;
 export type Menu = typeof MENUS[number];
 const isView = (v: unknown): v is View => (VIEWS as readonly unknown[]).includes(v);
 const isMenu = (v: unknown): v is Menu => (MENUS as readonly unknown[]).includes(v);
@@ -86,9 +87,10 @@ function isOwnPage(path: string): boolean {
 }
 
 const flagsFor = (menu: Menu): Record<string, boolean> => Object.fromEntries([
-    ...(menu === 'open' ? PREVIEW_FLAG_NAMES.filter((name) => FLAGS[name] === 'preview') : []).map((name) => [name, true]),
+    ...(menu !== 'today' ? PREVIEW_FLAG_NAMES.filter((name) => FLAGS[name] === 'preview') : []).map((name) => [name, true]),
     ...ON_SALE.map((name) => [name, true]),
     ...DROPPED.map((name) => [name, false]),
+    [SITE_MENU_FLAG, menu === 'new'],
 ]);
 
 /**
