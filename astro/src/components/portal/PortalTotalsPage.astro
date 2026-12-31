@@ -22,7 +22,7 @@ import { isFeatureEnabled } from "../../utils/features";
 import { freshnessStamp } from "../../utils/freshness";
 import { STANDARD_THEME_COLOR, cleanTextForTeam, generateColorRampValue, generateMarginalString, pickGameColors } from "../../utils/misc";
 import {
-    PORTAL_POSITIONS, PORTAL_SOURCE, portalChartDays, portalDate, portalRunning, portalTeams, portalTeamSeason, portalWindowText, sortPortalTeams,
+    PORTAL_POSITIONS, portalChartDays, portalDate, portalRunning, portalTeams, portalTeamSeason, portalWindowText, sortPortalTeams,
     type PortalCount, type PortalSort,
 } from "../../utils/portalTotals";
 import { teamAbbr } from "../../utils/teams";
@@ -109,7 +109,7 @@ const teamHref = (id: number) => keep(`/year/${portalTeamSeason(season)}/team/${
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{h1}</h1>
-                <p class="m-0 mb-2 text-muted text-small">{windowText} Source: {PORTAL_SOURCE.name}.</p>
+                <p class="m-0 mb-2 text-muted text-small">{windowText}</p>
                 {fallback && <p class="text-muted text-small mb-2" id="portal-fallback">No entries yet for {seasons[0]}. <a href={keep(`/portal${href({ season })}`)}>Stay on {season}</a> when new entries arrive.</p>}
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2" id="portal-controls">

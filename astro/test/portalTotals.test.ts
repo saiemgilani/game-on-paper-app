@@ -1,6 +1,8 @@
 // ACC-2026-0483: the Transfer Portal totals page (/portal, behind 'cfb-portal-totals'). The rows here are hand-built to the
 // table's shape, not captured: the source's rows are not ours to publish in a public repo. The counts are checked against
 // the real table outside it.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -403,14 +405,20 @@ describe('the page', () => {
         expect(await canonical('/portal?season=2027&pos=QB')).toBe('https://gameonpaper.com/portal');
         expect(await canonical('/portal')).toBe('https://gameonpaper.com/portal');
     });
-    test('Data & Sources names the source while the page is public, college only', async () => {
+    test('no page names or links the portal provider (owner 2026-12-30)', async () => {
         const { default: Cfb } = await import('../src/pages/data-sources.astro');
-        const { default: Nfl } = await import('../src/pages/nfl/data-sources.astro');
-        const open = async (Page: any, path: string, locals: Record<string, unknown>) =>
-            (await container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com${path}`), locals: { flagOverrides: { 'data-status': false }, ...locals } as any })).text();
-        expect(await open(Cfb, '/data-sources', {})).toContain('Transfer portal totals');
-        expect(await open(Cfb, '/data-sources', { flagOverrides: { 'data-status': false, 'cfb-portal-totals': false } })).not.toContain('Transfer portal totals');
-        expect(await open(Nfl, '/nfl/data-sources', {})).not.toContain('Transfer portal totals');
+        const sources = await (await container.renderToResponse(Cfb as any, {
+            request: new Request('https://gameonpaper.com/data-sources'), locals: { flagOverrides: { 'data-status': false } } as any,
+        })).text();
+        expect(sources).toContain('collegefootballdata.com');
+        const portal = (await render('/portal?season=2026', ROWS)).html;
+        expect(portal).not.toMatch(/Source:/);
+        for (const html of [sources, portal]) expect(html).not.toMatch(/247 ?-?sports/i);
+        // every page and component, the Pro ones included: the name isn't in the source at all
+        const root = join(import.meta.dirname, '../src');
+        const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(astro|svelte|tsx?|jsx?|md|mdx|json)$/.test(f));
+        expect(files.length).toBeGreaterThan(500);
+        expect(files.filter((f) => /247 ?-?sports/i.test(readFileSync(join(root, f), 'utf8')))).toEqual([]);
     });
     test("a sort link keeps an admin's overrides and stays on the page", async () => {
         const { html } = await render('/portal?season=2026&sort=net&flags=pro:off', ROWS);
