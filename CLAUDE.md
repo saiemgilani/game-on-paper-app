@@ -196,6 +196,12 @@ sections can open first, and a Plus feature never goes out free. A preview or ad
 `?flags=` wins. Give a new Plus page its path in `utils/plus.ts`, and hide a Plus part of a free page with `isPlusWithheld`, not
 by its flag's state. The college depth ladder has its own flag, `bball-depth-ladder-college`.
 
+Football's Plus parts work the other way: a page that is already public (`/portal`) stays whole for everybody until `'gop-plus'` launches, and only then
+holds its Plus part back. `playerSectionLocked(locals)` is the one test. Take the locked part out in the page's prepare step, so it never reaches the HTML or an
+island's props, ignore the address's filters and sorts for that reader, and show `components/plus/PlusTeaser.astro` in its place. A new one needs its path in
+`CFB_BOARD_PLUS_FLAGS` or `FOOTBALL_PLUS_PAGES`, its name in `FOOTBALL_PLUS_PARTS` (one line per group on the pricing card; `test/plusCard.test.ts` fails
+when a locked page has no name there, or a name no page), and a test of what the free reader gets (`test/helpers/plusLock.ts`).
+
 **`visitor-check.yml`** runs on a pull request that turns flags on, drafts included. The other two evidence jobs force every preview flag on,
 so they never show the public page; this one serves the build as it ships, opens every page the opened flags' evidence entries
 name on a phone and a desktop, and fails on a missing section, an error, a section still in preview, words about Plus before it is

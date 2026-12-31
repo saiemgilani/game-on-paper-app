@@ -3,6 +3,9 @@
 // league average (utils/playTendencies.ts), in the team page's shared table.
 import type { PlayTendencyTable } from '../../utils/playTendencies';
 import { formatPercent } from '../../utils/misc';
+import { playerSectionLocked } from '../../utils/plus';
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
 
 interface Props {
@@ -16,7 +19,13 @@ const caption = "Defense = opponents' plays against this team. Called Pass = dro
     + (chartedGames > 0 ? ' Play Action = share of first- and second-down dropbacks. Blitz = share of dropbacks with a recorded rush count that faced five or more rushers on offense or sent five or more on defense.' : '');
 ---
 
-<TeamPlayerTable id="play-tendencies" title="Play Tendencies" show={true} note="Regular season only." caption={caption} flag="nfl-team-tendencies">
+{playerSectionLocked(Astro.locals) ? (
+<div data-flag="nfl-team-tendencies">
+    <Panel id="play-tendencies" title="Play Tendencies" show={true}>
+        <Fragment slot="panel-body"><PlusTeaser inPanel id="play-tendencies-plus" rest="how often they throw, blitz and use motion, against the league average" /></Fragment>
+    </Panel>
+</div>
+) : <TeamPlayerTable id="play-tendencies" title="Play Tendencies" show={true} note="Regular season only." caption={caption} flag="nfl-team-tendencies">
     <Fragment slot="subtitle">
         Metrics from SportsDataverse.
         {/* the charting's licence asks for the credit and both links */}
@@ -47,4 +56,4 @@ const caption = "Defense = opponents' plays against this team. Called Pass = dro
             </tr>
         ))}
     </Fragment>
-</TeamPlayerTable>
+</TeamPlayerTable>}

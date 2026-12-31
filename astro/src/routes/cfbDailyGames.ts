@@ -8,10 +8,19 @@ import { retrieveAllRankings, retrieveBigSeasons, retrieveRegularGames, retrieve
 import { dailyGames, rankingsOf, type DailyGames, type SeasonTeam } from '../utils/cfbDailyGames';
 import { parseDay, secondsLeft, today } from '../utils/miniGames';
 import { cleanTextForTeam } from '../utils/misc';
+import { playerSectionLocked } from '../utils/plus';
 import { teamAbbr } from '../utils/teams';
 import { setCache, uncacheable } from './basketball/cache';
 
-export interface CfbDailyGamesProps { day: string; /** the day is today's */ live: boolean; /** null when a read failed */ games: DailyGames | null }
+export interface CfbDailyGamesProps {
+    day: string;
+    /** the day is today's */
+    live: boolean;
+    /** null when a read failed, and for a past day this reader needs Plus for */
+    games: DailyGames | null;
+    /** Plus launched and this reader is without it: today's games only */
+    locked: boolean;
+}
 export const cfbPlayHref = (day: string | null) => `/play${day ? `?date=${day}` : ''}`;
 const HOLD = 6 * 60 * 60;
 
@@ -20,7 +29,8 @@ export async function prepareCfbDailyGames(Astro: AstroGlobal, now = new Date())
     Astro.locals.league = 'cfb';
     const day = parseDay(Astro.url.searchParams.get('date'), now);
     if (!day) { uncacheable(Astro); return null; }
-    const live = day === today(now), started = performance.now();
+    const live = day === today(now), started = performance.now(), locked = playerSectionLocked(Astro.locals);
+    if (locked && !live) { uncacheable(Astro); return { day, live, games: null, locked }; }
     try {
         // the rankings say which two seasons' games to read
         const [ranks, players, names] = await Promise.all([retrieveAllRankings(), retrieveBigSeasons(), retrieveTeamSeasons()]);
@@ -37,12 +47,12 @@ export async function prepareCfbDailyGames(Astro: AstroGlobal, now = new Date())
         if (missing.length) console.error(`ERROR while dealing the college football games for ${day}: nothing for ${missing.join(', ')} from ${ranks.length} ranks, ${players.length} player seasons, ${names.length} team seasons and ${schedules.flat().length} games`);
         if (missing.length || today(after) !== today(now)) uncacheable(Astro);
         else setCache(Astro, { maxAge: Math.min(HOLD, secondsLeft(after)), swr: 0, tags: ['season', 'playoff'] });
-        return { day, live, games };
+        return { day, live, games, locked };
     } catch (err) {
         console.error(`ERROR while dealing the college football games for ${day}: ${err}`);
         uncacheable(Astro);
         Astro.response.status = 503;
         Astro.response.headers.set('Retry-After', '60');
-        return { day, live, games: null };
+        return { day, live, games: null, locked };
     }
 }

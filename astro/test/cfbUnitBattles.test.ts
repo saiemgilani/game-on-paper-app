@@ -7,6 +7,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -180,5 +181,27 @@ describe('the page', () => {
         const none = request('/battles'), props = await prepareBattles(none.astro);
         expect([props.board, props.week, held(none.cache)]).toEqual([undefined, null, false]);
         expect(await html(props, '/battles')).toContain('id="battles-empty"');
+    });
+});
+
+describe('once Plus opened, for a reader without it', () => {
+    const page = async (path: string, locals: Row = {}) => {
+        const r = request(path);
+        r.astro.locals = locals;
+        const props = await prepareBattles(r.astro);
+        return { props, h: await html(props, path), held: held(r.cache) };
+    };
+    test('games still to be played are the Plus part', async () => {
+        const free = await page('/battles', { ...PLUS_OPEN }), whole = await page('/battles');
+        checkFreePart(free.h, whole.h, 'battles-plus');
+        expect(whole.h).toContain('Preview');
+        expect(free.h.match(/<tbody data-game=/g)?.length ?? 0).toBeLessThan(whole.h.match(/<tbody data-game=/g)!.length);
+        expect(free.held).toBe(true);
+    });
+    test('a week already played is whole, with no card', async () => {
+        const free = await page('/battles?season=2024&week=5', { ...PLUS_OPEN }), whole = await page('/battles?season=2024&week=5');
+        expect(free.h).toBe(whole.h);
+        expect(free.h).toContain('<tbody data-game=');
+        expect(free.h).not.toContain('battles-plus');
     });
 });

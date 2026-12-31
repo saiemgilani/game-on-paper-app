@@ -598,3 +598,62 @@ describe('realignment', async () => {
         expect([props.teams, astro.response.status, held(cache)]).toEqual([null, 503, false]);
     });
 });
+
+describe('once Plus launched, a reader without it gets one fixed answer of each tool', () => {
+    /** The page as that reader gets it: what the address asked for is in the props only when the part is free. */
+    async function freeOf(prepare: (a: any) => Promise<any>, Page: unknown, path: string) {
+        const { astro, cache } = request(path);
+        astro.locals.flagOverrides = { 'gop-plus': true };
+        const props = await prepare(astro);
+        return { props, cache, h: await html(Page, props, path) };
+    }
+    const rowsOf = (h: string, id: string) => new JSDOM(h).window.document.querySelectorAll(`#${id} tbody tr`).length;
+    test('the formats: five teams of the default format, and no bracket sizes to pick', async () => {
+        const { props, h, cache } = await freeOf(prepareFormats, FormatsPage, '/playoff/formats?format=24&season=2024');
+        const bare = await freeOf(prepareFormats, FormatsPage, '/playoff/formats?season=2024');
+        expect(props.locked).toBe(true);
+        expect(props.format).toBe(bare.props.format);
+        expect(h).toContain('id="formats-plus"');
+        expect(h).not.toContain('name="format"');
+        expect(new JSDOM(h).window.document.querySelectorAll('table tbody tr')).toHaveLength(5);
+        expect(held(cache)).toBe(true);
+    });
+    test('the swap: the pair the page opens on, whoever the address names', async () => {
+        const { props, h } = await freeOf(prepareSwap, SwapPage, '/schedule-swap?team=333&opponent=61&season=2025');
+        const bare = await freeOf(prepareSwap, SwapPage, '/schedule-swap?season=2025');
+        expect(props).toEqual(bare.props);
+        expect(h).toContain('id="swap-plus"');
+        expect(h).not.toMatch(/name="(team|opponent)"/);
+    });
+    test('the ranking: five teams by even weights, with no other team, bowl or slider in the page', async () => {
+        const { props, h } = await freeOf(prepareRankBuilder, RankPage, '/rankings/build?season=2025&w=100-0-0-0');
+        const full = (await prepareRankBuilder(request('/rankings/build?season=2025').astro)).board as any;
+        const order = buildRanking(full.teams, EVEN)!;
+        const doc = new JSDOM(h).window.document;
+        expect([...doc.querySelectorAll('#rank-table tbody tr')].map((r) => r.children[1].textContent!.trim())).toHaveLength(5);
+        expect(props.board.teams.map((t: Row) => t.id)).toEqual(order.slice(0, 5).map((l) => l.team.id));
+        expect(props.board.bowls).toEqual([]);
+        expect(shown(h)).toContain(order[0].team.name);
+        expect(h).not.toContain(order[5].team.name);
+        expect(h).not.toMatch(/type="range"|client="load"/);
+        expect(h).toContain('id="rank-plus"');
+        expect(h).not.toMatch(/NaN|undefined/);
+    });
+    test('realignment: five conferences as they stand, and nobody to move', async () => {
+        const { props, h } = await freeOf(prepareRealignment, RealignPage, '/realignment?season=2026&moves=61-Big%20Ten');
+        expect(props.sample).toHaveLength(5);
+        expect(props.teams).toBeUndefined();
+        expect(props.rivalries).toEqual([]);
+        expect(rowsOf(h, 'realign-table')).toBe(5);
+        expect(h).toContain('id="realign-plus"');
+        expect(h).not.toMatch(/client="load"|NaN|undefined/);
+    });
+    test('a failed read is still a failed read, with no card', async () => {
+        feed.fail = Object.keys(DATA);
+        for (const [prepare, Page, path] of [[prepareFormats, FormatsPage, '/playoff/formats'], [prepareSwap, SwapPage, '/schedule-swap'], [prepareRankBuilder, RankPage, '/rankings/build'], [prepareRealignment, RealignPage, '/realignment']] as const) {
+            const { h, cache } = await freeOf(prepare, Page, path);
+            expect(h, path).not.toMatch(/id="[a-z]+-plus"/);
+            expect(held(cache), path).toBe(false);
+        }
+    });
+});

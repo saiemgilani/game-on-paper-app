@@ -1,11 +1,15 @@
 ---
 /** 'cfb-player-schedule-adjustment': his EPA per play beside the same number with the defenses he faced taken out (utils/cfbPlayerSchedule.ts). */
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
 import { generateMarginalString, groupCount } from '../../utils/statDisplay';
 import { facedSentence, RECEIVING_NOTE, SCHEDULE_SPECS, type AdjustedLine } from '../../utils/cfbPlayerSchedule';
+import { playerSectionLocked } from '../../utils/plus';
 
 interface Props { season: number; lines: AdjustedLine[] | null; unavailable: string }
 const { season, lines, unavailable } = Astro.props;
+// a reader without Plus once it launched gets the adjusted number and the card: the rest is not in the HTML
+const locked = playerSectionLocked(Astro.locals);
 const signed = (v: number) => generateMarginalString(v, 2, 2);
 ---
 <div data-flag="cfb-player-schedule-adjustment">
@@ -14,21 +18,21 @@ const signed = (v: number) => generateMarginalString(v, 2, 2);
         <Fragment slot="panel-body">
             {lines === null ? <p class="text-muted mb-0" id="player-schedule-unavailable">{unavailable}</p> : (
                 <Fragment>
-                    {lines.map((l) => <p class="mb-2" data-schedule-sentence={l.category}>{facedSentence(l)}</p>)}
+                    {!locked && lines.map((l) => <p class="mb-2" data-schedule-sentence={l.category}>{facedSentence(l)}</p>)}
                     <div class="table-responsive"><table class="table table-sm mb-0 w-auto" id="player-schedule-table">
                         <thead><tr>
-                            <th scope="col"><span class="visually-hidden">Plays by</span></th><th scope="col" class="text-center d-none d-md-table-cell">Games</th><th scope="col" class="text-center">Plays</th>
-                            <th scope="col" class="text-center">EPA/Play</th><th scope="col" class="text-center">Defenses</th><th scope="col" class="text-center">Adjusted</th>
+                            <th scope="col"><span class="visually-hidden">Plays by</span></th>{!locked && <Fragment><th scope="col" class="text-center d-none d-md-table-cell">Games</th><th scope="col" class="text-center">Plays</th>
+                            <th scope="col" class="text-center">EPA/Play</th><th scope="col" class="text-center">Defenses</th></Fragment>}<th scope="col" class="text-center">Adjusted</th>
                         </tr></thead>
                         <tbody>{lines.map((l) => (
                             <tr>
                                 <th scope="row" class="text-left fw-normal">{SCHEDULE_SPECS[l.category].title}</th>
-                                <td class="numeral text-center d-none d-md-table-cell">{l.games}</td><td class="numeral text-center">{groupCount(l.plays, true)}</td>
-                                <td class="numeral text-center">{signed(l.raw)}</td><td class="numeral text-center">{signed(l.faced)}</td><td class="numeral text-center">{signed(l.adjusted)}</td>
+                                {!locked && <Fragment><td class="numeral text-center d-none d-md-table-cell">{l.games}</td><td class="numeral text-center">{groupCount(l.plays, true)}</td>
+                                <td class="numeral text-center">{signed(l.raw)}</td><td class="numeral text-center">{signed(l.faced)}</td></Fragment>}<td class="numeral text-center">{signed(l.adjusted)}</td>
                             </tr>
                         ))}</tbody>
                     </table></div>
-                    <p class="m-0 mt-2 text-muted text-small" id="player-schedule-note">Defenses is the EPA/Play they allowed, compared with the FBS average (plus is easier). Plays are {lines.map((l) => SCHEDULE_SPECS[l.category].plays).join(' and ')} from the box score, so EPA/Play can differ a little from the season table.{lines.some((l) => l.category === 'receiving') && ` ${RECEIVING_NOTE}`}</p>
+                    {locked ? <div class="mt-2"><PlusTeaser inPanel id="player-schedule-plus" rest="his EPA per play before the adjustment and how good the defenses he faced were" /></div> : <p class="m-0 mt-2 text-muted text-small" id="player-schedule-note">Defenses is the EPA/Play they allowed, compared with the FBS average (plus is easier). Plays are {lines.map((l) => SCHEDULE_SPECS[l.category].plays).join(' and ')} from the box score, so EPA/Play can differ a little from the season table.{lines.some((l) => l.category === 'receiving') && ` ${RECEIVING_NOTE}`}</p>}
                 </Fragment>
             )}
         </Fragment>

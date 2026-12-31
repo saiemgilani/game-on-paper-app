@@ -39,11 +39,13 @@ export const ROSTER_COLUMNS: readonly RosterColumn[] = [
     { key: 'transferShare', label: 'Transfer %', hover: 'Share of the roster that transferred in this season', format: 'percent', shaded: false },
 ];
 const PORTAL_METRICS: readonly RosterMetric[] = ['transfersIn', 'transfersOut', 'transferShare'];
-/** The columns a season has: transfer counts start later than the rest. */
-export const rosterColumns = (season: number): RosterColumn[] =>
-    ROSTER_COLUMNS.filter((c) => season >= ROSTER_PORTAL_FIRST_SEASON || !PORTAL_METRICS.includes(c.key));
+/** The columns a season has: transfer counts start later than the rest, and are Plus once it launched (`portal` false leaves them out). */
+export const rosterColumns = (season: number, portal = true): RosterColumn[] =>
+    ROSTER_COLUMNS.filter((c) => (portal && season >= ROSTER_PORTAL_FIRST_SEASON) || !PORTAL_METRICS.includes(c.key));
 
 export type RosterTeam = { id: number; name: string } & Record<RosterMetric, number | null>;
+/** A team for a reader without Plus: no transfer counts, so none reaches the page. */
+export const withoutPortal = (t: RosterTeam): RosterTeam => ({ ...t, transfersIn: null, transfersOut: null, transferShare: null });
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -65,7 +67,7 @@ export function rosterRank(teams: readonly RosterTeam[], key: RosterMetric, valu
 }
 export const rosterCount = (teams: readonly RosterTeam[], key: RosterMetric): number => teams.filter((t) => t[key] !== null).length;
 
-export const rosterSort = (raw: string | null, season: number): RosterMetric => rosterColumns(season).find((c) => c.key === raw)?.key ?? 'talent';
+export const rosterSort = (raw: string | null, season: number, portal = true): RosterMetric => rosterColumns(season, portal).find((c) => c.key === raw)?.key ?? 'talent';
 /** By one column, a team without the value last either way, ties by name. */
 export function sortRosterTeams(teams: readonly RosterTeam[], key: RosterMetric, ascending: boolean): RosterTeam[] {
     return teams.toSorted((a, b) => {

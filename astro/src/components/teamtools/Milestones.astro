@@ -4,6 +4,7 @@
  * close, and how many passed each. utils/milestones.ts computes; routes/whatIf.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { MilestoneProps } from '../../routes/whatIf';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
@@ -14,7 +15,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = MilestoneProps;
-const { season, seasons, boards } = Astro.props;
+const { season, seasons, boards, locked } = Astro.props;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 const url = (s: number) => (s === seasons[0] ? '/milestones' : `/milestones?season=${s}`);
@@ -70,6 +71,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Milestones', url: '/milestones'
                 ))}
             </section>
         )) : <p class="text-muted" id="milestones-unavailable">The {season} box scores are unavailable right now. Try again in a minute.</p>}
+        {boards && locked && <PlusTeaser inPanel id="milestones-plus" rest="every player close to a mark, and everyone who finished just short," />}
         {boards && (
             <p class="text-muted text-small" id="milestones-note">
                 Yards are the official box scores', so they can differ from our player tables, which count yards play by play. A sack counts against a quarterback's rushing.

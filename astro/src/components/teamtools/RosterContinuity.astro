@@ -1,10 +1,12 @@
 ---
 /**
  * How much of each FBS roster came back (/continuity, 'cfb-roster-continuity'): every team by one number made of three shares, what that
- * number has been worth since 2015, and one team's history. utils/rosterContinuity.ts weighs; routes/seasonTools.ts reads.
+ * number has been worth since 2015, and one team's history. Once Plus launched, a reader without it gets the first teams and the Plus
+ * card (utils/plus.ts CFB_BOARD_PLUS_FLAGS). utils/rosterContinuity.ts weighs; routes/seasonTools.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { ContinuityProps } from '../../routes/seasonTools';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -18,7 +20,7 @@ import { CONTINUITY_RECORD as R, POINTS, type ContinuitySort, type ContinuityTea
 import { teamAbbr } from '../../utils/teams';
 
 type Props = ContinuityProps;
-const { season, seasons, sort, ascending, teams, history } = Astro.props;
+const { season, seasons, sort, ascending, teams, history, locked } = Astro.props;
 const stamp = teams ? freshnessStamp(await sdvIngestStamp('cfb', 'returning_production')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -45,7 +47,7 @@ const COLUMNS: { key: ContinuitySort; head: string; title: string; cell: (t: Con
 const FIFTHS = ['Most continuity', 'Second', 'Middle', 'Fourth', 'Least continuity'];
 const byName = [...(teams ?? [])].sort((a, b) => a.name.localeCompare(b.name));
 const title = `${season} College Football Roster Continuity`;
-const description = 'How much of each college football team came back, and what that has been worth.';
+const description = `How much of each college football team came back${locked ? '' : ', and what that has been worth'}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/continuity', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/continuity" breadcrumbs={breadcrumbs} canonicalPath="/continuity">
@@ -58,7 +60,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/cont
             <select id="continuity-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
             </select>
-            {teams && (
+            {teams && !locked && (
                 <select id="continuity-team" class="form-select form-select-sm w-auto" aria-label="Team history" onchange={SELECT_NAV}>
                     <option value={url({ team: null })} selected={!picked}>One team's history...</option>
                     {byName.map((t) => <option value={url({ team: t.id })} selected={t.id === picked?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
@@ -90,7 +92,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/cont
                         </div>
                     </section>
                 )}
-                <section class="mb-4" aria-labelledby="continuity-worth-heading">
+                {!locked && <section class="mb-4" aria-labelledby="continuity-worth-heading">
                     <h2 class="fs-5" id="continuity-worth-heading">What It Has Been Worth</h2>
                     <p class="text-small mb-2" id="continuity-worth-text">
                         {`A little. We took every FBS team from ${R.from} to ${R.through} that had a rating the season before, and split them into five equal groups by continuity. Each number compares a group's teams with what that earlier rating alone predicted.`}
@@ -112,15 +114,15 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/cont
                     <p class="text-muted text-small">
                         {`Adding the three shares to last season's rating made the forecast better in ${R.seasons_better} of ${R.count} seasons, each scored on the other ${R.count - 1}, but only by ${formatNumber(100 * (1 - R.error / R.error_last_alone), 0, 0)}%.`}{isFeatureEnabled('cfb-talent-results', Astro.locals) && <Fragment>{' '}<a href={keep('/talent')}>Recruiting talent</a> says more.</Fragment>}
                     </p>
-                </section>
-                <h2 class="fs-5">Every Team</h2>
+                </section>}
+                <h2 class="fs-5">{locked ? 'Most Continuity' : 'Every Team'}</h2>
                 <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by roster continuity">
                     <table class="table table-sm table-fix-first-col mb-2" id="continuity-table">
                         <thead><tr>
                             <th class="text-left">Team</th>
                             {COLUMNS.map((c) => (
                                 <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
-                                    <a href={keep(url({ sort: c.key, ascending: c.key === sort && !ascending }))} title={c.title}>{c.head}{c.key === sort && (ascending ? ' ▲' : ' ▼')}</a>
+                                    {locked ? <abbr title={c.title}>{c.head}</abbr> : <a href={keep(url({ sort: c.key, ascending: c.key === sort && !ascending }))} title={c.title}>{c.head}{c.key === sort && (ascending ? ' ▲' : ' ▼')}</a>}
                                 </th>
                             ))}
                         </tr></thead>
@@ -134,6 +136,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Continuity', url: '/cont
                         </tbody>
                     </table>
                 </div>
+                {locked && <PlusTeaser inPanel id="continuity-plus" rest="every team, sorted by any of these numbers, and each team's history" />}
                 <p class="text-muted text-small" id="continuity-note">Each share is measured against that season's average team, since rosters turn over far more than they did before 2021. A dash means the team has no rating to compare, such as its first FBS season.</p>
             </Fragment>
         )}

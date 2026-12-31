@@ -6,6 +6,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayoffBracket from '../PlayoffBracket.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import WhatIfNote from './WhatIfNote.astro';
 import type { FormatsProps } from '../../routes/whatIf';
@@ -20,7 +21,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = FormatsProps;
-const { season, seasons, format, board, played } = Astro.props;
+const { season, seasons, format, board, played, locked } = Astro.props;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 const url = (over: { season?: number; format?: number }) => {
@@ -32,8 +33,8 @@ const href = (id: string) => keep(footballTeamHref('cfb', id, season));
 const teams = board?.teams ?? [];
 const names = Object.fromEntries(teams.map((t) => [t.id, cleanTextForTeam(t.name, t.id)]));
 const abbrs = Object.fromEntries(teams.map((t) => [t.id, cleanTextForTeam(teamAbbr('cfb', t.id, t.name), t.id)]));
-const shown = board?.brackets[format];
-const top = teams[0], given = board?.given[format];
+const shown = board?.brackets?.[format];
+const top = teams[0], given = board?.given?.[format];
 const group = tierLabel('g6', season);
 const note = given && (board!.groupBy === 'ranking' ? `${names[given.to]} takes the last place from ${names[given.from]}, as the best-ranked ${group} team.`
     : `The committee ranked no ${group} team, so ${names[given.to]}, ${board!.groupBy === 'playoff' ? 'which made the real playoff' : 'the best by rating'}, takes the last place from ${names[given.from]}.`);
@@ -52,23 +53,23 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
             <select id="formats-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
             </select>
-            <select id="formats-teams" class="form-select form-select-sm w-auto" aria-label="Bracket shown" onchange={SELECT_NAV}>
+            {!locked && <select id="formats-teams" class="form-select form-select-sm w-auto" aria-label="Bracket shown" onchange={SELECT_NAV}>
                 {FORMATS.map((f) => <option value={url({ format: f })} selected={f === format}>{f} teams</option>)}
-            </select>
+            </select>}
             {played && isFeatureEnabled('cfb-playoff-history', Astro.locals) && <a class="btn btn-sm btn-outline-secondary" id="formats-real" href={keep(`/playoff/history?season=${season}`)}>Show what really happened</a>}
         </div>
-        {board && shown ? (
+        {board ? (
             <Fragment>
                 <p id="formats-sentence">
                     No. 1 {names[top.id]} would win the title {pct(top.title[4]!)} of the time with 4 teams, {pct(top.title[12]!)} with 12, {pct(top.title[16]!)} with 16 and {pct(top.title[24]!)} with 24.
                 </p>
-                <section class="mb-4" aria-labelledby="formats-bracket-heading">
+                {shown && <section class="mb-4" aria-labelledby="formats-bracket-heading">
                     <h2 class="fs-5" id="formats-bracket-heading">{format}-team bracket</h2>
                     <p class="text-muted text-small mb-2">
                         {BYE_COUNT[format] > 0 && `The top ${BYE_COUNT[format]} skip the first round. `}{format === 4 ? 'Every game is on a neutral field.' : `The better seed is at home in the first ${CAMPUS_ROUNDS[format] === 2 ? 'two rounds' : 'round'}, and every later game is on a neutral field.`} The favorite moves on, and the champion's number is its title chance.{note && ` ${note}`}
                     </p>
                     <PlayoffBracket smallLogos rounds={shown.rounds} champion={shown.champion} names={names} abbrs={abbrs} href={href} label={`${season} playoff with ${format} teams`} field="this field" />
-                </section>
+                </section>}
                 <section class="mb-4" aria-labelledby="formats-table-heading">
                     <h2 class="fs-5" id="formats-table-heading">Title chance by format</h2>
                     <div class="table-responsive">
@@ -91,6 +92,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Playoff', url: '/playoff', acti
                             </tbody>
                         </table>
                     </div>
+                    {locked && <PlusTeaser inPanel id="formats-plus" rest="every team's title chance in each format, and the bracket for 4, 12, 16 or 24 teams," />}
                 </section>
                 <WhatIfNote />
             </Fragment>

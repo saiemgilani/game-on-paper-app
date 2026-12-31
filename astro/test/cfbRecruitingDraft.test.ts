@@ -8,6 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 import { nameKey } from '../src/utils/officialBox';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -402,5 +403,27 @@ describe('awards and All-America teams', () => {
         clean(own);
         expect(rowsOf(own, 'honors-own-awards')).toHaveLength(texas.awards.length);
         expect(rowsOf(own, 'honors-own-teams')).toHaveLength(texas.allAmericans.length);
+    });
+});
+
+describe('once Plus opened, for a reader without it', () => {
+    const free = async (prepare: (a: any) => Promise<any>, Page: unknown, path: string) => {
+        const r = request(path);
+        r.astro.locals = { ...PLUS_OPEN };
+        const view = await prepare(r.astro);
+        return { view, h: await html(Page, { view }, path), held: held(r.cache) };
+    };
+    test('the draft page keeps its totals and its first five colleges, whatever the address asks', async () => {
+        const got = await free(prepareDraft, Draft, '/draft?draft=last10&group=qb&round=1&state=GA');
+        const whole = await html(Draft, { view: await prepareDraft(request('/draft').astro) }, '/draft');
+        checkFreePart(got.h, whole, 'draft-plus', 'draft-schools');
+        expect(got.held).toBe(true);
+        expect(got.h).not.toMatch(/id="draft-players"|<select/);
+    });
+    test('the high schools page keeps five schools', async () => {
+        const got = await free(prepareHighSchools, Schools, '/high-schools?season=2025&state=TX');
+        const whole = await html(Schools, { view: await prepareHighSchools(request('/high-schools?season=2025').astro) }, '/high-schools?season=2025');
+        checkFreePart(got.h, whole, 'high-schools-plus', 'high-schools');
+        expect(got.held).toBe(true);
     });
 });

@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { RoleProps } from '../../routes/programBoards';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -18,7 +19,7 @@ import type { RoleKind } from '../../utils/roleChanges';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = RoleProps;
-const { season, seasons, kind, boards, names } = Astro.props;
+const { season, seasons, kind, boards, names, locked } = Astro.props;
 const stamp = boards ? freshnessStamp(await sdvIngestStamp('cfb', 'adv_player_usage')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -90,6 +91,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Role Changes', url: '/roles', a
                         )}
                     </div>
                 ))}
+                {locked && <div class="col-12"><PlusTeaser inPanel id="roles-plus" rest={`every player whose share of the ${unit.toLowerCase()} grew or shrank`} /></div>}
                 <p class="text-muted text-small" id="roles-note">Only games with a carry or a target count, so a missed game is not a smaller role. A player needs two of the last three games and three before them. Quarterback runs count as carries.</p>
             </div>
         )}

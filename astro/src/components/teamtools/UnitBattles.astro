@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { BattlesProps } from '../../routes/programBoards';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -17,7 +18,7 @@ import { teamAbbr } from '../../utils/teams';
 import { BATTLES_FIRST_SEASON, BATTLE_UNITS, HELD_OUT, PAR, type BattleUnit } from '../../utils/unitBattles';
 
 type Props = BattlesProps;
-const { season, seasons, board, week } = Astro.props;
+const { season, seasons, board, week, locked } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'matchup_line')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -62,7 +63,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Run and Pass Battles', url: '/b
         {board === undefined && <p class="text-muted" id="battles-empty">No {season} games yet.</p>}
         {board && week && (
             <Fragment>
-                <div class="table-responsive" tabindex="0" role="region" aria-label={`Run and pass battles, ${week.label}`}>
+                {locked && <PlusTeaser inPanel id="battles-plus" rest="each offense's chance to run and to pass well in the games still to come" />}
+                {games.length > 0 && <div class="table-responsive" tabindex="0" role="region" aria-label={`Run and pass battles, ${week.label}`}>
                     <table class="table table-sm table-fix-first-col mb-2" id="battles-table">
                         <thead>
                             <tr><th></th><th></th>{BATTLE_UNITS.map((u) => <th class="text-center" colspan="2">{NAMES[u]}</th>)}</tr>
@@ -97,7 +99,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Run and Pass Battles', url: '/b
                             </tbody>
                         ))}
                     </table>
-                </div>
+                </div>}
                 {graded && <p class="text-muted text-small" id="battles-key">✓ The side given the better chance won, ✗ it lost. Bold: the offense beat the average game.</p>}
                 <h2 class="fs-5 mt-3" id="battles-record-title">{season} record</h2>
                 {board.record.run && board.record.pass ? (

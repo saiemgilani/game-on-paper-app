@@ -9,6 +9,7 @@ import FreshnessStamp from '../FreshnessStamp.astro';
 import type { FieldProps } from '../../routes/seasonTools';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { DEFENSE_RANKS, initialed, type FieldSpot } from '../../utils/fieldMatchup';
 import { freshnessStamp } from '../../utils/freshness';
@@ -17,7 +18,7 @@ import { playerPath } from '../../utils/players';
 import { keepPreviewSurface } from '../../utils/preview';
 
 type Props = FieldProps;
-const { season, seasons, teams, pair, sides } = Astro.props;
+const { season, seasons, teams, pair, sides, locked } = Astro.props;
 const stamp = sides ? freshnessStamp(await sdvIngestStamp('cfb', 'game_rosters')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -33,7 +34,9 @@ const views = sides?.map((s, i) => ({ side: s, ball: names[i], stop: names[1 - i
 /** A gap in rank worth calling an edge. */
 const CLEAR = 25;
 const verdict = (edge: number, ball: string, stop: string) => (Math.abs(edge) < CLEAR ? 'Even' : edge > 0 ? ball : stop);
-const missing = (spots: FieldSpot[]) => spots.every((s) => s.players.length === 0);
+/** What a row has to show: its starters, or for a reader the Plus lock holds back its rank. */
+const shown = (s: FieldSpot) => (locked ? s.rank !== null : s.players.length > 0);
+const missing = (spots: FieldSpot[]) => !spots.some(shown);
 const title = `${names[0]} vs. ${names[1]}: ${season} Starters on the Field`;
 const description = `${names[0]}'s and ${names[1]}'s usual ${season} starters across from each other, with where each position group ranks.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Field Matchup', url: '/field-matchup', active: true }];
@@ -41,7 +44,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Field Matchup', url: '/field-ma
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/field-matchup" breadcrumbs={breadcrumbs} canonicalPath="/field-matchup">
     <div class="container" data-flag="cfb-field-matchup">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-2 text-muted text-small">Each team's most-started players this season, by position. Numbers are where the group ranks in the FBS.</p>
+        <p data-intro class="m-0 mb-2 text-muted text-small">{locked ? 'Where each position group ranks in the FBS this season.' : "Each team's most-started players this season, by position. Numbers are where the group ranks in the FBS."}</p>
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="field-team" class="form-select form-select-sm w-auto" aria-label="Team" onchange={SELECT_NAV}>
@@ -66,15 +69,15 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Field Matchup', url: '/field-ma
                                 {[{ team: `${stop} defense`, rows: side.defense }, { team: `${ball} offense`, rows: offense }].map((half) => (
                                     <div class="field-half">
                                         <h3 class="fs-6 m-0 mb-1 text-center">{half.team}</h3>
-                                        {missing(half.rows) && <p class="m-0 text-center text-small">No starters on record.</p>}
-                                        {half.rows.filter((s) => s.players.length > 0).map((s) => (
+                                        {missing(half.rows) && <p class="m-0 text-center text-small">{locked ? 'No ranks on record.' : 'No starters on record.'}</p>}
+                                        {half.rows.filter(shown).map((s) => (
                                             <div class="field-row text-center mb-2" data-spot={s.key}>
                                                 <div class="text-small">{s.label}{s.rank !== null && <strong class="numeral">{` #${s.rank}`}</strong>}</div>
-                                                <ul class="list-unstyled d-flex flex-wrap justify-content-around m-0">
+                                                {!locked && <ul class="list-unstyled d-flex flex-wrap justify-content-around m-0">
                                                     {s.players.map((p) => (
                                                         <li class="px-1 text-small" title={`${p.name}: ${p.starts} ${p.starts === 1 ? 'start' : 'starts'} on record`}>{p.linked ? <a href={keep(playerPath('cfb', p.id, season))}>{initialed(p.name)}</a> : initialed(p.name)}</li>
                                                     ))}
-                                                </ul>
+                                                </ul>}
                                             </div>
                                         ))}
                                     </div>
@@ -98,9 +101,10 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Field Matchup', url: '/field-ma
                         </section>
                     ))}
                 </div>
+                {locked && <PlusTeaser inPanel id="field-plus" rest="the starters across from each other and where one side has the edge" />}
                 <p class="text-muted text-small" id="field-note">
-                    {`A line in the tables is the average rank of the groups it names, and an edge is ${CLEAR} places or more. The defense's ranks are ${DEFENSE_RANKS}. Nobody is shown against one other player: the plays do not say who covered whom.`}
-                    {' '}Injuries are not known here.{isFeatureEnabled('cfb-position-rooms', Astro.locals) && <Fragment>{' '}<a href={keep(season === seasons[0] ? '/rooms' : `/rooms?season=${season}`)}>Every team's position rooms</a></Fragment>}
+                    {`${locked ? '' : `A line in the tables is the average rank of the groups it names, and an edge is ${CLEAR} places or more. `}The defense's ranks are ${DEFENSE_RANKS}.${locked ? '' : ' Nobody is shown against one other player: the plays do not say who covered whom.'}`}
+                    {!locked && ' Injuries are not known here.'}{isFeatureEnabled('cfb-position-rooms', Astro.locals) && <Fragment>{' '}<a href={keep(season === seasons[0] ? '/rooms' : `/rooms?season=${season}`)}>Every team's position rooms</a></Fragment>}
                 </p>
             </Fragment>
         )}

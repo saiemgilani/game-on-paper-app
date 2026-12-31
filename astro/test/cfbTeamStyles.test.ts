@@ -7,6 +7,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -161,4 +162,14 @@ describe('the page', () => {
         expect(await html(await prepareStyles(astro), '/styles')).toContain('id="styles-empty"');
         expect(held(cache)).toBe(false);
     });
+});
+
+test('once Plus opened, a reader without it gets five teams of the default view and no chart', async () => {
+    const r = request('/styles?season=2025&view=tempo&sort=runs');
+    r.astro.locals = { ...PLUS_OPEN };
+    const props = await prepareStyles(r.astro), h = await html(props, '/styles?season=2025&view=tempo&sort=runs');
+    const whole = await html(await prepareStyles(request('/styles?season=2025').astro), '/styles?season=2025');
+    checkFreePart(h, whole, 'styles-plus', 'styles-table');
+    expect(h).not.toContain('id="styles-chart"');
+    expect(held(r.cache)).toBe(true);
 });
