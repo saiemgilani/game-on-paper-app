@@ -2,7 +2,8 @@
 // The glossary, for /glossary and each league's copy (utils/sitePages.ts): one page, one canonical.
 import { generateGlossaryItems, glossarySports } from '../../resources/glossary';
 import { LEAGUES } from '../../utils/league';
-import { glossaryFilterOn } from '../../utils/glossaryNav';
+import { isFeatureEnabled, isFeaturePublic } from '../../utils/features';
+import { glossaryFilterOn, sportOf } from '../../utils/glossaryNav';
 import GlossaryFilter from '../../components/glossary/GlossaryFilter.astro';
 import GlossaryHeader from '../../components/glossary/GlossaryHeader.astro';
 import GlossarySection from '../../components/glossary/GlossarySection.astro';
@@ -11,12 +12,18 @@ import { definedTermSetJsonLd, termSlugs } from '../../utils/seo';
 import GenericPage from '../../layouts/GenericPage.astro';
 import type { GlossaryEntry } from '../../resources/glossary';
 
-const glossary = generateGlossaryItems();
+// 'easy-read': a basketball league's copy is the terms its own pages use for this viewer, not football's
+const hoops = sportOf(Astro.locals.league ?? 'cfb') === 'basketball' && isFeaturePublic('easy-read', Astro.locals);
+const seen = (e: GlossaryEntry) => e.leagues?.includes(Astro.locals.league!) && (!e.flag || isFeatureEnabled(e.flag, Astro.locals));
+const glossary = hoops
+    ? new Map([...generateGlossaryItems(true)].map(([k, es]) => [k, es.filter(seen)] as const).filter(([, es]) => es.length))
+    : generateGlossaryItems();
 // Keep the canonical page's search title. The NFL copy sets its league before rendering this shared route.
+const pageLeague = LEAGUES[Astro.locals.league ?? 'cfb'];
 const footballLeague = Astro.locals.league === 'nfl' ? LEAGUES.nfl : LEAGUES.cfb;
 const footballHeading = `${footballLeague.name} Advanced Stats Glossary`;
-const title = `${footballHeading}: EPA, Success Rate, Win Probability | Game on Paper`;
-const subtitle = 'Definitions of EPA (expected points added), EPA per play, adjusted EPA, success rate, explosiveness, havoc rate and win probability as used on Game on Paper.';
+const title = hoops ? `${pageLeague.name} Advanced Stats Glossary | Game on Paper` : `${footballHeading}: EPA, Success Rate, Win Probability | Game on Paper`;
+const subtitle = hoops ? 'What every number on the basketball pages means, in plain words: ratings, shooting, possessions, lineups and win probability.' : 'Definitions of EPA (expected points added), EPA per play, adjusted EPA, success rate, explosiveness, havoc rate and win probability as used on Game on Paper.';
 
 // Keep /glossary/ as the canonical URL (see the sitemap test). The canonical
 // previously pointed at /cfb/glossary -- the pre-Astro URL that robots.txt
@@ -27,13 +34,13 @@ const allTerms = [...glossary.values()].flat();
 const slugs = termSlugs(allTerms);
 // the sports the page is for (a sport once one of its leagues is public): one is the page as it always was, two add
 // the sport chips and each term's sport (GlossaryFilter, GlossaryItem)
-const sports = glossarySports();
+const sports = hoops ? (['basketball'] as const) : glossarySports();
 // each letter's sports, so a sport filter hides a letter, and its nav entry, with CSS alone (GlossaryFilter)
 const letterSports = new Map([...glossary].map(([k, es]) => [k, [...new Set(es.flatMap((e) => e.sports ?? []))].join(' ')]));
 const both = sports.length > 1;
-const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : footballHeading;
+const heading = hoops ? `${pageLeague.name} Advanced Stats Glossary` : both ? 'Advanced Stats Glossary: Football and Basketball' : footballHeading;
 // 'glossary-term-pages': each term links its own page; off, the page is as it was
-const termPage = termPageHref(Astro);
+const termPage = hoops ? undefined : termPageHref(Astro); // a term of a league still in preview has no page
 const pageOf = termPage && ((e: GlossaryEntry) => termPage(e.slug));
 ---
 

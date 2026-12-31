@@ -66,3 +66,31 @@ describe('the TV schedule', () => {
         }
     });
 });
+
+describe('the glossary', () => {
+    const page = async (over: Partial<App.Locals>, easy = true) => {
+        const { default: GlossaryRoute } = await import('../src/components/routes/GlossaryRoute.astro');
+        return container.renderToString(GlossaryRoute, { request: new Request('https://gameonpaper.com/glossary'), locals: locals(easy, over) });
+    };
+    const terms = (html: string) => [...html.matchAll(/class="row mb-3 glossary-entry" id="([^"]+)"/g)].map((m) => m[1]);
+    const h1 = (html: string) => html.match(/<h1[^>]*>\s*([^<]+?)\s*</)?.[1];
+    test("a basketball league's copy is its own terms, under its own name", async () => {
+        const football = terms(await page({ league: 'cfb' }));
+        for (const [league, name] of [['nba', 'NBA'], ['wnba', 'WNBA'], ['mbb', "Men's College Basketball"], ['wbb', "Women's College Basketball"]] as const) {
+            const html = await page({ league }), own = terms(html);
+            expect(h1(html)?.replaceAll('&#39;', "'")).toBe(`${name} Advanced Stats Glossary`);
+            expect(own.length, league).toBeGreaterThan(20);
+            expect(new Set(own).size).toBe(own.length);
+            expect(own.some((t) => /havoc|line-yards|stuff-rate/.test(t)), league).toBe(false);
+            expect(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).not.toContain('College Football Advanced Stats Glossary');
+        }
+        expect(football.some((t) => /havoc/.test(t))).toBe(true);
+    });
+    test("off, and on football's pages, it is as it was; a term of a feature the viewer can't see is left out", async () => {
+        const off = await page({ league: 'nba' }, false);
+        expect(h1(off)).toBe('College Football Advanced Stats Glossary');
+        expect(terms(off)).toEqual(terms(await page({ league: 'cfb' })));
+        const all = terms(await page({ league: 'mbb' })), hidden = terms(await page({ league: 'mbb', preview: false }));
+        expect(all.length).toBeGreaterThan(hidden.length);
+    });
+});
