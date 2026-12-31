@@ -27,6 +27,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 import { memEnv, memKV, SESSION } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { rendersForPlus, skipsCache } from '../src/utils/cacheKey';
+import { METRIC_YEAR } from '../src/utils/constants';
 import { FLAGS } from '../src/utils/features';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { clearPlusViewerMemo, deleteEntitlement, forgetPlusViewer, KV_MEMO, plusViewer, PLUS_VIEWER_TTL_MS, signOutEverywhere, updateEntitlement } from '../src/resources/pro';
@@ -78,12 +79,13 @@ async function run(path: string, email?: string) {
     return { res, locals, memo, cacheSets: ctx.cache.set.mock.calls.map((c: any[]) => c[0]) };
 }
 
-test('the leaders boards (ACC-2026-0450): once Plus is on their all-time views skip the shared cache, and one season does not', () => {
+test('the leaders boards (ACC-2026-0450): once Plus is on their all-time views skip the shared cache, and one season of the other two does not', () => {
     const names = ['gop-plus', 'team-leaders', 'special-teams-leaders', 'coach-all-time'] as const;
     const was = names.map((n) => FLAGS[n]);
     const skips = (p: string) => skipsCache(new Request(`https://gameonpaper.com${p}`));
-    const PLUS = ['/leaders/teams', '/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/pace?view=seasons'];
-    const FREE = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2025', '/coaches/pace', '/year/2025/coaches/splits'];
+    // Team Leaders is Plus in every view since owner 2026-12-31
+    const PLUS = ['/leaders/teams', '/leaders/teams?season=2025', '/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/pace?view=seasons', '/coaches/pace', '/year/2024/coaches/splits'];
+    const FREE = ['/leaders/special-teams?season=2025', `/year/${METRIC_YEAR}/coaches/splits`];
     try {
         for (const n of names) FLAGS[n] = 'on';
         for (const lg of ['', '/nfl']) {

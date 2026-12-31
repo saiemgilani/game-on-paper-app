@@ -103,6 +103,14 @@ export const TEAM_MAIN_COLUMNS: Record<string, string[]> = {
 const STATS_BOARD = /^(?:\/nfl)?\/year\/(\d{4})\/(?:teams(?:\/(?:differential|offensive|defensive))?|players(?:\/(?:passing|rushing|receiving))?)\/?$/;
 /** The coach boards: a season's, and the careers without a year. */
 const COACH_BOARD = /^(?:\/nfl)?(?:\/year\/\d{4})?\/coaches(?:\/[a-z-]+)?\/?$/;
+/**
+ * A coach board that is Plus whole (owner 2026-12-31): the careers, or a past season. With teasers it answers at its own address with its
+ * heading and the Plus card (CoachLeaderboardPage.astro), so what search engines list stays; this season's board keeps its first rows.
+ */
+function isClosedCoachBoard(path: string, on: (flag: string) => boolean): boolean {
+    const m = /^(\/nfl)?(?:\/year\/(\d{4}))?\/coaches\/([a-z-]+)\/?$/.exec(path);
+    return !!m && (!m[1] || on('nfl')) && on('coaches') && Number(m[2]) !== METRIC_YEAR && Object.hasOwn(COACH_BOARDS, m[3]);
+}
 /** What narrows a stats board to some of its rows: with it a past season's free top 25 would be 25 of each. */
 const STATS_FILTERS = ['conference', 'tier', 'class', 'week', 'qualified'];
 /** Where a reader without Plus goes instead of a filtered past season's board: that season's own board. Null: the page is theirs as asked. */
@@ -158,7 +166,7 @@ export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagO
     const on = (flag: string) => isFeatureEnabled(flag, locals);
     return on('plus-teasers') && !paidTeamSelection(path, query, on)
         && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isFormPlusPage(path, on) || isPlusRankingsView(path, query, on)
-            || isAllTimeLeadersView(path, query, on) || isTeamLeadersPath(path, on));
+            || isAllTimeLeadersView(path, query, on) || isTeamLeadersPath(path, on) || isClosedCoachBoard(path, on));
 }
 
 /**
@@ -408,7 +416,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
     const whole = PLUS_ONLY_PAGES[path.replace(/\/$/, '')];
     if (whole) return isPlusLaunched(locals) && whole.every(on);
-    if (isPlusLaunched(locals) && isPlusBoardView(path, query, on)) return true;
+    if (isPlusLaunched(locals) && (isPlusBoardView(path, query, on) || isClosedCoachBoard(path, on))) return true;
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on) || isGameWatchPage(path, on)
@@ -509,7 +517,7 @@ export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, ne
         ['cfb-daily-games', 'the past days of the daily games'],
     ],
     'for every college football team, ': [
-        ['cfb-schedule-strength', 'schedule strength by side of the ball'],
+        ['cfb-talent-results', 'results against recruiting talent'], ['cfb-schedule-strength', 'schedule strength by side of the ball'],
         ['cfb-role-changes', 'the full list of players whose role grew or shrank'], ['cfb-team-styles', 'the full table of team styles'], ['cfb-travel', 'travel miles'],
         ['cfb-conference-compare', 'conferences compared by depth and head to head'], ['cfb-all-time-roster', 'the historic roster builder'],
     ],
@@ -520,11 +528,12 @@ export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, ne
     'the college football What-If tools: ': [
         ['cfb-playoff-formats', 'playoff formats'], ['cfb-schedule-swap', 'schedule swaps'], ['cfb-rank-builder', 'build your own rankings'],
         ['cfb-realignment', 'realignment'], ['cfb-title-paths', 'conference title paths'], ['cfb-milestones', 'the full milestone watch'],
+        ['cfb-stay-or-go', 'staying in college against the NFL draft'], ['cfb-stadiums', 'every stadium in a table'], ['cfb-territory', 'the territory map week by week'],
     ],
     'the college football transfer portal: ': [
         ['cfb-portal-totals', 'losses and gains by position, day and team'], ['cfb-transfer-classes', 'every transfer class'],
         ['cfb-transfer-players', "each team's transfers by name", 'cfb-transfer-classes'], ['cfb-roster-continuity', "every team's continuity"],
-        ['cfb-roster-board', 'transfers on the roster board'], ['cfb-team-pulse', 'the portal count on team pages'],
+        ['cfb-roster-board', 'transfers and returning production on the roster board'], ['cfb-team-pulse', 'the portal count on team pages'],
     ],
     'college football coaches: ': [
         ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-records', "every coach's career and record"],
@@ -574,8 +583,10 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('stat-search') ? [enabled('season-finder-v2') ? 'the Season Finder' : 'Season Search'] : []),
         ...(enabled('team-season-finder') ? ['the Team Season Finder'] : []),
         ...(enabled(GAME_WATCH_FLAG) ? ['the live games page'] : []),
+        'every column of the football team and player stats boards, and past seasons in full',
+        ...(enabled('coaches') ? ['every football head coach on the coach boards, with careers and past seasons'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
-        ...(enabled('team-leaders') ? ['the all-time team and program boards'] : []),
+        ...(enabled('team-leaders') ? ['Team Leaders for one season, all time and by program'] : []),
         ...(enabled('special-teams-leaders') ? ['the all-time special teams boards'] : []),
         ...(enabled('coach-all-time') ? ['the all-time coach season boards'] : []),
         // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them

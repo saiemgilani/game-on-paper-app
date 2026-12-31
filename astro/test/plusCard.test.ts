@@ -4,9 +4,9 @@
  */
 import { describe, expect, test } from 'vitest';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
-import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
 import { turnoverLuckGated } from '../src/utils/fiveFactors';
-import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, CFB_BOARD_PLUS_FLAGS, FOOTBALL_PLUS_PAGES, FOOTBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, plusMark, plusTeaserPage, PLUS_ONLY_NAMES, PLUS_ONLY_PAGES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
+import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, CFB_BOARD_PLUS_FLAGS, FOOTBALL_PLUS_PAGES, FOOTBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, plusMark, plusTeaserPage, PLUS_BOARD_VIEWS, PLUS_ONLY_NAMES, PLUS_ONLY_PAGES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
 import { STAR_LEAGUES } from '../src/utils/starredPlayers';
 
 /** Every flag on (Plus launched included) except `off`. */
@@ -33,13 +33,16 @@ const pieceOff = (l: string, bballFlag: string) => {
 const FOOTBALL_PART_PAGES: Record<string, string[]> = {
     'cfb-unit-battles': ['/battles'], 'cfb-field-matchup': ['/field-matchup'], 'cfb-daily-games': ['/play'],
     'cfb-schedule-strength': ['/schedule-strength'], 'cfb-role-changes': ['/roles'], 'cfb-team-styles': ['/styles'], 'cfb-travel': ['/travel'],
+    'cfb-talent-results': ['/talent'], 'cfb-stay-or-go': ['/stay-or-go'], 'cfb-stadiums': ['/stadiums'], 'cfb-territory': ['/territory'], 'cfb-hometowns': ['/hometowns'],
     'cfb-conference-compare': ['/conference/sec'], 'cfb-all-time-roster': ['/all-time-roster'],
     'team-epa-timeline': ['/team/61', '/nfl/team/12', '/charts/team-epa', '/nfl/charts/team-epa'], 'team-history': ['/team/61/history', '/nfl/team/12/history'],
     'team-compare': ['/teams/compare', '/nfl/teams/compare'], 'nfl-team-tendencies': ['/nfl/year/2025/team/12'],
     'cfb-playoff-formats': ['/playoff/formats'], 'cfb-schedule-swap': ['/schedule-swap'], 'cfb-rank-builder': ['/rankings/build'], 'cfb-realignment': ['/realignment'],
     'cfb-title-paths': ['/conferences/paths'], 'cfb-milestones': ['/milestones'],
     'cfb-portal-totals': ['/portal'], 'cfb-transfer-classes': ['/transfers'], 'cfb-roster-continuity': ['/continuity'], 'cfb-roster-board': ['/rosters'], 'cfb-team-pulse': ['/team/61'],
-    'cfb-coach-wins': ['/head-coaches', '/head-coaches/kirby-smart'], 'cfb-coach-recent': ['/head-coaches/recent'], 'cfb-coach-compare': ['/head-coaches/compare'],
+    'cfb-coach-wins': ['/head-coaches'],
+    // Plus whole (utils/plus.ts isPlusBoardView)
+    'cfb-coach-records': ['/head-coaches/records', '/head-coaches/kirby-smart'], 'cfb-coach-recent': ['/head-coaches/recent'], 'cfb-coach-compare': ['/head-coaches/compare'],
     'cfb-draft-pipeline': ['/draft'], 'cfb-high-schools': ['/high-schools'], 'cfb-freshman-classes': ['/recruiting'],
     'player-pass-direction': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-careers': ['/players/4433971'], 'player-profile-tiles': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-schedule-adjustment': ['/players/4433971'],
     // a section of the transfer classes page, so that page's own flag holds it
@@ -74,9 +77,13 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'Team Season Finder', plus: page('/search/team-seasons', '/nfl/search/team-seasons'), off: ['team-season-finder'], words: /^the Team Season Finder$/ },
     { what: 'all-time boards', plus: page('/all-time/players/passing'), off: ['all-time-leaderboards'], words: /all-time player boards/ },
     // the leaders boards' all-time views (ACC-2026-0450); one season is free
-    { what: 'all-time team boards', plus: page('/leaders/teams', '/nfl/leaders/teams?view=programs'), off: ['team-leaders'], words: /^the all-time team and program boards$/ },
+    { what: 'all-time team boards', plus: page('/leaders/teams', '/nfl/leaders/teams?view=programs'), off: ['team-leaders'], words: /^Team Leaders for one season, all time and by program$/ },
+    { what: 'Team Leaders, one season', plus: page('/leaders/teams?season=2025', '/nfl/leaders/teams?season=2025'), off: ['team-leaders'], words: /^Team Leaders for one season/ },
+    // the season boards' extra columns and past seasons: public boards, so nothing but Plus itself takes the line away
+    { what: 'stats boards in full', plus: (off) => ['/year/2025/teams/offensive', '/nfl/year/2025/players/passing'].every((p) => isPlusPlayerPath(p, (f) => f === 'gop-plus' && !off.includes(f))), off: [], words: /^every column of the football team and player stats boards/ },
+    { what: 'coach careers and past seasons', plus: page('/coaches/pace', '/nfl/coaches/fourth-downs', '/year/2024/coaches/pace'), off: ['coaches'], words: /^every football head coach on the coach boards/ },
     { what: 'all-time special teams boards', plus: page('/leaders/special-teams', '/nfl/leaders/special-teams?view=punting'), off: ['special-teams-leaders'], words: /^the all-time special teams boards$/ },
-    { what: 'all-time coach seasons', plus: page('/coaches/pace?view=seasons', '/nfl/coaches/splits?view=seasons'), off: ['coach-all-time'], words: /^the all-time coach season boards$/ },
+    { what: 'all-time coach seasons', plus: (off) => !off.includes('coach-all-time') && page('/coaches/pace?view=seasons', '/nfl/coaches/splits?view=seasons')(off), off: ['coach-all-time'], words: /^the all-time coach season boards$/ },
     // basketball's (ACC-2026-0360): its own flag, and a league whose pages are live (with every league off each board is the 404)
     { what: 'basketball all-time boards', plus: page('/nba/all-time/players/pts', '/wbb/all-time/players/pts_pg'), off: ['bball-all-time'], words: /^the basketball career boards$/ },
     { what: 'basketball all-time boards, no league live', plus: page('/nba/all-time/players/pts'), off: ['nba', 'wnba', 'mbb', 'wbb'], words: /^the basketball career boards$/ },
@@ -96,7 +103,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     // the grouped football lines: every part is on the card exactly while its page's lock holds it
     ...Object.entries(FOOTBALL_PLUS_PARTS).flatMap(([opening, parts]) => parts.flatMap(([flag, name, needs]) => [flag, ...(needs ? [needs] : [])].map((gone) => ({
         what: `football ${flag}, ${gone} off`,
-        plus: (off: readonly string[]) => ![flag, needs].some((f) => f && off.includes(f)) && FOOTBALL_PART_PAGES[flag].every((path) => isPlusPlayerPath(path, (f) => f === (PART_PAGE_FLAG[flag] ?? flag) && !off.includes(f))),
+        plus: (off: readonly string[]) => ![flag, needs].some((f) => f && off.includes(f)) && FOOTBALL_PART_PAGES[flag].every((path) => isPlusPlayerPath(path, (f) => f === (PART_PAGE_FLAG[flag] ?? flag) && !off.includes(f)) || page(path)(off)),
         off: [gone], words: new RegExp(`^${words(opening)}(.*(, | and ))?${words(name)}(,| and |$)`),
     })))),
     ...['nfl-coordinators', 'nfl'].map((off) => ({ what: `NFL coordinators, ${off} off`, plus: (gone: readonly string[]) => !gone.includes('nfl') && isPlusPlayerPath('/nfl/coordinators', (f) => f === 'nfl-coordinators' && !gone.includes(f)), off: [off], words: /^the talent each NFL coordinator had and how the unit did against it$/ })),
@@ -136,6 +143,32 @@ describe('the football projections and lines (PLUS_ONLY_PAGES)', () => {
     });
     test('the basketball trackers stay as they are', () => {
         for (const l of ['nba', 'wnba', 'mbb', 'wbb']) expect(isPlusGatedPage(`/${l}/predictions`, { flagOverrides: flagsBut([]) }), l).toBe(false);
+    });
+});
+
+describe('the views of a partly free board that are Plus (PLUS_BOARD_VIEWS)', () => {
+    const all = { flagOverrides: flagsBut([]) }, gated = (url: string, o: object = all) => page(url)([]) && isPlusGatedPage(new URL(url, 'https://x.com').pathname, o, new URL(url, 'https://x.com').searchParams);
+    test.each(Object.entries(PLUS_BOARD_VIEWS))('%s: its own address and this season are free, a past season and each pick are not', (path, { flag, params }) => {
+        for (const q of ['', `?season=${METRIC_YEAR}`, '?sort=x&dir=asc', '?utm_source=x', '?season=']) expect(isPlusGatedPage(path, all, new URLSearchParams(q)), q).toBe(false);
+        for (const q of [`season=${METRIC_YEAR - 1}`, 'season=all', ...params.map((p) => `${p}=x`)]) {
+            expect(gated(`${path}?${q}`), q).toBe(true);
+            expect(isPlusGatedPage(path, { flagOverrides: flagsBut([flag]) }, new URLSearchParams(q)), `${q}, ${flag} off`).toBe(false);
+            expect(isPlusGatedPage(path, { flagOverrides: flagsBut(['gop-plus']) }, new URLSearchParams(q)), `${q}, before Plus`).toBe(false);
+        }
+        expect(isPlusPlayerPath(path, (f) => f === flag), 'the board reads the entitlement').toBe(true);
+    });
+    test('the default view spelled out is the board', () => {
+        for (const u of ['/rooms?view=rooms', '/talent?view=team']) expect(isPlusGatedPage(u.split('?')[0], all, new URLSearchParams(u.split('?')[1])), u).toBe(false);
+    });
+    test("this season's coach boards are free, the careers and past seasons are not, and they answer with a teaser", () => {
+        for (const lg of ['', '/nfl']) {
+            expect(isPlusGatedPage(`${lg}/year/${METRIC_YEAR}/coaches/pace`, all)).toBe(false);
+            for (const p of [`${lg}/coaches/pace`, `${lg}/year/2019/coaches/fourth-downs`]) {
+                expect(isPlusGatedPage(p, all), p).toBe(true);
+                expect(plusTeaserPage(p, all), p).toBe(true);
+                expect(isPlusGatedPage(p, { flagOverrides: flagsBut(['gop-plus']) }), p).toBe(false);
+            }
+        }
     });
 });
 
@@ -183,7 +216,8 @@ describe('the Plus card (plusCardItems)', () => {
         const named = new Set(Object.values(FOOTBALL_PLUS_PARTS).flat().map(([flag]) => flag));
         expect(Object.keys(FOOTBALL_PART_PAGES).sort()).toEqual([...named].sort());
         // a flag that holds a page and is on no line would be a paid part the card never sold: with that flag alone, some line names it
-        for (const flag of new Set([...Object.values(CFB_BOARD_PLUS_FLAGS), ...FOOTBALL_PLUS_PAGES.flatMap(([, flags]) => flags)])) {
+        for (const flag of new Set([...Object.values(CFB_BOARD_PLUS_FLAGS), ...FOOTBALL_PLUS_PAGES.flatMap(([, flags]) => flags), ...Object.values(PLUS_BOARD_VIEWS).map((v) => v.flag)])) {
+            if (flag === 'gop-plus') continue; // the stats boards, on the card whatever else is on
             const alone = (f: string) => f === flag || f === 'nfl';
             expect(plusCardItems(alone).join(' | '), flag).not.toBe(plusCardItems((f) => f === 'nfl').join(' | '));
         }

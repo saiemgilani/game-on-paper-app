@@ -76,10 +76,9 @@ const FOOTBALL: readonly SiteSection[] = [
             tab('Builder', '/game/matchup'), tab('Starters', '/field-matchup', 'cfb-field-matchup', CFB), tab('Run and pass', '/battles', 'cfb-unit-battles', CFB),
         ] },
         { label: 'Coaches', tabs: [
-            tab('Records', '/head-coaches/records', 'cfb-coach-records', CFB), tab('Fourth downs', '/year/{year}/coaches/fourth-downs', 'coaches'),
-            tab('Pace', '/year/{year}/coaches/pace', 'coaches'), tab('Careers', '/coaches/pace', 'coaches'),
-            tab('Coordinators', '/coordinators', 'nfl-coordinators', NFL),
-            tab('Above expected', '/head-coaches', 'cfb-coach-wins', CFB), tab('Compare', '/head-coaches/compare', 'cfb-coach-compare', CFB),
+            tab('Fourth downs', '/year/{year}/coaches/fourth-downs', 'coaches'), tab('Pace', '/year/{year}/coaches/pace', 'coaches'),
+            tab('Coordinators', '/coordinators', 'nfl-coordinators', NFL), tab('Above expected', '/head-coaches', 'cfb-coach-wins', CFB),
+            tab('Careers', '/coaches/pace', 'coaches'), tab('Records', '/head-coaches/records', 'cfb-coach-records', CFB), tab('Compare', '/head-coaches/compare', 'cfb-coach-compare', CFB),
             tab('Last three seasons', '/head-coaches/recent', 'cfb-coach-recent', CFB),
         ] },
         { label: 'Conferences', tabs: [

@@ -85,21 +85,23 @@ test('MBB reports, files and saved boards enforce separate tier and add-on requi
 // surface here even when the matrix and the middleware change in lockstep.
 test.each(audiences)('football board access for %s on all three surfaces with every add-on combination', tier => {
     const paid = ['/leaders/teams', '/leaders/teams?view=programs', '/leaders/special-teams', '/coaches/efficiency?view=seasons'];
-    const free = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2025', '/coaches/efficiency', '/year/2025/coaches/efficiency'];
+    const free = ['/leaders/special-teams?season=2025', `/year/${METRIC_YEAR}/coaches/efficiency`];
+    // Plus once it launched, and as its flags leave it until then (owner 2026-12-31)
+    const launched = ['/leaders/teams?season=2025', '/coaches/efficiency', '/year/2025/coaches/efficiency'];
     for (const surface of ['public', 'preview', 'launch'] as const) {
         for (const addons of [[], ['portal'], ['dossier'], ['portal', 'dossier']] as Selection['addons'][]) {
             const plan = { tier, surface, addons };
             for (const prefix of ['', '/nfl']) {
-                for (const suffix of [...free, ...paid]) {
+                for (const suffix of [...free, ...launched, ...paid]) {
                     const path = prefix + suffix;
                     const route = sample(path);
                     expect(route.matrixOnly, path).toBeFalsy();
                     const { access, locals } = inspect(route, plan);
                     const hidden = surface === 'public' && (paid.includes(suffix) || suffix.startsWith('/leaders/'));
-                    const subscription = paid.includes(suffix) && !hidden;
+                    const sold = surface === 'launch', subscription = (paid.includes(suffix) || (sold && launched.includes(suffix))) && !hidden;
                     expect(access, path).toBe(hidden ? 'Off' : subscription && tier === 'guest' ? 'Teaser' : 'Open');
                     expect(Boolean(locals.plusTeaser), path).toBe(subscription && tier === 'guest');
-                    const personalized = tier !== 'guest' && !hidden && (subscription || suffix.startsWith('/leaders/teams'));
+                    const personalized = tier !== 'guest' && !hidden && (subscription || suffix.startsWith('/leaders/teams') || (sold && suffix.includes('/coaches/')));
                     expect(locals.plus?.tier, path).toBe(personalized ? tier : undefined);
                     expect(locals.pro, path).toBeNull();
                     if (!hidden) {

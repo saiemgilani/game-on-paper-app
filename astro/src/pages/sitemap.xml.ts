@@ -16,7 +16,7 @@ import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
 import { CONFERENCE_LINES } from '../utils/conferenceLadder';
 import { hubPath } from '../utils/conferenceHub';
 import { PLAYER_LISTS } from '../utils/playerLists';
-import { isPlusGatedPage, isPlusPageWithheld, PLUS_NFL_TEAM_BOARDS, PLUS_ON_SALE_SINCE, PLUS_TEAM_BOARDS } from '../utils/plus';
+import { isPlusGatedPage, isPlusPageWithheld, PLUS_NFL_TEAM_BOARDS, PLUS_ON_SALE_SINCE, PLUS_TEAM_BOARDS, plusTeaserPage } from '../utils/plus';
 import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_FLAG } from '../utils/bballAllTime';
 
 // Once 'gop-plus' is on, a crawler on a Plus board (the Usage boards and the Form page too) gets the redirect to the Plus card, so the board leaves the sitemap;
@@ -31,6 +31,13 @@ const boardLastmod = (year: number, gated: boolean): string => {
 };
 // a Usage board while free; once 'gop-plus' is on, a crawler gets only this season's (the teaser is the default view, owner
 // 2026-12-12: another season redirects there, utils/plus.ts plusTeaserDefault)
+/** A page Plus holds with nothing for a crawler to read: it answers with the way to the Plus card, not a teaser of its own. */
+const plusOnly = (loc: string): boolean => {
+    if (FLAGS['gop-plus'] !== 'on') return false;
+    const states = { flagOverrides: Object.fromEntries(Object.entries(FLAGS).map(([f, state]) => [f, state === 'on'])) };
+    const [path, search] = loc.split('?'), query = new URLSearchParams(search);
+    return isPlusGatedPage(path, states, query) && !plusTeaserPage(path, states, query);
+};
 const usageInSitemap = (year: number): boolean => FLAGS['usage-leaderboard'] === 'on' && !plusRedirects() && year >= USAGE_FIRST_SEASON
     && (FLAGS['gop-plus'] !== 'on' || year === METRIC_YEAR);
 
@@ -208,11 +215,11 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-bracket-picker'] === 'on') out.push({ loc: '/playoff/pick', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-playoff-formats'] === 'on') out.push({ loc: '/playoff/formats', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-schedule-swap'] === 'on') out.push({ loc: '/schedule-swap', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-line-board'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/lines', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-betting-record'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/against-the-spread', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-win-totals'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/win-totals', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-line-board'] === 'on') out.push({ loc: '/lines', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-betting-record'] === 'on') out.push({ loc: '/against-the-spread', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-win-totals'] === 'on') out.push({ loc: '/win-totals', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'nfl' && FLAGS['nfl-coordinators'] === 'on') out.push({ loc: '/nfl/coordinators', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-yards-projections'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/yards', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-yards-projections'] === 'on') out.push({ loc: '/yards', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-schedule-strength'] === 'on') out.push({ loc: '/schedule-strength', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-roster-continuity'] === 'on') out.push({ loc: '/continuity', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-field-matchup'] === 'on') out.push({ loc: '/field-matchup', lastmod: today, changefreq: 'weekly', priority: '0.5' });
@@ -271,7 +278,7 @@ function buildEntries(): SitemapEntry[] {
             }
         }
     }
-    return out;
+    return out.filter((e) => !plusOnly(e.loc));
 }
 
 // Game pages are intentionally absent: their ids only exist upstream at ESPN, so
