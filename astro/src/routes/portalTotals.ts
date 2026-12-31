@@ -9,8 +9,9 @@ import { SDVRequestError } from '../resources/sdv/response';
 import { isFeatureEnabled } from '../utils/features';
 import {
     nextDay, PORTAL_FIRST_SEASON, PORTAL_POSITIONS, portalPosition, portalRunning, portalSeasonOn, portalSort, portalTotals, portalWindowText,
-    type PortalSort, type PortalTeamCount, type PortalTotals,
+    sortPortalTeams, type PortalSort, type PortalTeamCount, type PortalTotals,
 } from '../utils/portalTotals';
+import { PLUS_TEASER_ROWS, playerSectionLocked } from '../utils/plus';
 import { setCache, uncacheable } from './basketball/cache';
 
 export interface PortalParams {
@@ -28,6 +29,8 @@ export interface PortalParams {
     totals: PortalTotals | null;
     /** one team's own totals ('cfb-portal-team'), every position whatever the position picked; null: no team picked */
     team: { id: number; name: string; totals: PortalTotals } | null;
+    /** a reader without Plus, once it launched: the season's totals and the teams with the most losses */
+    locked?: boolean;
 }
 
 /** Seconds to midnight in the East, 1 at least. No day the page turns on is one the clocks change on. */
@@ -45,7 +48,10 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
     const asked = seasons.find((s) => String(s) === params.get('season'));
     const selected = portalPosition(params.get('pos'));
     const position = PORTAL_POSITIONS.includes(selected) ? selected : null;
-    const view = { seasons, today, position, sort: portalSort(params.get('sort')), ascending: params.get('dir') === 'asc' };
+    const locked = playerSectionLocked(Astro.locals);
+    const view = locked
+        ? { seasons, today, position: null, sort: 'losses' as const, ascending: false, locked }
+        : { seasons, today, position, sort: portalSort(params.get('sort')), ascending: params.get('dir') === 'asc' };
     let season = asked ?? latest;
     // some midnights change the page without new rows: the window opens or closes, the season ends, November adds the next one.
     // The copy cached the day before goes no further than that midnight (Eastern).
@@ -65,7 +71,11 @@ export async function preparePortalTotals(Astro: AstroGlobal, now = new Date()):
             : { maxAge: 3600, swr: 6 * 3600 };
         if (rows.length > 0) setCache(Astro, { ...policy, tags: ['season'] });
         else uncacheable(Astro);
-        const totals = portalTotals(rows, season, easternDay, position);
+        const totals = portalTotals(rows, season, easternDay, view.position);
+        if (locked) {
+            const teams = sortPortalTeams(totals.teams, 'losses', false).slice(0, PLUS_TEASER_ROWS);
+            return { ...view, season, fallback, totals: { ...totals, teams, positions: [], days: [], undated: 0, unlisted: 0 }, team: null };
+        }
         const picked: PortalTeamCount | undefined = rows.length > 0 && isFeatureEnabled('cfb-portal-team', Astro.locals) ? totals.teams.find((t) => String(t.id) === params.get('team')) : undefined;
         return { ...view, season, fallback, totals, team: picked ? { id: picked.id, name: picked.name, totals: portalTotals(rows, season, easternDay, null, picked.id) } : null };
     } catch (e) {

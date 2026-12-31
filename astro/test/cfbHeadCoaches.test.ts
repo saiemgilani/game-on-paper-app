@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
-import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NFL_COACHES, NFL_COACH_FIRST_SEASON, nflCareer, nflRecord, nflTotal, type NflStintRow } from '../src/utils/coachNfl';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -59,8 +60,8 @@ function request(path: string, params: Row = {}) {
     const cache: Row[] = [];
     return { astro: { params, url: new URL(`https://gameonpaper.com${path}`), locals: {}, cache: { set: (v: Row) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any, cache };
 }
-const html = async (Page: any, props: unknown, path = '/') =>
-    withoutRoot(await container.renderToString(Page, { props: props as any, request: new Request(`https://gameonpaper.com${path}`), locals: { league: 'cfb' } as any }));
+const html = async (Page: any, props: unknown, path = '/', locals: Row = {}) =>
+    withoutRoot(await container.renderToString(Page, { props: props as any, request: new Request(`https://gameonpaper.com${path}`), locals: { league: 'cfb', ...locals } as any }));
 const shown = (h: string) => h.replaceAll('&#39;', "'").replaceAll('&amp;', '&').replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const part = (h: string, id: string) => { const at = h.indexOf(`id="${id}"`); expect(at, id).toBeGreaterThan(0); const tag = /<(\w+)[^<]*$/.exec(h.slice(0, at))![1]; return h.slice(at, h.indexOf(`</${tag}>`, at)); };
 const rowsOf = (h: string, id: string) => (part(h, id).replace(/<thead[\s\S]*?<\/thead>/, '').match(/<tr[\s\S]*?<\/tr>/g) ?? []).map(shown);
@@ -314,5 +315,51 @@ describe('college coaching record integrity', () => {
         for (const stints of [[...tables.stints, other], [other, ...tables.stints]]) {
             expect(coachGames({ ...tables, stints })).toEqual(without);
         }
+    });
+});
+
+describe('once Plus opened, a reader without it', () => {
+    // The fixture has two seasons of four teams, and a list this short is never cut. So the boards also get four copies of its games, each a
+    // league of its own with its own teams and coaches.
+    const whole = { ...TABLES }, COPIES = [1, 2, 3, 4];
+    const copied = (table: string, ids: string[], copy: (r: Row, n: number) => Row = () => ({})) =>
+        whole[table].concat(COPIES.flatMap((n) => whole[table].map((r) => ({ ...r, ...Object.fromEntries(ids.map((k) => [k, Number(r[k]) + n * 1_000_000_000])), ...copy(r, n) }))));
+    beforeAll(() => void Object.assign(TABLES, {
+        head_coach_stints: copied('head_coach_stints', ['team_id', 'first_game_id', 'last_game_id'], (r, n) => ({ coach_name: `${r.coach_name} ${'ABCD'[n - 1]}` })),
+        schedule: copied('schedule', ['game_id', 'home_id', 'away_id']),
+        team_talent: copied('team_talent', ['team_id']), team_summaries: copied('team_summaries', ['team_id']),
+    }));
+    afterAll(() => void Object.assign(TABLES, whole));
+    const ON = { flagOverrides: { 'cfb-coach-wins': true, 'cfb-coach-compare': true } };
+    const both = async (Page: unknown, prepare: (astro: any) => Promise<any>, path: string, asked = path, params: Row = {}) => {
+        const free = request(asked, params);
+        free.astro.locals = { ...PLUS_OPEN };
+        const props = await prepare(free.astro);
+        expect(held(free.cache)).toBe(true);
+        return { props, whole: await html(Page, await prepare(request(path, params).astro), path, ON), free: await html(Page, props, asked, ON) };
+    };
+    test('wins above expected: the first five careers, whatever was picked', async () => {
+        const { whole, free } = await both(Wins, prepareCoachWins, '/head-coaches?season=1999', '/head-coaches?season=2025&sort=above');
+        checkFreePart(free, whole, 'coach-wins-plus', 'coach-wins-table');
+    });
+    test('the last three seasons: the first five teams', async () => {
+        const { whole, free } = await both(Recent, prepareCoachRecent, '/head-coaches/recent');
+        checkFreePart(free, whole, 'coach-recent-plus', 'coach-recent-table');
+    });
+    test('compare: two coaches\' records, without season lines', async () => {
+        const { props, whole, free } = await both(Compare, prepareCoachCompare, '/head-coaches/compare?coach=Curt+Cignetti&coach=Lane+Kiffin&by=year');
+        checkFreePart(free, whole, 'coach-compare-plus');
+        expect([props.by, props.coaches.length, props.lines, props.styles]).toEqual(['season', 2, [], false]);
+        expect(whole).toContain('id="coach-compare-seasons"');
+        expect(free).not.toContain('id="coach-compare-seasons"');
+        const third = request('/head-coaches/compare?coach=Curt+Cignetti&coach=Lane+Kiffin&coach=Kirby+Smart');
+        third.astro.locals = { ...PLUS_OPEN };
+        expect((await prepareCoachCompare(third.astro)).coaches).toHaveLength(2);
+    });
+    test('a career: every record, and no wins above expected', async () => {
+        const { props, whole, free } = await both(Career, prepareCoachCareer, '/head-coaches/lane-kiffin', '/head-coaches/lane-kiffin', { coach: 'lane-kiffin' });
+        checkFreePart(free, whole, 'coach-career-plus');
+        expect(rowsOf(free, 'coach-career-table')).toHaveLength(rowsOf(whole, 'coach-career-table').length);
+        expect(JSON.stringify(props.career)).not.toMatch(/"(above|expected)":-?\d/);
     });
 });

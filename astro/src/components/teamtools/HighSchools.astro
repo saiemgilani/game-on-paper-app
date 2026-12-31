@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import type { HighSchoolView } from '../../routes/highSchools';
 import { ingestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
@@ -39,7 +40,7 @@ const SHOWN = 60;
 const drafted = !!v && typeof v.draft === 'number';
 const s = v?.school ?? null;
 const top = (h: HighSchool) => { const [c, next] = collegesOf(h); return c && c.n > 1 ? `${cleanTextForTeam(c.name, c.id)} ${c.n}${next && next.n === c.n ? ' (tied)' : ''}` : '—'; };
-const missing = !!v && !s && !!Astro.url.searchParams.get('school');
+const missing = !!v && !v.locked && !s && !!Astro.url.searchParams.get('school');
 const title = 'High Schools in College Football';
 const description = 'Which high schools send the most players to Division I college football, with their colleges and NFL Draft picks.';
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-schools', active: true }];
@@ -57,7 +58,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                         <select id="high-school-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                             {v.seasons.map((y) => <option value={url({ season: y, school: s })} selected={y === v.season}>{y}</option>)}
                         </select>
-                        <select id="high-school-state" class="form-select form-select-md w-auto mw-100" aria-label="Home state" onchange={SELECT_NAV}>
+                        {!v.locked && <Fragment><select id="high-school-state" class="form-select form-select-md w-auto mw-100" aria-label="Home state" onchange={SELECT_NAV}>
                             <option value={url({ state: null, q: '' })} selected={!v.state}>All States</option>
                             {v.places.map((p) => <option value={url({ state: p.key })} selected={p.key === v.state}>{place(p.key)}</option>)}
                         </select>
@@ -67,7 +68,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                             {v.state && <input type="hidden" name="state" value={v.state} />}
                             <input type="search" name="q" value={v.q} maxlength="60" class="form-control" placeholder="High school" aria-label="High school name" />
                             <button type="submit" class="btn btn-secondary">Find</button>
-                        </form>
+                        </form></Fragment>}
                     </div>
                 )}
             </div>
@@ -125,7 +126,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                             </tr></thead>
                             <tbody>{v.schools.slice(0, SHOWN).map((h) => (
                                 <tr data-school={highSchoolSlug(h.key)}>
-                                    <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{h.rank}</small><a href={keep(url({ school: h }))}>{h.name}</a></td>
+                                    <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{h.rank}</small>{v.locked ? h.name : <a href={keep(url({ school: h }))}>{h.name}</a>}</td>
                                     {!v.state && <td class="text-left text-nowrap">{h.state ? place(h.state) : '—'}</td>}
                                     <td class="text-center numeral">{h.players.length}</td>
                                     <td class="text-center numeral">{h.fbs || <span style="opacity: 40%">0</span>}</td>
@@ -136,6 +137,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'High Schools', url: '/high-scho
                         </table>
                     </div>
                 )}
+                {v.locked && <div class="mb-3"><PlusTeaser inPanel id="high-schools-plus" rest={`all ${v.total.toLocaleString('en-US')} high schools, by state or by name, with every player`} /></div>}
                 {v.schools.length > SHOWN && <p class="text-muted text-small mb-1" id="high-schools-more">{`The first ${SHOWN} of ${v.schools.length.toLocaleString('en-US')} schools. Pick a state or search for a name to see others.`}</p>}
             </Fragment>
         )}

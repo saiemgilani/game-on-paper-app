@@ -7,8 +7,8 @@
 import teamsRaw from '../static/teams.json' with { type: 'json' };
 import { cfbTeamIdByName, type TeamIndex } from './teams';
 
-/** The one provider counted: two together would count most players twice. Change it here, with PORTAL_ALIASES. */
-export const PORTAL_SOURCE = { key: '247', name: '247Sports' } as const;
+/** The one provider counted: two together would count most players twice. Change it here, with PORTAL_ALIASES. No page names it (owner 2026-12-30). */
+export const PORTAL_SOURCE = { key: '247' } as const;
 
 /** The first portal season whose rows mark withdrawals: earlier losses would include players who stayed. */
 export const PORTAL_FIRST_SEASON = 2024;

@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { LinesProps } from '../../routes/lineBoard';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -19,7 +20,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = LinesProps;
-const { season, seasons, board, week } = Astro.props;
+const { season, seasons, board, week, locked } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'matchup_line')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -67,7 +68,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Lines', url: '/lines', active: 
         {board === undefined && <p class="text-muted" id="lines-empty">No {season} lines yet.</p>}
         {board && week && (
             <Fragment>
-                <div class="table-responsive position-relative" tabindex="0" role="region" aria-label={`Lines, ${week.label}`}>
+                {locked && <PlusTeaser inPanel id="lines-plus" rest="our spread, total and win chance for the games still to come, beside the market's," />}
+                {games.length > 0 && <div class="table-responsive position-relative" tabindex="0" role="region" aria-label={`Lines, ${week.label}`}>
                     <table class="table table-sm table-fix-first-col mb-2" id="lines-table">
                         <thead>
                             <tr><th></th><th></th><th class="text-center" colspan="3">Spread</th><th></th><th class="text-center" colspan="3">Total</th></tr>
@@ -110,8 +112,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Lines', url: '/lines', active: 
                             );
                         })}
                     </table>
-                </div>
-                <p class="text-muted text-small" id="lines-key">Bold: the side our number takes against the close.{graded && ' ✓ It was right, ✗ it was wrong.'}</p>
+                </div>}
+                {games.length > 0 && <p class="text-muted text-small" id="lines-key">Bold: the side our number takes against the close.{graded && ' ✓ It was right, ✗ it was wrong.'}</p>}
                 <h2 class="fs-5 mt-3" id="lines-record-title">{season} record</h2>
                 {board.record.winners.games ? (
                     <Fragment>

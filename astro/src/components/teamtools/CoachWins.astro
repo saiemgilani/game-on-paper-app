@@ -1,10 +1,11 @@
 ---
 /**
  * Head coaches by wins above expected (/head-coaches, 'cfb-coach-wins'): over careers or in one season. utils/headCoaches.ts counts;
- * routes/headCoaches.ts reads.
+ * routes/headCoaches.ts reads. Once Plus launched, a reader without it gets the first careers and the Plus card.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import HeadCoachName from './HeadCoachName.astro';
 import HeadCoachStops from './HeadCoachStops.astro';
 import HeadCoachViews from './HeadCoachViews.astro';
@@ -17,14 +18,14 @@ import { BEFORE_MIN_GAMES, CAREER_MIN_GAMES, COACH_FIRST_SEASON, EXPECTED_WINS_C
 import { formatNumber, generateColorRampValue } from '../../utils/misc';
 
 type Props = CoachWinsProps;
-const { season, sort, seasons, rows } = Astro.props;
+const { season, sort, seasons, rows, total, locked } = Astro.props;
 const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const url = (s: number | null, by: string) => { const q = new URLSearchParams({ ...(s !== null && { season: String(s) }), ...(by === 'rate' && { sort: by }) }).toString(); return `/head-coaches${q && `?${q}`}`; };
 const vs = (m: Measure | null) => (m ? signed(m.per12) : '—');
 const title = season === null ? 'College Football Coaches by Wins Above Expected' : `${season} College Football Coaches by Wins Above Expected`;
 const description = 'Which head coaches win more than an average coach would with the same roster talent against the same schedule.';
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: season === null }, ...(season === null ? [] : [{ title: String(season), url: url(season, 'total'), active: true }])];
-const shade = (i: number) => generateColorRampValue(i + 1, rows?.length ?? 0, true);
+const shade = (i: number) => generateColorRampValue(i + 1, total, true);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/head-coaches" breadcrumbs={breadcrumbs} canonicalPath={url(season, 'total')}>
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
@@ -81,8 +82,9 @@ const shade = (i: number) => generateColorRampValue(i + 1, rows?.length ?? 0, tr
                         ))}</tbody>
                     </table>
                 </div>
+                {locked && <div class="mb-3"><PlusTeaser inPanel id="coach-wins-plus" rest="every head coach's wins above expected, over a career or in any one season," /></div>}
                 <p class="text-muted text-small" id="coach-wins-note">
-                    {`${rows.length} coaches with at least ${season === null ? CAREER_MIN_GAMES : SEASON_MIN_GAMES} games, FBS teams only, since ${COACH_FIRST_SEASON}. The chance comes from the roster's recruiting talent, the opponent's adjusted net EPA over the whole season and the site. It was set on ${EXPECTED_WINS_CHECK.train[0]} to ${EXPECTED_WINS_CHECK.train[1]}; in the ${EXPECTED_WINS_CHECK.games.toLocaleString('en-US')} team games from ${EXPECTED_WINS_CHECK.holdout[0]} on, the teams it favored won ${formatNumber(EXPECTED_WINS_CHECK.favoredWon * 100, 0, 0)}%. Games without a talent number, such as all of Hawai'i's, are left out. A coach away for a few games keeps them. Luck is in these numbers too, most of all over a single season.`}
+                    {`${total} coaches with at least ${season === null ? CAREER_MIN_GAMES : SEASON_MIN_GAMES} games, FBS teams only, since ${COACH_FIRST_SEASON}. The chance comes from the roster's recruiting talent, the opponent's adjusted net EPA over the whole season and the site. It was set on ${EXPECTED_WINS_CHECK.train[0]} to ${EXPECTED_WINS_CHECK.train[1]}; in the ${EXPECTED_WINS_CHECK.games.toLocaleString('en-US')} team games from ${EXPECTED_WINS_CHECK.holdout[0]} on, the teams it favored won ${formatNumber(EXPECTED_WINS_CHECK.favoredWon * 100, 0, 0)}%. Games without a talent number, such as all of Hawai'i's, are left out. A coach away for a few games keeps them. Luck is in these numbers too, most of all over a single season.`}
                 </p>
             </Fragment>
         )}

@@ -4,6 +4,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
 import GamesTable from './GamesTable.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
 import type { TeamHistoryProps } from '../../routes/teamTools';
 import { carryAdminParams } from '../../utils/adminView';
@@ -15,7 +16,7 @@ import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = TeamHistoryProps;
-const { league, team, games } = Astro.props;
+const { league, team, games, locked } = Astro.props;
 const id = String(team.team_id);
 const name = cleanTextForTeam(team.name, team.team_id);
 const list = games ?? [];
@@ -50,10 +51,10 @@ const breadcrumbs: PageBreadcrumb[] = [
         {games === null && <p class="text-muted" id="team-history-unavailable">This team's history is temporarily unavailable. Please try again shortly.</p>}
         {list.length > 0 && (
         <Fragment>
-            <p class="mb-3" id="team-history-lead"><strong>{recordOf(list)}</strong> since {first}, {postseason.length === 0 ? 'with no postseason game' : `${recordOf(postseason)} in the postseason`}.{run && run.length > 1 && ` Longest winning streak: ${run.length}, ${run.from.season === run.to.season ? `in ${run.from.season}` : `${run.from.season} to ${run.to.season}`}.`}{shutouts > 0 && ` Shutouts: ${shutouts}.`}{' '}
+            <p class="mb-3" id="team-history-lead"><strong>{recordOf(list)}</strong> since {first}{locked ? '.' : <Fragment>, {postseason.length === 0 ? 'with no postseason game' : `${recordOf(postseason)} in the postseason`}.{run && run.length > 1 && ` Longest winning streak: ${run.length}, ${run.from.season === run.to.season ? `in ${run.from.season}` : `${run.from.season} to ${run.to.season}`}.`}{shutouts > 0 && ` Shutouts: ${shutouts}.`}</Fragment>}{' '}
                 {isFeatureEnabled('team-series', Astro.locals) && <a href={keepPreviewSurface(link(`/series?team=${id}`), Astro.originPathname ?? Astro.url.pathname)}>Record against one team</a>}</p>
             <div class="row">
-                <div class="col-12 col-lg-5 mb-3">
+                {!locked && <div class="col-12 col-lg-5 mb-3">
                     <Panel id="history-situations" title="By Situation" show={true}>
                         <div slot="panel-body" class="table-responsive">
                             <table class="table table-sm mb-0" id="history-situation-table">
@@ -64,7 +65,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                     </Panel>
                     {league === 'cfb' && <p class="text-muted text-small">One-score games were decided by 8 points or fewer. Ranked records use the poll at kickoff, from 2004 on. Before 2008 our source often lists a neutral-site game as a home game. Wins later vacated still count.</p>}
                     {league === 'nfl' && <p class="text-muted text-small">One-score games were decided by 8 points or fewer.</p>}
-                </div>
+                </div>}
                 <div class="col-12 col-lg-7 mb-3">
                     <Panel id="history-seasons" title="By Season" show={true}>
                         <div slot="panel-body" class="table-responsive">
@@ -72,7 +73,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                 <thead><tr>
                                     <th class="text-center">Season</th><th class="text-center">Record</th>
                                     <th class="text-center"><abbr title="Points scored per game">PF/G</abbr></th><th class="text-center"><abbr title="Points allowed per game">PA/G</abbr></th>
-                                    <th class="text-left">Postseason</th>
+                                    {!locked && <th class="text-left">Postseason</th>}
                                 </tr></thead>
                                 <tbody>{seasons.map((s) => {
                                     const t = tally(s.games);
@@ -81,7 +82,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                             <td class="text-center numeral">{team.seasons.includes(s.season) ? <a href={link(`/year/${s.season}/team/${id}`)}>{s.season}</a> : s.season}</td>
                                             <td class="text-center numeral">{s.record}</td>
                                             <td class="text-center numeral">{per(t.pf, s.games)}</td><td class="text-center numeral">{per(t.pa, s.games)}</td>
-                                            <td class="text-left">{s.postseason.map((g) => `${g.result} ${g.pf}-${g.pa} vs. ${cleanTextForTeam(teamAbbr(league, g.opponent.id, g.opponent.abbr), g.opponent.id)}`).join(', ')}</td>
+                                            {!locked && <td class="text-left">{s.postseason.map((g) => `${g.result} ${g.pf}-${g.pa} vs. ${cleanTextForTeam(teamAbbr(league, g.opponent.id, g.opponent.abbr), g.opponent.id)}`).join(', ')}</td>}
                                         </tr>
                                     );
                                 })}</tbody>
@@ -90,18 +91,19 @@ const breadcrumbs: PageBreadcrumb[] = [
                     </Panel>
                 </div>
             </div>
-            {postseason.length > 0 && (
+            {locked && <div class="mb-3"><PlusTeaser inPanel id="team-history-plus" rest="their record by situation, every postseason game, and their biggest wins and worst losses" /></div>}
+            {!locked && postseason.length > 0 && (
                 <div class="mb-3"><Panel id="history-postseason" title="Postseason Games" show={true}>
                     <div slot="panel-body"><GamesTable league={league} games={postseason} id="history-postseason-table" label="Postseason games" /></div>
                 </Panel></div>
             )}
-            <div class="row">
+            {!locked && <div class="row">
                 {LISTS.map((l) => (
                     <div class="col-12 col-lg-6 mb-3"><Panel id={l.id} title={l.title} show={true}>
                         <div slot="panel-body"><GamesTable league={league} games={l.games} id={`${l.id}-table`} label={l.title} notes={false} /></div>
                     </Panel></div>
                 ))}
-            </div>
+            </div>}
         </Fragment>
         )}
     </div>

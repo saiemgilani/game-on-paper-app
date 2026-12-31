@@ -211,7 +211,7 @@ describe('the page', () => {
         expect(log.mock.calls.at(-1)![0]).toContain('nothing for resume, four');
         vi.spyOn(resource, 'retrieveAllRankings').mockRejectedValue(new Error('down'));
         const b = astro();
-        expect(await prepareCfbDailyGames(b.Astro, NOW)).toEqual({ day: DAY, live: true, games: null });
+        expect(await prepareCfbDailyGames(b.Astro, NOW)).toEqual({ day: DAY, live: true, games: null, locked: false });
         expect([b.response.status, b.response.headers.get('Cache-Control')]).toEqual([503, 'no-store']);
     });
     test('a big season is read once, whatever stat it is big in', async () => {

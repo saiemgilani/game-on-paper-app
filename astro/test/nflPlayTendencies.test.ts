@@ -6,6 +6,7 @@ import PlayTendenciesTable from '../src/components/team/PlayTendenciesTable.astr
 import averages from '../src/static/nfl-play-tendencies.json';
 import { averageSeason, playTendencyTable, type TeamPlayTendencies } from '../src/utils/playTendencies';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN } from './helpers/plusLock';
 
 // 'nfl-team-tendencies' (ACC-2026-0486): Kansas City's 2025 regular season, cut from the files nfl/pbp and
 // nfl/ftn_charting are loaded from (fixtures/README.md), through the real reads against a stubbed fetch.
@@ -256,4 +257,14 @@ describe('Kansas City charting joins', () => {
         expect(edited({ is_motion: 'false' })).toEqual(edited({ is_motion: null }));
         for (const n_pass_rushers of [3.5, 12]) expect(edited({ n_pass_rushers })).toEqual(edited({ n_pass_rushers: null }));
     });
+});
+
+test('once Plus opened, a reader without it gets the card in place of the tendencies', async () => {
+    const draw = async (locals: object) => (await AstroContainer.create()).renderToString(PlayTendenciesTable, {
+        props: { table: playTendencyTable(kc, 2025)!, season: 2025 }, locals: { league: 'nfl', ...locals } as App.Locals });
+    const [whole, free] = [await draw({}), await draw(PLUS_OPEN)];
+    expect(whole).toContain('<table');
+    expect(whole).not.toContain('id="play-tendencies-plus"');
+    expect(free).toContain('id="play-tendencies-plus"');
+    expect(free).not.toMatch(/<table|\d%/);
 });

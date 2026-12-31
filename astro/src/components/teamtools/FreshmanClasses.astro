@@ -5,6 +5,7 @@
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import StateTileMap from './StateTileMap.astro';
 import TeamLink from './TeamLink.astro';
 import type { FreshmanProps } from '../../routes/freshmanClasses';
@@ -20,7 +21,7 @@ import { teamAbbr } from '../../utils/teams';
 import '../../styles/bootstrap-icons-subset.css';
 
 type Props = FreshmanProps;
-const { season, seasons, view } = Astro.props;
+const { season, seasons, view, locked } = Astro.props;
 const stamp = view ? freshnessStamp(await ingestStamp('ncaa_mfb', 'rosters')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -68,7 +69,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                     <select id="freshman-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                         {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
                     </select>
-                    {view && (
+                    {view && !locked && (
                         <Fragment>
                             <select id="freshman-position" class="form-select form-select-md w-auto mw-100" aria-label="Position" onchange={SELECT_NAV}>
                                 <option value={url({ group: null })} selected={!pick.group}>All Positions</option>
@@ -92,7 +93,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
         {b && (
             <Fragment>
                 <p id="freshman-summary">{summary}</p>
-                <div class="row">
+                {!locked && <div class="row">
                     <div class="col-lg-8 mb-3">
                         <h2 class="fs-5" id="freshman-map-title">{`Home States${team ? `: ${nameOf(team)}` : ''}${pick.group ? ` (${pick.group})` : ''}`}</h2>
                         <StateTileMap id="freshman-map" titleId="freshman-map-title" counts={b.byState} picked={pick.state} noun={['freshman', 'freshmen']} href={(state) => keep(url({ state }))} />
@@ -118,7 +119,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                             ))}</tbody>
                         </table>
                     </div>
-                </div>
+                </div>}
                 {!team && b.states.length > 0 && (
                     <Fragment>
                         <h2 class="fs-5" id="freshman-states-title">{`Who Stays Home${pick.group ? ` (${pick.group})` : ''}`}</h2>
@@ -153,7 +154,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                                 <th class="text-left">Team</th>
                                 {COLUMNS.map((c) => (
                                     <th class="text-center text-nowrap" aria-sort={c.key === pick.sort ? 'descending' : undefined}>
-                                        <a class="text-reset text-decoration-none" href={`${keep(url({ sort: c.key }))}#freshman-teams-title`}><abbr title={c.hover}>{c.label}</abbr></a>
+                                        {locked ? <abbr title={c.hover}>{c.label}</abbr>
+                                            : <a class="text-reset text-decoration-none" href={`${keep(url({ sort: c.key }))}#freshman-teams-title`}><abbr title={c.hover}>{c.label}</abbr></a>}
                                         <i class="bi bi-arrow-down" aria-hidden="true" hidden={c.key !== pick.sort}></i>
                                     </th>
                                 ))}
@@ -169,6 +171,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                         </table>
                     </div>
                 )}
+                {locked && <div class="mb-3"><PlusTeaser inPanel id="freshman-plus" rest={`all ${teams.length} classes by position and home state, a map of where they come from and who stays home`} /></div>}
                 <p class="text-muted text-small" id="freshman-note">
                     {[
                         'Counts come from NCAA and ESPN rosters and include walk-ons.',

@@ -1,10 +1,12 @@
 ---
 /**
  * Roster Make-up (/rosters, 'cfb-roster-board'), built beside the Transfer Portal totals page: URL-valued selects, sort links in
- * the headers, a sticky team column. utils/rosterBoard.ts ranks; routes/teamTools.ts reads.
+ * the headers, a sticky team column. Once Plus launched, a reader without it gets the Plus card for the transfer columns
+ * (utils/plus.ts CFB_BOARD_PLUS_FLAGS). utils/rosterBoard.ts ranks; routes/teamTools.ts reads.
  */
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { RosterBoardProps } from '../../routes/teamTools';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -18,9 +20,9 @@ import { teamAbbr } from '../../utils/teams';
 import '../../styles/bootstrap-icons-subset.css';
 
 type Props = RosterBoardProps;
-const { season, seasons, sort, ascending, teams } = Astro.props;
+const { season, seasons, sort, ascending, teams, locked } = Astro.props;
 const stamp = teams?.length ? freshnessStamp(await sdvIngestStamp('cfb', 'team_talent')) : null;
-const columns = rosterColumns(season);
+const columns = rosterColumns(season, !locked), transfers = season >= ROSTER_PORTAL_FIRST_SEASON && !locked;
 const href = (patch: { season?: number; sort?: RosterMetric; ascending?: boolean }) => {
     const v = { season, sort, ascending, ...patch };
     const q = new URLSearchParams({ season: String(v.season) });
@@ -35,7 +37,7 @@ const counts = Object.fromEntries(columns.map((c) => [c.key, rosterCount(rows, c
 const shade = (c: RosterColumn, v: number | null) => (c.shaded ? generateColorRampValue(rosterRank(rows, c.key, v), counts[c.key], true) ?? '' : '');
 
 const title = `${season} College Football Roster Make-up by Team`;
-const description = `Recruiting talent, blue-chip ratio, returning production${season >= ROSTER_PORTAL_FIRST_SEASON ? ' and transfers' : ''} for every FBS team in ${season}.`;
+const description = `Recruiting talent, blue-chip ratio, returning production${transfers ? ' and transfers' : ''} for every FBS team in ${season}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters', active: true }];
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/rosters" breadcrumbs={breadcrumbs} canonicalPath={season === seasons[0] ? '/rosters' : `/rosters?season=${season}`}>
@@ -44,7 +46,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{season} Roster Make-up</h1>
-                <p class="m-0 mb-2 text-muted text-small"><span data-intro>Every FBS team's recruiting talent and how much of last season's production came back.{season >= ROSTER_PORTAL_FIRST_SEASON && ' Transfers are players on another Division I roster the season before, so junior college and lower-division players are not counted.'} Shading is by national rank. </span>{returningNote(season)}</p>
+                <p class="m-0 mb-2 text-muted text-small"><span data-intro>Every FBS team's recruiting talent and how much of last season's production came back.{transfers && ' Transfers are players on another Division I roster the season before, so junior college and lower-division players are not counted.'} Shading is by national rank. </span>{returningNote(season)}</p>
                 <FreshnessStamp stamp={stamp} />
                 <select id="roster-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                     {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
@@ -53,6 +55,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters
         </div>
         {teams === null && <p class="text-muted" id="roster-unavailable">The roster numbers are temporarily unavailable. Please try again shortly.</p>}
         {teams?.length === 0 && <p class="text-muted" id="roster-empty">No roster numbers for {season} yet.</p>}
+        {locked && rows.length > 0 && <PlusTeaser inPanel id="roster-plus" rest="how many transfers each team brought in and lost, and their share of the roster" />}
         {rows.length > 0 && (
         <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="Roster make-up table">
             <table class="table table-sm table-fix-first-col mb-0" id="roster-table">

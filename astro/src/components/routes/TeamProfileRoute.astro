@@ -23,12 +23,13 @@ import { bestSeasons, coachEras, conferenceSpans, seasonsWithoutCoach } from "..
 import { formatSeasonSpan } from "../../utils/coaches";
 import { retrieveAllTeams } from "../../utils/teams";
 import { depthSeasons } from "../../utils/depthChart";
+import { playerSectionLocked } from '../../utils/plus';
 import { winPathSeasons } from "../../utils/winPath";
 
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
 // season tables and made the not-found decision; this renders.
 type Props = TeamProfileData;
-const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons, pulse } = Astro.props;
+const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons, pulse, portalLocked } = Astro.props;
 // the flag's prop reaches the island only for a viewer the flag admits, so the public island is unchanged
 const bandProps = seasonBands ? { seasonBands } : {};
 const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${team.id}`), Astro.originPathname ?? Astro.url.pathname);
@@ -118,7 +119,8 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             <div class="col-lg-6 col-xs-12 mb-xs-3">
                 <h1 class="d-flex"><img class={`img-fluid team-logo-${team.id} me-2`} width="50px" src={teamLogoUrl(league, team.id, false)} alt={`ESPN team id ${team.id}`}/> <span class="ms-1">{cleanLocation(team)}</span></h1>
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {range}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
-                {isFeatureEnabled('team-epa-timeline', Astro.locals) &&
+                {/* without Plus, once it opened, that page shows one example team, not this one */}
+                {isFeatureEnabled('team-epa-timeline', Astro.locals) && !playerSectionLocked(Astro.locals) &&
                     <a href={carryAdminParams(timeline, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Cumulative EPA by game</a>}
                 {isFeatureEnabled('team-history', Astro.locals) &&
                     <a class="d-block" href={carryAdminParams(historyPath, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Records and history</a>}
@@ -137,7 +139,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             </div>
         </div>
     </div>
-    {pulse && <TeamPulse pulse={pulse} teamId={team.id} />}
+    {pulse && <TeamPulse pulse={pulse} teamId={team.id} portalLocked={portalLocked} />}
     {/* the client:only charts render nothing on the server: each slot holds its island's final height (<style> below) */}
     {/* A metric switch can require LOESS even when the initial selection has percentile bands.
         Load before the client-only team chart hydrates. National Trends has no team series. */}

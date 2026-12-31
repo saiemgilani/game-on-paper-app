@@ -7,6 +7,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 import { CACHE_KEY_PARAMS } from '../src/utils/cacheKey';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -56,9 +57,9 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 beforeEach(() => { feed.fail = []; feed.empty = []; feed.calls = []; });
 afterEach(() => { vi.restoreAllMocks(); });
 
-async function at(path: string) {
+async function at(path: string, locals: Row = {}) {
     const cache: Row[] = [];
-    const astro = { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: {}, cache: { set: (v: Row) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any;
+    const astro = { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals, cache: { set: (v: Row) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any;
     const props = await prepareFreshmanClasses(astro);
     const h = withoutRoot(await container.renderToString(Page as any, { props: props as any, request: new Request(`https://gameonpaper.com${path}`), locals: { league: 'cfb' } as any }));
     return { h, props, astro, held: cache.some((c) => c && c.maxAge > 0) };
@@ -211,4 +212,11 @@ describe('the page', () => {
         expect([r.astro.response.status, r.held]).toEqual([200, false]);
         expect(r.h).toContain('id="freshman-empty"');
     });
+});
+
+test('once Plus opened, a reader without it gets the totals and five teams', async () => {
+    const whole = await at('/recruiting'), free = await at('/recruiting?team=194', { ...PLUS_OPEN });
+    checkFreePart(free.h, whole.h, 'freshman-plus', 'freshman-teams');
+    expect(free.held).toBe(true);
+    expect(shown(part(free.h, 'freshman-summary')!)).toBe(shown(part(whole.h, 'freshman-summary')!));
 });

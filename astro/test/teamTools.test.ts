@@ -8,6 +8,7 @@ import depth from './fixtures/team-depth.json' with { type: 'json' };
 import fixture from './fixtures/team-tools.json' with { type: 'json' };
 import type { ScheduleRow } from '../src/utils/teamGames';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN } from './helpers/plusLock';
 
 const reads = vi.fn();
 const summaries = vi.fn();
@@ -493,5 +494,47 @@ describe('historical schedule integrity', () => {
         const played = teamGames([{ ...game, away_rank: 0, home_rank: 1.5 }], UGA);
         expect(played).toHaveLength(1);
         expect(recordLines(played, 'cfb').some(line => line.label.includes('Ranked'))).toBe(false);
+    });
+});
+
+describe('once Plus opened, for a reader without it', () => {
+    const both = async (path: string, params: Record<string, string>, prepare: (astro: any) => Promise<any>, Page: any) => {
+        const all = fakeAstro(path, params), cut = fakeAstro(path, params);
+        cut.astro.locals = { ...PLUS_OPEN };
+        const [whole, free] = [await prepare(all.astro), await prepare(cut.astro)];
+        return { whole, free, wholeHtml: await html(Page, whole, all.astro), freeHtml: await html(Page, free, cut.astro) };
+    };
+    test('team compare: two teams, nothing of the portal', async () => {
+        const path = '/teams/compare?team=61&season=2025&team=333&season=2026&team=61&season=2026';
+        const { whole, free, wholeHtml, freeHtml } = await both(path, {}, (a) => prepareTeamCompare(a, 'cfb'), TeamCompare);
+        expect(whole.teams).toHaveLength(3);
+        expect(free.teams.map((t: any) => [t.id, t.season])).toEqual([['61', 2025], ['333', 2026]]);
+        expect(wholeHtml).toMatch(/transfer/i);
+        expect(wholeHtml).not.toContain('id="compare-plus"');
+        expect(freeHtml).toContain('id="compare-plus"');
+        const table = freeHtml.split('id="team-compare-table"')[1].split('</table>')[0];
+        expect(table).toContain('Returning %');
+        expect(table).not.toMatch(/transfer/i);
+        expect(JSON.stringify(free.rosters)).not.toMatch(/"transfers(In|Out)":\d/);
+    });
+    test('rosters: every team, without the transfer columns', async () => {
+        const { whole, free, wholeHtml, freeHtml } = await both('/rosters', {}, prepareRosterBoard, RosterBoard);
+        expect(free.teams).toHaveLength(whole.teams.length);
+        expect(JSON.stringify(whole.teams)).toMatch(/"transfersIn":\d/);
+        expect(JSON.stringify(free.teams)).not.toMatch(/"transfers(In|Out)":\d/);
+        expect(wholeHtml).not.toContain('id="roster-plus"');
+        expect(freeHtml).toContain('id="roster-plus"');
+        expect(freeHtml.split('id="roster-table"')[1].split('</table>')[0]).not.toMatch(/transfer/i);
+        const old = await both('/rosters?season=2014', {}, prepareRosterBoard, RosterBoard);
+        expect(old.freeHtml).toBe(old.wholeHtml); // no transfers to hold back before 2015
+    });
+    test('team history: the record by season alone', async () => {
+        const { wholeHtml, freeHtml } = await both('/team/61/history', { id: '61' }, (a) => prepareTeamHistory(a, 'cfb'), TeamHistory);
+        expect(wholeHtml).toContain('id="history-situation-table"');
+        expect(wholeHtml).not.toContain('id="team-history-plus"');
+        expect(freeHtml).toContain('id="history-season-table"');
+        expect(freeHtml).toContain('id="team-history-plus"');
+        expect(freeHtml).not.toContain('id="history-situation-table"');
+        expect(freeHtml.split('id="history-season-table"')[1].split('</table>')[0]).not.toContain('Postseason');
     });
 });

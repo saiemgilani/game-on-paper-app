@@ -2,6 +2,7 @@ import type { FeatureState } from '../types';
 
 export const football = {
     // Team EPA history: four seasons of offense, defense and net special teams with each game's box values.
+    // Once Plus opens, one example team's season stays free, and every other team and the team page's panel are Plus's.
     'team-epa-timeline': 'preview',
     // Mobile scoreboard: one-line rows (GameCompactRow) instead of cards under
     // 768px. Desktop keeps the card grid either way.
@@ -254,6 +255,7 @@ export const football = {
     // nflverse's plays (nfl/pbp, regular season, 2006 on), motion, early-down play action and blitz shares from FTN's charting
     // (nfl/ftn_charting, 2022 on, credited), for offense and defense beside the league average (a committed file). Off: no
     // read, and the page is today's.
+    // Once Plus opens, the panel is Plus's.
     'nfl-team-tendencies': 'preview',
     // ACC-2026-0495 on a live football game page (/game/<id>, /nfl/game/<id>): each minute the page takes its new render in
     // place, changing only what the server changed, so open panels, filters, sorts and the scroll stay
@@ -302,6 +304,7 @@ export const football = {
     // usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the
     // producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the
     // page is today's.
+    // Once Plus opens, the panel is Plus's.
     'player-profile-tiles': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
@@ -826,8 +829,9 @@ export const football = {
     // them. On (owner 2026-12-23).
     'player-box-columns': 'on',
     // ACC-2026-0483: /portal, how many players each FBS team, position and day accounts for in the college transfer portal
-    // (losses, gains, net), 2024 on, free. Counts only: the players themselves stay on the Pro Portal Board, which a card
+    // (losses, gains, net), 2024 on. Counts only: the players themselves stay on the Pro Portal Board, which a card
     // under the tables points to. Listed in the menu and the sitemap only once public. Off: the site's 404. On (owner 2026-12-24).
+    // Once Plus opens, the season's totals and the first five teams stay free, and the rest is Plus's. Until then the page is free and whole.
     'cfb-portal-totals': 'on',
     // Count committed FBS departures with no listed destination in the selected position.
     'cfb-portal-unlisted': 'preview',
@@ -835,10 +839,12 @@ export const football = {
     // and out (2015 on), one season at a time with national ranks. College only. Values are cfb.team_talent, cfb.returning_production
     // and cfb.team_portal (utils/rosterBoard.ts); the transfer counts come from rosters, so they differ from /portal's. Listed in the
     // menu and the sitemap only once public. Off: the site's 404.
+    // Once Plus opens, the board stays free, and its transfer columns are Plus's.
     'cfb-roster-board': 'preview',
     // ACC-2026-0546: /teams/compare and the /nfl twin, up to four team-seasons in columns: efficiency with national ranks, the
     // record and, in college, the roster numbers above. The picks are the URL (utils/teamCompare.ts). Listed in the menu and the
     // sitemap only once public. Off: the site's 404.
+    // Once Plus opens, two teams stay free, and more teams and the transfer rows are Plus's.
     'team-compare': 'preview',
     // ACC-2026-0547: /series and the /nfl twin, the record between any two teams with every final we hold (college from 2001, the
     // NFL from its schedule table's first season), read from the league's schedule table (utils/teamGames.ts). Listed in the menu
@@ -846,6 +852,7 @@ export const football = {
     'team-series': 'preview',
     // ACC-2026-0550: /team/<id>/history and the /nfl twin, one team's record by season and situation, its postseason games, and its
     // biggest wins, worst losses and shutouts, from the same table. Linked from the team page. Off: the site's 404 and no link.
+    // Once Plus opens, the record by season stays free, and the rest is Plus's.
     'team-history': 'preview',
     // ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts,
     // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home
@@ -856,6 +863,7 @@ export const football = {
     // ACC-2026-0561: a college player's career page shows his role season by season. A Role by Season panel lists each
     // school, his share of the offense and what came of it, marks a transfer, and says where he was drafted
     // (utils/cfbPlayerCareer.ts). Off: no panel and no read.
+    // Once Plus opens, the panel is Plus's.
     'cfb-player-careers': 'preview',
 
     // ACC-2026-0560: a college player's season page lists the past seasons most like it. They are matched at his
@@ -871,7 +879,8 @@ export const football = {
     'cfb-player-scores': 'preview',
     // ACC-2026-0300: Adjusted for Schedule on a college player's season page: his EPA per play passing, rushing or receiving beside the same number
     // with the strength of the defenses he faced taken out (utils/cfbPlayerSchedule.ts). From 2014. Receiving failed
-    // its forecast tests; the owner chose to show it labeled as evening out schedules (2026-12-26). Free. Off: no panel and no read.
+    // its forecast tests; the owner chose to show it labeled as evening out schedules (2026-12-26). Off: no panel and no read.
+    // Once Plus opens, the adjusted number stays free, and the detail is Plus's.
     'cfb-player-schedule-adjustment': 'preview',
     // Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters,
     // defenders and specialists included (utils/playerLists.ts). Once Plus launched a reader without it gets the first five rows and
@@ -898,12 +907,15 @@ export const football = {
     'cfb-hometowns': 'preview',
     // Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games
     // (utils/roleChanges.ts). Off: a 404.
+    // Once Plus opens, the first five stay free, and the rest are Plus's.
     'cfb-role-changes': 'preview',
     // Transfer classes (/transfers): how each season's transfers turned out, by team: their share of the touches, dropbacks and tackles,
-    // who came back, and how often a big role survived a move (utils/transferClasses.ts). Totals only and free. Off: a 404.
+    // who came back, and how often a big role survived a move (utils/transferClasses.ts). Totals only. Off: a 404.
+    // Once Plus opens, the season's totals and the first five teams stay free, and the rest is Plus's.
     'cfb-transfer-classes': 'preview',
     // Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the
     // defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404.
+    // Once Plus opens, the first five teams stay free, and the rest are Plus's.
     'cfb-team-styles': 'preview',
     // ACC-2026-0580: the GoP vs Polls view of /rankings also shows each team's move since the poll before, ESPN's FPI rank and the
     // betting market's (from closing point spreads, utils/marketRating.ts) from the same week, its preseason place, and the teams GoP and FPI
@@ -912,6 +924,7 @@ export const football = {
     'cfb-poll-ratings': 'preview',
     // Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the
     // average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.
+    // Once Plus opens, past weeks stay free, and the games still to come are Plus's.
     'cfb-unit-battles': 'preview',
     // ACC-2026-0587: a college team's season review (/team/<id>/review): its record, every game
     // with its net EPA per play and excitement, its ranks, its luck (Plus) and what came back the year after (utils/seasonReview.ts),
@@ -929,33 +942,41 @@ export const football = {
     'cfb-all-conference': 'preview',
     // ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their
     // colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404.
+    // Once Plus opens, the first five schools stay free, and the rest is Plus's.
     'cfb-high-schools': 'preview',
     // ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting,
     // utils/freshmanClasses.ts), from 2024. Counts only, from NCAA and ESPN rosters: no commitments, stars or signing dates. Off: a 404.
+    // Once Plus opens, the first five teams stay free, and the rest is Plus's.
     'cfb-freshman-classes': 'preview',
     // ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the
     // player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404.
+    // Once Plus opens, the first five colleges stay free, and the rest is Plus's.
     'cfb-draft-pipeline': 'preview',
     // ACC-2026-0573: college head coaches by wins above those an average coach would have with the same roster talent and schedule, over
     // careers or one season (/head-coaches, utils/headCoaches.ts, static/coach-expected-wins.json). Also shows those wins on the career and
     // compare pages. Off: a 404, and those pages without them.
+    // Once Plus opens, the first five coaches and every record stay free, and wins above expected are Plus's.
     'cfb-coach-wins': 'preview',
     // ACC-2026-0574: college head coaches by any number column in a span of seasons, and each coach's career by school and season, with
     // the NFL seasons of those who had them (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts, utils/coachNfl.ts). Off: a 404, and coaches' names are not links.
     'cfb-coach-records': 'preview',
     // ACC-2026-0575: two to four college head coaches side by side, with their seasons lined up by calendar year or year on the job
     // (/head-coaches/compare, utils/headCoaches.ts). Off: a 404.
+    // Once Plus opens, two coaches' records stay free, and the rest is Plus's.
     'cfb-coach-compare': 'preview',
     // ACC-2026-0576: every FBS team's head coach by wins against expectation over the last three seasons, with no claim about anyone's job
     // (/head-coaches/recent, utils/headCoaches.ts). Off: a 404.
+    // Once Plus opens, the first five teams stay free, and the rest are Plus's.
     'cfb-coach-recent': 'preview',
     // College travel, rest and time zones by team and season, /travel (ACC-2026-0549). Reads cfb.game_locations, which sdv-db has to load first: 503 until then.
+    // Once Plus opens, the first five teams stay free, and the rest and the trips are Plus's.
     'cfb-travel': 'preview',
     // ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked
     // games in bold.
     'football-tv-grid': 'preview',
     // ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000
     // passing yards or the marks above, from the official box scores.
+    // Once Plus opens, who passed a mark and the first five on each other list stay free, and the rest is Plus's.
     'cfb-milestones': 'preview',
     // ACC-2026-0616: College rivalries (/rivalries): the named and trophy games, who won last, the current run and the record since 2001, each
     // opening the series page.
@@ -971,10 +992,12 @@ export const football = {
     'cfb-territory': 'preview',
     // ACC-2026-0595: move college teams between conferences and see how far apart and how good each league becomes (/realignment,
     // utils/realignment.ts), with the yearly games a move keeps or breaks and a map of each league, shared as a link. Off: a 404.
+    // Once Plus opens, the first conferences as they stand stay free, and the rest is Plus's.
     'cfb-realignment': 'preview',
     // ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and
     // who to root for (/conferences/paths, utils/titlePaths.ts): every FBS league with a title game but the American and the Mountain West, from 2024.
     // Off: a 404.
+    // Once Plus opens, the first five places of one conference stay free, and the rest is Plus's.
     'cfb-title-paths': 'preview',
     // ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one
     // (/conferences/history, utils/conferenceHistory.ts). Off: a 404.
@@ -984,29 +1007,35 @@ export const football = {
     'football-kneel-out': 'preview',
     // ACC-2026-0599: build one team's lineup from its real player seasons since 2014 and share it as a link (/all-time-roster,
     // utils/lineup.ts). Off: a 404.
+    // Once Plus opens, one example team stays free, and every other team is Plus's.
     'cfb-all-time-roster': 'preview',
     // ACC-2026-0600: fill in an All-America team from a season's leaders at each position and share it as a link (/ballot, utils/lineup.ts).
     // Off: a 404.
     'cfb-award-ballot': 'preview',
     // ACC-2026-0597: weigh results, schedule, efficiency and margin to rank every FBS team, set beside the committee's order and graded on the
     // season's bowls (/rankings/build, utils/rankBuilder.ts). Off: a 404.
+    // Once Plus opens, the first five teams at even weights stay free, and the rest is Plus's.
     'cfb-rank-builder': 'preview',
     // ACC-2026-0588: after each week, the college teams with six countable wins, the ones that can still get there with their chance, and the
     // ones that can't (/bowl-eligibility, utils/bowlEligibility.ts). Off: a 404.
     'cfb-bowl-eligibility': 'preview',
     // ACC-2026-0594: two college teams with each other's regular season, game by game (/schedule-swap, utils/scheduleSwap.ts). Off: a 404.
+    // Once Plus opens, the season's first pair stays free, and picking the two teams is Plus's.
     'cfb-schedule-swap': 'preview',
     // ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order
     // with a place for the best-ranked Group of 6 team past 4 (/playoff/formats, utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link.
+    // Once Plus opens, the 16-team playoff's first five teams stay free, and the rest is Plus's.
     'cfb-playoff-formats': 'preview',
     // ACC-2026-0590: fill in a College Football Playoff bracket, see the chance that every pick comes true, and share it as a link
     // (/playoff/pick, utils/bracketPick.ts), linked from /playoff. Off: a 404 and no link.
     'cfb-bracket-picker': 'preview',
-    // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and
-    // free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
+    // ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only:
+    // the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.
+    // Once Plus opens, the team picker is Plus's.
     'cfb-portal-team': 'preview',
     // ACC-2026-0571: a strip under the heading of a college team page: the next game, the team's transfer portal losses and gains, and how
-    // far its rating moved with its latest counted game. Free. Off: the page without the strip and without its reads. Preview: Saiem's decision.
+    // far its rating moved with its latest counted game. Off: the page without the strip and without its reads. Preview: Saiem's decision.
+    // Once Plus opens, the strip stays free, and its transfer portal part is Plus's.
     'cfb-team-pulse': 'preview',
     // ACC-2026-0617: a switch at the foot of the football data pages that hides the notes at their top, kept in the browser
     // (components/CompactView.astro). Off: no switch, no script and no style.
@@ -1028,6 +1057,7 @@ export const football = {
     'cfb-stay-or-go': 'preview',
     // ACC-2026-0579: after any week since 2022, each college team's projected regular-season wins, the range they should land in, the chance
     // of the number the reader picks, and the game that moves it most (/win-totals, utils/winForecast.ts). No betting lines. Off: a 404.
+    // Once Plus opens, projected wins stay free, and the range and the pick-a-number odds are Plus's.
     'cfb-win-totals': 'preview',
     // ACC-2026-0582: each week's projected passing and rushing yards for college teams, and for their main passers, runners and receivers (Plus),
     // with an 80% range and what happened (/yards, utils/yardsProjection.ts). No touchdowns, fantasy points or betting lines. Off: a 404.
@@ -1040,18 +1070,22 @@ export const football = {
     'cfb-win-path': 'preview',
     // ACC-2026-0551: how hard each FBS team's schedule has been, by side of the ball, and what is left of it (/schedule-strength,
     // utils/scheduleStrength.ts). Off: a 404.
+    // Once Plus opens, the overall rank and the opponents' record stay free, and each side of the ball and what is left are Plus's.
     'cfb-schedule-strength': 'preview',
     // ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity,
     // utils/rosterContinuity.ts). Off: a 404.
+    // Once Plus opens, the first five teams stay free, and the rest is Plus's.
     'cfb-roster-continuity': 'preview',
     // ACC-2026-0548: the conference hub's Compare section also shows each side's middle team, top teams, record against everyone else and the
     // games between the two (utils/conferenceCompare.ts). It needs 'cfb-conference-hub'. Off: the section as it was, without the schedule reads.
+    // Once Plus opens, the section as it was stays free, and these additions are Plus's.
     'cfb-conference-compare': 'preview',
     // ACC-2026-0562: the college teams whose ratings moved most that week, under the scoreboard and week pages
     // (components/schedule/WeekMovers.astro). Off: no strip and no read.
     'cfb-movers-cards': 'preview',
     // ACC-2026-0583: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup,
     // utils/fieldMatchup.ts). Off: a 404.
+    // Once Plus opens, the position group ranks stay free, and the starters are Plus's.
     'cfb-field-matchup': 'preview',
     // ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A
     // Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.
@@ -1062,13 +1096,16 @@ export const football = {
     'similar-team-seasons': 'preview',
     // ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé,
     // higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves
-    // stay in the browser. Free. Off: a 404.
+    // stay in the browser. Off: a 404.
+    // Once Plus opens, today's games stay free, and the past days are Plus's.
     'cfb-daily-games': 'preview',
     // ACC-2026-0577: our spread, total and win chance for each game between two FBS teams with a line since 2024 beside the market's open and
     // close, every pick graded, with the season's record (/lines, utils/lineBoard.ts; bowls: utils/bowlLines.ts). Results on a page only: the lines are never sold or served as data. Off: a 404.
+    // Once Plus opens, past weeks stay free, and this week's games are Plus's.
     'cfb-line-board': 'preview',
     // ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread,
     // utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.
+    // Once Plus opens, team records stay free, and the coach and situation records are Plus's.
     'cfb-betting-record': 'preview',
     // ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its
     // change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.
