@@ -1,0 +1,497 @@
+---
+export const prerender = false;
+
+import GenericPage from '../../layouts/GenericPage.astro';
+import { canVote } from '../../utils/flagVotes';
+import { GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, SPLITS, TODAY_NAME, type SplitGroup } from '../../utils/splitVotes';
+
+// Votes on what should be Free, Plus or Pro. src/middleware.ts keeps /admin/** to signed-in admins; what is saved
+// here is an opinion and changes nothing on the site (utils/splitVotes.ts).
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+if (Astro.locals.adminAuthed !== true) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+
+const user = Astro.locals.adminUser;
+const voter = canVote(user) ? user! : null;
+const { questions, groups, inLine } = SPLITS;
+const asked = questions.flatMap((s) => s.items);
+const items = groups.flatMap((g) => g.items);
+const titleOf = new Map(asked.map((q) => [q.id, q.title]));
+const LEVELS = ['f', 's', 'p', 'r', '-'] as const;
+const WORD = { f: 'free', s: 'part Plus', p: 'Plus', r: 'Pro', '-': 'not set' };
+const mix = (g: SplitGroup) => LEVELS.map((l) => [g.items.filter((i) => i.level === l).length, WORD[l]] as const)
+    .filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ');
+const nav = [[questions[0].id, 'Same stat, two levels'], ['all', 'Everything in preview'], ...groups.map((g) => [g.id, g.title]), ['fine', 'Already in line'], ['anything', 'Anything else']];
+const blob = JSON.stringify({
+    me: voter?.user ?? null,
+    questions: asked.map((q) => ({ id: q.id, title: q.title, rec: q.rec, options: Object.fromEntries(q.options.map((o) => [o.id, o.title])) })),
+    groups: groups.map((g) => ({ id: g.id, title: g.title })),
+    items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
+    LEVEL_NAME, TODAY_NAME, GROUP_VOTE,
+}).replace(/</g, '\\u003c');
+const title = 'Free, Plus and Pro splits';
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={title} slug="/admin/splits" breadcrumbs={[]} noAnalytics>
+<main class="container py-3 splits">
+    <a class="text-reset" href="/admin">← Admin</a>
+    <h1 class="my-3">What should be free, Plus or Pro?</h1>
+    <p class="mb-2">Everything in preview on Game on Paper is here: {items.length} features, stats, tools and services. First come {asked.length} questions where the same number is locked on one page and open on another.</p>
+    <p class="mb-2">Vote on a whole group with one tap, then open it only to change the items you disagree with. Votes and comments save as you go, and everyone with an admin account sees them. Nothing changes on the site until Saiem decides.</p>
+    {!voter && <p class="warn p-2"><b>This sign-in can read the votes but not save any.</b> Sign in with your own account to vote.</p>}
+
+    <nav class="jump mt-3" aria-label="Sections"><div>{nav.map(([id, t]) => <a class="p-2" href={`#${id}`}>{t}</a>)}</div></nav>
+
+    {questions.map((s) => (
+        <section class="pt-4 pb-2" id={s.id}>
+            <h2 class="mb-1">{s.title}</h2>
+            <div class="intro mb-2"><p class="dim mb-0">{s.lead}</p><button class="t px-0 py-2" type="button" data-rec={s.items.map((q) => q.id).join(' ')}>Take Claude’s suggestions here</button></div>
+            {s.items.map((q) => (
+                <details class="q" id={`q-${q.id}`}>
+                    <summary class="py-3 pe-4"><h3 class="mb-0">{q.title}</h3><span class="mine" data-m={q.id}>No vote yet</span></summary>
+                    <div class="inside pb-4">
+                        <div class="where mt-1 mb-2">
+                            <p class="l mb-2"><b>{q.id === 'lines' ? 'Pro in' : 'Plus here'}</b>{q.locked}</p>
+                            <p class="f mb-2"><b>{q.id === 'lines' ? 'Plus in' : 'Free here'}</b>{q.free}</p>
+                        </div>
+                        <p class="now dim mb-2">{q.now}</p>
+                        <fieldset><legend>Your vote</legend>
+                            {q.options.map((o) => (
+                                <label class="opt p-2">
+                                    <input class="mt-1" type="radio" name={q.id} id={`v-${q.id}-${o.id}`} value={o.id} />
+                                    <span>{o.title}{o.id === q.rec && <> <span class="pick">Claude’s suggestion</span></>}{o.note && <small>{o.note}</small>}</span>
+                                    <span class="who mt-1" data-w={`${q.id}/${o.id}`}></span>
+                                </label>
+                            ))}
+                        </fieldset>
+                        <ul class="notes list-unstyled mt-2 mb-0" data-n={q.id}></ul>
+                        <label class="c mt-2" for={`c-${q.id}`}>Your comment<textarea class="mt-1 p-2" id={`c-${q.id}`} data-c={q.id} rows="1" maxlength={NOTE_MAX}></textarea></label>
+                    </div>
+                </details>
+            ))}
+        </section>
+    ))}
+
+    <section class="pt-4 pb-2" id="all">
+        <h2 class="mb-1">Everything in preview</h2>
+        <p class="dim mb-2">Each group shows where its items sit today, with Saiem’s picks from {SPLITS.asOf} in place.</p>
+        <ul class="key list-unstyled my-2">
+            <li><b class="F">Free</b>Open to every visitor.</li><li><b class="S">Part Plus</b>Free, with one part held back for Plus.</li>
+            <li><b class="P">Plus</b>For Plus. A few sample rows may show.</li><li><b class="R">Pro</b>For Pro plans.</li>
+        </ul>
+        <div class="find my-2" role="search">
+            <input class="p-2" type="search" id="find" placeholder="Find a feature or stat" aria-label="Find a feature or stat" />
+            <label class="k"><input type="checkbox" id="diff" />Only items someone wants changed</label>
+        </div>
+        <p id="none" hidden>Nothing matches.</p>
+        {groups.map((g) => (
+            <div class="g mt-3 pt-3 pb-2" id={g.id}>
+                <h3 class="mb-0">{g.title}</h3>
+                <p class="mix mb-2">{g.items.length} items: {mix(g)}</p>
+                <div class="btns" role="group" aria-label={`Your vote on all of ${g.title}`}>
+                    {Object.entries(GROUP_VOTE).map(([k, t]) => <button type="button" class:list={['px-1', 'py-2', k !== 'as' && k.toUpperCase()]} data-g={g.id} data-v={k} aria-pressed="false">{t}</button>)}
+                </div>
+                <div class="who mt-1" data-wg={g.id}></div>
+                <details>
+                    <summary class="py-2"><b>Open the {g.items.length} items</b></summary>
+                    {g.items.map((i) => (
+                        <div class="it py-3" id={`f-${i.id}`}>
+                            <div>
+                                <h4 class="mb-0">{i.name}</h4>
+                                <p class="mb-1">{i.what}.</p>
+                                <span class:list={['lv', i.level !== '-' && i.level.toUpperCase()]}>Today: {TODAY_NAME[i.level]}</span>
+                                <div class="ln">
+                                    {i.path && <a class="py-2" href={`/preview${i.path}`} target="_blank" rel="noopener">See it in preview</a>}
+                                    {i.question && <a class="py-2" href={`#q-${i.question}`}>Question: {titleOf.get(i.question)}</a>}
+                                </div>
+                            </div>
+                            <div>
+                                <div class="btns" role="group" aria-label={`Your vote on ${i.name}`}>
+                                    {Object.entries(LEVEL_NAME).map(([k, t]) => <button type="button" class={`px-1 py-2 ${k.toUpperCase()}`} data-i={i.id} data-v={k} aria-pressed="false">{t}</button>)}
+                                </div>
+                                <div class="who mt-1" data-wi={i.id}></div>
+                                <ul class="notes list-unstyled mt-2 mb-0" data-n={`f_${i.id}`}></ul>
+                                <button type="button" class="cb px-0 py-2" data-cb={`f_${i.id}`}>Comment</button>
+                                <textarea class="mt-1 p-2" id={`c-f_${i.id}`} data-c={`f_${i.id}`} rows="2" maxlength={NOTE_MAX} aria-label={`Your comment on ${i.name}`} hidden></textarea>
+                            </div>
+                        </div>
+                    ))}
+                </details>
+                <ul class="notes list-unstyled mt-2 mb-0" data-n={`g_${g.id}`}></ul>
+                <button type="button" class="cb t px-0 py-2" data-cb={`g_${g.id}`}>Comment on this group</button>
+                <textarea class="mt-1 p-2" id={`c-g_${g.id}`} data-c={`g_${g.id}`} rows="2" maxlength={NOTE_MAX} aria-label={`Your comment on ${g.title}`} hidden></textarea>
+            </div>
+        ))}
+    </section>
+
+    <section class="pt-4 pb-2" id="fine"><h2 class="mb-1">Already in line</h2><p class="dim mb-2">Checked and the same level everywhere.</p><ul class="ok list-unstyled my-2">{inLine.map((t) => <li class="py-2">{t}</li>)}</ul></section>
+
+    <section class="pt-4 pb-2" id="anything">
+        <h2 class="mb-1">Anything else</h2>
+        <ul class="notes list-unstyled mt-2 mb-0" data-n="general"></ul>
+        <label class="c mt-2" for="c-general">Your comment on the splits as a whole<textarea class="mt-1 p-2" id="c-general" data-c="general" rows="3" maxlength={GENERAL_MAX}></textarea></label>
+        <p class="mt-4"><button id="copy" class="px-3 py-2" type="button">Copy my answers</button> <span id="copied" role="status"></span></p>
+        <textarea class="mt-1 p-2" id="paste" aria-label="My answers as text" rows="8" readonly hidden></textarea>
+    </section>
+    <p id="split-status" class="mt-4 mb-0 px-3 py-2" role="status">Loading the votes.</p>
+    <script type="application/json" id="split-data" is:inline set:html={blob}></script>
+</main>
+</GenericPage>
+
+<script>
+import { blank, copyOf, overlay, wanted } from '../../admin/splitState';
+import type { SplitAnswers, SplitRecord } from '../../utils/splitVotes';
+
+type Item = { id: string; level: string; group: string; name: string; find: string };
+type Question = { id: string; title: string; rec: string; options: Record<string, string> };
+const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
+    me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
+    LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
+};
+const URL_ = '/admin/api/split-vote';
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const all = (q: string) => [...document.querySelectorAll<HTMLElement>(`.splits ${q}`)];
+const byId = new Map(D.items.map((i) => [i.id, i]));
+const inGroup = Map.groupBy(D.items, (i) => i.group);
+
+// ---- what this person has answered, and what of it is not saved yet ----
+const STORE = `gop:splits:${D.me ?? 'shared'}`;
+let mine: SplitAnswers = blank();
+let ts = 0;                                  // of the saved record `mine` is built on
+let touched = new Set<string>();             // changed here, not sent yet
+let sending = new Set<string>();             // changed here, on its way
+let rows: SplitRecord[] = [];
+let loaded = false;
+let busy = false;
+let signedOut = false;
+let timer = 0;
+let lastSave = 0;
+let failures = 0;
+
+try {
+    const d = JSON.parse(localStorage.getItem(STORE) ?? 'null');
+    if (d) { mine = copyOf(d.mine); ts = Number(d.ts) || 0; touched = new Set(Array.isArray(d.touched) ? d.touched : []); }
+} catch { /* a private window or a damaged draft: start clean */ }
+const keep = () => {
+    try { localStorage.setItem(STORE, JSON.stringify({ mine, ts, touched: [...touched, ...sending] })); } catch { /* full or blocked */ }
+};
+const say = (t: string) => { if ($('split-status').textContent !== t) $('split-status').textContent = t; };
+
+const answered = () => D.questions.filter((q) => mine.votes[q.id]).length;
+const grouped = () => D.groups.filter((g) => mine.groups[g.id] || inGroup.get(g.id)!.every((i) => mine.levels[i.id])).length;
+const singles = () => Object.keys(mine.levels).length;
+const tally = () => `${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}`;
+const OUT = 'You are signed out. Your votes are kept in this browser: sign in again, then open this page.';
+const READ_ONLY = 'This sign-in can’t save votes. Vote anyway and use Copy my answers at the bottom, or sign in as yourself.';
+
+function adopt(row: SplitRecord) {
+    if (row.ts <= ts) return;
+    mine = overlay(row, mine, [...touched, ...sending]);
+    ts = row.ts;
+    keep();
+    fill();
+}
+
+async function save(leaving = false) {
+    clearTimeout(timer);
+    if (!D.me || !loaded || busy || signedOut || !touched.size) return;
+    busy = true;
+    sending = touched;
+    touched = new Set();
+    lastSave = Date.now();
+    say('Saving.');
+    let retry = -1;
+    try {
+        const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base: ts, ...mine }), keepalive: leaving });
+        const b = await r.json().catch(() => ({})) as { ts?: number; row?: SplitRecord; error?: string };
+        if (r.ok && b.ts) {
+            ts = b.ts;
+            sending = new Set();
+            failures = 0;
+            say(`Saved: ${tally()}.`);
+            if (touched.size) retry = 0;
+        } else if (r.status === 409 && b.row) {
+            adopt(b.row);
+            retry = 0;
+        } else if (r.status === 401) {
+            signedOut = true;
+            say(OUT);
+        } else if (r.status >= 500 || r.status === 429) {
+            retry = Math.min(60_000, 3000 * 2 ** failures++);
+            say('That didn’t save yet. It is kept in this browser and will be sent again.');
+        } else {
+            say(`That didn’t save: ${b.error ?? `error ${r.status}`}. It is kept in this browser.`);
+        }
+    } catch {
+        retry = Math.min(60_000, 3000 * 2 ** failures++);
+        say('No connection. Your votes are kept in this browser and will be sent again.');
+    }
+    touched = new Set([...sending, ...touched]);
+    sending = new Set();
+    busy = false;
+    keep();
+    if (retry >= 0) later(retry);
+}
+// at least 1.2 s between saves: the store takes about one write a second from one person
+const later = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(save, Math.max(ms, lastSave + 1200 - Date.now())); };
+function changed(part: keyof SplitAnswers, key: string, value: string | undefined, wait: number) {
+    if (value === undefined) delete mine[part][key]; else mine[part][key] = value;
+    touched.add(`${part}/${key}`);
+    keep();
+    later(wait);
+}
+
+async function load() {
+    if (signedOut) return;
+    try {
+        const r = await fetch(URL_, { headers: { Accept: 'application/json' } });
+        if (r.status === 401) { signedOut = true; say(OUT); return; }
+        const b = await r.json() as { rows: SplitRecord[]; error?: string };
+        if (!r.ok) throw new Error(b.error);
+        rows = b.rows;
+        const first = !loaded;
+        loaded = true;
+        const my = rows.find((x) => x.user === D.me);
+        if (my) adopt(my);
+        show();
+        if (!D.me) say(READ_ONLY);
+        else if (touched.size) later(0);
+        else if (first) say(answered() || grouped() || singles() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.questions.length} questions and ${D.groups.length} groups.`);
+    } catch {
+        if (!loaded) { say('The votes didn’t load. You can vote now; it is kept in this browser and saved once they do.'); setTimeout(load, 5000); }
+    }
+}
+
+// ---- the screen ----
+function open(c: string) {
+    const t = $<HTMLTextAreaElement>(`c-${c}`);
+    t.hidden = false;
+    all(`[data-cb="${c}"]`).forEach((b) => { b.hidden = true; });
+    return t;
+}
+function fill() {
+    for (const q of D.questions) for (const o of Object.keys(q.options)) $<HTMLInputElement>(`v-${q.id}-${o}`).checked = mine.votes[q.id] === o;
+    for (const t of all('[data-c]') as HTMLTextAreaElement[]) {
+        const v = mine.notes[t.dataset.c!] ?? '';
+        if (document.activeElement !== t) t.value = v;
+        if (v && t.hidden) open(t.dataset.c!);
+    }
+    paint();
+}
+const others = () => rows.filter((r) => r.user !== D.me);
+function paint() {
+    for (const q of D.questions) {
+        const m = document.querySelector<HTMLElement>(`[data-m="${q.id}"]`)!;
+        const o = q.options[mine.votes[q.id]];
+        const n = others().filter((r) => r.votes[q.id]).length;
+        m.textContent = (o ? `You: ${o}` : 'No vote yet') + (n ? `. ${n} other vote${n > 1 ? 's' : ''}` : '');
+        m.classList.toggle('y', !!o);
+    }
+    for (const b of all('[data-g]')) b.setAttribute('aria-pressed', String(mine.groups[b.dataset.g!] === b.dataset.v));
+    for (const b of all('[data-i]')) {
+        const i = byId.get(b.dataset.i!)!;
+        const own = mine.levels[i.id];
+        b.setAttribute('aria-pressed', String(own === b.dataset.v));
+        b.classList.toggle('by', !own && wanted(mine, i) === b.dataset.v);
+    }
+}
+const chip = (who: string, what = '') => Object.assign(document.createElement('span'), { className: 'px-2', textContent: what ? `${who}: ${what}` : who });
+function show() {
+    const o = others();
+    for (const w of all('[data-w]')) {
+        const [q, k] = w.dataset.w!.split('/');
+        w.replaceChildren(...o.filter((r) => r.votes[q] === k).map((r) => chip(r.name)));
+    }
+    for (const w of all('[data-wg]')) {
+        const g = w.dataset.wg!;
+        w.replaceChildren(...o.flatMap((r) => {
+            const n = inGroup.get(g)!.filter((i) => r.levels[i.id]).length;
+            const t = [D.GROUP_VOTE[r.groups[g]]?.toLowerCase().replace('plus', 'Plus').replace('pro', 'Pro'), n ? `${n} on their own` : ''].filter(Boolean).join(', ');
+            return t ? [chip(r.name, t)] : [];
+        }));
+    }
+    for (const w of all('[data-wi]')) {
+        const i = byId.get(w.dataset.wi!)!;
+        w.replaceChildren(...o.flatMap((r) => {
+            const v = wanted(r, i);
+            return v && D.LEVEL_NAME[v] && (r.levels[i.id] || v !== i.level) ? [chip(r.name, D.LEVEL_NAME[v])] : [];
+        }));
+    }
+    for (const u of all('[data-n]')) {
+        u.replaceChildren(...o.filter((r) => r.notes[u.dataset.n!]).map((r) => {
+            const li = document.createElement('li');
+            li.className = 'py-2';
+            const b = document.createElement('b');
+            b.textContent = `${r.name}: `;
+            li.replaceChildren(b, r.notes[u.dataset.n!]);
+            return li;
+        }));
+    }
+    paint();
+    if ($<HTMLInputElement>('diff').checked) sift();
+}
+function sift() {
+    const q = $<HTMLInputElement>('find').value.trim().toLowerCase();
+    const d = $<HTMLInputElement>('diff').checked;
+    let n = 0;
+    for (const g of D.groups) {
+        const el = $(g.id);
+        const head = !!q && g.title.toLowerCase().includes(q);
+        let m = 0;
+        for (const i of inGroup.get(g.id)!) {
+            const ok = (!q || head || i.find.includes(q)) && (!d || [mine, ...others()].some((r) => { const w = wanted(r, i); return !!w && w !== i.level; }));
+            $(`f-${i.id}`).hidden = !ok;
+            if (ok) m++;
+        }
+        const on = !!q || d;
+        el.hidden = on && !m;
+        const box = el.querySelector('details')!;
+        if (on) { box.dataset.was ??= box.open ? '1' : ''; box.open = m > 0; }
+        else if (box.dataset.was !== undefined) { box.open = !!box.dataset.was; delete box.dataset.was; }
+        n += m;
+    }
+    $('none').hidden = n > 0;
+}
+
+document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.type === 'radio' && t.closest('.splits')) { changed('votes', t.name, t.value, 700); paint(); }
+});
+document.addEventListener('input', (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (t.dataset.c) changed('notes', t.dataset.c, t.value.trim() ? t.value : undefined, 1200);
+});
+document.querySelector('.splits')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    const { cb, rec, g, i, v } = b.dataset;
+    if (cb) open(cb).focus();
+    else if (rec) {
+        for (const q of D.questions) if (rec.split(' ').includes(q.id) && !mine.votes[q.id]) changed('votes', q.id, q.rec, 700);
+        fill();
+    } else if (g || i) {
+        const part = g ? 'groups' : 'levels';
+        const key = (g ?? i)!;
+        changed(part, key, mine[part][key] === v ? undefined : v, 700);
+        paint();
+    }
+});
+$('find').addEventListener('input', sift);
+$('diff').addEventListener('change', sift);
+
+$('copy').addEventListener('click', async () => {
+    const note = (k: string) => (mine.notes[k]?.trim() ? `\n  Comment: ${mine.notes[k].trim()}` : '');
+    const lines = D.questions.map((q) => `${q.title}: ${q.options[mine.votes[q.id]] ?? 'no vote'}${note(q.id)}`);
+    for (const g of D.groups) {
+        lines.push('', `${g.title}: ${D.GROUP_VOTE[mine.groups[g.id]] ?? 'no group vote'}${note(`g_${g.id}`)}`);
+        for (const i of inGroup.get(g.id)!) {
+            const n = note(`f_${i.id}`);
+            const l = mine.levels[i.id];
+            if (l || n) lines.push(`- ${i.name}: ${l ? D.LEVEL_NAME[l] : 'no own vote'} (today ${D.TODAY_NAME[i.level]})${n}`);
+        }
+    }
+    if (mine.notes.general?.trim()) lines.push('', `Overall: ${mine.notes.general.trim()}`);
+    const box = $<HTMLTextAreaElement>('paste');
+    box.hidden = false;
+    box.value = lines.join('\n');
+    try { await navigator.clipboard.writeText(box.value); $('copied').textContent = 'Copied.'; }
+    catch { box.select(); $('copied').textContent = 'Select the text below and copy it.'; }
+});
+
+// a link to a question opens it
+const jump = () => { if (location.hash.startsWith('#q-')) { const q = document.getElementById(location.hash.slice(1)) as HTMLDetailsElement | null; if (q) { q.open = true; q.scrollIntoView({ behavior: 'instant' }); } } };
+addEventListener('hashchange', jump);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else load(); });
+setInterval(() => { if (!document.hidden && loaded) load(); }, 60_000);
+fill();
+jump();
+load();
+</script>
+
+<style is:global>
+/* the bar at the bottom says what is saved, and the section links stay in reach */
+#back-to-top { display: none; }
+#feedback-open, [data-admin-preview] { position: static !important; }
+.splits {
+    --s-line: var(--gop-rule); --s-soft: var(--bs-light); --s-dim: var(--bs-gray); --s-ink: var(--bs-dark); --s-bg: var(--bs-white); --s-on: var(--bs-white);
+    --s-free: var(--gop-ramp-text-7); --s-plus: var(--gop-ramp-text-1);
+    color: var(--s-ink); max-width: 1100px;
+    @media (prefers-color-scheme: dark) {
+        --s-line: var(--bs-gray); --s-soft: var(--bs-gray-dark); --s-dim: var(--gop-rule); --s-ink: var(--bs-light); --s-bg: var(--bs-dark); --s-on: var(--bs-dark);
+        --s-free: var(--gop-ramp-8); --s-plus: var(--gop-ramp-2);
+    }
+    [hidden] { display: none !important; }
+    h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.1; }
+    h2 { font-size: 26px; line-height: 1.15; }
+    h3 { font-size: 19px; line-height: 1.25; }
+    h4 { font-size: 16px; line-height: 1.3; font-weight: 700; }
+    p { max-width: 68ch; }
+    .dim, .mix { color: var(--s-dim); }
+    .warn { border: 1px solid var(--s-plus); }
+    > section { scroll-margin-top: 56px; }
+    .jump { position: sticky; top: 0; z-index: 2; background: var(--s-bg); border-block: 1px solid var(--s-line); }
+    .jump div { display: flex; overflow-x: auto; }
+    .jump a { flex: none; font-weight: 600; font-size: 15px; color: inherit; text-decoration: none; }
+    .jump a:hover { text-decoration: underline; }
+    .intro { display: flex; flex-wrap: wrap; gap: 4px 20px; justify-content: space-between; align-items: center; }
+    button { font: inherit; font-weight: 600; min-height: 44px; border: 0; border-radius: 0; background: var(--s-ink); color: var(--s-on); cursor: pointer; }
+    button.t, button.cb { background: none; color: var(--s-plus); text-decoration: underline; text-underline-offset: 3px; }
+    .q { border-top: 1px solid var(--s-line); scroll-margin-top: 56px; }
+    .q:last-of-type { border-bottom: 1px solid var(--s-line); }
+    .q > summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; cursor: pointer; list-style: none; position: relative; }
+    .q > summary::-webkit-details-marker { display: none; }
+    .q > summary::after { content: '+'; position: absolute; right: 4px; top: 10px; font-size: 24px; line-height: 1.2; }
+    .q[open] > summary::after { content: '−'; }
+    .mine { color: var(--s-dim); font-size: 15px; }
+    .mine.y { color: var(--s-plus); font-weight: 600; }
+    .where { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; font-size: 15px; }
+    .where b { display: block; } .where .l b { color: var(--s-plus); } .where .f b { color: var(--s-free); }
+    .now { font-size: 14px; }
+    fieldset { border: 0; display: grid; gap: 8px; }
+    legend { font-size: 15px; font-weight: 600; }
+    .opt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; border: 1px solid var(--s-line); cursor: pointer; }
+    @media (hover: hover) { .opt:hover { --s-dim: var(--s-ink); background: var(--s-soft); } }
+    .opt:has(input:checked) { border-color: var(--s-plus); outline: 1px solid var(--s-plus); --s-dim: var(--s-ink); background: var(--s-soft); }
+    .opt input { width: 18px; height: 18px; accent-color: var(--s-plus); }
+    .opt small { display: block; color: var(--s-dim); font-size: 14px; }
+    .pick { font-size: 13px; font-weight: 600; color: var(--s-dim); white-space: nowrap; }
+    .who { display: flex; flex-wrap: wrap; gap: 4px; }
+    .who span { background: var(--s-plus); color: var(--s-on); font-size: 13px; font-weight: 600; }
+    .notes { list-style: none; font-size: 15px; }
+    .notes li { border-bottom: 1px solid var(--s-line); white-space: pre-wrap; overflow-wrap: anywhere; }
+    label.c { display: block; font-size: 15px; font-weight: 600; }
+    textarea, input[type='search'] { display: block; width: 100%; font: inherit; font-weight: 400; font-size: 16px; color: var(--s-ink); background: var(--s-bg); border: 1px solid var(--s-line); border-radius: 0; min-height: 46px; }
+    :focus-visible { outline: 3px solid var(--s-plus); outline-offset: 2px; }
+    .key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 20px; list-style: none; font-size: 14px; }
+    .key b { display: block; font-size: 15px; }
+    .key .F, .lv.F { color: var(--s-free); } .key .S, .key .P, .lv.S, .lv.P { color: var(--s-plus); }
+    .find { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; }
+    .find .k { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+    .find .k input { width: 20px; height: 20px; accent-color: var(--s-plus); }
+    .g { border-top: 2px solid var(--s-ink); scroll-margin-top: 56px; }
+    .mix { font-size: 15px; }
+    .btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .g > .btns { max-width: 560px; }
+    .btns button { background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-line); font-size: 14px; line-height: 1.2; }
+    @media (hover: hover) { .btns button:hover { background: var(--s-soft); } }
+    .btns .by { border: 2px dashed var(--s-plus); }
+    .btns .F.by { border-color: var(--s-free); } .btns .R.by { border-color: var(--s-ink); }
+    .btns [aria-pressed='true'] { background: var(--s-plus); border-color: var(--s-plus); color: var(--s-on); }
+    .btns .F[aria-pressed='true'] { background: var(--s-free); border-color: var(--s-free); }
+    .btns .R[aria-pressed='true'], .btns [data-v='as'][aria-pressed='true'] { background: var(--s-ink); border-color: var(--s-ink); }
+    .g > details > summary { min-height: 44px; line-height: 28px; cursor: pointer; }
+    .it { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 8px 28px; border-top: 1px solid var(--s-line); }
+    .it p { font-size: 15px; }
+    .lv { font-size: 14px; font-weight: 600; }
+    .ln { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 14px; }
+    .ln a { color: inherit; }
+    .ok { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; list-style: none; font-size: 15px; }
+    .ok li { border-top: 1px solid var(--s-line); }
+    #split-status { position: sticky; bottom: 0; z-index: 3; max-width: none; background: var(--s-ink); color: var(--s-on); font-size: 15px; text-align: center; }
+    @media (max-width: 700px) {
+        .where, .ok, .it, .find { grid-template-columns: minmax(0, 1fr); }
+        .key { grid-template-columns: 1fr 1fr; }
+        .opt { grid-template-columns: 22px minmax(0, 1fr); }
+        .opt .who { grid-column: 2; }
+    }
+}
+</style>
