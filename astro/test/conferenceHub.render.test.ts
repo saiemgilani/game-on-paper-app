@@ -298,3 +298,13 @@ describe("the 'cfb-conference-hub' flag", () => {
         }
     });
 });
+
+test('once Plus opened, the side by side stays free and its depth is a card', async () => {
+    const props = { conference: 'SEC', view: view('SEC', 2025, 'Big Ten'), stamp: null };
+    const flags = { 'cfb-conference-hub': true, 'cfb-conference-compare': true, 'gop-plus': true };
+    const url = 'https://gameonpaper.com/conference/sec?vs=big-ten';
+    const [plain, free] = [await render(ConferenceHubPage, props, url, flags), await render(ConferenceHubPage, { ...props, compareLocked: true }, url, flags)];
+    expect(plain).not.toContain('id="conference-compare-plus"');
+    expect(free).toContain('id="conference-compare-plus"');
+    expect(free.match(/<tr/g)).toHaveLength(plain.match(/<tr/g)!.length);
+});

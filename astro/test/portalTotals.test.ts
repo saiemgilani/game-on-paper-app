@@ -478,3 +478,25 @@ describe('the page', () => {
         try { expect(await listed()).toBeNull(); } finally { flags['cfb-portal-totals'] = 'on'; }
     });
 });
+
+describe('once Plus opened', () => {
+    const many = [...ROWS, ...['Alabama', 'Texas', 'Michigan', 'Oregon', 'Clemson', 'Auburn'].map((s) => row('WR', s, null))];
+    test('a reader without it gets the season totals and five teams, whatever the address asks for', async () => {
+        const whole = await render('/portal?season=2026', many);
+        const free = await render('/portal?season=2026&position=QB&sort=gains&team=61', many, { flagOverrides: { 'gop-plus': true, 'cfb-portal-team': true } });
+        expect(whole.props.totals!.teams.length).toBeGreaterThan(5);
+        expect(free.props.totals!.total).toEqual(whole.props.totals!.total);
+        expect(free.props.totals).toMatchObject({ positions: [], days: [] });
+        expect(free.props.totals!.teams).toHaveLength(5);
+        expect(free.props.team).toBeNull();
+        expect(free.html).toContain('id="portal-plus"');
+        expect(free.html).not.toContain('id="portal-position-table"');
+        expect(free.html).not.toContain('id="portal-position"');
+        expect(free.html.split('id="portal-team-table"')[1].split('</table>')[0].match(/data-team=|<tr/g)!.length).toBeLessThanOrEqual(12);
+    });
+    test('until then the public page has no card and every team', async () => {
+        const { html, props } = await render('/portal?season=2026', many);
+        expect(html).not.toMatch(/portal-plus|plus-gated/);
+        expect(props.locked).toBeFalsy();
+    });
+});

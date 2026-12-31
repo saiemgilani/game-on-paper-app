@@ -7,6 +7,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -128,4 +129,13 @@ describe('the page', () => {
         expect(held(cache)).toBe(false);
         expect(shown(page)).not.toMatch(/\bNaN\b|undefined|Infinity|\bnull\b/);
     });
+});
+
+test('once Plus opened, a reader without it gets the totals and five teams', async () => {
+    const r = request('/transfers?season=2025&sort=tackles');
+    r.astro.locals = { ...PLUS_OPEN };
+    const h = await html(await prepareTransferClasses(r.astro), '/transfers?season=2025&sort=tackles');
+    const whole = await html(await prepareTransferClasses(request('/transfers?season=2025').astro), '/transfers?season=2025');
+    checkFreePart(h, whole, 'classes-plus', 'transfers-teams');
+    expect(held(r.cache)).toBe(true);
 });

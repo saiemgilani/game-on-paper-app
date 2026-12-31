@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { adjustedLine, adjustedSubjects, facedSentence, RECEIVING_NOTE, wellNamedGames, type AdjustedCategory, type AdvGameRow, type DefenseRow } from '../src/utils/cfbPlayerSchedule';
 import type { PlayerGameRow, SeasonRow } from '../src/utils/players';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN } from './helpers/plusLock';
 
 // 'cfb-player-schedule-adjustment' (ACC-2026-0300) on real rows; the expected numbers are the Python scoring tool's own (test/fixtures/README.md)
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -185,4 +186,20 @@ describe('the page', () => {
         feed.fail = false; feed.empty = true;
         expect(await page(2024, true)).not.toContain('id="player-schedule"');
     });
+});
+
+test('once Plus opened, the adjusted number is free and the rest of the panel is held back', async () => {
+    feed.who = 'mccord'; feed.fail = false; feed.empty = false;
+    const { loadPlayerSections } = await import('../src/routes/player');
+    const { default: Panel } = await import('../src/components/player/CfbPlayerSchedule.astro');
+    const { sections } = await loadPlayerSections(mccordPage.identity, 2024, 'cfb', { flagOverrides: { 'cfb-player-schedule-adjustment': true } } as any) as any;
+    const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const draw = (locals: object) => container.renderToString(Panel, { props: { season: 2024, lines: sections.schedule, unavailable: '' }, locals: { league: 'cfb', ...locals } as any });
+    const [whole, free] = [await draw({}), await draw(PLUS_OPEN)];
+    expect(whole).toContain('allowed 0.01 less EPA/Play than the FBS average');
+    expect(whole).not.toContain('id="player-schedule-plus"');
+    expect(free).toContain('id="player-schedule-plus"');
+    const cells = [...free.split('<tbody')[1].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
+    expect(cells).toEqual(['+0.31']);
+    expect(free).not.toMatch(/allowed 0\.01|\+0\.30|557/);
 });

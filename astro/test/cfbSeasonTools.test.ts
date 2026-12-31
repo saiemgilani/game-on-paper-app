@@ -9,6 +9,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart, tableRows } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -420,7 +421,8 @@ describe('one team\'s transfers', () => {
         feed.calls = [];
         const locked = { flagOverrides: { 'cfb-transfer-players': true, 'gop-plus': true } };
         const teaser = await html(TransfersPage, await prepareTransferClasses(request(path, locked).astro), path, locked);
-        expect(teaser).toContain('id="transfer-players-plus"');
+        expect(teaser).toContain('id="classes-plus"');
+        expect(teaser.match(/<tr/g)!.length).toBeLessThan(page.match(/<tr/g)!.length);
         expect(teaser).not.toContain('Mendoza');
         expect(feed.calls.some((c) => c.query.select?.includes('full_name'))).toBe(false);
     });
@@ -435,5 +437,49 @@ describe('one team\'s transfers', () => {
         const row = (athlete_id: number, team_id: number) => ({ athlete_id, team_id });
         const moves = transferMoves(9, { before: [row(1, 5), row(2, 6)], now: [row(1, 9), row(2, 9)] }, [], { before: was, now: none }, { before: new Set([5]), now: new Set([9]) });
         expect(moves.into.map((m) => [m.id, m.before?.touches ?? null, m.after!.touches])).toEqual([['1', 7, 0], ['2', null, 0]]);
+    });
+});
+
+describe('once Plus opened, a reader without it', () => {
+    /** The whole page at `path`, and the free one at `asked`. */
+    const both = async (Page: unknown, prepare: (astro: any) => Promise<any>, path: string, asked = path) => {
+        const free = request(asked, PLUS_OPEN), props = await prepare(free.astro);
+        expect(held(free.cache)).toBe(true);
+        return { props, whole: await html(Page, await prepare(request(path).astro), path), free: await html(Page, props, asked) };
+    };
+    test('win totals: every team\'s projection, no range, no pick-a-number odds and no biggest game', async () => {
+        const { props, whole, free } = await both(TotalsPage, prepareWinTotals, '/win-totals?season=2025&week=6', '/win-totals?season=2025&week=6&wins=9');
+        checkFreePart(free, whole, 'totals-plus');
+        expect(tableRows(free, 'totals-table')).toHaveLength(tableRows(whole, 'totals-table').length);
+        expect(props.wins).toBe(8);
+        for (const t of props.board.teams) expect([t.range, t.chance, t.key]).toEqual([null, null, null]);
+        expect(shown(whole)).toMatch(/9\.2 8 to 11/);
+        expect(free).not.toMatch(/8 to 11|id="totals-wins"/);
+    });
+    test('schedule strength: the overall rank and the opponents\' record for every team', async () => {
+        const { props, whole, free } = await both(StrengthPage, prepareStrength, '/schedule-strength?season=2025', '/schedule-strength?season=2025&sort=defense');
+        checkFreePart(free, whole, 'strength-plus');
+        expect(props.sort).toBe('played');
+        expect(tableRows(free, 'strength-table')).toHaveLength(136);
+        for (const t of props.board.teams) expect([t.left, t.offense, t.defense]).toEqual([null, null, null]);
+        expect(free).not.toMatch(/sort=(left|offense|defense)/);
+        expect(whole).toMatch(/sort=offense/);
+    });
+    test('returning players: the first five teams by score, and no team by season', async () => {
+        const { props, whole, free } = await both(ContinuityPage, prepareContinuity, '/continuity?season=2025', '/continuity?season=2025&team=61&sort=offense');
+        checkFreePart(free, whole, 'continuity-plus', 'continuity-table');
+        expect(props.history).toBeNull();
+        expect(free).not.toContain('id="continuity-history"');
+    });
+    test('starters across from each other: where each group ranks, and no player', async () => {
+        const { props, whole, free } = await both(FieldPage, prepareField, '/field-matchup?team=61&opponent=84&season=2025');
+        checkFreePart(free, whole, 'field-plus');
+        expect(whole).toContain('Mendoza');
+        expect(free).not.toContain('Mendoza');
+        for (const side of props.sides) {
+            expect(side.edges).toEqual([]);
+            expect([...side.offense, ...side.defense].flatMap((s: Row) => s.players)).toEqual([]);
+            expect(side.offense.some((s: Row) => s.rank !== null)).toBe(true);
+        }
     });
 });

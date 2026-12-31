@@ -8,6 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -235,4 +236,15 @@ describe('kneeling it out', () => {
         expect(shown(h)).toMatch(/1st 2:00 1:26 0:47 0:08/);
         expect(shown(h)).not.toMatch(CLEAN);
     });
+});
+
+test('once Plus opened, a reader without it builds one team from five players a spot', async () => {
+    const path = '/all-time-roster?team=61', r = request('/all-time-roster?team=333');
+    r.astro.locals = { ...PLUS_OPEN };
+    const props = await prepareAllTimeRoster(r.astro), all = await prepareAllTimeRoster(request(path).astro);
+    checkFreePart(await html(RosterPage, props, path), await html(RosterPage, all, path), 'roster-builder-plus');
+    expect([props.team!.id, props.teams]).toEqual(['61', []]);
+    for (const [spot, list] of Object.entries(props.options!)) expect(list.map((c) => c.key)).toEqual(all.options![spot].slice(0, 5).map((c) => c.key));
+    expect(all.options!.QB.length).toBeGreaterThan(5);
+    expect(held(r.cache)).toBe(true);
 });

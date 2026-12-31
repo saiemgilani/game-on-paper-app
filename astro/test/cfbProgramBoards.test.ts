@@ -8,6 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -293,4 +294,28 @@ describe('the team page strip', () => {
         expect(cache.at(-1)?.maxAge ?? 0).toBe(0);
         expect(astro.response.headers.get('Cache-Control')).toBe('no-store');
     });
+});
+
+test('once Plus opened, a reader without it gets the first five role changes each way', async () => {
+    const whole = await prepareRoles(request('/roles').astro), r = request('/roles', {}, PLUS_OPEN), free = await prepareRoles(r.astro);
+    checkFreePart(await html(Roles, free, '/roles'), await html(Roles, whole, '/roles'), 'roles-plus');
+    const ids = (list: Row[]) => list.map((p) => [p.team, p.player]);
+    for (const way of ['up', 'down'] as const) {
+        expect(whole.boards![way].length).toBeGreaterThan(5);
+        expect(ids(free.boards![way])).toEqual(ids(whole.boards![way]).slice(0, 5));
+    }
+    expect(held(r.cache)).toBe(true);
+});
+
+test('once Plus opened, the team strip keeps its game and rating, and never reads the portal without it', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-28T17:00:00Z'), toFake: ['Date'] });
+    const r = request('/team/61', { id: '61' }, { flagOverrides: { ...PLUS_OPEN.flagOverrides, 'cfb-team-pulse': true } });
+    feed.calls = [];
+    const data = await loadTeamProfile(r.astro, 'cfb') as Row;
+    expect(feed.calls.map((c) => c.table)).not.toContain('portal_entries');
+    expect(data.pulse.portal).toBeNull();
+    expect(data.pulse.rating).not.toBeNull();
+    const page = await html(TeamRoute, data, '/team/61');
+    expect(page).toContain('id="pulse-plus"');
+    expect(page).not.toContain('id="pulse-portal"');
 });

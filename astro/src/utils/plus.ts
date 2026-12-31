@@ -427,6 +427,52 @@ export function bballPlusItems(enabled: (flag: string) => boolean): string[] {
 }
 
 /**
+ * The football parts Plus holds, grouped so that the card has one line per group, as basketball has its one: the line's opening,
+ * then each part's flag, its name on the line, and any other flag its page needs. A part's page and lock are in
+ * CFB_BOARD_PLUS_FLAGS or FOOTBALL_PLUS_PAGES; test/plusCard.test.ts holds the two together.
+ */
+export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, needs?: string][]> = {
+    'before college football games, ': [
+        ['cfb-line-board', 'our lines'], ['cfb-unit-battles', 'the run and pass battles'], ['cfb-field-matchup', 'the starters across from each other'],
+        ['cfb-betting-record', "coaches' records against the spread and records by situation"], ['cfb-daily-games', 'the past days of the daily games'],
+    ],
+    'for every college football team, ': [
+        ['cfb-win-totals', 'the likely range of wins and the chance of any number you pick'], ['cfb-schedule-strength', 'schedule strength by side of the ball'],
+        ['cfb-role-changes', 'the full list of players whose role grew or shrank'], ['cfb-team-styles', 'the full table of team styles'], ['cfb-travel', 'travel miles'],
+        ['cfb-conference-compare', 'conferences compared by depth and head to head'], ['cfb-all-time-roster', 'the historic roster builder'],
+    ],
+    'on football team pages, ': [
+        ['team-epa-timeline', 'the EPA timeline'], ['team-history', 'the record in every situation'], ['team-compare', 'three or four teams side by side'],
+        ['nfl-team-tendencies', 'NFL play tendencies', 'nfl'],
+    ],
+    'the college football What-If tools: ': [
+        ['cfb-playoff-formats', 'playoff formats'], ['cfb-schedule-swap', 'schedule swaps'], ['cfb-rank-builder', 'build your own rankings'],
+        ['cfb-realignment', 'realignment'], ['cfb-title-paths', 'conference title paths'], ['cfb-milestones', 'the full milestone watch'],
+    ],
+    'the college football transfer portal: ': [
+        ['cfb-portal-totals', 'losses and gains by position, day and team'], ['cfb-transfer-classes', 'every transfer class'],
+        ['cfb-transfer-players', "each team's transfers by name", 'cfb-transfer-classes'], ['cfb-roster-continuity', "every team's continuity"],
+        ['cfb-roster-board', 'transfers on the roster board'], ['cfb-team-pulse', 'the portal count on team pages'],
+    ],
+    'college football coaches: ': [
+        ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'two coaches compared in full'],
+    ],
+    'college football recruiting and the draft: ': [
+        ['cfb-draft-pipeline', "every program's draft picks"], ['cfb-high-schools', 'every high school'], ['cfb-freshman-classes', 'every freshman class'],
+    ],
+    'on football player pages, ': [
+        ['player-pass-direction', 'passing by direction'], ['cfb-player-careers', 'the career arc'], ['player-profile-tiles', 'the percentile profile'], ['cfb-player-schedule-adjustment', 'the defenses behind a schedule-adjusted number'],
+    ],
+};
+/** The card's line for each group of FOOTBALL_PLUS_PARTS with a part live for the viewer. */
+export function footballPlusLines(enabled: (flag: string) => boolean): string[] {
+    return Object.entries(FOOTBALL_PLUS_PARTS).flatMap(([opening, parts]) => {
+        const live = parts.filter(([flag, , needs]) => enabled(flag) && (!needs || enabled(needs))).map(([, name]) => name);
+        return live.length ? [`${opening}${listPhrase(live)}`] : [];
+    });
+}
+
+/**
  * The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. With them,
  * the season Expected and Luck turnover rows the team pages drop while a Turnover Luck board is gated (utils/fiveFactors.ts).
  */
@@ -457,18 +503,11 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled(FORM_FLAG) ? ['the Form page'] : []),
         ...(enabled('cfb-running-value') ? ['running value by game on college football player pages'] : []),
         ...(enabled('cfb-player-scores') ? ['what each college football player score is made of'] : []),
-        ...(enabled('cfb-player-schedule-adjustment') ? ["the defenses behind each college football player's schedule-adjusted number"] : []),
         ...(enabled('cfb-player-lists') ? ['the full lists of college football players by position'] : []),
         ...(enabled('cfb-position-rooms') ? ['the numbers and players behind each college football position room'] : []),
         ...(enabled('cfb-movers') ? ['the college football players changing most on Movers'] : []),
-        ...(enabled('cfb-transfer-players') ? ["each college football team's transfers by name, with what they did before and after"] : []),
         ...(enabled('cfb-yards-projections') ? ["college football players' projected yards each week"] : []),
-        ...(enabled('cfb-line-board') ? ['our college football lines for the games still to come'] : []),
-        ...(enabled('cfb-unit-battles') ? ['the run and pass battles of the college football games still to come'] : []),
-        ...(enabled('cfb-betting-record') ? ["college football coaches' records against the spread, and records by situation"] : []),
-        ...(enabled('cfb-win-totals') ? ["the likely range of each college football team's wins, and the chance they reach a number you pick"] : []),
-        ...(enabled('cfb-role-changes') ? ['every college football player whose role grew or shrank'] : []),
-        ...(enabled('cfb-field-matchup') ? ['the starters across from each other in any college football matchup'] : []),
+        ...footballPlusLines(enabled),
         ...(enabled('nfl-coordinators') && enabled('nfl') ? ['the talent each NFL coordinator had and how the unit did against it'] : []),
         ...(enabled('cfb-season-review') || enabled('cfb-win-path') ? ['how many games each college football team deserved to win, on its season pages'] : []),
         ...(enabled('similar-team-seasons') ? ['the longer list of similar seasons on football team pages'] : []),

@@ -6,6 +6,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
+import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -34,8 +35,8 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 beforeEach(() => { feed.fail = []; feed.empty = []; });
 afterEach(() => { vi.restoreAllMocks(); });
-async function open(path: string) {
-    const cache: Row[] = [], astro = { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals: {}, cache: { set: (v: Row) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any;
+async function open(path: string, locals: Row = {}) {
+    const cache: Row[] = [], astro = { params: {}, url: new URL(`https://gameonpaper.com${path}`), locals, cache: { set: (v: Row) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any;
     const props = await prepareTravel(astro);
     const page = withoutRoot(await container.renderToString(Travel as any, { props: props as any, request: new Request(`https://gameonpaper.com${path}`), locals: { league: 'cfb' } as any }));
     expect(shown(page)).not.toMatch(/NaN|undefined|Infinity|\bnull\b|\[object/);
@@ -146,4 +147,11 @@ describe('the page', () => {
             TABLES.game_locations = locations;
         }
     });
+});
+
+test('once Plus opened, a reader without it gets five teams, whatever the address asks', async () => {
+    const whole = await open('/travel?season=2025'), free = await open(`/travel?season=2025&team=${HAWAII}&sort=zones`, { ...PLUS_OPEN });
+    checkFreePart(free.page, whole.page, 'travel-plus', 'travel-table');
+    expect([free.held, free.props.team, free.props.sort]).toEqual([true, null, 'miles']);
+    expect(free.page).not.toContain('id="travel-games"');
 });
