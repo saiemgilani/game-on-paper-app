@@ -1,0 +1,22 @@
+---
+/** "How to Read It" on a term's page: the bottom, middle and top team season of each league (utils/glossaryLongText.ts). */
+import type { BenchmarkTable } from '../../utils/glossaryLongText';
+
+interface Props { table: BenchmarkTable }
+const { table } = Astro.props;
+const counts = table.leagues.map((l) => `${l.teams} ${l.name === 'NFL' ? 'NFL' : 'FBS'} teams`).join(' and ');
+---
+
+<h2 class="fs-5">How to Read It</h2>
+<div class="table-responsive" id="term-benchmarks">
+    <table class="table table-sm numeral w-auto mb-1">
+        <thead><tr><th scope="col">{table.unit}</th><th scope="col" class="text-end">Bottom 10%</th><th scope="col" class="text-end">Median</th><th scope="col" class="text-end">Top 10%</th></tr></thead>
+        {table.leagues.map((l) => (
+            <tbody>
+                <tr><th scope="rowgroup" colspan="4">{l.name}</th></tr>
+                {l.rows.map((r) => <tr><td>{r.label}</td>{r.cuts.map((c) => <td class="text-end">{c}</td>)}</tr>)}
+            </tbody>
+        ))}
+    </table>
+</div>
+<p class="text-small text-muted">{table.season} team seasons: {counts}. Each number is the cut line for its group.</p>
