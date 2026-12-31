@@ -81,7 +81,7 @@ export const platform = {
     },
     'data-checks': {
         leagues: ['cfb', 'nfl'], routes: ['/data-sources', '/nfl/data-sources'], reads: [], requires: ['data-status'],
-        sources: ['sportsdataverse-data releases: espn_cfb_qa and espn_nfl_qa, the season summary file'], gates: ['owner-decision'], prs: [1060],
+        releases: ['espn_cfb_qa', 'espn_nfl_qa'], sources: ['sportsdataverse-data season summary file'], gates: ['owner-decision'], prs: [1060],
     },
     'data-error-report': {
         leagues: ['site'], routes: ['/report-error', '/teams'], reads: [],

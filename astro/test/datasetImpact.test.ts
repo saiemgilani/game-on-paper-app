@@ -9,6 +9,13 @@ test('a published release resolves to the corresponding API table and real consu
     expect(lookup('ncaa_wbb_rapm', 'release', 'mbb').total).toBe(0);
     expect(lookup('nfl-raw').rows.some(r => r.id === 'nfl/espn_pbp')).toBe(true);
 });
+test('release filters include both season reports and literal dotted source keys still match', () => {
+    for (const tag of ['espn_cfb_qa', 'espn_nfl_qa']) {
+        expect(lookup(tag, 'release').rows[0].features.map(f => f.name)).toContain('data-checks');
+    }
+    const key = 'cfb.game_story_summary.pbp_partial';
+    expect(lookup(key, 'source').rows[0].features.map(f => f.name)).toContain('game-story-partial');
+});
 test('query aliases, reverse search, deduplication and page clamping', () => {
     const season = lookup('/v1/wbb/shot_quality_season');
     expect(season.rows).toEqual(lookup('WBB.shot_quality_season').rows);

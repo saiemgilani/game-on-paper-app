@@ -38,7 +38,8 @@ const inputs = reverseIndex();
 
 export function impact(params: URLSearchParams) {
     const q = (params.get('q') ?? '').trim().slice(0, 80);
-    const needle = q.toLowerCase().split('?')[0].replace(/^\/?v1\//, '').replace(/^(cfb|nfl|nba|wnba|mbb|wbb|nba_stats|wnba_stats|ncaa_mfb)\./, '$1/');
+    const needle = q.toLowerCase();
+    const tableQuery = needle.split('?')[0].replace(/^\/?v1\//, '').replace(/^(cfb|nfl|nba|wnba|mbb|wbb|nba_stats|wnba_stats|ncaa_mfb)\./, '$1/');
     const requested = params.get('league') ?? '';
     const league = leagues.has(requested) ? requested : '';
     const type = params.get('kind') ?? '';
@@ -51,7 +52,8 @@ export function impact(params: URLSearchParams) {
         const origin = schemaLeagues.get(schema) ?? schema;
         const bySchema = row.kind === 'table' && league !== 'site' && leagues.has(origin);
         if (league && bySchema && league !== origin) continue;
-        const matches = [row.id, ...row.via].some(s => s.toLowerCase().includes(needle));
+        const matches = (row.kind === 'table' && !!tableQuery && row.id.toLowerCase().includes(tableQuery))
+            || [row.id, ...row.via].some(s => s.toLowerCase().includes(needle));
         const features = row.features.filter(f => (!league || bySchema || f.leagues.some(l => l === league))
             && (matches || f.name.toLowerCase().includes(needle)));
         if (features.length) results.push({ ...row, features });
