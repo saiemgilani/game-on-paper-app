@@ -3,10 +3,12 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import type { StayProps } from '../../routes/stayOrGo';
 import { money, payAt, percent } from '../../utils/stayOrGo';
+import { PLUS_TOP_ROWS } from '../../utils/plus';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import StayOrGo from './StayOrGo.svelte';
 
 type Props = StayProps;
-const { board } = Astro.props;
+const { board, locked } = Astro.props;
 const title = 'Stay in College or Enter the Draft?';
 const description = 'What an NFL rookie contract pays at every pick, beside the college pay that would make up for waiting a year, and how long players picked there have lasted.';
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Stay or Go', url: '/stay-or-go', active: true }];
@@ -15,22 +17,24 @@ const PICKS = [1, 5, 10, 20, 32, 50, 64, 80, 100, 140, 180, 220, 250];
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/stay-or-go" breadcrumbs={breadcrumbs} canonicalPath="/stay-or-go">
     <div class="container" data-flag="cfb-stay-or-go">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-3 text-muted text-small" id="stay-lead">Pick where a player would be drafted now and where he might be drafted after one more season. The page works out how much college would have to pay him to make up for waiting.</p>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="stay-lead">{locked ? 'What a rookie contract pays at the top of the NFL draft.' : 'Pick where a player would be drafted now and where he might be drafted after one more season. The page works out how much college would have to pay him to make up for waiting.'}</p>
         {board === null && <p class="alert alert-warning" id="stay-failed">Rookie contracts can't be loaded right now. Please try again in a minute.</p>}
         {board === undefined && <p class="text-muted" id="stay-empty">The newest draft class hasn't signed yet.</p>}
         {board && (
-            <StayOrGo client:load pay={board.pay} outcomes={board.outcomes} />
+            <Fragment>
+            {!locked && <StayOrGo client:load pay={board.pay} outcomes={board.outcomes} />}
             <section class="mt-4" aria-labelledby="stay-pay-heading">
                 <h2 class="fs-5" id="stay-pay-heading">What each pick pays</h2>
                 <p class="text-muted text-small mb-2">Four-year contracts of the {board.draft} draft class.</p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle w-auto" id="stay-pay">
-                        <thead><tr><th scope="col" class="text-center">Pick</th><th scope="col" class="text-end">First season</th><th scope="col" class="text-end">Guaranteed</th><th scope="col" class="text-end">Four years</th></tr></thead>
-                        <tbody>{PICKS.map((n) => { const p = payAt(board.pay, n); return <tr><th scope="row" class="text-center numeral fw-normal">{p.pick}</th><td class="text-end numeral text-nowrap">{money(p.first)}</td><td class="text-end numeral text-nowrap">{money(p.guaranteed)}</td><td class="text-end numeral text-nowrap">{money(p.total)}</td></tr>; })}</tbody>
+                        <thead><tr><th scope="col" class="text-center">Pick</th><th scope="col" class="text-end">First season</th>{!locked && <th scope="col" class="text-end">Guaranteed</th>}<th scope="col" class="text-end">Four years</th></tr></thead>
+                        <tbody>{(locked ? PICKS.slice(0, PLUS_TOP_ROWS) : PICKS).map((n) => { const p = payAt(board.pay, n); return <tr><th scope="row" class="text-center numeral fw-normal">{p.pick}</th><td class="text-end numeral text-nowrap">{money(p.first)}</td>{!locked && <td class="text-end numeral text-nowrap">{money(p.guaranteed)}</td>}<td class="text-end numeral text-nowrap">{money(p.total)}</td></tr>; })}</tbody>
                     </table>
                 </div>
             </section>
-            <section class="mt-4" aria-labelledby="stay-odds-heading">
+            {locked && <PlusTeaser inPanel id="stay-plus" rest="what college would have to pay for another year, pick by pick, and how long players picked there have lasted" />}
+            {!locked && <section class="mt-4" aria-labelledby="stay-odds-heading">
                 <h2 class="fs-5" id="stay-odds-heading">How players picked there have done</h2>
                 <p class="text-muted text-small mb-2">Everyone drafted from {board.drafts[0]} to {board.drafts[1]}.</p>
                 <div class="table-responsive">
@@ -39,12 +43,13 @@ const PICKS = [1, 5, 10, 20, 32, 50, 64, 80, 100, 140, 180, 220, 250];
                         <tbody>{board.outcomes.map((o) => <tr><th scope="row" class="text-center numeral text-nowrap fw-normal">{`${o.from} to ${o.to}`}</th><td class="text-center numeral">{o.players}</td>{[o.fourthYear, o.fifthYear, o.goodDeal, o.bigDeal].map((v) => <td class="text-center numeral">{percent(v)}</td>)}</tr>)}</tbody>
                     </table>
                 </div>
-            </section>
-            <div class="text-muted text-small" id="stay-note">
+            </section>}
+            {!locked && <div class="text-muted text-small" id="stay-note">
                 <p class="mb-2">Both choices cover the same four seasons: four years of a rookie contract, or one more college season and the first three years of the later one. Next year's picks are priced at this year's scale, which usually rises a little. All pay is before tax, and only the guaranteed part is sure: the rest is paid while he stays on the team.</p>
                 <p class="mb-2">Entering a year later also puts off the second contract by a year. An injury or a bad season could cost a player his better pick, and the page doesn't put a price on that risk.</p>
                 <p class="mb-0">"With a team" counts practice squads and injured lists. A later deal is his best contract after the rookie one, sized to the salary cap of its year: $10 million a year means 3.3% of the cap, and $20 million 6.6%. Contracts are from Over The Cap through nflverse; first-season pay and yearly salaries are worked out from the rules every rookie contract follows.</p>
-            </div>
+            </div>}
+            </Fragment>
         )}
     </div>
 </GenericPage>

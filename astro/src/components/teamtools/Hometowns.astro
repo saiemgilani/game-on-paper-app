@@ -6,6 +6,7 @@
 import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import StateTileMap from './StateTileMap.astro';
 import TeamLink from './TeamLink.astro';
 import type { HometownProps } from '../../routes/programBoards';
@@ -15,11 +16,12 @@ import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { MILES_FIRST_SEASON, NEAR_MILES, ranked, sortHometowns, stateName, type HometownSort } from '../../utils/hometowns';
 import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { PLUS_TEASER_ROWS, plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = HometownProps;
-const { season, seasons, sort, state, team, towns } = Astro.props;
+const { season, seasons, sort, state, team, towns, locked } = Astro.props;
 const stamp = towns ? freshnessStamp(await sdvIngestStamp('cfb', 'rosters')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -38,8 +40,8 @@ const counts = towns ? (team ? towns.byTeam.get(team.id) ?? new Map<string, numb
 const top = counts ? ranked(counts).slice(0, 10) : [];
 /** From the picked state: every team with a player, most first. */
 const from = towns && state ? towns.teams.flatMap((t) => { const n = towns.byTeam.get(t.id)?.get(state) ?? 0; return n ? [{ t, n }] : []; }).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name)) : [];
-const teams = towns ? sortHometowns(towns.teams, sort) : [];
-const miles = season >= MILES_FIRST_SEASON;
+const sorted = towns ? sortHometowns(towns.teams, sort) : [], teams = locked ? sorted.slice(0, PLUS_TEASER_ROWS) : sorted;
+const miles = !locked && season >= MILES_FIRST_SEASON;
 const SORTS: [HometownSort, string][] = [['home', 'In-state share'], ...(miles ? [['near', `Within ${NEAR_MILES} miles`] as [HometownSort, string]] : []), ['states', 'States recruited'], ['international', 'Outside the states']];
 const title = `Where ${season} College Football Players Come From`;
 const description = 'The home states of college football players, and how close to home each team recruits.';
@@ -55,9 +57,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="hometown-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                        {seasons.map((s) => <option value={url({ season: s, ...(sort === 'near' && s < MILES_FIRST_SEASON ? { sort: 'home' } : {}) })} selected={s === season}>{s}</option>)}
+                        {seasons.map((s) => <option value={url({ season: s, ...(sort === 'near' && s < MILES_FIRST_SEASON ? { sort: 'home' } : {}) })} selected={s === season}>{s}{plusMark(url({ season: s }), Astro.locals)}</option>)}
                     </select>
-                    {towns && <select id="hometown-team" class="form-select form-select-md w-auto" aria-label="Team" onchange={SELECT_NAV}>
+                    {towns && !locked && <select id="hometown-team" class="form-select form-select-md w-auto" aria-label="Team" onchange={SELECT_NAV}>
                         <option value={url({ team: null })} selected={!team}>All Teams</option>
                         {towns.teams.toSorted((a, b) => a.name.localeCompare(b.name)).map((t) => <option value={url({ team: t.id, state: null })} selected={t.id === team?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
                     </select>}
@@ -97,16 +99,16 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
                                         <tr><td class="text-left"><a href={keep(url({ state: code }))}>{stateName(code)}</a></td><td class="text-center numeral">{formatNumber(n, 0)}</td><td class="text-center numeral">{share(n / (team ? team.players : towns.players))}</td></tr>
                                     ))}</tbody>
                                 </table>
-                                <p class="text-muted text-small mb-0">Pick a state on the map for the teams that recruit there.</p>
+                                <p class="text-muted text-small mb-0">{locked ? 'The teams that recruit in each state are part of Plus.' : 'Pick a state on the map for the teams that recruit there.'}</p>
                             </Fragment>
                         )}
                     </div>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                     <h2 class="fs-5 m-0">How Close to Home Teams Recruit</h2>
-                    <select id="hometown-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
+                    {!locked && <select id="hometown-sort" class="form-select form-select-sm w-auto" aria-label="Sort by" onchange={SELECT_NAV}>
                         {SORTS.map(([key, label]) => <option value={url({ sort: key })} selected={key === sort}>{label}</option>)}
-                    </select>
+                    </select>}
                 </div>
                 <div class="table-responsive" tabindex="0" role="region" aria-label="Teams by how close to home they recruit">
                     <table class="table table-sm table-fix-first-col mb-2" id="hometown-teams">
@@ -114,9 +116,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
                             <th class="text-left">Team</th>
                             <th class="text-center"><abbr title="Players from the school's own state">In state</abbr></th>
                             {miles && <th class="text-center"><abbr title={`Players from within ${NEAR_MILES} miles of the stadium, of those whose hometown is placed`}>{NEAR_MILES} mi.</abbr></th>}
-                            <th class="text-center">States</th>
+                            {!locked && <Fragment><th class="text-center">States</th>
                             <th class="text-center"><abbr title="Players from outside the 50 states and D.C.">Outside</abbr></th>
-                            <th class="text-left"><abbr title="The other state with the most players">Top other state</abbr></th>
+                            <th class="text-left"><abbr title="The other state with the most players">Top other state</abbr></th></Fragment>}
                         </tr></thead>
                         <tbody>
                             {teams.map((t, i) => (
@@ -124,14 +126,15 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Hometowns', url: '/hometowns', 
                                     <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 5} /></td>
                                     <td class="text-center numeral text-nowrap">{share(t.homeShare)} <small style="opacity: 50%">{t.home}</small></td>
                                     {miles && <td class="text-center numeral">{share(t.nearShare)}</td>}
-                                    <td class="text-center numeral">{t.states}</td>
+                                    {!locked && <Fragment><td class="text-center numeral">{t.states}</td>
                                     <td class="text-center numeral">{t.international}</td>
-                                    <td class="text-left text-nowrap">{t.topAway ? <Fragment>{stateName(t.topAway.state)}{' '}<small style="opacity: 50%">{t.topAway.n}</small></Fragment> : '—'}</td>
+                                    <td class="text-left text-nowrap">{t.topAway ? <Fragment>{stateName(t.topAway.state)}{' '}<small style="opacity: 50%">{t.topAway.n}</small></Fragment> : '—'}</td></Fragment>}
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
+                {locked && <PlusTeaser inPanel id="hometowns-plus" rest="every team's home states, how close to home it recruits and past seasons" />}
                 <p class="text-muted text-small">Players with no listed hometown are left out.{miles && ' Distance is a straight line to the stadium. A dash means too few of the team\'s hometowns are placed.'}</p>
             </Fragment>
         )}

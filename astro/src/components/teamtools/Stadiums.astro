@@ -5,6 +5,7 @@
  */
 import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import outline from '../../static/us-states.json';
 import type { StadiumProps } from '../../routes/whatIf';
@@ -12,12 +13,13 @@ import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { footballTeamHref } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { pct } from '../../utils/playoff';
+import { PLUS_TOP_ROWS } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { STADIUM_SORTS, type StadiumSort } from '../../utils/stadiums';
 import { teamAbbr } from '../../utils/teams';
 
 type Props = StadiumProps;
-const { season, sort, conference, conferences, list } = Astro.props;
+const { season, sort, conference, conferences, list, locked } = Astro.props;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 const url = (over: { sort?: StadiumSort; conference?: string | null }) => {
@@ -49,7 +51,7 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
                 <div id="stadiums-label" class="tooltip show pe-none" role="status" hidden><div class="tooltip-inner"></div></div>
                 </div>
                 {/* a conference changes the map too, so it loads at the top; the order changes only the table, so it loads here */}
-                <div class="d-flex flex-wrap gap-2 mb-3" id="stadiums-controls">
+                {!locked && <div class="d-flex flex-wrap gap-2 mb-3" id="stadiums-controls">
                     <select id="stadiums-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
                         <option value={url({ conference: null })} selected={!conference}>All conferences</option>
                         {conferences.map((c) => <option value={url({ conference: c })} selected={c === conference}>{c}</option>)}
@@ -57,7 +59,7 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
                     <select id="stadiums-sort" class="form-select form-select-sm w-auto" aria-label="Order" onchange={SELECT_NAV}>
                         {(Object.keys(STADIUM_SORTS) as StadiumSort[]).map((k) => <option value={`${url({ sort: k })}#stadiums-controls`} selected={k === sort}>{STADIUM_SORTS[k].label}</option>)}
                     </select>
-                </div>
+                </div>}
                 <div class="table-responsive">
                     <table class="table table-sm align-middle" id="stadiums-table">
                         <thead>
@@ -73,7 +75,7 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
                             </tr>
                         </thead>
                         <tbody>
-                            {list.map((s) => (
+                            {(locked ? list.slice(0, PLUS_TOP_ROWS) : list).map((s) => (
                                 <tr>
                                     <td class="text-left text-nowrap"><TeamLink league="cfb" id={s.id} name={s.name} abbr={teamAbbr('cfb', s.id, s.name)} href={keep(footballTeamHref('cfb', s.id, season))} /></td>
                                     <td class="text-left">{s.stadium}{s.indoor && <span class="text-muted text-small"> (indoors)</span>}</td>
@@ -88,6 +90,7 @@ const moved = (list ?? []).filter((s) => s.capacity === null);
                         </tbody>
                     </table>
                 </div>
+                {locked && <PlusTeaser inPanel id="stadiums-plus" rest="every stadium in the table, by conference and in any order," />}
                 <p class="text-muted text-small" id="stadiums-note">
                     A crowd can pass the listed capacity: schools count standing room and staff differently. Neutral-site games are left out.
                     {moved.map((s) => ` ${cleanTextForTeam(s.name, s.id)} moved to ${s.stadium}, which our table does not describe yet.`).join('')}

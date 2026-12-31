@@ -17,7 +17,8 @@ import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { seasonSpan } from '../../utils/headCoaches';
 import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
-import { CAREER_MIN_SEASONS, SIDES, coordinatorsPath, expectedEpa, type CoordinatorSort, type Side } from '../../utils/nflCoordinators';
+import { SIDES, coordinatorsPath, expectedEpa, type CoordinatorSort, type Side } from '../../utils/nflCoordinators';
+import { plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { nflTeamName, teamAbbr } from '../../utils/teams';
 
@@ -67,12 +68,12 @@ const note = [
                 <select id="coordinators-season" class="form-select form-select-sm w-auto mw-100" style="min-height: 44px" aria-label="Season" onchange={SELECT_NAV}>
                     {board?.kind === 'coach' && <option selected disabled>Pick a season</option>}
                     {missingSeason && <option selected disabled>{missingSeason} unavailable</option>}
-                    <option value={url({ season: 'all' })} selected={all}>All seasons</option>
-                    {seasons.filter(s => s !== missingSeason).map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                    <option value={url({ season: 'all' })} selected={all}>All seasons{locked && plusMark(url({ season: 'all' }), Astro.locals)}</option>
+                    {seasons.filter(s => s !== missingSeason).map((s) => <option value={url({ season: s })} selected={s === season}>{s}{plusMark(url({ season: s }), Astro.locals)}</option>)}
                 </select>
-                {season !== null && (
+                {season !== null && !locked && (
                     <select id="coordinators-sort" class="form-select form-select-sm w-auto mw-100" style="min-height: 44px" aria-label="Order" onchange={SELECT_NAV}>
-                        {!locked && <option value={url({ sort: 'above' })} selected={sort === 'above'}>Most above expected</option>}
+                        <option value={url({ sort: 'above' })} selected={sort === 'above'}>Most above expected</option>
                         <option value={url({ sort: 'rating' })} selected={sort === 'rating'}>Best unit</option>
                         <option value={url({ sort: 'change' })} selected={sort === 'change'}>Most improved</option>
                     </select>
@@ -94,7 +95,7 @@ const note = [
                         {!locked && <th class="text-center" scope="col" aria-sort={sort === 'above' ? 'descending' : undefined}><a class="text-reset" href={sortHref('above')} aria-label="Vs. Expected, most above expected first"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></a></th>}
                         <th class="text-center"><abbr title={`Opponent-adjusted EPA per play${allowed}`}>Adj EPA/Play</abbr></th>
                         <th class="text-center" scope="col" aria-sort={sort === 'rating' ? 'ascending' : undefined}><a class="text-reset" href={sortHref('rating')} aria-label="Rank, best unit first"><abbr title="Rank in adjusted EPA per play">Rank</abbr></a></th>
-                        <th class="text-center" scope="col" aria-sort={sort === 'change' ? 'descending' : undefined}><a class="text-reset" href={sortHref('change')} aria-label="Change, most improved first"><abbr title="Change from last season, against the league average each time. Plus is better">Change</abbr></a></th>
+                        {!locked && <th class="text-center" scope="col" aria-sort={sort === 'change' ? 'descending' : undefined}><a class="text-reset" href={sortHref('change')} aria-label="Change, most improved first"><abbr title="Change from last season, against the league average each time. Plus is better">Change</abbr></a></th>}
                         {!locked && <th class="text-center"><abbr title="Rank of the players on hand, from what they did in earlier seasons and where they were drafted">Talent</abbr></th>}
                         {!locked && <th class="text-center"><abbr title={`Adjusted EPA per play that last season and the players pointed to${allowed}`}>Expected</abbr></th>}
                     </tr></thead>
@@ -104,8 +105,8 @@ const note = [
                             <td class="text-left text-nowrap"><CoordinatorNames people={people} head={row.head_coach} /></td>
                             {!locked && <td class:list={['text-center numeral', sort === 'above' && row.above_expected !== null && shade(i, board.units.length)]}>{signed(row.above_expected)}</td>}
                             <td class="text-center numeral">{epa(row.adj_epa)}</td>
-                            <td class:list={['text-center numeral', sort === 'rating' && shade(i, board.units.length)]}>{row.rank}</td>
-                            <td class:list={['text-center numeral', sort === 'change' && row.change !== null && shade(i, board.units.length)]}>{signed(row.change)}</td>
+                            <td class:list={['text-center numeral', sort === 'rating' && (locked ? rankShade(row.rank) : shade(i, board.units.length))]}>{row.rank}</td>
+                            {!locked && <td class:list={['text-center numeral', sort === 'change' && row.change !== null && shade(i, board.units.length)]}>{signed(row.change)}</td>}
                             {!locked && <td class="text-center numeral">{row.talent_rank ?? '—'}</td>}
                             {!locked && <td class="text-center numeral">{epa(expectedEpa(row))}</td>}
                         </tr>
@@ -113,7 +114,7 @@ const note = [
                 </table>
             </div>
         )}
-        {board?.kind === 'all' && !locked && (
+        {board?.kind === 'all' && (
             <div class="table-responsive" tabindex="0" role="region" aria-label={title}>
                 <table class="table table-sm table-fix-first-col align-middle mb-2" id="coordinators-all">
                     <thead><tr>
@@ -146,28 +147,28 @@ const note = [
                         <th class="text-left" scope="col" aria-sort="descending">Season</th>
                         <th class="text-left">Team</th>
                         <th class="text-center">Side</th>
-                        {!locked && <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>}
+                        <th class="text-center"><abbr title="How much better than expected the unit was, in EPA per play">Vs. Expected</abbr></th>
                         <th class="text-center"><abbr title="Opponent-adjusted EPA per play. Lower is better for a defense">Adj EPA/Play</abbr></th>
                         <th class="text-center"><abbr title="Rank in adjusted EPA per play">Rank</abbr></th>
                         <th class="text-center"><abbr title="Change from last season, against the league average each time. Plus is better">Change</abbr></th>
-                        {!locked && <th class="text-center"><abbr title="Rank of the players on hand">Talent</abbr></th>}
+                        <th class="text-center"><abbr title="Rank of the players on hand">Talent</abbr></th>
                     </tr></thead>
                     <tbody>{board.rows.map((r, i) => (
                         <tr>
                             <td class="text-left numeral text-nowrap"><a href={keep(coordinatorsPath({ side: r.side, season: r.season }))} aria-label={`${r.season} NFL ${r.side} coordinators`}>{r.season}</a>{r.weeks && <Fragment>{' '}<small class="text-muted">{r.weeks === 'shared' ? 'shared' : `weeks ${r.weeks}`}</small></Fragment>}</td>
                             <td class="text-left text-nowrap"><TeamLink league="nfl" {...team(r.team_id, r.team)} href={keep(`/nfl/year/${r.season}/team/${r.team_id}`)} lazy={i > 15} /></td>
                             <td class="text-center">{r.side === 'offense' ? 'Offense' : 'Defense'}</td>
-                            {!locked && <td class="text-center numeral">{signed(r.above_expected)}</td>}
+                            <td class="text-center numeral">{signed(r.above_expected)}</td>
                             <td class="text-center numeral">{epa(r.adj_epa)}</td>
                             <td class:list={['text-center numeral', rankShade(r.rank)]}>{r.rank}</td>
                             <td class="text-center numeral">{signed(r.change)}</td>
-                            {!locked && <td class="text-center numeral">{r.talent_rank ?? '—'}</td>}
+                            <td class="text-center numeral">{r.talent_rank ?? '—'}</td>
                         </tr>
                     ))}</tbody>
                 </table>
             </div>
         )}
-        {board && locked && <PlusTeaser inPanel id="coordinators-plus" rest={all ? `the ${SIDES.find((s) => s.key === side)!.label.toLowerCase()} with ${CAREER_MIN_SEASONS} or more seasons` : 'the talent each coordinator had and how the unit did against it'} />}
+        {board && locked && <PlusTeaser inPanel id="coordinators-plus" rest="every unit, the talent each coordinator had, how the unit did against it and past seasons" />}
         {board && (
             <p class="text-muted text-small" id="coordinators-note">{note}</p>
         )}

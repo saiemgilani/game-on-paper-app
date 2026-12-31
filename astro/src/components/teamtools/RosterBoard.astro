@@ -15,6 +15,7 @@ import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { freshnessStamp } from '../../utils/freshness';
 import { generateColorRampValue, roundNumber } from '../../utils/misc';
+import { PLUS_TOP_ROWS, plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { returningNote, ROSTER_PORTAL_FIRST_SEASON, rosterColumns, rosterCount, rosterRank, sortRosterTeams, type RosterColumn, type RosterMetric } from '../../utils/rosterBoard';
 import { teamAbbr } from '../../utils/teams';
@@ -23,7 +24,7 @@ import '../../styles/bootstrap-icons-subset.css';
 type Props = RosterBoardProps;
 const { season, seasons, sort, ascending, teams, locked } = Astro.props;
 const stamp = teams?.length ? freshnessStamp(await sdvIngestStamp('cfb', 'team_talent')) : null;
-const columns = rosterColumns(season, !locked), transfers = season >= ROSTER_PORTAL_FIRST_SEASON && !locked;
+const columns = rosterColumns(season, !locked).filter((c) => !locked || c.key === 'talent' || c.key === 'returning'), transfers = season >= ROSTER_PORTAL_FIRST_SEASON && !locked;
 const href = (patch: { season?: number; sort?: RosterMetric; ascending?: boolean }) => {
     const v = { season, sort, ascending, ...patch };
     const q = new URLSearchParams({ season: String(v.season) });
@@ -50,13 +51,12 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters
                 <Lead text="Every FBS team's recruiting talent, and how much of last season's production came back." warn={returningNote(season)}>{transfers && 'Transfers are players on another Division I roster the season before, so junior college and lower-division players are not counted.'} Shading is by national rank. </Lead>
                 <FreshnessStamp stamp={stamp} />
                 <select id="roster-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                    {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}</option>)}
+                    {seasons.map((y) => <option value={href({ season: y })} selected={y === season}>{y}{plusMark(href({ season: y }), Astro.locals)}</option>)}
                 </select>
             </div>
         </div>
         {teams === null && <p class="text-muted" id="roster-unavailable">The roster numbers are temporarily unavailable. Please try again shortly.</p>}
         {teams?.length === 0 && <p class="text-muted" id="roster-empty">No roster numbers for {season} yet.</p>}
-        {locked && rows.length > 0 && <PlusTeaser inPanel id="roster-plus" rest="how many transfers each team brought in and lost, and their share of the roster" />}
         {rows.length > 0 && (
         <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="Roster make-up table">
             <table class="table table-sm table-fix-first-col mb-0" id="roster-table">
@@ -64,13 +64,13 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters
                     <th class="text-left">Team</th>
                     {columns.map((c) => (
                         <th class="text-center" aria-sort={c.key === sort ? (ascending ? 'ascending' : 'descending') : undefined}>
-                            <a class="text-reset text-decoration-none" href={keepPreviewSurface(link(href({ sort: c.key, ascending: c.key === sort && !ascending })), Astro.originPathname ?? Astro.url.pathname)}><abbr title={c.hover}>{c.label}</abbr></a>
+                            {locked ? <abbr title={c.hover}>{c.label}</abbr> : <a class="text-reset text-decoration-none" href={keepPreviewSurface(link(href({ sort: c.key, ascending: c.key === sort && !ascending })), Astro.originPathname ?? Astro.url.pathname)}><abbr title={c.hover}>{c.label}</abbr></a>}
                             <i class={`bi bi-arrow-${ascending ? 'up' : 'down'}`} aria-hidden="true" hidden={c.key !== sort}></i>
                         </th>
                     ))}
                 </tr></thead>
                 <tbody>
-                    {rows.map((t, i) => (
+                    {(locked ? rows.slice(0, PLUS_TOP_ROWS) : rows).map((t, i) => (
                         <tr data-team={t.id}>
                             <td class="text-left text-nowrap"><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={link(`/year/${season}/team/${t.id}`)} lazy={i >= 10} /></td>
                             {columns.map((c) => {
@@ -83,5 +83,6 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Roster Make-up', url: '/rosters
             </table>
         </div>
         )}
+        {locked && rows.length > 0 && <PlusTeaser inPanel id="roster-plus" rest="every team, blue-chip share, offense and defense, transfers and past seasons" />}
     </div>
 </GenericPage>

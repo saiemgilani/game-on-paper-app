@@ -12,7 +12,7 @@ import { retrieveSeasonReview } from '../resources/seasonReview';
 import { retrieveSeriesRows, retrieveTeamGameRows } from '../resources/teamGames';
 import { METRIC_YEAR } from '../utils/constants';
 import { depthChart, depthSeasons } from '../utils/depthChart';
-import { ROSTER_FIRST_SEASON, ROSTER_PORTAL_FIRST_SEASON, rosterSort, withoutPortal, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
+import { ROSTER_FIRST_SEASON, rosterSort, withoutPortal, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
 import { REVIEW_FIRST_SEASON, seasonReview, type NameOf, type SeasonReview } from '../utils/seasonReview';
 import { COMPARE_COLUMNS, FREE_TEAMS, parsePicks, type TeamPick } from '../utils/teamCompare';
 import { cleanTextForTeam } from '../utils/misc';
@@ -40,7 +40,7 @@ export interface RosterBoardProps {
     ascending: boolean;
     /** null: the read failed. Empty: the season has no rows yet */
     teams: RosterTeam[] | null;
-    /** a reader without Plus, once it launched: no transfer columns, in a season that has them */
+    /** a reader without Plus, once it launched: this season's first teams by talent, with the main columns */
     locked?: boolean;
 }
 export async function prepareRosterBoard(Astro: AstroGlobal): Promise<RosterBoardProps> {
@@ -48,13 +48,13 @@ export async function prepareRosterBoard(Astro: AstroGlobal): Promise<RosterBoar
     const params = Astro.url.searchParams;
     const seasons = Array.from({ length: METRIC_YEAR - ROSTER_FIRST_SEASON + 1 }, (_, i) => METRIC_YEAR - i);
     const season = seasons.find((s) => String(s) === params.get('season')) ?? METRIC_YEAR;
-    const locked = season >= ROSTER_PORTAL_FIRST_SEASON && playerSectionLocked(Astro.locals);
-    const view = { season, seasons, locked, sort: rosterSort(params.get('sort'), season, !locked), ascending: params.get('dir') === 'asc' };
+    const locked = playerSectionLocked(Astro.locals);
+    const view = { season, seasons, locked, sort: rosterSort(locked ? null : params.get('sort'), season), ascending: !locked && params.get('dir') === 'asc' };
     try {
         const teams = await retrieveRosterTeams(season) ?? [];
         if (teams.length) setCache(Astro, { ...HOLD, tags: ['season'] });
         else uncacheable(Astro);
-        return { ...view, teams: locked ? teams.map(withoutPortal) : teams };
+        return { ...view, teams };
     } catch (e) {
         return { ...view, teams: failed(Astro, `the ${season} roster tables`, e) };
     }

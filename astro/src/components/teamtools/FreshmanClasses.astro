@@ -17,6 +17,7 @@ import { FRESHMAN_GROUPS, GROUP_NAMES, type FreshmanPick, type FreshmanSort, typ
 import { freshnessStamp } from '../../utils/freshness';
 import { STATE_TILES, stateName } from '../../utils/hometowns';
 import { cleanTextForTeam, formatNumber } from '../../utils/misc';
+import { plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 import '../../styles/bootstrap-icons-subset.css';
@@ -68,7 +69,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                 <FreshnessStamp stamp={stamp} />
                 <div class="d-flex flex-wrap gap-2">
                     <select id="freshman-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                        {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+                        {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}{plusMark(url({ season: s }), Astro.locals)}</option>)}
                     </select>
                     {view && !locked && (
                         <Fragment>
@@ -153,7 +154,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                         <table class="table table-sm table-fix-first-col mb-2" id="freshman-teams">
                             <thead><tr>
                                 <th class="text-left">Team</th>
-                                {COLUMNS.map((c) => (
+                                {(locked ? COLUMNS.slice(0, 1) : COLUMNS).map((c) => (
                                     <th class="text-center text-nowrap" aria-sort={c.key === pick.sort ? 'descending' : undefined}>
                                         {locked ? <abbr title={c.hover}>{c.label}</abbr>
                                             : <a class="text-reset text-decoration-none" href={`${keep(url({ sort: c.key }))}#freshman-teams-title`}><abbr title={c.hover}>{c.label}</abbr></a>}
@@ -165,8 +166,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Freshman Classes', url: '/recru
                                 <tr data-team={t.id} class:list={{ 'table-active': t.id === team?.id }}>
                                     <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{t.rank}</small><TeamLink league="cfb" id={t.id} name={t.name} abbr={teamAbbr('cfb', t.id, t.name)} href={keep(`/year/${season}/team/${t.id}`)} lazy={i > 5} /></td>
                                     <td class="text-center numeral">{t.n}</td>
-                                    {!pick.group && FRESHMAN_GROUPS.map((g) => <td class="text-center numeral">{t.groups[g] || <span style="opacity: 40%">0</span>}</td>)}
-                                    {!pick.state && <td class="text-center numeral">{share(t.home)}</td>}
+                                    {!locked && !pick.group && FRESHMAN_GROUPS.map((g) => <td class="text-center numeral">{t.groups[g] || <span style="opacity: 40%">0</span>}</td>)}
+                                    {!locked && !pick.state && <td class="text-center numeral">{share(t.home)}</td>}
                                 </tr>
                             ))}</tbody>
                         </table>

@@ -14,7 +14,7 @@ import { METRIC_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import { depthChart } from '../utils/depthChart';
 import { FIELD_FIRST_SEASON, fieldSide, type FieldSide } from '../utils/fieldMatchup';
-import { PLUS_TEASER_ROWS, playerSectionLocked, teaserCutsBoard } from '../utils/plus';
+import { PLUS_TOP_ROWS, playerSectionLocked } from '../utils/plus';
 import { positionRooms } from '../utils/positionRooms';
 import { CONTINUITY_FIRST_SEASON, CONTINUITY_SORTS, continuity, sortContinuity, type ContinuitySort, type ContinuityTeam } from '../utils/rosterContinuity';
 import { STRENGTH_FIRST_SEASON, STRENGTH_SORTS, scheduleStrength, sortStrength, type StrengthBoard, type StrengthSort } from '../utils/scheduleStrength';
@@ -110,7 +110,7 @@ export async function prepareContinuity(Astro: AstroGlobal): Promise<ContinuityP
         const tables = await retrieveContinuity(), teams = continuity(view.season, tables);
         if (playerSectionLocked(Astro.locals)) {
             const shown = held(Astro, teams.length ? sortContinuity(teams, 'score', false) : null);
-            return { ...view, sort: 'score', ascending: false, teams: shown?.slice(0, PLUS_TEASER_ROWS), history: null, locked: teaserCutsBoard(teams.length) };
+            return { ...view, sort: 'score', ascending: false, teams: shown?.slice(0, PLUS_TOP_ROWS), history: null, locked: true };
         }
         const shown = held(Astro, teams.length ? sortContinuity(teams, view.sort, view.ascending) : null);
         const id = teams.find((t) => t.id === q.get('team'))?.id;

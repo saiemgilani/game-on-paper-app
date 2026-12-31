@@ -5,6 +5,7 @@
  */
 import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import TeamLogoPicture from '../TeamLogoPicture.astro';
 import type { TerritoryProps } from '../../routes/whatIf';
@@ -13,12 +14,13 @@ import { teamColorHex } from '../../utils/gameColors';
 import { footballTeamHref } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import { pct } from '../../utils/playoff';
+import { PLUS_TOP_ROWS, plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 import { BOWLS, logoSpots, mapPaths, usMap, type TerritoryStep, type TerritoryTeam } from '../../utils/territory';
 
 type Props = TerritoryProps;
-const { season, seasons, board } = Astro.props;
+const { season, seasons, board, locked } = Astro.props;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
 const latest = board?.steps.at(-1);
@@ -51,9 +53,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
         <Lead text={description} id="territory-lead">Every county starts with the nearest FBS stadium's team. Beat another FBS team and you take all the land it holds.</Lead>
         <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
             <select id="territory-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                {seasons.map((s) => <option value={s === seasons[0] ? '/territory' : `/territory?season=${s}`} selected={s === season}>{s}</option>)}
+                {seasons.map((s) => <option value={s === seasons[0] ? '/territory' : `/territory?season=${s}`} selected={s === season}>{s}{plusMark(s === seasons[0] ? '/territory' : `/territory?season=${s}`, Astro.locals)}</option>)}
             </select>
-            {board && (
+            {board && !locked && (
                 <Fragment>
                     <select id="territory-week" class="form-select form-select-sm w-auto" aria-label="After week" onchange={SELECT_NAV}>
                         {board.steps.map((s) => <option value={url({ step: s })} selected={s === board.step}>{after(s)}</option>)}
@@ -85,7 +87,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
                         </span>
                     ))}
                 </div>
-                {board.step !== 0 && (
+                {!locked && board.step !== 0 && (
                     <section class="mb-4" aria-labelledby="territory-captures-heading">
                         <h2 class="fs-5" id="territory-captures-heading">Land taken in {during(board.step)}</h2>
                         {board.captures.length ? (
@@ -130,7 +132,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
                                 </tr>
                             </thead>
                             <tbody>
-                                {board.holders.map((h) => (
+                                {(locked ? board.holders.slice(0, PLUS_TOP_ROWS) : board.holders).map((h) => (
                                     <tr>
                                         <td class="text-left"><TeamLink {...link(h)} lazy /></td>
                                         <td class="text-center numeral">{pct(h.share)}</td>
@@ -143,6 +145,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Territory Map', url: '/territor
                         </table>
                     </div>
                 </section>
+                {locked && <PlusTeaser inPanel id="territory-plus" rest="every team's land, what changed hands each week, any week of the season and past seasons" />}
                 <p class="text-muted text-small" id="territory-note">
                     Games against FCS teams move no land. Stadiums are where teams play now, in every season. Alaska and Hawaii are drawn out of scale, so their
                     share of the map is not their share of the country.
