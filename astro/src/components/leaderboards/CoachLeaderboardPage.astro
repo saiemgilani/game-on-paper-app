@@ -183,10 +183,10 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                 <p class="m-0 text-muted text-small">
                     {allTime
                         ? <Fragment>Every head coach's season since {seasons.at(-1)}, {orderWord} first. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Ties are listed by most plays. Cells are shaded by rank among every season that qualifies.{league === 'cfb' && ' Team seasons without a credited head coach are left out.'}</Fragment>
-                        : careers
+                        : careers && !locked
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
-                        : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
-                    {floor && !allTime && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
+                        : !locked && <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
+                    {floor && !allTime && !locked && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
                     {hasRecords && (league === 'nfl' ? ' A situation shows the wins out of its games and the share won; a tie is not a win.' : ' A situation shows the record (wins–losses) and the share won; losses are games not won.')}
                     {league === 'cfb' && " Includes all games (including bowls/CFP and those against FCS opponents)."}{league === 'nfl' && " Regular season and playoffs."}
                 </p>

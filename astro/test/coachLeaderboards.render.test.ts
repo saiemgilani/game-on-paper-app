@@ -642,6 +642,11 @@ describe('once Plus opened, a reader without it (owner 2026-12-31)', () => {
         const teams = (h: string) => [...h.matchAll(/<td class="text-right" colspan="1">[^<]*<\/td>\s*<td[^>]*>\s*(?:<strong>)?([^<]+)/g)].map((m) => m[1].trim());
         expect(teams(got)).toHaveLength(5);
         expect(teams(got)).toEqual(teams(whole).slice(0, 5));
+        // nobody below them either: not under the divider, and not in the page at all
+        expect(got).not.toMatch(/coach-partial|below the divider/);
+        const named = sx.cfb_coach_tendencies_2025.map((r) => String(r.coach));
+        expect(named.filter((n) => whole.includes(n)).length).toBeGreaterThan(100);
+        expect(named.filter((n) => got.includes(n))).toHaveLength(5);
         expect(cards(got)).toBe(1);
         expect(cards(whole)).toBe(0);
         expect(got).not.toMatch(/After Bye<\/abbr>|Openers<\/abbr>|>vs Ranked<\/abbr>/);
