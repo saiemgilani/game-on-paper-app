@@ -20,6 +20,17 @@ Astro Container API.
 **To regenerate** after a parser change: repeat the above against the same raw
 JSON; the game id must stay the same so the test's URL/JSON-LD assertions hold.
 
+## `game-401628439.json.gz`
+A real `ProcessedGame`: the exact body the Python API serves for
+`GET /cfb/401628439/process` (Georgia Tech at Georgia, Nov 29, 2024, eight
+overtimes, Final 42-44; 201 plays). 12 overtime two-point tries carry a null
+win probability. ~4.9 MB raw, gzipped.
+
+**Provenance (2026-12-31):** the Flask app in `python/` (locked
+sportsdataverse) through its test client against ESPN's live summary. No hand edits.
+
+**Used by:** `test/overtimeTries.render.test.ts`.
+
 ## `game-401772944-nfl.json.gz`
 A real NFL `ProcessedGame` — the exact body the Python API serves for
 `GET /nfl/401772944/process` (Las Vegas Raiders at Denver Broncos, 2025 REG

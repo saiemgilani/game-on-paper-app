@@ -62,8 +62,12 @@ export function decodeFootballGame(content: string, league: League, gameId: stri
         const wp = play.winProbability;
         // A card can omit WP, but a final's GEI reads every pre-play probability.
         if (wp == null && forCard) continue;
-        if (!record(wp) || !chance(wp.before) || !chance(wp.after)
-            || !Number.isFinite(wp.added)) return invalid(`invalid probabilities at index ${index}`);
+        // sportsdataverse-py leaves an overtime two-point try's WP out (null) when ESPN's score for that period is
+        // impossible: 401628439 carries 50-42 on every try of a shootout that opened 40-40. The rest of the game stands.
+        const absent = Number(play.period) >= 5 && record(wp) && wp.before === null && wp.added === null
+            && (wp.after === null || chance(wp.after));
+        if (!absent && (!record(wp) || !chance(wp.before) || !chance(wp.after)
+            || !Number.isFinite(wp.added))) return invalid(`invalid probabilities at index ${index}`);
     }
     return game as unknown as ProcessedGame;
 }

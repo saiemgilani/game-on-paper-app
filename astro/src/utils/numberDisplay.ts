@@ -14,6 +14,9 @@ export function roundNumber(value: string | number | undefined | null, power10: 
     return /^-0(\.0*)?$/.test(out) ? out.slice(1) : out
 }
 
+/** A win probability or its change as the tables print it, "-" where the model has none. */
+export const wpPercent = (v: number | null | undefined): string => (v == null ? '-' : `${roundNumber(v * 100, 3, 1)}%`);
+
 /** The change between two numbers as the page prints them, so a row adds up: 9.96 to 10.44 prints 10.0 and 10.4, a change of 0.4. */
 export const printedChange = (before: number, after: number, fixed: number): number => Number(roundNumber(after, fixed, fixed)) - Number(roundNumber(before, fixed, fixed));
 

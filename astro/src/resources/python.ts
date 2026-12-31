@@ -181,7 +181,7 @@ function shapeProcessedGame(processed: ProcessedGame, league: League): Processed
 }
 
 function calculateGEI(plays: ProcessedPlay[], homeTeamId: string | number): number {
-    var wpDiffs = []
+    const wpDiffs: number[] = []
     for (var i = 0; i < plays.length; i++) {
         let play = plays[i]
 
@@ -194,6 +194,7 @@ function calculateGEI(plays: ProcessedPlay[], homeTeamId: string | number): numb
         
         function calculateHomeWP(play: ProcessedPlay) {
             let offWP = play != null ? play.winProbability.before : 0.0
+            if (offWP == null) return null // an overtime try with no WP (footballResponse.ts)
             let defWP = 1.0 - offWP
             
             let homeWP = (play.pos_team == homeTeamId) ? offWP : defWP
@@ -206,11 +207,13 @@ function calculateGEI(plays: ProcessedPlay[], homeTeamId: string | number): numb
         const finalWP = (play.homeScore > play.awayScore) ? 1.0 : (play.homeScore < play.awayScore) ? 0.0 : 0.5
         let nextPlayWP = (nextPlay != null) ? calculateHomeWP(nextPlay) : finalWP
         
-        wpDiffs.push((nextPlayWP - calculateHomeWP(play)))
+        const playWP = calculateHomeWP(play)
+        // a swing needs both ends, as python/excitement.py counts it
+        if (playWP != null && nextPlayWP != null) wpDiffs.push(nextPlayWP - playWP)
     }
 
     let normalizeFactor = (plays.length == 0) ? 0 : (179.01777401608126 / plays.length)
-    let gei = wpDiffs.map(p => Math.abs(p)).reduce((acc, val) => acc + val)
+    let gei = wpDiffs.map(p => Math.abs(p)).reduce((acc, val) => acc + val, 0)
     return normalizeFactor * gei
 }
 
