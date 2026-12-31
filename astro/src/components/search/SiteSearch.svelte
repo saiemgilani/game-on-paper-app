@@ -46,6 +46,7 @@
 
     // The regrouped menu's list of every page, asked for once, when the box is first used.
     let asked: Promise<void> | undefined;
+    let missed = false; // it failed once: later searches ask again without waiting for it
     function readPages(): Promise<void> | undefined {
         const link = allPagesLink(document);
         if (!link || pages) return;
@@ -54,6 +55,7 @@
                 const res = await fetch(keepPreviewSurface(link.getAttribute('href')!, window.location.pathname), { signal: AbortSignal.timeout(4000) });
                 if (res.ok) pages = { doc: new DOMParser().parseFromString(await res.text(), 'text/html'), league };
             } catch { /* the next search asks again */ }
+            missed = !pages;
             asked = undefined;
         })());
     }
@@ -114,7 +116,7 @@
             open = true;
         }
         const reading = readPages();
-        if (reading) {
+        if (reading && !missed) {
             await reading;
             if (request.signal.aborted) return;
         }

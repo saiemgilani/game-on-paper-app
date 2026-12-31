@@ -75,7 +75,7 @@ const easyRead = isFeaturePublic('easy-read', Astro.locals);
 const league = Astro.locals.league ?? 'cfb';
 const pagePath = Astro.url.pathname.replace(/^\/preview(?=\/|$)/, '').replace(/\/$/, '') || '/';
 const lead = easyRead ? pageLead(league, pagePath.slice(LEAGUES[league].urlPrefix.length) || '/', Astro.url.searchParams, Astro.locals) : null;
-const ledBody = lead ? withLead(await Astro.slots.render('default'), lead) : null;
+const ledBody = lead ? withLead((await Astro.slots.render('default')) ?? '', lead) : null;
 // 'bball-save-image': the basketball pages with a breadcrumb line to sit on. On a game page it saves the tables and the drawn (svg) charts; 'print-export' has the canvas ones
 const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals);
 
