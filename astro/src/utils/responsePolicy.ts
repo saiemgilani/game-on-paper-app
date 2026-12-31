@@ -9,7 +9,7 @@ import { withPreviewCsp } from './securityHeaders';
 
 // Only presence matters here. Policy decisions never require a full customer or execution context.
 type ViewerContext = {
-  locals?: Pick<App.Locals, 'preview' | 'flagOverrides' | 'adminAuthed'> & { plus?: unknown; pro?: unknown };
+  locals?: Pick<App.Locals, 'preview' | 'flagOverrides' | 'adminAuthed' | 'viewAs'> & { plus?: unknown; pro?: unknown };
 };
 type CacheContext = ViewerContext & {
   request: Pick<Request, 'url'>;
@@ -98,6 +98,8 @@ export function isPerViewerRender(context: ViewerContext, url: URL): boolean {
       // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS), and one rendered for
       // a Pro viewer the Pro game-page panels (BBALL_PRO_FLAGS, NFL_PRO_FLAGS): never shared
       || !!context.locals?.plus || !!context.locals?.pro
+      // the preview switcher's render (utils/viewAs.ts), whoever it shows the page as
+      || !!context.locals?.viewAs
       || /^\/(account(\/|$)|billing\/)/.test(url.pathname);
 }
 

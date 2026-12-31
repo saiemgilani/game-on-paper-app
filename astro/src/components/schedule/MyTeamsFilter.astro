@@ -32,5 +32,6 @@ const { league } = Astro.props;
 </div>
 <script>
     import { initMyTeams } from '../../utils/myTeams';
-    initMyTeams(document, () => window.localStorage, window.fetch.bind(window));
+    import { viewStore } from '../../utils/viewStore';
+    initMyTeams(document, () => viewStore(document, window), window.fetch.bind(window));
 </script>

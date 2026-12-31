@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { CACHE_KEY_PARAMS, keyedRequest } from '../src/utils/cacheKey';
+import { VIEW_PARAMS } from '../src/utils/preview';
 
 // The Workers cache keys on path + query, so an unread parameter (#480: the stat card's `v` day bucket) was a
 // miss and a render per value. worker.ts keys every page request on keyedRequest's URL.
@@ -79,7 +80,8 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
         for (const n of ['season', 'awaySeason', 'shot_zone', 'shot_opp', 'shift_on', 'view', 'order', 'preview_key', 'flags', 'conference', 'impact', 'date']) expect(names.has(n), n).toBe(true);
     });
     test('every scanned name is kept', () => {
-        const missing = [...names].filter(([n]) => !CACHE_KEY_PARAMS.has(n)).map(([n, f]) => `${n} (${f})`);
+        // the preview switcher's two are read, and kept, on the never-cached /preview surface only (test/viewAs.test.ts)
+        const missing = [...names].filter(([n]) => !CACHE_KEY_PARAMS.has(n) && !VIEW_PARAMS.has(n)).map(([n, f]) => `${n} (${f})`);
         expect(missing).toEqual([]);
     });
 });

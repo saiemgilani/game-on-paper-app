@@ -1,0 +1,72 @@
+---
+// The preview switcher (utils/viewAs.ts): the PREVIEW badge, opened, says whose view this is and changes it. Drawn only for a
+// verified preview viewer, so no visitor's page holds a byte of it. Plain links in a <details>: no script.
+import { PREVIEW_PATH_PREFIX, VIEW_AS_PARAM, VIEW_MENU_PARAM } from "../utils/preview";
+import { MENUS, VIEWS, type Menu, type View, type ViewAs } from "../utils/viewAs";
+
+interface Props { state: ViewAs }
+const { view, menu, allowed, here, own } = Astro.props.state;
+const VIEW_LABELS: Record<View, string> = { free: "Free", plus: "Plus", pro: "Pro", admin: "Admin" };
+const MENU_LABELS: Record<Menu, string> = { today: "Today's menu", open: "Everything open" };
+const VIEW_NOTES: Record<View, string> = {
+    free: "A visitor with no subscription, with Plus and Pro on sale.",
+    plus: "A Plus subscriber.",
+    pro: "A Pro subscriber on the Professional plan, with no add-ons. Pro includes Plus.",
+    admin: "Your own admin sign-in, with Plus and Pro on sale.",
+};
+const MENU_NOTES: Record<Menu, string> = {
+    today: "The menu visitors have now, with Plus and Pro on sale.",
+    open: "Today's menu with every preview page added.",
+};
+const href = (params: Record<string, string>) =>
+    PREVIEW_PATH_PREFIX + here + (here.includes("?") ? "&" : "?") + new URLSearchParams(params);
+const status = !view ? "Preview" : own ? "Preview: your own account" : `Preview: ${VIEW_LABELS[view]}, ${menu === "open" ? "all open" : "today's menu"}`;
+---
+<details id="preview-bar" class="preview-bar" data-view={view ?? undefined} data-menu={view ? menu : undefined}>
+    <summary class="badge bg-warning text-dark shadow px-3 gap-2">{status}</summary>
+    <div class="preview-bar-panel bg-body text-body border rounded shadow p-3">
+        <div role="group" aria-labelledby="preview-bar-view">
+            <p id="preview-bar-view" class="fw-bold mb-1">View as</p>
+            <div class="d-flex flex-wrap gap-2">
+                {VIEWS.filter((v) => allowed.includes(v)).map((v) => (
+                    <a class:list={["btn btn-outline-secondary", { active: v === view }]} aria-current={v === view ? "true" : undefined} rel="nofollow"
+                       href={href({ [VIEW_AS_PARAM]: v, [VIEW_MENU_PARAM]: menu })}>{VIEW_LABELS[v]}</a>
+                ))}
+            </div>
+            {view && <p class="small mb-0 mt-1">{VIEW_NOTES[view]}</p>}
+            {allowed.length < VIEWS.length && (
+                <p class="small mb-0 mt-1">{allowed.length === 1
+                    ? <Fragment><a href="/admin/login">Sign in as an admin</a> to view as Plus, Pro or admin.</Fragment>
+                    : "Only the owner's sign-in can view as Pro."}</p>
+            )}
+        </div>
+        <div role="group" aria-labelledby="preview-bar-menu" class="mt-3">
+            <p id="preview-bar-menu" class="fw-bold mb-1">Menu</p>
+            <div class="d-flex flex-wrap gap-2">
+                {MENUS.map((m) => (
+                    <a class:list={["btn btn-outline-secondary", { active: !!view && m === menu }]} aria-current={view && m === menu ? "true" : undefined} rel="nofollow"
+                       href={href({ [VIEW_AS_PARAM]: view ?? (allowed.includes("admin") ? "admin" : "free"), [VIEW_MENU_PARAM]: m })}>{MENU_LABELS[m]}</a>
+                ))}
+            </div>
+            {view && <p class="small mb-0 mt-1">{MENU_NOTES[menu]}</p>}
+        </div>
+        {view && (
+            <p class="small mb-0 mt-3">{own ? "Account and sign-in pages always show your own account. " : ""}Only you see this view. Saving, checkout and downloads are off as Free, Plus or Pro.{" "}
+                <a href={href({ [VIEW_AS_PARAM]: "off" })} rel="nofollow">Stop using a view</a></p>
+        )}
+    </div>
+</details>
+<style is:inline>
+    .preview-bar { position: fixed; left: 1rem; bottom: 1.25rem; z-index: 1031; max-width: calc(100vw - 6rem); }
+    .preview-bar > summary { display: inline-flex; align-items: center; min-height: 44px; font: inherit; cursor: pointer; list-style: none; white-space: normal; text-align: start; }
+    .preview-bar > summary::-webkit-details-marker { display: none; }
+    .preview-bar > summary::after { content: ""; border: .3em solid transparent; border-bottom-color: currentColor; border-top: 0; }
+    .preview-bar[open] > summary::after { border-top: .3em solid currentColor; border-bottom: 0; }
+    .preview-bar-panel { position: absolute; left: 0; bottom: calc(100% + .5rem); width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 7rem); overflow-y: auto; }
+    .preview-bar-panel .btn { display: inline-flex; align-items: center; min-height: 44px; }
+    /* the bottom task bar, where a preview viewer has it (task-navigation.css) */
+    @media (max-width: 767.98px) { body:has(.task-ready) .preview-bar { translate: 0 calc(-1 * var(--task-space)); } }
+    /* the dark theme maps text-dark to light text even on the amber badge */
+    @media (prefers-color-scheme: dark) { .preview-bar > summary { color: black !important; } }
+    @media print { .preview-bar { display: none; } }
+</style>

@@ -1,3 +1,4 @@
+import { isSimulated } from '../../utils/viewAs';
 import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { clientIp, isJobRequest, sendToIngest, validateClientEvent } from '../../utils/telemetry';
@@ -28,17 +29,19 @@ export const POST: APIRoute = async (context) => {
     if (capped === null) return json({ ok: false }, 413);
     const body = await capped?.json().catch(() => null);
     const cookie = context.request.headers.get('cookie');
+    // a preview view (utils/viewAs.ts) is not the subscriber this browser is signed in as
+    const session = isSimulated(context.locals) ? null : cookie;
     const isFeature = typeof body === 'object' && body !== null && 'type' in body && body.type === 'feature';
     // the browser's own notice that a chart was resized twice in a frame; it draws again on the next one, and nothing broke
     if (typeof body === 'object' && body !== null && 'name' in body && String(body.name).startsWith('ResizeObserver loop')) return json({ ok: true }, 200);
     // the evidence job's loads and a crawler's are not a reader's
     if (isFeature && isJobRequest(cookie, context.request.headers.get('user-agent') ?? '')) return json({ ok: true }, 200);
     const event = validateClientEvent(body ?? {}, context.request.headers.get('user-agent') ?? '',
-      ip === 'unknown' ? null : ip, isFeature ? await viewerTier(cookie) : undefined);
+      ip === 'unknown' ? null : ip, isFeature ? await viewerTier(session) : undefined);
     if (!event) return json({ ok: false }, 400);
     // a signed-in customer's script error carries their key (never the address), for /admin's Customers tab
-    if (event.table === 'error_log' && cookie?.includes('gop_pro=')) {
-      const email = await proSessionEmail(cookie, getSecret('PRO_COOKIE_SECRET'));
+    if (event.table === 'error_log' && session?.includes('gop_pro=')) {
+      const email = await proSessionEmail(session, getSecret('PRO_COOKIE_SECRET'));
       if (email) event.row.context = JSON.stringify({ who: await customerKey(email) });
     }
 

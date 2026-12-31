@@ -24,6 +24,10 @@ export const PREVIEW_LINK_PARAM = 'preview_key';
 // preview features on. Needed because a Workers Caching HIT on a public URL
 // never runs the middleware, so a preview cookie is invisible there.
 export const PREVIEW_PATH_PREFIX = '/preview';
+// The preview switcher's choices (utils/viewAs.ts), read on this surface only: utils/cacheKey.ts drops them from any other URL.
+export const VIEW_AS_PARAM = 'view_as';
+export const VIEW_MENU_PARAM = 'view_menu';
+export const VIEW_PARAMS: ReadonlySet<string> = new Set([VIEW_AS_PARAM, VIEW_MENU_PARAM]);
 export const PREVIEW_LINK_TTL_S = 14 * 24 * 60 * 60;
 
 // The pages that prerender (`export const prerender = true`), as paths without a trailing slash.

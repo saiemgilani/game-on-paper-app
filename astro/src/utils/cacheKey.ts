@@ -15,7 +15,7 @@ import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from '../features/gameFinder/filters';
 import { CONDITION_PARAMS } from '../features/seasonFinder/filters';
 import { isBasketballPath, isPlusGatedPage, isPlusPlayerPath, isTeamLeadersPath } from './plus';
-import { readCookie } from './preview';
+import { PREVIEW_PATH_PREFIX, VIEW_PARAMS, readCookie } from './preview';
 import { hasProPanels } from './pro';
 import { parseSpan } from './span';
 import { STAT_FILTERS } from './statSearch';
@@ -133,7 +133,9 @@ export function keyedRequest(request: Request): Request {
     // sort is stable, so a repeated name (`?p=1&p=2`) keeps its order
     // spans.json reads its binding and nothing else, so another kept name (`spoilers`, `state`) would be another full read
     const spans = url.pathname.endsWith('/spans.json');
-    const keep = (k: string) => (admin || !ADMIN_ONLY_PARAMS.has(k))
+    // the preview switcher's (utils/viewAs.ts), which only that never-cached surface reads
+    const surface = url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/');
+    const keep = (k: string) => (surface && VIEW_PARAMS.has(k)) || (admin || !ADMIN_ONLY_PARAMS.has(k))
         && (spans ? SPANS_ONLY_PARAMS.has(k) || ADMIN_ONLY_PARAMS.has(k) : CACHE_KEY_PARAMS.has(k) && !SPANS_ONLY_PARAMS.has(k));
     // an unreadable span is the full game, and a clock range is rounded to 30 seconds: one key for each page it renders
     const span = parseSpan(url.searchParams.get('span'))?.key;
