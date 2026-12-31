@@ -19,6 +19,7 @@ import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric, isPlusTeamMetric } from './chartBuilder';
+import { isPlusPreset } from './chartPresets';
 import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched, isPlusWithheld } from './features';
 import { isAllTimePath } from './players';
 import { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S } from './plusNext';
@@ -220,11 +221,13 @@ export function teamBoardLive(slug: string, year: number, enabled: (flag: string
 
 /**
  * Whether a chart builder URL (/charts/builder, /nfl/charts/builder) draws a Plus chart: Players mode, where the viewer's
- * flags render it (routes/charts.ts reads ?entity= only then), or a Plus stat on either team axis.
+ * flags render it (routes/charts.ts reads ?entity= only then), a Plus ready-made chart's two stats together (chartPresets.ts), or a
+ * Plus stat on either team axis.
  */
 function isPlusBuilderChart(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
     if (!/^(\/nfl)?\/charts\/builder\/?$/.test(path)) return false;
     if (query.get('entity') === 'player' && enabled('chart-builder-v2') && enabled('chart-builder-players')) return true;
+    if (enabled('chart-builder-v2') && enabled('chart-presets') && isPlusPreset(query.get('x'), query.get('y'))) return true;
     const paid = enabled('team-leaders') ? isPlusTeamMetric : isPlusBuilderMetric;
     return [query.get('x'), query.get('y')].some((m) => !!m && paid(m));
 }
@@ -606,7 +609,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
         ...(enabled(RANKINGS_FLAG) && enabled('nfl') ? ['the NFL GoP Power Rankings'] : []),
-        'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
+        new Intl.ListFormat('en').format(['the chart builder\'s advanced efficiency stats', ...(enabled('chart-builder-v2') && enabled('chart-presets') ? ['two of its ready-made charts'] : []), ...(enabled('chart-builder-v2') && enabled('chart-builder-players') ? ['player charts'] : [])]),
     ];
 }
 

@@ -10,7 +10,7 @@ import { blank, COACH_IS_TEAM, draftOf, keptCharts, looseEnds, makeFit, merge, p
 import { CHART_PRESETS } from '../src/utils/chartPresets';
 import { GET, POST } from '../src/pages/admin/api/split-vote';
 import { splitSteps } from '../src/utils/splitSteps';
-import { answerGaps, CHART_COSTS, familyLists, STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
+import { answerGaps, CHART_COSTS, FREE_CHARTS, familyLists, STAT_SCOPES, STAT_STARTS, STATS, TEAM_STATS } from '../src/utils/splitStats';
 import { applyChanges, CHANGES_MAX, cleanAnswers, GENERAL_MAX, NOTE_MAX, NOTES_PER_SAVE, pastToday, SPLIT_LIMIT, SPLITS, splitKey, splitRateKey, type SplitChange, type SplitRecord } from '../src/utils/splitVotes';
 
 const items = SPLITS.groups.flatMap((g) => g.items);
@@ -81,7 +81,7 @@ describe('the stats, one by one', () => {
     const rows = STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows));
     const names = Object.fromEntries(rows.map((r) => [r.cells.length === 1 && !r.cells[0].side ? r.cells[0].k : r.id, r.name]));
     const today = (k: string) => { const t = STATS.find((s) => s.k === k)!.today; return t === 'm' ? null : t; };
-    const ends = (free: Iterable<string>, charts = CHART_PRESETS) => { const f = new Set(free); const own = new Set(TEAM_STATS.map((s) => s.k)); return looseEnds(STATS, (k) => (own.has(k) ? (f.has(k) ? 'f' : 'p') : null), names, [...charts]).map((e) => e.why); };
+    const ends = (free: Iterable<string>, charts = FREE_CHARTS) => { const f = new Set(free); const own = new Set(TEAM_STATS.map((s) => s.k)); return looseEnds(STATS, (k) => (own.has(k) ? (f.has(k) ? 'f' : 'p') : null), names, [...charts]).map((e) => e.why); };
 
     it('has every team stat of the chart builder and Team Leaders in one family, once', () => {
         expect(TEAM_STATS).toHaveLength(187);
@@ -93,19 +93,22 @@ describe('the stats, one by one', () => {
         expect(Object.groupBy(TEAM_STATS, (s) => s.today)).toMatchObject({ f: { length: 12 }, m: { length: 150 }, p: { length: 25 } });
     });
     it('fills whole answers with the numbers it names', () => {
-        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, s.free.length]))).toEqual({ main: 12, some: 26, fits: 67, charts: 23, more: 135, now: 162 });
-        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, answerGaps(new Set(s.free)).length]))).toEqual({ main: 1, some: 4, fits: 0, charts: 17, more: 5, now: 1 });
+        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, s.free.length]))).toEqual({ main: 12, some: 26, fits: 39, charts: 19, more: 135, now: 162 });
+        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, answerGaps(new Set(s.free)).length]))).toEqual({ main: 1, some: 4, fits: 0, charts: 12, more: 5, now: 1 });
         // it takes nothing Plus holds today
         expect(STAT_STARTS.find((s) => s.id === 'fits')!.free.filter((k) => today(k) === 'p')).toEqual([]);
     });
     it('needs fewer free stats once a chart is dropped', () => {
-        expect(Object.fromEntries(CHART_COSTS.filter((c) => c.back > 4).map((c) => [c.label, c.back]))).toEqual({ 'Pace and efficiency': 23, 'Moving the ball and finishing': 14 });
+        expect(Object.fromEntries(CHART_COSTS.filter((c) => c.back > 4).map((c) => [c.label, c.back]))).toEqual({ 'Pace and efficiency': 14, 'Moving the ball and finishing': 5 });
+        expect(CHART_COSTS.filter((c) => c.plus).map((c) => c.label)).toEqual(['Pace and efficiency', 'Moving the ball and finishing']);
         const main = STAT_STARTS.find((s) => s.id === 'main')!.free;
         const a = blank();
         const fit = () => makeFit(main, STATS, names, keptCharts(a, [...CHART_PRESETS]));
+        // the two Plus charts start out of it, a vote for free brings them back, and a vote for Plus says what stands
+        expect(fit().size).toBe(39);
+        for (const c of CHART_COSTS) if (c.plus) a.charts[c.key] = 'f';
         expect(fit().size).toBe(67);
-        a.charts[CHART_COSTS.find((c) => c.label === 'Pace and efficiency')!.key] = 'p';
-        a.charts[CHART_COSTS.find((c) => c.label === 'Moving the ball and finishing')!.key] = 'x';
+        for (const c of CHART_COSTS) if (c.plus) a.charts[c.key] = 'p';
         expect(fit().size).toBe(39);
         for (const c of CHART_COSTS) a.charts[c.key] = 'x';
         expect([...fit()].sort()).toEqual([...main].sort());

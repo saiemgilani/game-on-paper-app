@@ -5,6 +5,7 @@
 import { describe, expect, test } from 'vitest';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
+import { CHART_PRESETS, presetUrl } from '../src/utils/chartPresets';
 import { turnoverLuckGated } from '../src/utils/fiveFactors';
 import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, CFB_BOARD_PLUS_FLAGS, FOOTBALL_PLUS_PAGES, FOOTBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, plusMark, plusTeaserPage, PLUS_BOARD_VIEWS, PLUS_ONLY_NAMES, PLUS_ONLY_PAGES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
 import { STAR_LEAGUES } from '../src/utils/starredPlayers';
@@ -112,6 +113,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'college rankings views', plus: page('/rankings?view=movement', '/rankings?view=volatility', '/rankings?view=gop'), off: ['rankings-analytics'], words: /^the college poll Movement, Volatility and GoP vs Polls views$/ },
     ...['rankings-analytics', 'nfl'].map((off) => ({ what: `GoP Power Rankings, ${off} off`, plus: page('/nfl/rankings'), off: [off], words: /^the NFL GoP Power Rankings$/ })),
     { what: 'chart builder Plus stats', plus: page('/charts/builder?x=early_down_EPA_off'), off: [], words: /chart builder's advanced efficiency stats/ },
+    { what: 'ready-made Plus charts', plus: page(...CHART_PRESETS.filter((c) => c.plus).map((c) => presetUrl('cfb', 2025, c))), off: ['chart-builder-v2', 'chart-presets'], words: /two of its ready-made charts/ },
     { what: 'chart builder players', plus: page('/charts/builder?entity=player'), off: ['chart-builder-v2', 'chart-builder-players'], words: /and player charts/ },
     { what: 'league shot map', plus: page('/nba/shots'), off: ['bball-league-shots', 'bball-shot-filters'], words: /^basketball .*the shot finder/ },
     { what: 'WAR and POE boards', plus: page('/nba/leaderboards?board=value', '/nba/leaderboards?board=poe'), off: WAR, words: /^basketball .*WAR and impact/ },

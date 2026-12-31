@@ -71,17 +71,29 @@ const title = 'Free, Plus and Pro splits';
                 <li><b>Mixed</b>Today it is free in the chart builder, and Plus on Team Leaders or a board. Pick one.</li>
             </ul>
             <h3 class="mt-4 mb-1">Which ready-made charts stay free?</h3>
-            <p class="dim mb-1">A chart everyone can open needs its two stats free, and those give others away. Dropping a few puts many more stats in Plus. After you change these, tap “Use this” on “made to fit” below: it opens only what the charts you keep need.</p>
+            <p class="dim mb-1">A chart everyone can open needs its two stats free, and those give others away. Two of them are Plus already, by Saiem’s choice on December 31. They stay in the chart builder’s list, marked (Plus). Vote on any of them here, then let “made to fit” set the stats.</p>
             <details class="cells" id="charts">
                 <summary class="py-2" id="charts-n">The {CHART_COSTS.length} ready-made charts</summary>
                 {[...CHART_COSTS].sort((a, b) => b.back - a.back).map((c) => (
                     <div class="st py-2">
-                        <div><b>{c.label}</b><span class="what">{c.draws}</span><span class="what">{c.back ? `Without it, ${c.back} more stats can be Plus.` : 'Dropping it alone frees up nothing: other charts need the same stats.'}</span></div>
+                        <div><b>{c.label}</b><span class="what">{c.draws}</span><span class="what">{c.plus ? `Plus already. Free again, it would open ${c.back} more stats.` : c.back ? `Without it, ${c.back} more stats can be Plus.` : 'Dropping it alone frees up nothing: other charts need the same stats.'}</span></div>
                         <div class="btns two" role="group" aria-label={`Your vote on the chart ${c.label}`}>{Object.entries(CHART_VOTE).map(([k, t]) => <button type="button" class:list={['px-1', 'py-2', k === 'f' && 'F', k === 'p' && 'P', k === 'x' && 'R']} data-ch={c.key} data-v={k} aria-pressed="false">{t}</button>)}</div>
                         <div class="who" data-wc={c.key}></div>
                     </div>
                 ))}
             </details>
+            <div class="answer p-3 my-3" id="made-to-fit">
+                <div class="ahead">
+                    <div>
+                        <h4 class="mb-1">Made to fit</h4>
+                        <p class="mb-1"><b class="F" id="fit-n">{CHART_COSTS.filter((c) => !c.plus).length} charts</b></p>
+                    </div>
+                    <button type="button" class="px-3 py-2" data-start="fits">Use this</button>
+                </div>
+                <p class="mb-1">One tap sets your vote on all {TEAM_N} team stats: free are the 12 main numbers and what the charts you keep need, the rest is Plus. Nothing is left that doesn’t fit.</p>
+                <p class="dim mb-0">Change a chart, then tap it again. You can still change any stat after.</p>
+                <button type="button" class="t px-0 py-2" data-undo hidden>Undo that</button>
+            </div>
             <h3 class="mt-4 mb-1">Start from a whole answer</h3>
             <p class="dim mb-2">Six ways to split the {TEAM_N} team stats. The {COACH_FOLLOWS.length} coach columns that repeat a team stat follow along. Open one to see every stat in it. “Use this” fills your votes in, and you can change any of them after.</p>
             <div class="starts">{STAT_STARTS.map((a) => <SplitAnswer answer={a} suggested={a.id === 'main'} />)}</div>
@@ -93,7 +105,7 @@ const title = 'Free, Plus and Pro splits';
                     <optgroup label="Others"><option value="player">All player stats</option><option value="coach">All coach stats</option><option value="mixed">Every mixed stat you haven’t set</option></optgroup>
                 </select>
                 <div class="btns two"><button type="button" class="px-1 py-2 F" data-slice="f">Free</button><button type="button" class="px-1 py-2 P" data-slice="p">Plus</button><button type="button" class="px-1 py-2" data-slice="">Clear</button></div>
-                <button type="button" class="t px-0 py-2" id="undo" hidden>Undo that</button>
+                <button type="button" class="t px-0 py-2" data-undo hidden>Undo that</button>
             </div>
             <details class="cells" id="slice-in"><summary class="py-2" id="slice-n"></summary><p class="dim mb-0" id="slice-list"></p></details>
             <div class="fits my-3 p-3">
@@ -249,7 +261,7 @@ const title = 'Free, Plus and Pro splits';
 </GenericPage>
 
 <script>
-import { blank, chartKey, copyOf, draftOf, keptCharts, looseEnds, makeFit, merge, pastWanted, prune, setValue, valueOf, wanted, type Draft } from '../../admin/splitState';
+import { blank, chartKey, chartStart, copyOf, draftOf, keptCharts, looseEnds, makeFit, merge, pastWanted, prune, setValue, valueOf, wanted, type Chart, type Draft } from '../../admin/splitState';
 import type { SplitAnswers, SplitChange, SplitRecord } from '../../utils/splitVotes';
 
 type Item = { id: string; level: string; group: string; name: string; find: string };
@@ -257,7 +269,7 @@ type St = { k: string; base: string; side: string; cut: string; today: 'f' | 'p'
 type Question = { id: string; title: string; rec: string; options: Record<string, string> };
 const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
     me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
-    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; follows: [string, string][]; charts: { label: string; x: string; y: string }[];
+    stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; follows: [string, string][]; charts: Chart[];
     CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; PAST_VOTE: Record<string, string>; CHART_VOTE: Record<string, string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
 };
 const URL_ = '/admin/api/split-vote';
@@ -266,6 +278,7 @@ const all = (q: string) => [...document.querySelectorAll<HTMLElement>(`.splits $
 const byId = new Map(D.items.map((i) => [i.id, i]));
 const inGroup = Map.groupBy(D.items, (i) => i.group);
 const teamStats = D.stats.filter((s) => s.scope === 'team');
+const startOf = new Map(D.charts.map((c) => [chartKey(c), chartStart(c)]));
 const statOf = new Map(D.stats.map((s) => [s.k, s]));
 const inRow = Map.groupBy(D.stats, (s) => s.row);
 const inFam = Map.groupBy(D.stats, (s) => s.fam);
@@ -492,10 +505,12 @@ function paintStats() {
     for (const b of all('[data-ch]')) {
         const own = mine.charts[b.dataset.ch!];
         b.setAttribute('aria-pressed', String(own === b.dataset.v));
-        b.classList.toggle('by', !own && b.dataset.v === 'f');
+        b.classList.toggle('by', !own && b.dataset.v === startOf.get(b.dataset.ch!));
     }
     $('charts-n').textContent = `The ${D.charts.length} ready-made charts: you keep ${kept.length} free`;
-    for (const p of all('[data-live]')) p.textContent = kept.length === D.charts.length ? '' : `With the ${kept.length} charts you keep: ${answerFree(p.dataset.live!).size} free.`;
+    $('fit-n').textContent = `With the ${kept.length} charts you keep: ${answerFree('fits').size} free, ${teamStats.length - answerFree('fits').size} Plus`;
+    const asStarted = D.charts.every((c) => kept.includes(c) === !c.plus);
+    for (const p of all('[data-live]')) p.textContent = asStarted ? '' : `With the ${kept.length} charts you keep: ${answerFree(p.dataset.live!).size} free.`;
     ends = looseEnds(D.stats, (k) => levelIn(mine, k), D.names, kept).filter((e) => e.keys.some((k) => mine.stats[k]));
     $('fits-none').hidden = ends.length > 0;
     $('fits-none').textContent = any ? 'They do: nothing Plus can be worked out from something free, and offense matches defense.' : 'Once you pick, this points out what doesn’t fit, such as a Plus number that follows from two free ones.';
@@ -542,7 +557,7 @@ let before: Record<string, string> | null = null;
 function setStats(cells: St[], value: (k: string) => string | undefined) {
     before = { ...mine.stats };
     changedAll('stats', cells.map((c) => [c.k, value(c.k)]), 700);
-    $('undo').hidden = false;
+    for (const b of all('[data-undo]')) b.hidden = false;
     paint();
 }
 const sliceName = () => ($('slice') as unknown as { value: string }).value;
@@ -559,10 +574,10 @@ function showSlice() {
 }
 $('slice').addEventListener('change', showSlice);
 $('apart').addEventListener('change', siftStats);
-$('undo').addEventListener('click', () => {
+for (const u of all('[data-undo]')) u.addEventListener('click', () => {
     if (before) { const was = before; changedAll('stats', D.stats.map((s) => [s.k, was[s.k]]), 700); }
     before = null;
-    $('undo').hidden = true;
+    for (const b of all('[data-undo]')) b.hidden = true;
     paint();
 });
 /** The buttons of the stat section; false when the tap was on another one. */

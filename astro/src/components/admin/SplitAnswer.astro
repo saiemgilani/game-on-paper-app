@@ -1,7 +1,7 @@
 ---
 /** On /admin/splits: one whole answer for the team stats, with what it frees, what it locks and what does not fit. */
 import { CHART_PRESETS } from '../../utils/chartPresets';
-import { answerGaps, familyLists, TEAM_STATS, type STAT_STARTS } from '../../utils/splitStats';
+import { answerGaps, familyLists, FREE_CHARTS, TEAM_STATS, type STAT_STARTS } from '../../utils/splitStats';
 interface Props { answer: (typeof STAT_STARTS)[number]; suggested?: boolean }
 const { answer, suggested } = Astro.props;
 const free = new Set(answer.free);
@@ -12,7 +12,8 @@ const lists = [
     { title: `Turns Plus (${lost}): free in the chart builder today`, tone: 'P', families: familyLists((s) => !free.has(s.k) && s.today !== 'p') },
     { title: `Plus already (${already})`, tone: '', families: familyLists((s) => s.today === 'p') },
 ].filter((l) => l.families.length);
-const open = CHART_PRESETS.filter((c) => free.has(c.x) && free.has(c.y));
+const open = FREE_CHARTS.filter((c) => free.has(c.x) && free.has(c.y));
+const shut = CHART_PRESETS.filter((c) => c.plus).map((c) => c.label);
 const gaps = answerGaps(free);
 ---
 <div class="answer p-3">
@@ -36,7 +37,7 @@ const gaps = answerGaps(free);
                 </div>
             ))}
         </div>
-        <p class="mt-3 mb-1"><b>Ready-made charts:</b> {open.length === CHART_PRESETS.length ? 'all 14 still open for everyone.' : open.length ? `${open.length} of ${CHART_PRESETS.length} still open for everyone: ${open.map((c) => c.label).join(', ')}.` : 'none would open for everyone.'}</p>
+        <p class="mt-3 mb-1"><b>Ready-made charts:</b> {open.length === FREE_CHARTS.length ? `all ${open.length} free ones still open for everyone.` : open.length ? `${open.length} of ${FREE_CHARTS.length} free ones still open for everyone: ${open.map((c) => c.label).join(', ')}.` : 'none would open for everyone.'} Plus already: {shut.join(' and ')}.</p>
         <p class="mb-0"><b>Does it fit together?</b> {gaps.length ? '' : 'Yes.'}</p>
         {gaps.length > 0 && <ul class="mb-0 ps-3">{gaps.map((g) => <li>{g.why}</li>)}</ul>}
     </details>

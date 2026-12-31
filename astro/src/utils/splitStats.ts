@@ -91,7 +91,9 @@ export const STAT_SCOPES: { id: Scope; title: string; lead: string; families: St
 ];
 export const STATS: Stat[] = STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.flatMap((r) => r.cells)));
 
-const inCharts = new Set(CHART_PRESETS.flatMap((p) => [p.x, p.y]));
+/** The ready-made charts everyone can open; the rest are Plus. */
+export const FREE_CHARTS = CHART_PRESETS.filter((c) => !c.plus);
+const inCharts = new Set(FREE_CHARTS.flatMap((p) => [p.x, p.y]));
 const splitsShown = /^(EPAplay|success|yardsplay)_(off|def)_(pass|rush)$|^havoc_(off|def)$/;
 const moreLocked = /^EPA(drive|game)_|^start_position_margin$|^red_zone_success_|_strength_faced$/;
 /** Rows by the name `looseEnds` calls them. */
@@ -102,15 +104,15 @@ const teamKeys = new Set(TEAM_STATS.map((s) => s.k));
 /** What doesn't fit when `free` is free and every other team stat is Plus. */
 export function answerGaps(free: ReadonlySet<string>) {
     const coach = new Map<string, string>(COACH_FOLLOWS);
-    return looseEnds(STATS, (k) => { const t = coach.get(k) ?? k; return teamKeys.has(t) ? (free.has(t) ? 'f' : 'p') : null; }, STAT_NAMES, [...CHART_PRESETS]);
+    return looseEnds(STATS, (k) => { const t = coach.get(k) ?? k; return teamKeys.has(t) ? (free.has(t) ? 'f' : 'p') : null; }, STAT_NAMES, FREE_CHARTS);
 }
-const CHARTS = [...CHART_PRESETS];
-/** The main numbers and the ready-made charts, made to fit. */
-const fitting = makeFit(boardFree, STATS, STAT_NAMES, CHARTS);
-/** Each ready-made chart, what it draws, and how many stats the answer above could put in Plus without it. */
-export const CHART_COSTS = CHARTS.map((c) => ({
+const fit = (charts: typeof FREE_CHARTS) => makeFit(boardFree, STATS, STAT_NAMES, charts);
+/** The main numbers and the free ready-made charts, made to fit. */
+const fitting = fit(FREE_CHARTS);
+/** Each ready-made chart, what it draws, and how many stats rest on it: what the answer above could put in Plus without a free one, or would open with a Plus one. */
+export const CHART_COSTS = CHART_PRESETS.map((c) => ({
     ...c, key: chartKey(c), draws: [c.x, c.y].map((k) => TEAM_STATS.find((s) => s.k === k)!.label).join(' and '),
-    back: fitting.size - makeFit(boardFree, STATS, STAT_NAMES, CHARTS.filter((o) => o !== c)).size,
+    back: c.plus ? fit([...FREE_CHARTS, c]).size - fitting.size : fitting.size - fit(FREE_CHARTS.filter((o) => o !== c)).size,
 }));
 
 /** Whole answers for the team stats. `free` lists what stays free; every other team stat is Plus. `good` and `cost` are why and what it takes. */
@@ -121,11 +123,11 @@ export const STAT_STARTS = ([
     ['some', 'The 12 main numbers, plus pass, run and havoc', (s) => s.today === 'f' || splitsShown.test(s.k),
         'Adds EPA, success rate and yards per play on passes and on runs, and havoc rate, for offense and defense: how good is the pass game, the run game, the defense against each.',
         'The Offense and Defense boards would open those seven columns each, which Plus holds back there now.'],
-    ['fits', 'The main numbers and the ready-made charts, made to fit', (s) => fitting.has(s.k),
-        'The one answer with nothing to fix. All 14 ready-made charts work for everyone, offense always matches defense, and nothing Plus can be worked out from something free.',
+    ['fits', 'The main numbers and the free ready-made charts, made to fit', (s) => fitting.has(s.k),
+        `The one answer with nothing to fix. All ${FREE_CHARTS.length} free ready-made charts work for everyone, offense always matches defense, and nothing Plus can be worked out from something free.`,
         'It opens more than the charts need, because free numbers give others away: with EPA per play and plays free, total EPA is a multiplication.'],
-    ['charts', 'Only what the ready-made charts use', (s) => inCharts.has(s.k),
-        'All 14 ready-made charts keep working for everyone, and nothing else is free.',
+    ['charts', 'Only what the free ready-made charts use', (s) => inCharts.has(s.k),
+        `All ${FREE_CHARTS.length} free ready-made charts keep working for everyone, and nothing else is free.`,
         'The list is uneven, because it follows the charts. It has pass rate for the offense only, for example.'],
     ['more', 'The chart builder as it is, less 27 stats', (s) => s.today !== 'p' && !moreLocked.test(s.k),
         'Holds back EPA per drive, EPA per game, the red zone, strength of opponents and net starting field position. Visitors lose the least of any answer that adds to Plus.',

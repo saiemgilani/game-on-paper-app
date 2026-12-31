@@ -95,11 +95,13 @@ export const COACH_IS_TEAM: Record<string, string> = {
     'defense:def_epa_per_play': 'EPAplay_def', 'defense:def_success_rate': 'success_def', 'defense:def_explosive_rate': 'explosive_def',
 };
 
-export interface Chart { label: string; x: string; y: string }
+export interface Chart { label: string; x: string; y: string; /** Plus already, unless voted free */ plus?: true }
 /** A ready-made chart's key in the votes. */
 export const chartKey = (c: { x: string; y: string }) => `${c.x}~${c.y}`;
-/** The charts one person keeps free: all but those they put in Plus or remove. */
-export const keptCharts = (a: SplitAnswers, charts: Chart[]) => charts.filter((c) => (a.charts[chartKey(c)] ?? 'f') === 'f');
+/** Where a chart stands before a vote. */
+export const chartStart = (c: Chart) => (c.plus ? 'p' : 'f');
+/** The charts one person keeps free: all but those that are Plus already and those they put in Plus or remove. */
+export const keptCharts = (a: SplitAnswers, charts: Chart[]) => charts.filter((c) => (a.charts[chartKey(c)] ?? chartStart(c)) === 'f');
 
 /** `start` and the stats of `charts`, with everything else opened that they give away or that would leave one side out, until
  *  nothing contradicts. A coach column goes with the team stat it repeats. */

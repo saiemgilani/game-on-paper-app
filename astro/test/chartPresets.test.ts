@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { builderTeamAxis, isPlusBuilderMetric, lowerIsBetter } from '../src/utils/chartBuilder';
-import { CHART_PRESETS, chartSentence, presetUrl } from '../src/utils/chartPresets';
+import { CHART_PRESETS, chartSentence, isPlusPreset, presetUrl } from '../src/utils/chartPresets';
 
 const rows = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)).toString());
 const cfb = rows('team-summaries-cfb-2026-builder.json').data as Record<string, number | null>[];
@@ -16,6 +16,13 @@ describe('chart presets', () => {
         }
         expect(new Set(CHART_PRESETS.map((p) => `${p.x} ${p.y}`)).size).toBe(CHART_PRESETS.length);
         expect(new Set(CHART_PRESETS.map((p) => p.label)).size).toBe(CHART_PRESETS.length);
+    });
+    test('two of them are Plus as a pair, whichever way round', () => {
+        expect(CHART_PRESETS.filter((p) => p.plus).map((p) => p.label)).toEqual(['Pace and efficiency', 'Moving the ball and finishing']);
+        for (const p of CHART_PRESETS) { expect(isPlusPreset(p.x, p.y), p.label).toBe(!!p.plus); expect(isPlusPreset(p.y, p.x), p.label).toBe(!!p.plus); }
+        expect(isPlusPreset(null, undefined)).toBe(false);
+        const [a, b] = CHART_PRESETS.filter((p) => p.plus);
+        expect(isPlusPreset(a.x, b.y)).toBe(false);
     });
     test('links keep the league and season', () => {
         expect(presetUrl('nfl', 2025, CHART_PRESETS[0])).toBe('/nfl/charts/builder?season=2025&x=adj_off_epa&y=adj_def_epa');
