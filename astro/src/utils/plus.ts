@@ -222,17 +222,22 @@ export const CFB_BOARD_PLUS_FLAGS: Record<string, string> = {
     '/teams/compare': 'team-compare', '/nfl/teams/compare': 'team-compare', // past two teams
     '/schedule-strength': 'cfb-schedule-strength', // by side of the ball and what is left; the overall ranks are free
     '/play': 'cfb-daily-games', // the past days; today's games are free
-    '/yards': 'cfb-yards-projections', // the players' yards
     '/nfl/coordinators': 'nfl-coordinators', // what they had to work with
-    '/lines': 'cfb-line-board', // games still to come; graded games and the season's record are free
-    '/battles': 'cfb-unit-battles', // games still to come, as on /lines
-    '/against-the-spread': 'cfb-betting-record', // the coaches and the situations; the teams' records are free
-    '/win-totals': 'cfb-win-totals', // the likely range and the pick-a-number odds; the projected wins are free
+    '/battles': 'cfb-unit-battles', // games still to come; finished games are free
     '/roles': 'cfb-role-changes', // past the first five of each list
     '/field-matchup': 'cfb-field-matchup', // the starters and the edges; the group ranks are free
     // the What-If tools: one fixed answer free, the building and the full tables Plus
     '/playoff/formats': 'cfb-playoff-formats', '/schedule-swap': 'cfb-schedule-swap', '/rankings/build': 'cfb-rank-builder',
     '/realignment': 'cfb-realignment', '/conferences/paths': 'cfb-title-paths', '/milestones': 'cfb-milestones',
+};
+/**
+ * The football projections and lines, Plus from the first row: no teaser and no free part (owner 2026-12-31, "not the projections and
+ * lines, at all"), each with the flags that make it a page. A reader without Plus gets the Plus card once Plus launched (isPlusGatedPage);
+ * until then each page is as its own flag leaves it.
+ */
+export const PLUS_ONLY_PAGES: Record<string, string[]> = {
+    '/predictions': ['prediction-tracker'], '/nfl/predictions': ['prediction-tracker', 'nfl'],
+    '/lines': ['cfb-line-board'], '/against-the-spread': ['cfb-betting-record'], '/win-totals': ['cfb-win-totals'], '/yards': ['cfb-yards-projections'],
 };
 /** Football pages addressed by an id or a name, with the flags of their Plus parts; the first pattern a path matches is its own. */
 export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
@@ -325,7 +330,7 @@ function isGameWatchPage(path: string, enabled: (flag: string) => boolean): bool
  * every league (isGameFinderPage), the Team Season Finder (isTeamSeasonFinderPage), the game watch page (isGameWatchPage), the stat search (football's and basketball's), the all-time boards (football's and
  * basketball's), the Usage boards (isUsageBoardPage), the Form page (isFormPlusPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
- * rankings views (isPlusRankingsView; the poll table stays free), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
+ * rankings views (isPlusRankingsView; the poll table stays free), the football projections and lines (PLUS_ONLY_PAGES), the all-time leaders views (isAllTimeLeadersView), and the basketball depth pages (isBasketballPlusPage).
  * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
  * these pages out of Workers Caching while they are gated for everyone.
@@ -338,6 +343,8 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     // (and a category the board list lacks is the page's 404, never a sale either)
     const allTimeLeague = bballAllTimeBoardLeague(path);
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
+    const whole = PLUS_ONLY_PAGES[path.replace(/\/$/, '')];
+    if (whole) return isPlusLaunched(locals) && whole.every(on);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on) || isGameWatchPage(path, on)
@@ -433,11 +440,11 @@ export function bballPlusItems(enabled: (flag: string) => boolean): string[] {
  */
 export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, needs?: string][]> = {
     'before college football games, ': [
-        ['cfb-line-board', 'our lines'], ['cfb-unit-battles', 'the run and pass battles'], ['cfb-field-matchup', 'the starters across from each other'],
-        ['cfb-betting-record', "coaches' records against the spread and records by situation"], ['cfb-daily-games', 'the past days of the daily games'],
+        ['cfb-unit-battles', 'the run and pass battles'], ['cfb-field-matchup', 'the starters across from each other'],
+        ['cfb-daily-games', 'the past days of the daily games'],
     ],
     'for every college football team, ': [
-        ['cfb-win-totals', 'the likely range of wins and the chance of any number you pick'], ['cfb-schedule-strength', 'schedule strength by side of the ball'],
+        ['cfb-schedule-strength', 'schedule strength by side of the ball'],
         ['cfb-role-changes', 'the full list of players whose role grew or shrank'], ['cfb-team-styles', 'the full table of team styles'], ['cfb-travel', 'travel miles'],
         ['cfb-conference-compare', 'conferences compared by depth and head to head'], ['cfb-all-time-roster', 'the historic roster builder'],
     ],
@@ -464,6 +471,11 @@ export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, ne
         ['player-pass-direction', 'passing by direction'], ['cfb-player-careers', 'the career arc'], ['player-profile-tiles', 'the percentile profile'], ['cfb-player-schedule-adjustment', 'the defenses behind a schedule-adjusted number'],
     ],
 };
+/** How the Plus card names each page of PLUS_ONLY_PAGES (test/plusCard.test.ts holds the two together). */
+export const PLUS_ONLY_NAMES: [path: string, name: string][] = [
+    ['/lines', 'our spread, total and win chance beside the market'], ['/win-totals', 'win totals'], ['/yards', 'projected yards for teams and players'],
+    ['/against-the-spread', 'records against the spread'], ['/predictions', 'how our college picks have done'], ['/nfl/predictions', 'how our NFL picks have done'],
+];
 /** The card's line for each group of FOOTBALL_PLUS_PARTS with a part live for the viewer. */
 export function footballPlusLines(enabled: (flag: string) => boolean): string[] {
     return Object.entries(FOOTBALL_PLUS_PARTS).flatMap(([opening, parts]) => {
@@ -481,7 +493,9 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
     const nflBoards = PLUS_NFL_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled, 'nfl')).map((c) => PLUS_NFL_TEAM_BOARD_NAMES[c]);
     const luck = (['cfb', 'nfl'] as const).filter((l) => teamBoardLive('turnover-luck', Number.MAX_SAFE_INTEGER, enabled, l)).map((l) => l === 'cfb' ? 'college' : 'NFL');
     const bballLive = bballPlusParts(enabled);
+    const lines = PLUS_ONLY_NAMES.filter(([path]) => PLUS_ONLY_PAGES[path].every(enabled)).map(([, name]) => name);
     return [
+        ...(lines.length ? [`football projections and lines: ${listPhrase(lines)}`] : []),
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
         // the free team pages drop these for every viewer: Plus sells them on the Turnover Luck boards, not on those pages
@@ -506,7 +520,6 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('cfb-player-lists') ? ['the full lists of college football players by position'] : []),
         ...(enabled('cfb-position-rooms') ? ['the numbers and players behind each college football position room'] : []),
         ...(enabled('cfb-movers') ? ['the college football players changing most on Movers'] : []),
-        ...(enabled('cfb-yards-projections') ? ["college football players' projected yards each week"] : []),
         ...footballPlusLines(enabled),
         ...(enabled('nfl-coordinators') && enabled('nfl') ? ['the talent each NFL coordinator had and how the unit did against it'] : []),
         ...(enabled('cfb-season-review') || enabled('cfb-win-path') ? ['how many games each college football team deserved to win, on its season pages'] : []),

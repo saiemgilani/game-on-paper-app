@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
 import { turnoverLuckGated } from '../src/utils/fiveFactors';
-import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, CFB_BOARD_PLUS_FLAGS, FOOTBALL_PLUS_PAGES, FOOTBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
+import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, CFB_BOARD_PLUS_FLAGS, FOOTBALL_PLUS_PAGES, FOOTBALL_PLUS_PARTS, isPlusGatedPage, isPlusPlayerPath, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, plusMark, plusTeaserPage, PLUS_ONLY_NAMES, PLUS_ONLY_PAGES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
 import { STAR_LEAGUES } from '../src/utils/starredPlayers';
 
 /** Every flag on (Plus launched included) except `off`. */
@@ -31,8 +31,8 @@ const pieceOff = (l: string, bballFlag: string) => {
 
 /** The page or pages that carry each part of FOOTBALL_PLUS_PARTS: the lock must hold the part on every one of them. */
 const FOOTBALL_PART_PAGES: Record<string, string[]> = {
-    'cfb-line-board': ['/lines'], 'cfb-unit-battles': ['/battles'], 'cfb-field-matchup': ['/field-matchup'], 'cfb-betting-record': ['/against-the-spread'], 'cfb-daily-games': ['/play'],
-    'cfb-win-totals': ['/win-totals'], 'cfb-schedule-strength': ['/schedule-strength'], 'cfb-role-changes': ['/roles'], 'cfb-team-styles': ['/styles'], 'cfb-travel': ['/travel'],
+    'cfb-unit-battles': ['/battles'], 'cfb-field-matchup': ['/field-matchup'], 'cfb-daily-games': ['/play'],
+    'cfb-schedule-strength': ['/schedule-strength'], 'cfb-role-changes': ['/roles'], 'cfb-team-styles': ['/styles'], 'cfb-travel': ['/travel'],
     'cfb-conference-compare': ['/conference/sec'], 'cfb-all-time-roster': ['/all-time-roster'],
     'team-epa-timeline': ['/team/61', '/nfl/team/12', '/charts/team-epa', '/nfl/charts/team-epa'], 'team-history': ['/team/61/history', '/nfl/team/12/history'],
     'team-compare': ['/teams/compare', '/nfl/teams/compare'], 'nfl-team-tendencies': ['/nfl/year/2025/team/12'],
@@ -91,7 +91,8 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'college position rooms', plus: (off) => isPlusPlayerPath('/rooms', (f) => f === 'cfb-position-rooms' && !off.includes(f)), off: ['cfb-position-rooms'], words: /^the numbers and players behind each college football position room$/ },
     { what: 'college player lists', plus: (off) => isPlusPlayerPath('/players/positions/qb', (f) => f === 'cfb-player-lists' && !off.includes(f)), off: ['cfb-player-lists'], words: /^the full lists of college football players by position$/ },
     { what: 'college movers', plus: (off) => isPlusPlayerPath('/movers', (f) => f === 'cfb-movers' && !off.includes(f)), off: ['cfb-movers'], words: /^the college football players changing most on Movers$/ },
-    { what: 'college players\' yards', plus: (off) => isPlusPlayerPath('/yards', (f) => f === 'cfb-yards-projections' && !off.includes(f)), off: ['cfb-yards-projections'], words: /^college football players' projected yards each week$/ },
+    // the projections and lines: Plus whole, each page under every flag that makes it one
+    ...PLUS_ONLY_NAMES.flatMap(([path, name]) => PLUS_ONLY_PAGES[path].map((gone) => ({ what: `${path}, ${gone} off`, plus: page(path), off: [gone], words: new RegExp(`^football projections and lines: (.*(, | and ))?${words(name)}(,| and |$)`) }))),
     // the grouped football lines: every part is on the card exactly while its page's lock holds it
     ...Object.entries(FOOTBALL_PLUS_PARTS).flatMap(([opening, parts]) => parts.flatMap(([flag, name, needs]) => [flag, ...(needs ? [needs] : [])].map((gone) => ({
         what: `football ${flag}, ${gone} off`,
@@ -119,6 +120,24 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
 
 const csv = (items: string[]) => items.find((l) => l.startsWith('CSV export'));
 const myTeams = (items: string[]) => items.find((l) => l.startsWith('My teams'));
+
+describe('the football projections and lines (PLUS_ONLY_PAGES)', () => {
+    const paths = Object.keys(PLUS_ONLY_PAGES);
+    test('every one is named on the card', () => expect(PLUS_ONLY_NAMES.map(([p]) => p).sort()).toEqual([...paths].sort()));
+    test.each(paths)('%s: gated whole once Plus launched, with no teaser, and untouched before', (path) => {
+        const on = { flagOverrides: flagsBut([]) }, before = { flagOverrides: flagsBut(['gop-plus']) };
+        for (const p of [path, `${path}/`]) {
+            expect(isPlusGatedPage(p, on), p).toBe(true);
+            expect(plusTeaserPage(p, on), p).toBe(false);
+            expect(isPlusGatedPage(p, before), p).toBe(false);
+        }
+        expect(plusMark(path, on)).toBe(' (Plus)');
+        expect(plusMark(path, before)).toBe('');
+    });
+    test('the basketball trackers stay as they are', () => {
+        for (const l of ['nba', 'wnba', 'mbb', 'wbb']) expect(isPlusGatedPage(`/${l}/predictions`, { flagOverrides: flagsBut([]) }), l).toBe(false);
+    });
+});
 
 describe('the Plus card (plusCardItems)', () => {
     test('ACC-2026-0177: the pages lead, and the CSV export comes last, for personal use', () => {

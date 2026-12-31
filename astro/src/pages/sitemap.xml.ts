@@ -208,11 +208,11 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-bracket-picker'] === 'on') out.push({ loc: '/playoff/pick', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-playoff-formats'] === 'on') out.push({ loc: '/playoff/formats', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-schedule-swap'] === 'on') out.push({ loc: '/schedule-swap', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-line-board'] === 'on') out.push({ loc: '/lines', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-betting-record'] === 'on') out.push({ loc: '/against-the-spread', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-win-totals'] === 'on') out.push({ loc: '/win-totals', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-line-board'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/lines', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-betting-record'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/against-the-spread', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-win-totals'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/win-totals', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'nfl' && FLAGS['nfl-coordinators'] === 'on') out.push({ loc: '/nfl/coordinators', lastmod: today, changefreq: 'weekly', priority: '0.5' });
-        if (league === 'cfb' && FLAGS['cfb-yards-projections'] === 'on') out.push({ loc: '/yards', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-yards-projections'] === 'on' && FLAGS['gop-plus'] !== 'on') out.push({ loc: '/yards', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-schedule-strength'] === 'on') out.push({ loc: '/schedule-strength', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-roster-continuity'] === 'on') out.push({ loc: '/continuity', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-field-matchup'] === 'on') out.push({ loc: '/field-matchup', lastmod: today, changefreq: 'weekly', priority: '0.5' });

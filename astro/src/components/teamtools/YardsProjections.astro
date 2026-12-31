@@ -1,13 +1,12 @@
 ---
 /**
  * Projected yards (/yards, 'cfb-yards-projections'): one week's games between FBS teams, each team's passing or rushing yards or its main
- * passers, runners and receivers, with the season average, an 80% range and, once the game is over, what happened. The player lists are a
- * Plus section (utils/plus.ts CFB_BOARD_PLUS_FLAGS). utils/yardsProjection.ts computes; routes/seasonTools.ts reads.
+ * passers, runners and receivers, with the season average, an 80% range and, once the game is over, what happened. The page is
+ * Plus's alone once Plus sells (utils/plus.ts PLUS_ONLY_PAGES). utils/yardsProjection.ts computes; routes/seasonTools.ts reads.
  */
 import Lead from './Lead.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import FreshnessStamp from '../FreshnessStamp.astro';
-import PlusTeaser from '../plus/PlusTeaser.astro';
 import TeamLink from './TeamLink.astro';
 import type { YardsProps } from '../../routes/seasonTools';
 import { sdvIngestStamp } from '../../resources/sdv';
@@ -21,7 +20,7 @@ import { teamAbbr } from '../../utils/teams';
 import { YARDS_MIN_GAMES, YARDS_VIEWS, type YardsView } from '../../utils/yardsProjection';
 
 type Props = YardsProps;
-const { season, seasons, view, conference, conferences, locked, board } = Astro.props;
+const { season, seasons, view, conference, conferences, board } = Astro.props;
 const stamp = board ? freshnessStamp(await sdvIngestStamp('cfb', 'player_box')) : null;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -53,9 +52,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-yards-projections">
         <h1 class="fs-3 m-0">{title}</h1>
-        <Lead text={board ? `How many yards each college football team${locked ? '' : ' and its main players'} should gain in Week ${board.week}, with a likely range.` : description}>Regular-season games between FBS teams, from the games and ratings before each one.</Lead>
+        <Lead text={board ? `How many yards each college football team and its main players should gain in Week ${board.week}, with a likely range.` : description}>Regular-season games between FBS teams, from the games and ratings before each one.</Lead>
         {/* no data-intro: Compact view must not hide that the list is cut */}
-        {board && !locked && cut > 0 && <p class="m-0 mb-2 text-muted text-small" data-warn id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.players ? view.label.toLowerCase() : who}.`}</p>}
+        {board && cut > 0 && <p class="m-0 mb-2 text-muted text-small" data-warn id="yards-more">{`The ${SHOWN} highest are listed, of ${board.lines.length}. Pick a conference to see all of its ${view.players ? view.label.toLowerCase() : who}.`}</p>}
         <FreshnessStamp stamp={stamp} />
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="yards-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
@@ -78,8 +77,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
         </div>
         {board === null && <p class="text-muted" id="yards-unavailable">The {season} projections are temporarily unavailable. Please try again shortly.</p>}
         {board === undefined && <p class="text-muted" id="yards-empty">The {season} projections start once teams have played {YARDS_MIN_GAMES} games.</p>}
-        {board && locked && <PlusTeaser inPanel id="yards-plus" rest={`each team's main ${view.label.toLowerCase()} in Week ${board.week}, with their projected yards,`} />}
-        {board && !locked && (
+        {board && (
             <Fragment>
                 {board.record && <p class="mb-2 text-small" id="yards-record">{`Week ${board.week}: `}<b class="numeral">{board.record.inside} of {board.record.of}</b>{` ${who}${conference ? ' in all conferences' : ''} finished inside their range.`}</p>}
                 <div class="table-responsive" tabindex="0" role="region" aria-label={`${view.label} projections`}>

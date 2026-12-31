@@ -8,7 +8,6 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
-import { PLUS_OPEN, checkFreePart, tableRows } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -254,35 +253,5 @@ describe('the pages', () => {
         const { page, astro } = await show(path);
         expect(astro.response.status).toBe(200);
         expect(shown(page)).toMatch(/No 2026 (lines|game with a line has finished) ?/);
-    });
-});
-
-describe('once Plus opened, a reader without it', () => {
-    const free = async (path: string) => {
-        const [, Page, prepare] = PAGES.find(([p]) => path.split('?')[0] === p)!, r = request(path);
-        r.astro.locals = { ...PLUS_OPEN };
-        const props = await prepare(r.astro) as any;
-        expect(held(r.cache)).toBe(true);
-        return { props, page: await html(Page, props, path) };
-    };
-    test('/lines: a graded week whole, and no game still to come', async () => {
-        const past = await free('/lines?season=2024&week=8');
-        expect(past.page).toBe((await show('/lines?season=2024&week=8')).page);
-        const now = await free('/lines'), whole = await show('/lines');
-        expect(whole.props.week.games.some((g: any) => g.state !== 'final')).toBe(true);
-        checkFreePart(now.page, whole.page, 'lines-plus');
-        for (const w of now.props.board.weeks) for (const g of w.games) expect(g.state, g.id).toBe('final');
-    });
-    test('/against-the-spread: team records, without situations or coaches', async () => {
-        const team = '/against-the-spread?season=2024', one = await free(`${team}&sort=home`), whole = await show(team);
-        checkFreePart(one.page, whole.page, 'bets-plus');
-        expect(tableRows(one.page, 'bets-table')).toHaveLength(tableRows(whole.page, 'bets-table').length);
-        expect(one.props.board.rows.every((r: any) => r.splits === null)).toBe(true);
-        for (const by of ['coach', 'situation']) {
-            const { props, page } = await free(`${team}&by=${by}`);
-            checkFreePart(page, whole.page, 'bets-plus');
-            expect([props.board.rows, props.board.situations]).toEqual([[], []]);
-            expect(page).not.toMatch(/id="bets-(table|situations)"/);
-        }
     });
 });
