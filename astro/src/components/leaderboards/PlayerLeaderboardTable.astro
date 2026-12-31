@@ -31,6 +31,8 @@ type Props = { category: string; metric: string;
          *  non-qualifiers All Players lists under the divider (empty for Qualified) */
         /** the unfiltered read `rows` was cut from, when the page has it: rank ties are read from it, not from `rows` */
         tiePool?: SDVPlayerSummary[];
+        /** without Plus (set by the page): the only metric columns shown, and of a past season its first `limit` rows */
+        main?: string[]; limit?: number
         v2?: { averages: LeagueAverageIndex; partial: SDVPlayerSummary[]; partialNote: string; boardRows: number } }
     /** the all-time board (S17): always passes its rows, which span seasons, so Rk is the position,
      *  a Season column joins, and links open each row's own season */
@@ -75,10 +77,12 @@ const positionTies = allTime || (nfl && consistency && qualifiers !== undefined)
 const positionRk = positionTies ? allTimeRanks(content.map((p) => parseFloat(retrieveValue(p, metric)))) : [];
 // the rank-ramp fallback's pool: every row the board ranks, a teaser's too
 const rampPool = content.length;
-if (props.allTime && props.limit !== undefined) content = content.slice(0, props.limit);
+if (props.limit !== undefined) content = content.slice(0, props.limit);
 
 // the all-time board drops what its league hides (NFL Catch %); the season boards show every column
-const columns = allTime ? allTimeMetrics(category, Astro.locals.league ?? 'cfb', box) : playerMetricsFor(category, consistency, box);
+const every = allTime ? allTimeMetrics(category, Astro.locals.league ?? 'cfb', box) : playerMetricsFor(category, consistency, box);
+const main = props.allTime ? undefined : props.main;
+const columns = main ? Object.fromEntries(Object.entries(every).filter(([k]) => main.includes(k))) : every;
 // the glossary's copy is the college one, so the NFL boards have their own ('nfl-metric-help', utils/nflMetricHelp.ts)
 const help = isFeatureEnabled('metric-help', Astro.locals) && (!nfl || isFeatureEnabled('nfl-metric-help', Astro.locals));
 const helpFor = ['football', nfl ? 'nfl' : undefined] as const;

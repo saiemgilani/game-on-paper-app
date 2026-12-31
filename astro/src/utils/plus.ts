@@ -79,9 +79,34 @@ export const isPlusTeamBoardPath = (path: string): boolean => plusTeamBoard(path
 
 /** The rows a teaser shows before the Plus card (the board's top rows, in the order the board sorts them). */
 export const PLUS_TEASER_ROWS = 5;
+/** The rows of the talent, roster, position room and draft boards that stay free (owner 2026-12-31). */
+export const PLUS_TOP_ROWS = 10;
+/** The rows of a past season's player or team board that stay free (owner 2026-12-31); this season's boards are whole. */
+export const PLUS_PAST_ROWS = 25;
 /** A teaser cuts a board only when it has more qualifying rows than it shows; a shorter board is shown whole, with no card or paywall markup. */
-export function teaserCutsBoard(qualifyingRows: number): boolean {
-    return qualifyingRows > PLUS_TEASER_ROWS;
+export function teaserCutsBoard(qualifyingRows: number, rows = PLUS_TEASER_ROWS): boolean {
+    return qualifyingRows > rows;
+}
+
+/**
+ * The columns of the season stats boards that stay free (owner 2026-12-31, "main columns"); every other column, and sorting by it, is
+ * Plus. The first is the free board's own sort. A board that is not here has no column limit.
+ */
+export const PLAYER_MAIN_COLUMNS: Record<string, string[]> = {
+    passing: ['EPAplay', 'dropbacks', 'sack_adj_yards'], rushing: ['EPAplay', 'plays', 'yards'], receiving: ['EPAplay', 'comp', 'yards'],
+};
+export const TEAM_MAIN_COLUMNS: Record<string, string[]> = {
+    differential: ['net_adj_epa', 'EPAplay_margin', 'yardsplay_margin', 'success_margin'],
+    offensive: ['adj_off_epa', 'EPAplay_off', 'yardsplay_off', 'success_off'], defensive: ['adj_def_epa', 'EPAplay_def', 'yardsplay_def', 'success_def'],
+};
+/** The season stats boards those lists are for, in both leagues; a bare /teams or /players is the first of each. */
+const STATS_BOARD = /^(?:\/nfl)?\/year\/(\d{4})\/(?:teams(?:\/(?:differential|offensive|defensive))?|players(?:\/(?:passing|rushing|receiving))?)\/?$/;
+/** What narrows a stats board to some of its rows: with it a past season's free top 25 would be 25 of each. */
+const STATS_FILTERS = ['conference', 'tier', 'class', 'week', 'qualified'];
+/** Where a reader without Plus goes instead of a filtered past season's board: that season's own board. Null: the page is theirs as asked. */
+export function plusFreeView(path: string, query: URLSearchParams): string | null {
+    const m = STATS_BOARD.exec(path);
+    return m && Number(m[1]) < METRIC_YEAR && STATS_FILTERS.some((f) => query.has(f)) ? path : null;
 }
 
 /**
@@ -109,7 +134,8 @@ function paidTeamSelection(path: string, query: URLSearchParams, live: (flag: st
 /**
  * The all-time views of the leaders boards (ACC-2026-0450, owner 2026-12-22, "All-time in Plus"; one season stays free): Team
  * Leaders over every season or by program, Special Teams over every season, and the coach boards' ?view=seasons (their
- * careers stay free). The page's own parser reads the query, so a season or view the page does not list, which it answers
+ * careers stay free). Team Leaders' one-season view is every column of every past season, so once Plus launched it is Plus too (owner
+ * 2026-12-31, isPlusGatedPage). The page's own parser reads the query, so a season or view the page does not list, which it answers
  * with its all-time board, is gated too.
  */
 function isAllTimeLeadersView(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
@@ -130,7 +156,7 @@ export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagO
     const on = (flag: string) => isFeatureEnabled(flag, locals);
     return on('plus-teasers') && !paidTeamSelection(path, query, on)
         && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isFormPlusPage(path, on) || isPlusRankingsView(path, query, on)
-            || isAllTimeLeadersView(path, query, on));
+            || isAllTimeLeadersView(path, query, on) || isTeamLeadersPath(path, on));
 }
 
 /**
@@ -253,6 +279,7 @@ export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
     [/^\/year\/\d{4}\/team\/\d+\/?$/, ['similar-team-seasons']], // past the first few
     [/^\/nfl\/year\/\d{4}\/team\/\d+\/?$/, ['similar-team-seasons', 'nfl-team-tendencies']],
     [/^\/conference\/[^/]+\/?$/, ['cfb-conference-compare']],
+    [STATS_BOARD, ['gop-plus']], // the extra columns, and a past season past its first rows
     [/^\/head-coaches\/(?!records\/?$)[^/]+\/?$/, ['cfb-coach-wins']], // a career's wins above expected
 ];
 
@@ -349,6 +376,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on) || isFormPlusPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on) || isTeamSeasonFinderPage(path, on) || isGameWatchPage(path, on)
         || isPlusRankingsView(path, query, on) || isAllTimeLeadersView(path, query, on) || paidTeamSelection(path, query, on)
+        || (isPlusLaunched(locals) && isTeamLeadersPath(path, on))
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
