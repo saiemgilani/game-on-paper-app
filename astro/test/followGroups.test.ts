@@ -101,6 +101,29 @@ describe('the scoreboard', () => {
         expect(order(phone(doc))).toEqual(phoneWas);
         expect(order(cards(doc))).toEqual(cardsWas);
     });
+    test("the phone list's Finished line stays over the finished games left below the followed ones", () => {
+        const doc = new JSDOM(page).window.document, slots = [...phone(doc).querySelectorAll('.gb-slot')], line = doc.createElement('h5');
+        line.id = 'finished-games';
+        line.textContent = 'Finished';
+        slots.at(-1)!.parentElement!.insertBefore(line, slots.at(-1)!);
+        initFollows(doc, () => memory());
+        const was = order(phone(doc)), at = was.indexOf('Finished'), conferences = followConferences(events, 2026);
+        const of = (game: string) => conferences.find((c) => c.teams.some((t) => game.split('@').includes(t)))!;
+        const first = was.find((x) => x.includes('@'))!, over = was.slice(at + 2);
+        expect(at).toBeGreaterThan(0);
+        tick(doc, `c:${of(first).id}`, true);
+        const now = order(phone(doc));
+        expect(now[1]).toBe(first);
+        const left = now.slice(now.indexOf('Finished') + 2);
+        expect(left).toEqual(over.filter((g) => !now.slice(0, now.indexOf('Finished')).includes(g)));
+        expect(now.filter((x) => x === 'Finished')).toHaveLength(left.length ? 1 : 0);
+        tick(doc, `c:${of(first).id}`, false);
+        expect(order(phone(doc))).toEqual(was);
+        applyMyTeams(doc, new Set(first.split('@')), true);
+        expect(line.hidden).toBe(true);
+        applyMyTeams(doc, new Set(over[0].split('@')), true);
+        expect(line.hidden).toBe(false);
+    });
     test('the kept list is applied on load, and a conference not on this page stays followed', () => {
         const store = memory('{"c":["8","5"],"r":["52-2633"]}');
         const { doc } = open(page, store);

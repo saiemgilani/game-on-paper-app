@@ -359,6 +359,12 @@ export interface Controls {
 
 const pick = <T extends string | number>(list: readonly T[], v: string | null, dflt: T): T => list.find((x) => String(x) === v) ?? dflt;
 
+/** The board and team group a URL opens on: an unknown one, or one this viewer has no page for, is the league's first. */
+export function boardAsked(sp: URLSearchParams, league: BasketballLeague, war: boolean, bpmOnly: boolean): { board: Board; group: TeamGroup } {
+    const first = defaultBoard(league, bpmOnly);
+    return { board: pick(boardsFor(war).filter((b) => b !== 'impact' || first === 'impact'), sp.get('board'), first), group: pick(TEAM_GROUPS, sp.get('group'), 'ratings') };
+}
+
 /**
  * The URL's controls: every one whitelisted. An unknown basis is never passed on: it resolves to the board's default and
  * `basisFallback` names what was asked (a typo or a basis this board has no columns for), so nothing falls through silently.
@@ -368,9 +374,7 @@ const pick = <T extends string | number>(list: readonly T[], v: string | null, d
  * college, whose impact board is RAPM alone, starts on the teams board (defaultBoard).
  */
 export function parseControls(sp: URLSearchParams, league: BasketballLeague, pctAvailable: (spec: BoardSpec, basis: Basis) => boolean, war = false, rows?: readonly Record<string, unknown>[], bpmOnly = false, wnbaCurrent = false): Controls {
-    const first = defaultBoard(league, bpmOnly);
-    const board = pick(boardsFor(war).filter((b) => b !== 'impact' || first === 'impact'), sp.get('board'), first);
-    const group = pick(TEAM_GROUPS, sp.get('group'), 'ratings');
+    const { board, group } = boardAsked(sp, league, war, bpmOnly);
     const unit = pick(UNIT_SIZES, sp.get('unit'), 5);
     const impact = bpmOnly ? 'measures' : pick(impactViewsFor(league, wnbaCurrent), sp.get('impact'), 'measures');
     const spec = boardSpec(board, league, group, impact, bpmOnly);

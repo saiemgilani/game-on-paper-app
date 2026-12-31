@@ -82,6 +82,10 @@ describe('the glossary', () => {
             expect(h1(html)?.replaceAll('&#39;', "'")).toBe(`${name} Advanced Stats Glossary`);
             expect(own.length, league).toBeGreaterThan(20);
             expect(new Set(own).size).toBe(own.length);
+            for (const flags of [{}, { 'bball-impact': false }]) {
+                const copy = await page({ league, flagOverrides: flags } as Partial<App.Locals>);
+                for (const [, letter] of copy.matchAll(/href=['"]#(glossary-section-\w)/g)) expect(copy, `${league} ${letter}`).toMatch(new RegExp(`id=["']${letter}["']`));
+            }
             expect(own.some((t) => /havoc|line-yards|stuff-rate/.test(t)), league).toBe(false);
             expect(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).not.toContain('College Football Advanced Stats Glossary');
         }

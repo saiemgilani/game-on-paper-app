@@ -103,7 +103,7 @@
         ctrl?.abort();
         const request = new AbortController();
         ctrl = request;
-        let next: Hit[] = [];
+        let tools: Hit[] = [], next: Hit[] = [];
         // an admin's per-request ?admin_view= / ?flags= go to the API, or the box an override
         // rendered would 404, and onto every hit, or a hit the override surfaced would lead
         // to a gated 404 (the middleware reads them only for an admin session)
@@ -115,22 +115,28 @@
             failed = false;
             open = true;
         }
+        active = -1;
+        // Teams, players and games never wait for the page list; an Enter does, the first time, since a page comes first.
         const reading = readPages();
-        if (reading && !missed) {
-            await reading;
-            if (request.signal.aborted) return;
-        }
-        const tools = toolSearch(document, term, pages).map(h => ({ ...h, href: carryAdminParams(h.href, page) }));
-        if (tools.length) {
-            hits = tools;
+        let landed = false, waiting = !!reading && !missed;
+        /** Shows what has answered so far; true when a waiting Enter was followed. */
+        const show = (): boolean => {
+            const found = waiting ? [] : toolSearch(document, term, pages).map(h => ({ ...h, href: carryAdminParams(h.href, page) }));
+            if (active >= 0) active += found.length - tools.length;
+            tools = found;
+            if (!tools.length && (!landed || (waiting && !next.length))) return false; // no "no matches" before both have answered
+            hits = [...tools, ...next];
             answered = term;
-            active = -1;
-            if (goWhenAnswered) {
-                goWhenAnswered = false;
-                go(tools[0].href);
-                return;
-            }
-        }
+            if (!goWhenAnswered || waiting || !(landed || tools.length)) return false;
+            goWhenAnswered = false;
+            if (hits[0]) go(hits[0].href);
+            return !!hits[0];
+        };
+        void reading?.then(() => {
+            waiting = false;
+            if (!request.signal.aborted) show();
+        });
+        if (show()) return;
         let available = false;
         const url = carryAdminParams(`/api/search?${new URLSearchParams({ q: term, league })}`, page);
         try {
@@ -144,13 +150,8 @@
         }
         if (request.signal.aborted) return;
         failed = !available && !!document.querySelector('.task-ready #task-navigation');
-        hits = [...tools, ...next];
-        answered = term;
-        if (!tools.length) active = -1;
-        if (goWhenAnswered) {
-            goWhenAnswered = false;
-            if (next[0]) go(next[0].href);
-        }
+        landed = true;
+        show();
     }
 
     // A tap or click on a result is a link, which Footer.astro keeps on /preview; Enter

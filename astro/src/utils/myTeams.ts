@@ -108,6 +108,15 @@ export function hide(el: HTMLElement, off: boolean) {
     else el.style.removeProperty('display');
 }
 
+/** The phone scoreboard's "Finished" line ('easy-read') shows only over a game that shows. */
+export function showFinishedLine(doc: Document, games: ReadonlyMap<HTMLElement, unknown>) {
+    const line = doc.getElementById('finished-games');
+    if (!line) return;
+    let n = line.nextElementSibling as HTMLElement | null;
+    while (n && !(games.has(n) && !n.hidden)) n = n.nextElementSibling as HTMLElement | null;
+    hide(line, !n);
+}
+
 /** Show or hide every game (and the phone list's empty kickoff headers and empty status sections); returns how many show. */
 export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering: boolean, games = gamesOnPage(doc)): number {
     let shown = 0;
@@ -123,6 +132,7 @@ export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering
         }
         hide(h, filtering && !any);
     });
+    showFinishedLine(doc, games);
     // the basketball scoreboard's status sections (Live / Final / Upcoming): one with no game left showing goes too, with
     // its link in the jump bar, and the bar itself once every link in it is hidden (no empty landmark)
     const sectionIds = new Set<string>();

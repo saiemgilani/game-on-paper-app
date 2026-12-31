@@ -15,9 +15,10 @@ import type { GlossaryEntry } from '../../resources/glossary';
 // 'easy-read': a basketball league's copy is the terms its own pages use for this viewer, not football's
 const hoops = sportOf(Astro.locals.league ?? 'cfb') === 'basketball' && isFeaturePublic('easy-read', Astro.locals);
 const seen = (e: GlossaryEntry) => e.leagues?.includes(Astro.locals.league!) && (!e.flag || isFeatureEnabled(e.flag, Astro.locals));
-const glossary = hoops
-    ? new Map([...generateGlossaryItems(true)].map(([k, es]) => [k, es.filter(seen)] as const).filter(([, es]) => es.length))
-    : generateGlossaryItems();
+const own = hoops ? new Map([...generateGlossaryItems(true)].map(([k, es]) => [k, es.filter(seen)] as const).filter(([, es]) => es.length)) : null;
+// a link to a letter this copy has no term under is plain words
+const linked = (text: string) => text.replace(/<a href='#glossary-section-(\w)'>(.*?)<\/a>/g, (whole, letter: string, words: string) => (own!.has(letter) ? whole : words));
+const glossary = own ? new Map([...own].map(([k, es]) => [k, es.map((e) => ({ ...e, definition: linked(e.definition) }))])) : generateGlossaryItems();
 // Keep the canonical page's search title. The NFL copy sets its league before rendering this shared route.
 const pageLeague = LEAGUES[Astro.locals.league ?? 'cfb'];
 const footballLeague = Astro.locals.league === 'nfl' ? LEAGUES.nfl : LEAGUES.cfb;

@@ -16,6 +16,11 @@ describe('pageLead', () => {
         expect(lead('nba', '/leaderboards?board=teams')).toBe(lead('nba', '/leaderboards?board=teams&group=ratings'));
         expect(lead('nba', '/leaderboards?board=lineups')).toMatch(/groups of players/);
         expect(lead('nba', '/leaderboards')).not.toBeNull();
+        // the board that shows: an unknown group is Ratings, and a board the viewer has no page for is the first one
+        expect(lead('nba', '/leaderboards?board=teams&group=unknown')).toBe(lead('nba', '/leaderboards?board=teams'));
+        const war = (on: boolean) => pageLead('nba', '/leaderboards', new URLSearchParams('board=value'), { league: 'nba', flagOverrides: { 'bball-war-boards': on } } as unknown as App.Locals);
+        expect(war(false)).toBe(lead('nba', '/leaderboards?board=impact'));
+        expect(war(true)).not.toBe(war(false));
         expect(lead('cfb', '/')).toBeNull();
         expect(lead('nba', '/team/13')).toBeNull();
     });

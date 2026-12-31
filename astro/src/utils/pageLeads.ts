@@ -5,8 +5,8 @@
  * /leaderboards) is named by its `board` and `group`. Write for someone who has never seen the page: no seasons or counts that change.
  */
 import { isBasketball, type League } from './league';
-import { isPlusClosed } from './features';
-import { defaultBoard } from './leaderboards';
+import { isFeatureEnabled, isPlusClosed } from './features';
+import { boardAsked } from './leaderboards';
 import { pageKey } from './siteMenu';
 
 const NAMES: Record<League, string> = { cfb: 'college football', nfl: 'NFL', nba: 'NBA', wnba: 'WNBA', mbb: "men's college basketball", wbb: "women's college basketball" };
@@ -155,8 +155,8 @@ export function pageLead(league: League, path: string, query: URLSearchParams, v
     const at = pageKey(path);
     let key = at;
     if (at === '/leaderboards' && isBasketball(league)) {
-        const board = query.get('board') || defaultBoard(league, isPlusClosed(viewer));
-        key = `${at}?board=${board}${board === 'teams' ? `&group=${query.get('group') || 'ratings'}` : ''}`;
+        const { board, group } = boardAsked(query, league, isFeatureEnabled('bball-war-boards', viewer), isPlusClosed(viewer));
+        key = `${at}?board=${board}${board === 'teams' ? `&group=${group}` : ''}`;
     }
     const lead = leads[key] ?? leads[at.replace(/\/[^/]+$/, '/*')];
     return lead ? lead.replaceAll('{league}', NAMES[league]) : null;
