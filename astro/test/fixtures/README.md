@@ -3581,3 +3581,18 @@ local HTTP page on December 28, 2026. The response sent
 `Content-Security-Policy-Report-Only: script-src 'none'; report-uri /csp-report`
 and an inline script on line one. The query string is a test marker for
 checking that only the path reaches application logs.
+
+## `play-finder.json`
+Real plays for Play Finder (ACC-2026-0373 step 6): three Georgia games of 2025 (at Tennessee, the SEC championship and the Sugar Bowl,
+540 rows) and two Green Bay games of 2025 (both at Chicago, regular season and playoffs, 380 rows). `playFields` names the columns of
+each play's row; `test/helpers/playFinderAnswers.ts` expands them to the GraphQL answer the page reads.
+
+**Provenance (2026-12-30):** built, not captured (no Data API key where it was made), from the published release files, whole games, no
+hand edits: `play_by_play_2025.parquet` of `espn_cfb_pbp` and `espn_nfl_pbp`, and `cfb_schedule_2025.parquet` of `espn_cfb_schedules`. The
+NFL games' kickoffs are those in `best-games-nfl-2025.json.gz`. Floats are rounded to 4 decimals. The NFL files have no neutral-site
+column, so `neutralSite` is null there.
+
+**Used by:** `test/playFinder.test.ts`.
+
+**To regenerate:** send `PLAY_FINDER_DOCUMENT` (`src/features/playFinder/data.ts`) for CFB 2025 team 61 and NFL 2025 team 9, and keep
+games 401752705, 401777351, 401769073, 401772613 and 401772981. The test pins counts of these rows.

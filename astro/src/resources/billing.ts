@@ -13,7 +13,8 @@ import { recordOrNull } from '../utils/record';
 //
 // Secrets: STRIPE_SECRET_KEY (a restricted key is enough: Checkout Sessions write, Customer Portal write,
 // Subscriptions write and Customers write (an email change, resources/account.ts), Invoices read (also the invoice
-// a refund or dispute paid, invoice_payments), Prices read, PaymentMethods read), STRIPE_WEBHOOK_SECRET. Until both are set the routes answer 503 or
+// a refund or dispute paid, invoice_payments), Prices read, PaymentMethods read; the admin Revenue tab also wants Charges
+// (refunds) read and Disputes read, and says so without them), STRIPE_WEBHOOK_SECRET. Until both are set the routes answer 503 or
 // "unavailable" and nothing else changes.
 
 import { env } from 'cloudflare:workers';

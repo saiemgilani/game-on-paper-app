@@ -150,6 +150,7 @@ export const samples: Sample[] = [
     policy('Football transfer fit search', '/pro/fit', 'pro-football-fit'),
     policy('Football transfer fit report', '/pro/fit/4433971', 'pro-football-fit'),
     policy('Roster budget', '/pro/budget', 'pro-budget'),
+    policy('Play Finder', '/pro/plays', 'play-finder'),
     policy('Saved board', '/pro/board'),
     policy('Player export', '/pro/export'),
     policy('Program report', '/pro/roles/team/333'),
