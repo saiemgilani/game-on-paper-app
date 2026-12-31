@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/compare?ids=1629008,1641730&season=2026": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nba/players/1629029?season=2027": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-compare",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "Basketball player compare (BB-G13) inside each league's flag: /<league>/players/compare?ids=a,b&season=N, football's compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is today's, byte for byte.",
  "manifest": {
@@ -31,7 +31,7 @@
    "wbb/player_box"
   ],
   "sources": [
-   "the player page's reads (bball-impact, bball-war, shooting)"
+   "the player page's reads (bball-impact, bball-war, shooting, the player's shots and the league's squares)"
   ],
   "prs": [
    470
@@ -65,7 +65,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:08:44.663381+00:00",
+     "ingested_at": "2026-12-31T15:07:48.518042+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -73,7 +73,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:28:08.346358+00:00",
+     "ingested_at": "2026-12-31T15:25:42.755037+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -82,13 +82,19 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026",
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -97,6 +103,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -132,12 +144,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2778 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2866 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2294.0260500000004,
+     "cls": 0,
+     "lcp_ms": 2494.3917250000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -148,12 +160,12 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2777.733225,
+     "lcp_ms": 2866.3716,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -181,8 +193,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -199,7 +211,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

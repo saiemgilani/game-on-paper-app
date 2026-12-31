@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-career-chart",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "The career chart (ACC-2026-0518) under the player comparison (inside 'bball-compare'): one stat (?career=) over every season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table (player_stats_advanced and the stat's own table, by player; college's player_season_box_rates, player_value and shot_season_players). The pros also line up by career game or by date: a rolling average of player_game_logs, or Current impact (current_impact), over the games each one missed (team_game_logs, the WNBA's shot_quality_game), and ?near= lists the careers closest to one player's, by BPM and minutes (player_impact, player_stats_advanced). Plus-only once 'gop-plus' launches (BBALL_PLUS_FLAGS): a reader without it gets the Plus card. Off: no read and the page is byte for byte what it was.",
  "manifest": {
@@ -67,7 +67,7 @@
      "read": "nba_stats/player_stats_advanced",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:11:42.792295+00:00",
+     "ingested_at": "2026-12-31T15:10:47.401867+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -75,7 +75,7 @@
      "read": "nba_stats/player_stats_base",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:11:43.251925+00:00",
+     "ingested_at": "2026-12-31T15:10:47.864982+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -83,7 +83,7 @@
      "read": "nba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:01:51.316895+00:00",
+     "ingested_at": "2026-12-31T16:01:32.156248+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -115,7 +115,7 @@
      "read": "wnba_stats/player_shot_zones",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:03:36.390208+00:00",
+     "ingested_at": "2026-12-31T16:02:57.188112+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -131,7 +131,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:10:39.744919+00:00",
+     "ingested_at": "2026-12-31T15:09:38.450089+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -139,7 +139,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:10:10.700936+00:00",
+     "ingested_at": "2026-12-31T15:09:11.673902+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -147,7 +147,7 @@
      "read": "wnba/player_impact",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-26T07:16:42.241788+00:00",
+     "ingested_at": "2026-12-31T15:26:42.274744+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -171,7 +171,7 @@
      "read": "wnba_stats/shot_quality_game",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:42:40.639748+00:00",
+     "ingested_at": "2026-12-31T16:40:46.851783+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -179,7 +179,7 @@
      "read": "mbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:08:53.001061+00:00",
+     "ingested_at": "2026-12-31T16:07:15.898496+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -187,7 +187,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:35:22.219527+00:00",
+     "ingested_at": "2026-12-31T16:33:21.479332+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -195,7 +195,7 @@
      "read": "mbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:08:53.228255+00:00",
+     "ingested_at": "2026-12-31T15:07:57.615033+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -203,7 +203,7 @@
      "read": "wbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:14:20.966972+00:00",
+     "ingested_at": "2026-12-31T16:11:53.200978+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -211,7 +211,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:39:17.896095+00:00",
+     "ingested_at": "2026-12-31T16:37:20.520690+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -219,7 +219,7 @@
      "read": "wbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:28:15.764367+00:00",
+     "ingested_at": "2026-12-31T15:25:50.503597+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -228,13 +228,19 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -243,6 +249,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -251,6 +263,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -259,6 +277,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -267,6 +291,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -275,47 +305,53 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season: CLS 0.008, LCP 2688 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
-     "cls": 0,
-     "lcp_ms": 2268.4918,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2323.7961999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2161.18035,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
-    },
-    {
-     "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2331.3214000000003,
+     "cls": 0,
+     "lcp_ms": 2317.9557999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
      "status": "pass"
+    },
+    {
+     "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2688.2774999999992,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     }
    ]
   },
@@ -333,8 +369,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -346,7 +382,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -428,5 +464,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "5f81d826e8f56321bff3521e35763cdbb787d53f27e6ea3da409ad024ae2ebc9"
+ "verdict_digest": "9ccfe99bf6fe0ccd65f6d31e5a0bdda0103c0eaa8e6fffd0eb018d01a592b71d"
 }

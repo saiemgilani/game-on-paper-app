@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/movers": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "cfb-movers",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "Movers (/movers): the teams and players that changed most since the week before (utils/movers.ts). The players are a Plus section once Plus launched. Off: a 404.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:40.658927+00:00",
+     "ingested_at": "2026-12-31T15:04:03.400668+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -46,7 +46,7 @@
      "read": "cfb/rolling_windows",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:45.674899+00:00",
+     "ingested_at": "2026-12-31T15:04:07.638269+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
+     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -84,19 +84,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/movers: CLS 0.008, LCP 2608 ms",
    "routes": [
     {
      "route": "/movers",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2252.4549,
+     "lcp_ms": 2608.331799999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls_observed": 0.006791326916849669,
+     "status": "warn"
     }
    ]
   },
@@ -111,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -124,7 +124,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -158,5 +158,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "02df3a0a005d46cddff5663f76584be3bd346353e5cbcd93621665740a1e239f"
+ "verdict_digest": "af67af215b6d252f29d69f626654742fdb44e99f5343daa103a496f90c658826"
 }

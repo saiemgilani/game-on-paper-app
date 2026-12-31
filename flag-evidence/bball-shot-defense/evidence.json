@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/shot-defense?season=2026": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nba/players/shot-defense?season=2024&pos=C": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-shot-defense",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "Shot defense (ACC-2026-0257), /nba/players/shot-defense: what shooters made with each player as the closest defender, against what they usually make, a season at a time. The rows ship with the site (static/nba-shot-defense.json). Off: the site's 404 and no menu entry.",
  "manifest": {
@@ -76,12 +76,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/shot-defense?season=2024&pos=C: CLS 0.008, LCP 2775 ms",
+   "reason": "/nba/players/shot-defense?season=2024&pos=C: CLS 0.008, LCP 2625 ms",
    "routes": [
     {
      "route": "/nba/players/shot-defense?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2186.9076,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2336.5384000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -92,12 +92,12 @@
     {
      "route": "/nba/players/shot-defense?season=2024&pos=C",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2775.3585999999996,
+     "lcp_ms": 2624.6795999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

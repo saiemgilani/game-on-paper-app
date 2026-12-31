@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nfl/search/team-seasons?stat1=off_success&val1=48": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "team-season-finder",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "Team Season Finder (ACC-2026-0373): /search/team-seasons and the /nfl twin find every college or NFL team season matching up to six efficiency stats, each at least or at most a value, by season range, team and conference, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on (utils/plus.ts isTeamSeasonFinderPage). Off: the route is the site's 404 and the Tools menu leaves it out.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
+     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -106,24 +106,24 @@
    "routes": [
     {
      "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
+     "cls": 0.007507604165545341,
+     "lcp_ms": 2242.58335,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006354850382295823,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
      "cls": 0.007503992033270261,
-     "lcp_ms": 2215.6724999999997,
+     "lcp_ms": 2214.6492750000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
-     "cls": 0.007507604165545341,
-     "lcp_ms": 2243.63425,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
      "status": "pass"
     }
    ]
@@ -150,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

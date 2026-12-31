@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/mbb/game/401920536": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-ingame-lineups",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "BB-G37's in-game lineups inside the game page's Impact box (so only with 'bball-impact-box' on too): every 1- to 5-man unit with a size selector and a small-sample toggle, each player's on/off, and an on/off picker that splits the game by up to five players on or off (sdv-db game_units / game_on_off, BB-D32). Off: no read and the Impact box is BB-G1's.",
  "manifest": {
@@ -54,7 +54,7 @@
      "read": "nba_stats/game_units",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:01:49.152846+00:00",
+     "ingested_at": "2026-12-31T16:01:30.404938+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "nba_stats/game_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:01:49.466625+00:00",
+     "ingested_at": "2026-12-31T16:01:30.735445+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:00:10.490594+00:00",
+     "ingested_at": "2026-12-31T16:00:07.895868+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "wnba_stats/game_units",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:03:34.892443+00:00",
+     "ingested_at": "2026-12-31T16:02:55.850974+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -86,7 +86,7 @@
      "read": "wnba_stats/game_on_off",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:03:35.157799+00:00",
+     "ingested_at": "2026-12-31T16:02:56.107036+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -94,7 +94,7 @@
      "read": "wnba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:02:46.232390+00:00",
+     "ingested_at": "2026-12-31T16:02:16.837412+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -102,7 +102,7 @@
      "read": "mbb/game_units",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:08:24.650603+00:00",
+     "ingested_at": "2026-12-31T16:06:48.019846+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "mbb/game_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:08:25.761004+00:00",
+     "ingested_at": "2026-12-31T16:06:49.096989+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +118,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:04:16.970409+00:00",
+     "ingested_at": "2026-12-31T16:03:27.950131+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -126,7 +126,7 @@
      "read": "wbb/game_units",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:13:53.026375+00:00",
+     "ingested_at": "2026-12-31T16:11:26.065011+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -134,7 +134,7 @@
      "read": "wbb/game_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:13:54.088394+00:00",
+     "ingested_at": "2026-12-31T16:11:27.656102+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -142,7 +142,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:10:11.958038+00:00",
+     "ingested_at": "2026-12-31T16:08:02.955626+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -151,7 +151,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -188,6 +188,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -195,12 +201,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.008, LCP 3119 ms; /mbb/game/401920536: CLS 0.000, LCP 2947 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3130 ms; /mbb/game/401920536: CLS 0.008, LCP 3072 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3118.789999999999,
+     "cls": 0,
+     "lcp_ms": 3130.0199999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -210,13 +216,13 @@
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 2947.0904999999993,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3071.9204999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -236,8 +242,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -249,7 +255,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

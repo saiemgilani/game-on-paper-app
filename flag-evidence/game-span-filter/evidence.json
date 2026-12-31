@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/game/401856682?span=q3": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nfl/game/401873079?span=h2": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "game-span-filter",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0275: the game page over one quarter, half, overtime or clock range (?span=q3, ?span=3300-900): a bar of links under the section nav (components/game/GameSpanBar.astro, utils/gameSpan.ts). Play lists, drives (by where they started) and fourth downs follow it, team and player stats open on it (a clock range has no box score, and the bar says so), and the WP chart shades it. The score, charts, Deserved Win % and story stay the full game; canonical is the plain page. Both leagues. Off: no bar and ?span= does nothing, so the page is byte-for-byte today's.",
  "manifest": {
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682?span=q3: CLS 0.000, LCP 2969 ms; /nfl/game/401873079?span=h2: CLS 0.000, LCP 2939 ms",
+   "reason": "/game/401856682?span=q3: CLS 0.000, LCP 2828 ms; /nfl/game/401873079?span=h2: CLS 0.000, LCP 2728 ms",
    "routes": [
     {
      "route": "/game/401856682?span=q3",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2968.5792,
+     "cls": 0,
+     "lcp_ms": 2827.5360000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -95,8 +95,8 @@
     },
     {
      "route": "/nfl/game/401873079?span=h2",
-     "cls": 0,
-     "lcp_ms": 2939.012083483887,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2727.9714000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -108,17 +108,19 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/gameSpanFilter.render.test.ts"
+    "astro/test/gameSpanFilter.render.test.ts",
+    "astro/test/overtimeTries.render.test.ts"
    ],
    "naming": [
-    "astro/test/gameSpanFilter.render.test.ts"
+    "astro/test/gameSpanFilter.render.test.ts",
+    "astro/test/overtimeTries.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -129,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

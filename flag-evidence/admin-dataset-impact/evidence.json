@@ -1,0 +1,142 @@
+{
+ "servedVersions": {
+  "/admin/dataset-impact?admin_view=preview": [
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+  ]
+ },
+ "flag": "admin-dataset-impact",
+ "generated_at": "2026-12-31T19:56:48.617Z",
+ "base": "https://gameonpaper.com",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "method": "production-preview",
+ "summary": "Owner-only reverse lookup for declared feature inputs. No live reads or refresh actions.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/admin/dataset-impact?admin_view=preview"
+  ],
+  "reads": [],
+  "sources": [
+   "Flag evidence and static dataset catalog"
+  ],
+  "prs": [
+   1278
+  ],
+  "selector": null,
+  "gates": [
+   "owner-decision"
+  ],
+  "todo": "As a named owner, search for a release and filter its downstream features by league. Verify a reviewer gets no results page."
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (Flag evidence and static dataset catalog)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "reason": "2 of 2 loads not measured: /admin/dataset-impact?admin_view=preview @ mobile: not measured: preview redirects to admin login by design; owner verification required; /admin/dataset-impact?admin_view=preview @ desktop: not measured: preview redirects to admin login by design; owner verification required",
+   "loads": [
+    {
+     "route": "/admin/dataset-impact?admin_view=preview",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: owner verification required",
+     "ok": null,
+     "problems": [
+      "not measured: preview redirects to admin login by design; owner verification required"
+     ]
+    },
+    {
+     "route": "/admin/dataset-impact?admin_view=preview",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: owner verification required",
+     "ok": null,
+     "problems": [
+      "not measured: preview redirects to admin login by design; owner verification required"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/admin/dataset-impact?admin_view=preview: not measured: admin login requires owner verification",
+   "routes": [
+    {
+     "route": "/admin/dataset-impact?admin_view=preview",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: admin login requires owner verification"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/adminDatasetImpact.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminDatasetImpact.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1278
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-31T19:56:48.617Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/admin/dataset-impact?admin_view=preview",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/dataset-impact?admin_view=preview",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/dataset-impact?admin_view=preview",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: owner verification required"
+    },
+    {
+     "route": "/admin/dataset-impact?admin_view=preview",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: owner verification required"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "eb635d716ef85f0b897de5e8623541eb7ac4f844d8bce90b3107020924296280"
+}

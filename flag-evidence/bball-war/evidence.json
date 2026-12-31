@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nba/players/1629008?season=2026": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-war",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90% interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads \"Impact WAR\". Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -77,7 +77,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:01:32.229567+00:00",
+     "ingested_at": "2026-12-31T16:01:15.478272+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -85,7 +85,7 @@
      "read": "nba_stats/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:01:31.185322+00:00",
+     "ingested_at": "2026-12-31T16:01:14.519725+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "wnba_stats/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:03:24.432405+00:00",
+     "ingested_at": "2026-12-31T16:02:47.484508+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -101,7 +101,7 @@
      "read": "wnba_stats/epv_player_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:03:23.616950+00:00",
+     "ingested_at": "2026-12-31T16:02:46.716691+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -109,7 +109,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:07:15.956208+00:00",
+     "ingested_at": "2026-12-31T16:05:51.845066+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -117,7 +117,7 @@
      "read": "mbb/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T17:03:17.269979+00:00",
+     "ingested_at": "2026-12-31T17:02:21.771075+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -125,7 +125,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:12:51.026351+00:00",
+     "ingested_at": "2026-12-31T16:10:22.485182+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -133,7 +133,7 @@
      "read": "wbb/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T17:06:00.217020+00:00",
+     "ingested_at": "2026-12-31T17:04:26.192582+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -216,28 +216,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2778 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2825 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2866 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2615 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2777.733225,
+     "lcp_ms": 2866.3716,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0,
-     "lcp_ms": 2825.044,
+     "lcp_ms": 2614.5957,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -277,8 +277,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -292,7 +292,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

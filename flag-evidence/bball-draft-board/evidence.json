@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/mbb/draft?season=2025": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/mbb/draft?view=board": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/mbb/draft?view=seasons&season=2025": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/wbb/draft?season=2025": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-draft-board",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "Draft page (ACC-2026-0465) inside each college league's flag: /<mbb|wbb>/draft, a draft class (NBA 2006 on, WNBA 2018 on) with each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser; and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -65,7 +65,7 @@
      "read": "mbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:08:53.228255+00:00",
+     "ingested_at": "2026-12-31T15:07:57.615033+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -73,7 +73,7 @@
      "read": "wbb/player_value",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:28:15.764367+00:00",
+     "ingested_at": "2026-12-31T15:25:50.503597+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -152,34 +152,34 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/wbb/draft?season=2025: CLS 0.008, LCP 2736 ms",
+   "reason": "/wbb/draft?season=2025: CLS 0.008, LCP 2554 ms",
    "routes": [
     {
      "route": "/mbb/draft?season=2025",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2465.0616500000006,
+     "lcp_ms": 2327.3151,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/draft?view=board",
-     "cls": 0.02989667280619261,
-     "lcp_ms": 2488.363,
+     "cls": 0.037506885559959416,
+     "lcp_ms": 2449.6683000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.03647920959602614,
+     "cls_observed": 0.030024767914190884,
      "status": "pass"
     },
     {
      "route": "/mbb/draft?view=seasons&season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2174.166,
+     "cls": 0,
+     "lcp_ms": 2499.446499999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -190,12 +190,12 @@
     {
      "route": "/wbb/draft?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2736.0409999999997,
+     "lcp_ms": 2554.3359999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -224,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -237,7 +237,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

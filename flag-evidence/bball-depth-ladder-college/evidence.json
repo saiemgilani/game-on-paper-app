@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/mbb/team/150?season=2026&tiers=d1": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-depth-ladder-college",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "The same ladder on /mbb and /wbb /team/[id], inside 'bball-depth-ladder' (owner 2026-12-05, \"NBA only for now\"): the current season's roster_tiers leave most of Division I without one. Promote it once they cover every team. Off: no read, no section.",
  "manifest": {
@@ -43,7 +43,7 @@
      "read": "mbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:07:16.169521+00:00",
+     "ingested_at": "2026-12-31T16:05:52.052922+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "mbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:07:16.257843+00:00",
+     "ingested_at": "2026-12-31T16:05:52.130606+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "wbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:12:51.266750+00:00",
+     "ingested_at": "2026-12-31T16:10:22.814094+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "wbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:12:51.350150+00:00",
+     "ingested_at": "2026-12-31T16:10:22.906729+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -109,19 +109,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/mbb/team/150?season=2026&tiers=d1: CLS 0.008, LCP 2739 ms",
    "routes": [
     {
      "route": "/mbb/team/150?season=2026&tiers=d1",
-     "cls": 0,
-     "lcp_ms": 2493.4588000000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2739.1034999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     }
    ]
   },
@@ -132,8 +132,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -146,7 +146,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -180,5 +180,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "18b0ad8c9b325133c9af5be2ecdc15a56e07f0fdacbffe6abf79096bfdc87dc3"
+ "verdict_digest": "465e089217bf4a4f9cb0df02349939131b58da026c2844f8217c9f586573343d"
 }

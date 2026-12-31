@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/players/5141629?season=2026": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nfl/players/3139477?season=2025": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "player-pass-direction",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro) over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's. A Plus section once 'gop-plus' is on (owner 2026-12-12 ~17:55 ET, \"Plus with teaser\"): a reader without Plus gets the panel's header and the Plus card (utils/plus.ts playerSectionLocked); the middleware reads the entitlement on player pages. Promoting this before 'gop-plus' (or with it): the player pages cached free carry the splits, so purge PAGE_CACHE_TAG once 'gop-plus' is on, as for the college team pages above.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "cfb/pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:03:32.529737+00:00",
+     "ingested_at": "2026-12-31T15:02:57.924181+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -96,29 +96,29 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/players/5141629?season=2026: CLS 0.008, LCP 2547 ms",
    "routes": [
     {
      "route": "/players/5141629?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2491.36515,
+     "lcp_ms": 2546.7293,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/players/3139477?season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2405.3885250000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2484.72465,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007139568679488044,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -142,8 +142,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -155,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,5 +213,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "bfdfd8f9e2107c1f452d07ae7eb4d9d1fb566493bcc20122047d387d50ad6a2e"
+ "verdict_digest": "b6c8985ef418aca142c1bba7a6bc49a49e61031b459c6121a4d1451d3b415cf2"
 }

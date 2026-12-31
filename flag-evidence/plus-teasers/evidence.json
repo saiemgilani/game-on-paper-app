@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/year/2025/teams/turnover-luck": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/all-time/players/passing": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nfl/year/2025/teams/situational": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "plus-teasers",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a Plus team board, an all-time board or a Usage board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false, instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders differently. It changes nothing while 'gop-plus' is off. Turn both on in one change: docs/plus-search-plan.md.",
  "manifest": {
@@ -109,29 +109,29 @@
     {
      "route": "/year/2025/teams/turnover-luck",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2360.5552999999995,
+     "lcp_ms": 2346.6956,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.007378375390067291,
      "status": "pass"
     },
     {
      "route": "/all-time/players/passing",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2170.3805000000007,
+     "lcp_ms": 2297.9299,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/teams/situational",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2269.0626,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2157.2156000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -176,8 +176,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

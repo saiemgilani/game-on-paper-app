@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/all-time-roster": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/all-time-roster?team=333": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "cfb-all-time-roster",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0599: build one team's lineup from its real player seasons since 2014 and share it as a link (/all-time-roster, utils/lineup.ts). Off: a 404. Once Plus opens, one example team stays free, and every other team is Plus's.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:57.387692+00:00",
+     "ingested_at": "2026-12-31T15:04:18.812546+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -52,7 +52,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:02:47.289571+00:00",
+     "ingested_at": "2026-12-31T15:02:14.878427+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:59.240522+00:00",
+     "ingested_at": "2026-12-31T15:04:20.591864+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:59.706047+00:00",
+     "ingested_at": "2026-12-31T15:04:21.065185+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +76,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
+     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -128,23 +128,23 @@
     {
      "route": "/all-time-roster",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2018.8960000000002,
+     "lcp_ms": 2170.4035500000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/all-time-roster?team=333",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2327.5599999999995,
+     "lcp_ms": 2015.821,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -161,8 +161,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -173,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/head-coaches": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/head-coaches?season=2025": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "cfb-coach-wins",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0573: college head coaches by wins above those an average coach would have with the same roster talent and schedule, over careers or one season (/head-coaches, utils/headCoaches.ts, static/coach-expected-wins.json). Also shows those wins on the career and compare pages. Off: a 404, and those pages without them. Once Plus opens, the first five coaches and every record stay free, and wins above expected are Plus's.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:48.596464+00:00",
+     "ingested_at": "2026-12-31T15:04:10.135948+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +59,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:55.145483+00:00",
+     "ingested_at": "2026-12-31T15:04:16.652216+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -67,7 +67,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
+     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -119,23 +119,23 @@
     {
      "route": "/head-coaches",
      "cls": 0,
-     "lcp_ms": 2459.4272,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
-     "route": "/head-coaches?season=2025",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2158.782,
+     "lcp_ms": 2486.67625,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/head-coaches?season=2025",
+     "cls": 0,
+     "lcp_ms": 2327.3133,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -154,20 +154,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     1082,
-    1271
+    1271,
+    1277
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -225,5 +226,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "2a1f9b957ac07b5cec2c52ca9a9ddc859931f088b1db41e63893e5fa45ca9301"
+ "verdict_digest": "d328b6966b78d0fded9e8b6bf771426b78b87c87b344c402bf3a9dcdebcc785b"
 }

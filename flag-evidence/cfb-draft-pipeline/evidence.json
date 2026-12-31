@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/draft": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/draft?draft=all&school=333": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "cfb-draft-pipeline",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404. Once Plus opens, the first five colleges stay free, and the rest is Plus's.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-30T15:15:04.754456+00:00",
+     "ingested_at": "2026-12-31T15:13:47.500329+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -58,7 +58,7 @@
      "read": "cfb/rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:47.671426+00:00",
+     "ingested_at": "2026-12-31T15:04:09.315670+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -109,19 +109,19 @@
    "routes": [
     {
      "route": "/draft",
-     "cls": 0,
-     "lcp_ms": 2215.2991500000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2487.5690000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/draft?draft=all&school=333",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2315.0035500000004,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2311.90695,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -143,19 +143,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1072
+    1072,
+    1277
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,5 +214,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "02755fc1e668136c444718b0c56e78e809e3761d8cab0aaf856f3fdc64eb2961"
+ "verdict_digest": "565a284bb6a7ef34145b47a04031b89ba6edfdff108223ff81f6500f23cf6725"
 }

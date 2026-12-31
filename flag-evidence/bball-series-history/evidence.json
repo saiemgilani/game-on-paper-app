@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/compare?ids=1610612738,1610612752&season=2026": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/mbb/teams/compare?ids=150,153&season=2026": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-series-history",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "All meetings of two teams (ACC-2026-0524) on the team compare page (inside 'bball-team-compare'), when it holds exactly two: the record, home and away splits, streak, biggest win and every game since 2001-02 (the league's `schedule`). Off: no read.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:10:51.311581+00:00",
+     "ingested_at": "2026-12-31T15:09:49.180243+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:09:21.245911+00:00",
+     "ingested_at": "2026-12-31T15:08:22.524563+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:28:44.589892+00:00",
+     "ingested_at": "2026-12-31T15:26:19.979913+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -121,8 +121,8 @@
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612738,1610612752&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2152.3671,
+     "cls": 0,
+     "lcp_ms": 2309.0476,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -132,13 +132,13 @@
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2026",
-     "cls": 0,
-     "lcp_ms": 2158.602,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2325.2292,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -155,8 +155,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -167,7 +167,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

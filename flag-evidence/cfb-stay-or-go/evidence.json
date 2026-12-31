@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/stay-or-go": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/stay-or-go?picks=20-5": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "cfb-stay-or-go",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year, and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-30T15:15:04.754456+00:00",
+     "ingested_at": "2026-12-31T15:13:47.500329+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -101,39 +101,42 @@
     {
      "route": "/stay-or-go",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2311.3257,
+     "lcp_ms": 2182.4501999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/stay-or-go?picks=20-5",
      "cls": 0.017454133234853515,
-     "lcp_ms": 2311.76365,
+     "lcp_ms": 2161.0739999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006529842528036323,
+     "cls_observed": 0.006527272435789449,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "named in tests, never turned on",
-   "covering": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
    "naming": [
     "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/stayOrGo.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -144,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -202,5 +205,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "9e3c01a1b514f33a66c077c5a04f0a591d6040f3868e0eaceccd01d008c0d8b5"
+ "verdict_digest": "a6b3a0c901a28627e35474343c0f1d6875ef9492d2e435948b35ce92800cb872"
 }

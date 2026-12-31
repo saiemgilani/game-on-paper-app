@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/coaches": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/wnba/coaches?season=2025": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-coaches",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag. Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors, the producer's ranks and percentiles, with the partial-coverage notice. College has its own flag, next. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "nba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-30T16:00:46.571401+00:00",
+     "ingested_at": "2026-12-31T16:00:37.873132+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -53,7 +53,7 @@
      "read": "nba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:00:46.056778+00:00",
+     "ingested_at": "2026-12-31T16:00:37.554071+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wnba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-30T16:02:58.436823+00:00",
+     "ingested_at": "2026-12-31T16:02:27.678538+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -69,7 +69,7 @@
      "read": "wnba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:02:58.093895+00:00",
+     "ingested_at": "2026-12-31T16:02:27.361039+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -121,18 +121,18 @@
     {
      "route": "/nba/coaches",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2393.9929999999995,
+     "lcp_ms": 2148.5298000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/wnba/coaches?season=2025",
-     "cls": 0,
-     "lcp_ms": 2319.7014,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2349.0870000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -163,8 +163,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -180,7 +180,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

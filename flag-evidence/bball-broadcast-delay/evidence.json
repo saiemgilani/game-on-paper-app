@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-broadcast-delay",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0495: \"Match my broadcast\" in that strip's panel (so it needs 'bball-latest-strip'): the page runs 15 to 120 seconds behind, so it doesn't give away a play the reader's TV hasn't shown. The choice stays in the browser. Each refetched strip waits that long, and a page opened during the game, or up to 5 hours after tip-off, is covered that long with the score out of the tab's title (basketball/broadcastDelay.ts). Off: the game page is today's, byte for byte.",
  "manifest": {
@@ -73,12 +73,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.008, LCP 3119 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3130 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3118.789999999999,
+     "cls": 0,
+     "lcp_ms": 3130.0199999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -99,8 +99,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -112,7 +112,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

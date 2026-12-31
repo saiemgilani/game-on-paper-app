@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/yards": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/yards?view=passers": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/yards?season=2025&week=9&view=receivers": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "cfb-yards-projections",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0582: each week's projected passing and rushing yards for college teams, and for their main passers, runners and receivers (Plus), with an 80% range and what happened (/yards, utils/yardsProjection.ts). No touchdowns, fantasy points or betting lines. Off: a 404.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:48.596464+00:00",
+     "ingested_at": "2026-12-31T15:04:10.135948+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "cfb/ratings_weekly",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:40.658927+00:00",
+     "ingested_at": "2026-12-31T15:04:03.400668+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "cfb/player_box",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:37.567013+00:00",
+     "ingested_at": "2026-12-31T15:04:00.571087+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -129,8 +129,8 @@
    "routes": [
     {
      "route": "/yards",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2241.6752749999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2358.3143,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -140,43 +140,39 @@
     },
     {
      "route": "/yards?view=passers",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2151.38115,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2181.7509000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/yards?season=2025&week=9&view=receivers",
-     "cls": 0,
-     "lcp_ms": 2144.1846,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2193.7414,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "pass",
-   "reason": "2 tests turn it on",
-   "covering": [
-    "astro/test/cfbYardsProjections.test.ts",
-    "astro/test/plusCard.test.ts"
-   ],
+   "status": "warn",
+   "reason": "named in tests, never turned on",
+   "covering": [],
    "naming": [
-    "astro/test/cfbYardsProjections.test.ts",
-    "astro/test/plusCard.test.ts"
+    "astro/test/cfbYardsProjections.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -187,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
@@ -269,5 +265,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "27f0dff5a0c16449481885d0a9afa7312c844ace1e8191259e3a3829d1be110a"
+ "verdict_digest": "af3fb4915bb006d8ed366b719a935c131bdf2ce9f18b33bac23fc45bfba9ca92"
 }

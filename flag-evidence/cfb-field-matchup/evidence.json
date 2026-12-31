@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/field-matchup": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/field-matchup?team=333&opponent=2&season=2025": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "cfb-field-matchup",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0583: two college teams' usual starters across from each other on a field, by position group with its rank (/field-matchup, utils/fieldMatchup.ts). Off: a 404. Once Plus opens, the position group ranks stay free, and the starters are Plus's.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:47.671426+00:00",
+     "ingested_at": "2026-12-31T15:04:09.315670+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/game_rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:02:37.359021+00:00",
+     "ingested_at": "2026-12-31T15:02:04.316838+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:57.387692+00:00",
+     "ingested_at": "2026-12-31T15:04:18.812546+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -71,7 +71,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:02:47.289571+00:00",
+     "ingested_at": "2026-12-31T15:02:14.878427+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -79,7 +79,7 @@
      "read": "cfb/usage_tackles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:05:01.311803+00:00",
+     "ingested_at": "2026-12-31T15:04:22.354689+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -87,7 +87,7 @@
      "read": "cfb/usage_st_kickers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:59.240522+00:00",
+     "ingested_at": "2026-12-31T15:04:20.591864+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -95,7 +95,7 @@
      "read": "cfb/usage_st_punters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:59.706047+00:00",
+     "ingested_at": "2026-12-31T15:04:21.065185+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -103,7 +103,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:04:52.758669+00:00",
+     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -155,23 +155,23 @@
     {
      "route": "/field-matchup",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2174.5963500000003,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
-     "status": "pass"
-    },
-    {
-     "route": "/field-matchup?team=333&opponent=2&season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2292.2902500000005,
+     "lcp_ms": 2331.09,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/field-matchup?team=333&opponent=2&season=2025",
+     "cls": 0,
+     "lcp_ms": 2154.5112,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -190,8 +190,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -202,7 +202,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

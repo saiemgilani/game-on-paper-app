@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/game/401628333": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nba/game/401811022": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/year/2025/team/61": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/nfl/year/2025/team/12": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "panel-toggle-all",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "ACC-2026-0109: one button that opens or closes every panel, in the section nav of the football and basketball game pages and over the football team season page's first panel (components/PanelToggleAll.astro). Off: no button, the pages as they were.",
  "manifest": {
@@ -54,7 +54,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/game/401628333",
@@ -85,12 +85,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -130,12 +124,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401628333: CLS 0.000, LCP 3075 ms; /nba/game/401811022: CLS 0.000, LCP 3330 ms; /year/2025/team/61: CLS 0.000, LCP 3037 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 3034 ms",
+   "reason": "/game/401628333: CLS 0.000, LCP 3168 ms; /nba/game/401811022: CLS 0.000, LCP 3231 ms; /year/2025/team/61: CLS 0.000, LCP 2796 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2621 ms",
    "routes": [
     {
      "route": "/game/401628333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3074.5738000000006,
+     "lcp_ms": 3167.942575000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -146,7 +140,18 @@
     {
      "route": "/nba/game/401811022",
      "cls": 0,
-     "lcp_ms": 3330.3298000000004,
+     "lcp_ms": 3231.1795999999995,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/year/2025/team/61",
+     "cls": 0,
+     "lcp_ms": 2795.5854499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -155,25 +160,14 @@
      "status": "warn"
     },
     {
-     "route": "/year/2025/team/61",
-     "cls": 0,
-     "lcp_ms": 3037.0222,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
-     "status": "warn"
-    },
-    {
      "route": "/nfl/year/2025/team/12",
      "cls": 0,
-     "lcp_ms": 3034.4748000000004,
+     "lcp_ms": 2620.8296000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006486359734839912,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -202,8 +196,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -214,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

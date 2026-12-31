@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/wnba/team/1611661313?season=2026": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "bball-depth-ladder",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section. The pros' pages; a college page also needs 'bball-depth-ladder-college', next. Off: no read, no section.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "nba_stats/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:01:32.462714+00:00",
+     "ingested_at": "2026-12-31T16:01:15.717220+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "nba_stats/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T16:01:32.557080+00:00",
+     "ingested_at": "2026-12-31T16:01:15.833149+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +60,7 @@
      "read": "wnba_stats/roster_tiers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:03:24.648332+00:00",
+     "ingested_at": "2026-12-31T16:02:47.686242+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "wnba_stats/roster_tier_shape",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T16:03:24.737478+00:00",
+     "ingested_at": "2026-12-31T16:02:47.778124+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -139,28 +139,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2888 ms; /wnba/team/1611661313?season=2026: CLS 0.000, LCP 2896 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 3043 ms; /wnba/team/1611661313?season=2026: CLS 0.008, LCP 2872 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 2887.6308999999997,
+     "lcp_ms": 3042.591199999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.0070878159890622044,
      "status": "warn"
     },
     {
      "route": "/wnba/team/1611661313?season=2026",
-     "cls": 0,
-     "lcp_ms": 2895.5269000000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2872.2028436667947,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -178,8 +178,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",

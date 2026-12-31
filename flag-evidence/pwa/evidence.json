@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ],
   "/game/401856682": [
-   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
   ]
  },
  "flag": "pwa",
- "generated_at": "2026-12-31T04:43:26.139Z",
+ "generated_at": "2026-12-31T19:56:48.617Z",
  "base": "https://gameonpaper.com",
- "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
  "method": "production-preview",
  "summary": "NM-0385 phase 0: Game on Paper as an installable app. The head links public/app.webmanifest (standalone, theme color, shortcuts, maskable icons) in place of site.webmanifest, and the Footer (components/PwaInstall.astro) registers public/sw.js and shows an install line when there is something to offer: the browser's install prompt, or the Add to Home Screen steps on iOS. The worker is network first for pages, so a live page is never served from it; it keeps a copy only of a page the middleware marks X-GOP-Offline (utils/pwa.ts: a settled final, its cache still a final's full year, never an admin, Plus or Pro render), plus the hashed static files, and shows public/offline.html for any other page when the network is gone. It never touches /account, /billing, /pro, /plus, /admin or /api. Off: no header, the old manifest link and no Footer line, byte-for-byte (test/pwa.render.test.ts). A browser that registered the worker keeps it after a demotion (harmless: network first). An admin session (the gop_admin cookie is Path=/) makes every render per viewer, so to see a final kept offline, sign out of /admin and use the preview link. Promoting or demoting it changes every page's head and Footer: after that deploy is out, run purge-game-cache with tags=league-flip, or cached pages keep the markup they were rendered with.",
  "manifest": {
@@ -81,23 +81,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2771 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 3017 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2391.9622,
+     "lcp_ms": 2031.1966249999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/game/401856682",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2771.32775,
+     "cls": 0,
+     "lcp_ms": 3017.079,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -176,8 +176,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
    }
   },
   "E6": {
@@ -189,7 +189,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T04:43:26.139Z"
+   "generated_at": "2026-12-31T19:56:48.617Z"
   },
   "E5": {
    "status": "n/a",
