@@ -122,7 +122,7 @@ describe("launched: the pros' impact board", () => {
         const { html } = await board('nba', '', who, true);
         const free = who === 'free';
         const impact = free ? 'Impact (BPM)' : 'Impact (RAPM, SPM, BPM)';
-        expect(selectOptions(html, 'lb-board').map((o) => o.label)).toEqual([impact, 'Teams', 'Lineups (Plus)', 'Wins Above Replacement (Plus)', 'Shot Making (Plus)', 'Recent Form']);
+        expect(selectOptions(html, 'lb-board').map((o) => o.label)).toEqual([impact, 'Teams', 'Recent Form', 'Lineups (Plus)', 'Wins Above Replacement (Plus)', 'Shot Making (Plus)']);
         expect(selectOptions(html, 'lb-impact').map((o) => o.label)).toEqual([free ? 'BPM' : 'All measures', 'Season vs Current (Plus)']);
         expect(html).toContain(`<title>NBA leaderboards: ${impact}, `);
     });

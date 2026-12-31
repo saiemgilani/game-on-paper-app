@@ -1,6 +1,7 @@
 // The Header's nav list as an outline, one line per entry in render order: a top-row link `Label /href`, a menu `Label ▾`,
 // a menu's section heading `  # Heading` and a menu entry `  Label /href`. Only the nav list is read: the site search before
 // it and the league switch after it are left out.
+import { freeFirst } from '../../src/utils/freeFirst';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -67,7 +68,10 @@ export function describeBballNav(league: string, expected: { allOn: string[]; al
             const sold = college ? /^(  (?:Impact \(RAPM\)|Wins Above Replacement|Shot Making|Career Leaders|Lineups|Shot Charts|Game Finder)) / : /^(  (?:Wins Above Replacement|Shot Making|Career Leaders|Lineups|Shot Charts|Game Finder)) /;
             const marked = expected.allOn.map((l) => l.replace(sold, '$1 (Plus) '));
             expect(marked.filter((l) => l.includes('(Plus)'))).toHaveLength(college ? 7 : 6);
-            expect(await render({ 'gop-plus': true })).toEqual(marked);
+            // each list keeps its free entries first: the marked ones close their heading's (utils/freeFirst.ts)
+            const lists: string[][] = [[]];
+            for (const line of marked) { if (!line.startsWith('  ') || line.startsWith('  # ')) lists.push([]); lists.at(-1)!.push(line); }
+            expect(await render({ 'gop-plus': true })).toEqual(lists.flatMap((l) => freeFirst(l, (line) => line.includes('(Plus)'))));
         });
         test('outside the NBA Cup window (January) no Cup entry, every flag on', async () => {
             expect(await render({}, '2027-01-15T17:00:00Z')).toEqual(expected.allOn.filter((l) => !l.startsWith('  NBA Cup ')));

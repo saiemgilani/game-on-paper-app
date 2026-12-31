@@ -74,3 +74,25 @@ test.each([
     expect(bitmapWidth(mark)).toBeGreaterThanOrEqual(drawn * Math.max(2, ratio)); // two at least, for a later move to a 2x screen
     expect(width * scale).toBeCloseTo(bitmapWidth(mark)); // and it fills the bitmap, not a corner of it
 });
+
+test('once Plus is in play the Plus stats close each family of the metric menus; before that the menus keep their order', async () => {
+    const families = async (props: object) => {
+        const island = document.body.appendChild(document.createElement('astro-island'));
+        island.setAttribute('ssr', '');
+        await client(island)(ChartBuilder as any, { league: 'nfl', season: 2026, x: 'success_def_pass', y: 'EPAplay_def_pass', points, v2: true, sharedMetrics: true, ...props }, {}, { client: 'only' });
+        flushSync();
+        const lists = [...island.querySelectorAll('#builder-x optgroup')].map((g) => [...g.querySelectorAll('option')].map((o) => o.textContent!));
+        Chart.getChart('metric_chart_canvas')?.destroy();
+        island.remove();
+        return lists;
+    };
+    const plain = await families({}), marked = await families({ plus: true });
+    expect(plain.flat().some((l) => l.includes('(Plus)'))).toBe(false);
+    expect(marked.flat().filter((l) => l.includes('(Plus)')).length).toBeGreaterThan(20);
+    marked.forEach((list, i) => {
+        const isPlus = (l: string) => l.endsWith(' (Plus)');
+        expect(list).toEqual([...list.filter((l) => !isPlus(l)), ...list.filter(isPlus)]);
+        // the free ones keep the order they had
+        expect(list.filter((l) => !isPlus(l))).toEqual(plain[i]!.filter((l) => !list.includes(`${l} (Plus)`)));
+    });
+});

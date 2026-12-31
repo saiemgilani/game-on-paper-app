@@ -1,0 +1,5 @@
+---
+/** A Header menu's lines with the Plus ones below the free ones (utils/freeFirst.ts plusLinesLast); without a " (Plus)" mark, the lines as they are. */
+import { plusLinesLast } from '../utils/freeFirst';
+---
+<Fragment set:html={plusLinesLast(await Astro.slots.render('default'))} />

@@ -67,14 +67,15 @@ describe('the header marks its Plus entries', () => {
     }
     const ENTRIES = { 'all-time-leaderboards': true, 'stat-search': true, 'game-finder': true, nfl: true };
 
-    test('on: All-Time, Season Search and Game Finder say Plus; free entries do not', async () => {
+    test('on: All-Time, coach Careers, Season Search and Game Finder say Plus; free entries do not', async () => {
         for (const league of ['cfb', 'nfl'] as const) {
             const html = await header(league, { ...ENTRIES, 'gop-plus': true });
             expect(html, league).toContain(`>All-Time${PLUS_MARK}</a>`);
             expect(html, league).toContain(`>Season Search${PLUS_MARK}</a>`);
             expect(html, league).toContain(`>Game Finder${PLUS_MARK}</a>`);
             expect(html, league).toContain('>Net Statistics</a>');
-            expect(html.split(PLUS_MARK).length - 1, league).toBe(3);
+            expect(html, league).toContain(`>Careers${PLUS_MARK}</a>`);
+            expect(html.split(PLUS_MARK).length - 1, league).toBe(4);
         }
     });
 

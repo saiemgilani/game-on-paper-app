@@ -14,6 +14,7 @@
     import { cleanField, cleanTextForTeam } from '../../utils/teamDisplay';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
+    import { freeFirst } from '../../utils/freeFirst';
 
     // `league` comes from the SSR page; the FBS group/conference filters and
     // copy only make sense for college football
@@ -39,7 +40,8 @@
 
     // Both sets of controls only edit these drafts. Plot is a GET of the builder URL
     // (SSR, cached per URL), so the chart and table keep showing the loaded season/x/y until then.
-    const teamFamilies = $derived(metricRail(undefined, registry));
+    // the Plus stats close their own family's list
+    const teamFamilies = $derived(metricRail(undefined, registry).map((f) => (plus ? { ...f, metrics: freeFirst(f.metrics, (m) => isPaidMetric(m.key)) } : f)));
     let formEntity = $derived(player ? 'player' : 'team');
     let formCategory = $derived(cat ?? 'passing');
     let metricFamilies = $derived(formEntity === 'player' ? playerRail(formCategory) : teamFamilies);
@@ -613,7 +615,7 @@
                         <option value="-1" disabled>Choose X-Axis Metric...</option>
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
-                                {#each Object.entries(metrics) as [metric, title]}
+                                {#each freeFirst(Object.entries(metrics), ([m]) => plus && isPaidMetric(m)) as [metric, title]}
                                     <option value={metric} selected={(metric == formX)}>{title}{plus && isPaidMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>
@@ -627,7 +629,7 @@
                         <option value="-1" disabled>Choose Y-Axis Metric...</option>
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
-                                {#each Object.entries(metrics) as [metric, title]}
+                                {#each freeFirst(Object.entries(metrics), ([m]) => plus && isPaidMetric(m)) as [metric, title]}
                                     <option value={metric} selected={(metric == formY)}>{title}{plus && isPaidMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>

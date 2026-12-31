@@ -78,6 +78,8 @@ const seasonOrNull = season ?? null;
 const boardBase = careers || allTime ? leaguePath(league, '/coaches') : leaguePath(league, `/year/${season}/coaches`);
 const careerUrl = leaguePath(league, `/coaches/${board}`);
 const allTimeUrl = `${careerUrl}?view=${COACH_VIEW_SEASONS}`;
+const allTimeMark = plusMark(allTimeUrl, Astro.locals);
+const hasAllTime = !def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals);
 const viewQuery = allTime ? `?view=${COACH_VIEW_SEASONS}` : '';
 const pageUrl = `${boardBase}/${board}${viewQuery}`;
 const allTimeHeading = `${cfg.shortName} All-Time Coach Seasons: ${def.title}`;
@@ -201,11 +203,13 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                         <div class="col-auto mb-3">
                             <label class="visually-hidden" for="coach-season">Season</label>
                             <select id="coach-season" class="form-select form-select-md" onchange={SELECT_NAV}>
-                                <option value={spanHref(careerUrl)}>Career{locked && PLUS_MARK}</option>
-                                {!def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={spanHref(careerUrl, 'seasons')} selected={allTime}>All-Time{plusMark(allTimeUrl, Astro.locals)}</option>}
+                                {!locked && <option value={spanHref(careerUrl)}>Career</option>}
+                                {hasAllTime && !allTimeMark && <option data-flag="coach-all-time" value={spanHref(careerUrl, 'seasons')} selected={allTime}>All-Time</option>}
                                 {seasons.map((y) => (
                                     <option value={spanHref(leaguePath(league, `/year/${y}/coaches/${board}`))} selected={y === season}>{y}{locked && y !== METRIC_YEAR && PLUS_MARK}</option>
                                 ))}
+                                {locked && <option value={spanHref(careerUrl)} selected={careers}>Career{PLUS_MARK}</option>}
+                                {hasAllTime && allTimeMark && <option data-flag="coach-all-time" value={spanHref(careerUrl, 'seasons')} selected={allTime}>All-Time{allTimeMark}</option>}
                             </select>
                         </div>
                         <div class="col-auto mb-3">

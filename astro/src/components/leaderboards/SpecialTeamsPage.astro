@@ -43,6 +43,7 @@ const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(ranks.length)
 const listed = teaser ? rows!.slice(0, PLUS_TEASER_ROWS) : rows;
 const dataset = datasetJsonLd({ name: h1, description, url: pageUrl, season: allTime ? `${seasons[0]}/${seasons.at(-1)}` : String(view.season), league, variables: board.stats.map((s) => s.hover) });
 const to = (change: Partial<SpecialView>) => specialPath(league, { ...view, ...change });
+const allTimeMark = plusMark(to({ season: null }), Astro.locals);
 const headers = [
     { label: "Rk", key: "rank", lowFirst: true },
     ...(allTime ? [{ label: "Season", key: "season" }] : []),
@@ -72,8 +73,9 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
                 <div class="row justify-content-lg-end">
                     <div class="col-auto mb-3 mb-sm-0">
                         <select data-leader-view="season" class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
-                            <option value={to({ season: null })} selected={allTime}>All-Time{plusMark(to({ season: null }), Astro.locals)}</option>
+                            {!allTimeMark && <option value={to({ season: null })} selected={allTime}>All-Time</option>}
                             {seasons.toReversed().map((s) => <option value={to({ season: s })} selected={s === view.season}>{s}</option>)}
+                            {allTimeMark && <option value={to({ season: null })} selected={allTime}>All-Time{allTimeMark}</option>}
                         </select>
                     </div>
                     <div class="col-auto mb-3 mb-sm-0">
