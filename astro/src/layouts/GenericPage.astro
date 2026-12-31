@@ -9,7 +9,8 @@ import Header from "../components/Header.astro";
 import Scripts from "../components/Scripts.astro";
 import { escapeHtml } from "../utils/misc";
 import { breadcrumbListJsonLd, jsonLdScript } from "../utils/seo";
-import { isBasketball } from "../utils/league";
+import { isBasketball, LEAGUES } from "../utils/league";
+import { pageLead, withLead } from "../utils/pageLeads";
 import { isFeatureEnabled, isFeaturePublic } from "../utils/features";
 import SaveImageTools from "../components/nba/SaveImageTools.astro";
 import "../styles/bootstrap-icons-subset.css";
@@ -70,6 +71,11 @@ const leanCss = isFeatureEnabled('lean-site-css', Astro.locals);
 const compactView = !isBasketball(Astro.locals.league) && isFeatureEnabled('compact-view', Astro.locals);
 // 'easy-read': on a phone, long notes cut at two lines with More, menus two to a line, and a fade where a table goes on (EasyReadHead.astro)
 const easyRead = isFeaturePublic('easy-read', Astro.locals);
+// the plain sentence a page opens with (utils/pageLeads.ts), for a page that doesn't write one itself; off, the slot is as it was
+const league = Astro.locals.league ?? 'cfb';
+const pagePath = Astro.url.pathname.replace(/^\/preview(?=\/|$)/, '').replace(/\/$/, '') || '/';
+const lead = easyRead ? pageLead(league, pagePath.slice(LEAGUES[league].urlPrefix.length) || '/', Astro.url.searchParams, Astro.locals) : null;
+const ledBody = lead ? withLead(await Astro.slots.render('default'), lead) : null;
 // 'bball-save-image': the basketball pages with a breadcrumb line to sit on. On a game page it saves the tables and the drawn (svg) charts; 'print-export' has the canvas ones
 const savesImages = breadcrumbs.length > 0 && isBasketball(Astro.locals.league) && isFeatureEnabled('bball-save-image', Astro.locals);
 
@@ -157,7 +163,7 @@ function generateBreadcrumbsListHtml(): string {
             </div>
         ) : <Fragment set:html={generateBreadcrumbsListHtml()} />}
         {heading && <h1 class="visually-hidden">{heading}</h1>}
-        <slot />{compactView && !easyRead && (<CompactView />)}{easyRead && (<EasyRead />)}
+        {ledBody === null ? <slot /> : <Fragment set:html={ledBody} />}{compactView && !easyRead && (<CompactView />)}{easyRead && (<EasyRead />)}
         <Footer />
         <Scripts />
     </body>
