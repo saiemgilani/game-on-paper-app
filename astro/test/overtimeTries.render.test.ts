@@ -12,6 +12,7 @@ import { decodeFootballGame } from '../src/resources/footballResponse';
 import type { ProcessedGame } from '../src/resources/python';
 import { wpChartPlays } from '../src/utils/gameCharts';
 import { wpPercent } from '../src/utils/numberDisplay';
+import { withoutRoot } from './helpers/astroRoot';
 import { decodeEntities, loadGzJson, locals } from './helpers/tables';
 
 const ID = 401628439;
@@ -125,6 +126,6 @@ describe('the game page', () => {
         for (const side of ['Before', 'After']) {
             expect([...html.matchAll(new RegExp(`Win Probability \\(${side}\\):</strong> -<`, 'g'))].length).toBeGreaterThanOrEqual(9);
         }
-        expect(html).not.toMatch(/NaN|undefined%|null%/);
+        expect(withoutRoot(html)).not.toMatch(/NaN|undefined%|null%/);
     });
 });
