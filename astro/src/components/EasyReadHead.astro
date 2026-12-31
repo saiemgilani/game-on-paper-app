@@ -30,6 +30,24 @@
         #slate-sort { margin-bottom: .5rem !important; }
         #slate-sort > div { flex-wrap: nowrap !important; overflow-x: auto; }
         #slate-sort > div > * { flex: none; }
+        /* the stats boards and the chart builder: menus two to a line, a row of buttons on one line that slides, the sorting hint under
+           its table (the Sort menu above says the same) and the two save buttons after it. A phone prints from its own menu */
+        .container.print-export-control { display: none; }
+        .board-menus :is(.form-select, .dropdown, a.btn) { flex: 1 1 calc(50% - .25rem); min-width: 0; min-height: 2.75rem; }
+        .board-menus :is([data-columns-button], a.btn) { width: 100%; min-height: 2.75rem; }
+        .board-menus a.btn { align-content: center; }
+        :is([data-flag="team-leaders"], [data-flag="chart-presets"]) nav.flex-wrap { flex-wrap: nowrap !important; overflow-x: auto; }
+        :is([data-flag="team-leaders"], [data-flag="chart-presets"]) nav.flex-wrap > * { flex: none; }
+        [data-flag="team-leaders"] { display: flex; flex-direction: column; }
+        [data-flag="team-leaders"] > .leader-actions { order: 1; }
+        [data-sortable-leaders] > :is(p.text-muted, [data-flag="hide-columns"]) { order: 1; }
+        #leader-controls.leader-board .leader-filters > div { grid-column: auto; }
+        [data-flag="special-teams-leaders"] .row > .col-auto { flex: 1 1 50%; min-width: 0; margin-bottom: .5rem !important; }
+        [data-flag="special-teams-leaders"] .row:has(> .col-auto), #builder-controls { --bs-gutter-x: .75rem; }
+        #builder-controls > .col-auto { flex: 1 1 50%; min-width: 0; margin-bottom: .5rem !important; }
+        #builder-controls > .col-auto:has(#builder-x, #builder-y) { flex-basis: 100%; }
+        #builder-controls label { flex: none; }
+        #builder-controls :is(select, button) { flex: 1 1 0; min-width: 0; }
     }
     .table-responsive.more-right { -webkit-mask-image: linear-gradient(to left, transparent, black 2.5rem); mask-image: linear-gradient(to left, transparent, black 2.5rem); }
     @media print { .table-responsive.more-right { -webkit-mask-image: none; mask-image: none; } }
