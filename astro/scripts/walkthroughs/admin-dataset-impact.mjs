@@ -4,7 +4,7 @@ export default async function datasetImpact(page, base) {
     const main = page.locator('main[data-flag="admin-dataset-impact"]');
     await main.locator('input[name=q]').fill('shot_quality_season');
     await main.locator('select[name=league]').selectOption('wbb');
-    await main.locator('select[name=kind]').selectOption('table');
+    await main.locator('select[name=type]').selectOption('table');
     await main.getByRole('button', { name: 'Apply' }).click();
     await page.waitForURL(url => url.searchParams.get('q') === 'shot_quality_season');
     await main.locator('summary').filter({ hasText: 'wbb/shot_quality_season' }).click();

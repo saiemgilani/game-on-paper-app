@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { impact } from '../src/admin/datasetImpact';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
-const lookup = (q: string, kind = '', league = '') => impact(new URLSearchParams({ q, kind, league }));
+const lookup = (q: string, kind = '', league = '') => impact(new URLSearchParams({ q, type: kind, league }));
 test('a published release resolves to the corresponding API table and real consumers', () => {
     const row = lookup('ncaa_wbb_rapm', 'release').rows.find(r => r.id === 'wbb/ncaa_rapm');
     expect(row?.features.map(f => f.name)).toContain('bball-impact');
@@ -29,7 +29,7 @@ test('query aliases, reverse search, deduplication and page clamping', () => {
     const tables = lookup('', 'table');
     expect(tables.total).toBe(expected.size);
     for (let page = 1; page <= tables.pages; page++) {
-        for (const row of impact(new URLSearchParams({ kind: 'table', page: String(page) })).rows) {
+        for (const row of impact(new URLSearchParams({ type: 'table', page: String(page) })).rows) {
             expect(expected.delete(row.id)).toBe(true);
             expect(new Set(row.features.map(f => f.name)).size).toBe(row.features.length);
         }

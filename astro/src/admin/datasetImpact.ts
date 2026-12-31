@@ -42,7 +42,7 @@ export function impact(params: URLSearchParams) {
     const tableQuery = needle.split('?')[0].replace(/^\/?v1\//, '').replace(/^(cfb|nfl|nba|wnba|mbb|wbb|nba_stats|wnba_stats|ncaa_mfb)\./, '$1/');
     const requested = params.get('league') ?? '';
     const league = leagues.has(requested) ? requested : '';
-    const type = params.get('kind') ?? '';
+    const type = params.get('type') ?? '';
     const kind = kinds.has(type) ? type : '';
     const results: Row[] = [];
     for (const row of inputs) {

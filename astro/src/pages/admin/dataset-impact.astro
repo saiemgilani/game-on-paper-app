@@ -12,7 +12,7 @@ if (!isAdminOwner(Astro.locals) || !isFeatureEnabled('admin-dataset-impact', Ast
 
 const { rows, total, page, pages, q, league, kind } = impact(Astro.url.searchParams);
 const pageHref = (n: number) => '?' + new URLSearchParams({
-    admin_view: 'preview', page: String(n), q, league, kind,
+    admin_view: 'preview', page: String(n), q, league, type: kind,
 });
 const title = 'Dataset impact';
 const leagues = ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb', 'site'];
@@ -36,7 +36,7 @@ const kinds = { table: 'Table', release: 'Release or linked table', source: 'Oth
                 </select>
             </label>
             <label class="col-6 col-md-2">Type
-                <select class="form-select form-select-sm" name="kind">
+                <select class="form-select form-select-sm" name="type">
                     <option value="">All types</option>
                     {Object.entries(kinds).map(([key, label]) => <option value={key} selected={kind === key}>{label}</option>)}
                 </select>

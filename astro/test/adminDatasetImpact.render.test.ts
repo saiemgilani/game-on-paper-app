@@ -56,12 +56,12 @@ test('dashboard and lifecycle advertise the page only to a preview owner with th
 });
 
 test('a real WBB table leads to the preview evidence and distinguishes sibling-league samples', async () => {
-    const main = await results('&q=shot_quality_season&league=wbb&kind=table');
+    const main = await results('&q=shot_quality_season&league=wbb&type=table');
     expect(main.querySelector('form')?.getAttribute('method')).toBe('get');
     expect(main.querySelector('input[name=admin_view]')?.getAttribute('value')).toBe('preview');
     expect(main.querySelector('input[name=q]')?.getAttribute('value')).toBe('shot_quality_season');
     expect(selectElement(main, 'select[name=league]')?.value).toBe('wbb');
-    expect(selectElement(main, 'select[name=kind]')?.value).toBe('table');
+    expect(selectElement(main, 'select[name=type]')?.value).toBe('table');
     expect(main.textContent).toContain('may include other leagues');
     expect(main.querySelectorAll(':scope > details')).toHaveLength(1);
     const row = main.querySelector('details');
@@ -73,10 +73,10 @@ test('a real WBB table leads to the preview evidence and distinguishes sibling-l
 });
 
 test('pagination keeps scope and Reset clears a failed search without reflecting markup', async () => {
-    const first = await results('&league=cfb&kind=table');
+    const first = await results('&league=cfb&type=table');
     const next = new URL(first.querySelector('nav a')!.getAttribute('href')!, 'https://gameonpaper.com' + path);
-    expect(Object.fromEntries(next.searchParams)).toMatchObject({ admin_view: 'preview', page: '2', league: 'cfb', kind: 'table' });
-    const second = await results('&league=cfb&kind=table&page=2');
+    expect(Object.fromEntries(next.searchParams)).toMatchObject({ admin_view: 'preview', page: '2', league: 'cfb', type: 'table' });
+    const second = await results('&league=cfb&type=table&page=2');
     expect(second.querySelector('nav a')?.textContent).toBe('Previous');
     expect(second.querySelector('summary')?.textContent).not.toBe(first.querySelector('summary')?.textContent);
     const empty = await results('&q=' + encodeURIComponent('"><img src=x>'));
