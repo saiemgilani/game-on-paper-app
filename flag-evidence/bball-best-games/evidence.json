@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/best-games": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/best-games": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-best-games",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
@@ -194,24 +194,24 @@
    "routes": [
     {
      "route": "/nba/best-games",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2316.82695,
+     "cls": 0,
+     "lcp_ms": 2490.5800499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/best-games",
-     "cls": 0,
-     "lcp_ms": 2276.1864,
+     "cls": 0.00903771049700833,
+     "lcp_ms": 2149.8600000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.008356406120505505,
      "status": "pass"
     }
    ]
@@ -241,8 +241,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -258,7 +258,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

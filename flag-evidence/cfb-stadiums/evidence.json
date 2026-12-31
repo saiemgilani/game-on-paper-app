@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/stadiums": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/stadiums?sort=crowd": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-stadiums",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0602: College stadiums (/stadiums): every FBS home field on a map, with capacity, opening year, elevation and this season's crowds. The surface is left out: our table has it wrong for several teams.",
  "manifest": {
@@ -100,24 +100,24 @@
    "routes": [
     {
      "route": "/stadiums",
-     "cls": 0.012718364661545285,
-     "lcp_ms": 2213.307,
+     "cls": 0,
+     "lcp_ms": 2298.64645,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/stadiums?sort=crowd",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2393.0979999999995,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2337.3601,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -129,8 +129,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -141,7 +141,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

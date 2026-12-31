@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/pro/odds": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "pro-odds",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "The Pro odds board (/pro/odds, ACC-2026-0066): every book's moneyline per upcoming game, its hold and no-vig fair %, the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.",
  "manifest": {
@@ -61,12 +61,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -105,8 +99,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -118,7 +112,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

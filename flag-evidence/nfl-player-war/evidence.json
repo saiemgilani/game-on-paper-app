@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/players/3139477?season=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/players/16800?season=2024": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "nfl-player-war",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no sections.war key, and the page is today's.",
  "manifest": {
@@ -131,24 +131,24 @@
    "routes": [
     {
      "route": "/nfl/players/3139477?season=2025",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2294.6835,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2405.3885250000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.007139568679488044,
      "status": "pass"
     },
     {
      "route": "/nfl/players/16800?season=2024",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2482.3287999999993,
+     "cls": 0,
+     "lcp_ms": 2461.8622000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -169,8 +169,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -182,7 +182,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

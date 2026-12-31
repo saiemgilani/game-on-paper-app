@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/rivalries": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/rivalries?sort=close": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-rivalries",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0616: College rivalries (/rivalries): the named and trophy games, who won last, the current run and the record since 2001, each opening the series page.",
  "manifest": {
@@ -91,24 +91,24 @@
    "routes": [
     {
      "route": "/rivalries",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2176.07225,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2165.69595,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/rivalries?sort=close",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2265.321025,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2255.348,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -120,8 +120,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -132,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

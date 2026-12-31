@@ -1,21 +1,21 @@
 {
  "servedVersions": {
   "/against-the-spread": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/against-the-spread?season=2025&by=coach": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/against-the-spread?season=all&by=situation": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-betting-record",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread, utils/bettingRecord.ts). Results on a page only, as above. Off: a 404.",
+ "summary": "ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread, utils/bettingRecord.ts). Results on a page only, as above. Off: a 404. Once Plus opens, team records stay free, and the coach and situation records are Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -138,51 +138,54 @@
    "routes": [
     {
      "route": "/against-the-spread",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2251.2704750000003,
+     "cls": 0,
+     "lcp_ms": 2497.6392000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/against-the-spread?season=2025&by=coach",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2363.512,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2348.4024,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/against-the-spread?season=all&by=situation",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 1971.1938,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2218.959,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "named in tests, never turned on",
-   "covering": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
    "naming": [
     "astro/test/cfbBettingLines.test.ts",
-    "astro/test/explicitRoutes.test.ts"
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -193,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -275,5 +278,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "d6241861f339d6e67f6872fe0df173128c48e56739cc8b9749571d4301287f82"
+ "verdict_digest": "f53899f9ce81698b453d53b55759b9cf806033604f2ac369913e0f4415addd2f"
 }

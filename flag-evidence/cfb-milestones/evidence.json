@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/milestones": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/milestones?season=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-milestones",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000 passing yards or the marks above, from the official box scores.",
+ "summary": "ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000 passing yards or the marks above, from the official box scores. Once Plus opens, who passed a mark and the first five on each other list stay free, and the rest is Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -109,37 +109,41 @@
    "routes": [
     {
      "route": "/milestones",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2248.7784,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2235.4175000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/milestones?season=2025",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2356.2247999999995,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2252.10885,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "no test names it",
-   "covering": [],
-   "naming": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/plusCard.test.ts"
+   ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -150,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -208,5 +212,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "42701140fe8b816f5a970fc625c59932c1b3f25f9cde54c6f8f93dad121d6e8f"
+ "verdict_digest": "6305a9b8dd81a8363568c060539918a3da33a578b40f17d341fd85685f157f34"
 }

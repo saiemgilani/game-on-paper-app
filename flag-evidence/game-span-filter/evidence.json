@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/game/401856682?span=q3": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/game/401873079?span=h2": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "game-span-filter",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0275: the game page over one quarter, half, overtime or clock range (?span=q3, ?span=3300-900): a bar of links under the section nav (components/game/GameSpanBar.astro, utils/gameSpan.ts). Play lists, drives (by where they started) and fourth downs follow it, team and player stats open on it (a clock range has no box score, and the bar says so), and the WP chart shades it. The score, charts, Deserved Win % and story stay the full game; canonical is the plain page. Both leagues. Off: no bar and ?span= does nothing, so the page is byte-for-byte today's.",
  "manifest": {
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682?span=q3: CLS 0.000, LCP 2982 ms; /nfl/game/401873079?span=h2: CLS 0.000, LCP 2808 ms",
+   "reason": "/game/401856682?span=q3: CLS 0.000, LCP 2969 ms; /nfl/game/401873079?span=h2: CLS 0.000, LCP 2939 ms",
    "routes": [
     {
      "route": "/game/401856682?span=q3",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2981.8088499999994,
+     "lcp_ms": 2968.5792,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -96,7 +96,7 @@
     {
      "route": "/nfl/game/401873079?span=h2",
      "cls": 0,
-     "lcp_ms": 2807.8624,
+     "lcp_ms": 2939.012083483887,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/rotation?team=1610612738&season=2026": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/teams/rotation?team=150&season=2026&games=10": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-rotation-minutes",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -245,24 +245,24 @@
    "routes": [
     {
      "route": "/nba/teams/rotation?team=1610612738&season=2026",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2329.8894999999998,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2309.2104,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/rotation?team=150&season=2026&games=10",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2455.0558499999997,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2473.3374000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -281,8 +281,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -295,7 +295,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

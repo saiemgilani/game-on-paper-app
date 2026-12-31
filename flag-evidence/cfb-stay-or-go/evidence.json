@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/stay-or-go": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/stay-or-go?picks=20-5": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-stay-or-go",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0572: staying in college against entering the NFL draft: rookie pay by pick, the college pay that makes up for waiting a year, and career odds by pick range (/stay-or-go, utils/stayOrGo.ts). Free only: its contracts may not be on a paid page. The reader types the college offer; the page shows no college dollar figure. Off: a 404. Preview: Saiem's decision.",
  "manifest": {
@@ -100,19 +100,19 @@
    "routes": [
     {
      "route": "/stay-or-go",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2221.7537999999995,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2311.3257,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/stay-or-go?picks=20-5",
-     "cls": 0.02140098528809342,
-     "lcp_ms": 2013.1000000000004,
+     "cls": 0.017454133234853515,
+     "lcp_ms": 2311.76365,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/players/5197065?season=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/players/3117251?season=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "player-profile-tiles",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's.",
+ "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's. Once Plus opens, the panel is Plus's.",
  "manifest": {
   "leagues": [
    "cfb",
@@ -131,47 +131,49 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/players/5197065?season=2025: CLS 0.012, LCP 2503 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/players/5197065?season=2025",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2502.5631000000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2460.2234999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
-     "status": "warn"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/nfl/players/3117251?season=2025",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2470.2606,
+     "cls": 0,
+     "lcp_ms": 2419.6073,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/playerProfile.render.test.ts"
+    "astro/test/playerProfile.render.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "naming": [
     "astro/test/flagHistory.test.ts",
-    "astro/test/playerProfile.render.test.ts"
+    "astro/test/playerProfile.render.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -183,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -241,5 +243,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "ffb977811811a632e8c8e70dca2e58943445a1dc04ae38c07f7c32d9a8078f0d"
+ "verdict_digest": "8060360b04ce144c601890455335d79d16e066f35f472f1ccec60df87695ed67"
 }

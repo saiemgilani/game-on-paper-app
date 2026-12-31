@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/ranks?season=2026": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/players/ranks?season=2026": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-player-rank-table",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Player ranks (ACC-2026-0227), /<league>/players/ranks: a season's players with their rank in every box-score number, per game, per 36 minutes and shooting, among those with enough minutes (player_season_ranks). Off: the site's 404, no menu entry and no link on the players page.",
  "manifest": {
@@ -203,29 +203,29 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/ranks?season=2026: CLS 0.004, LCP 2578 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/players/ranks?season=2026",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2578.4062000000004,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2490.0816,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
-     "status": "warn"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/mbb/players/ranks?season=2026",
-     "cls": 0.0008978680085334333,
-     "lcp_ms": 2309.6324999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2165.9910000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -251,8 +251,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -263,7 +263,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -321,5 +321,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4d569aa451919f259384b44159affe430b80a296555b8055aec9e6284838cb7a"
+ "verdict_digest": "8f1ed0d17913396a2ad9f7a38ea0583dd66b10eaa14c2af9f555846fd767f4d2"
 }

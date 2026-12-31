@@ -1,15 +1,15 @@
 {
  "servedVersions": {
   "/conference/sec?vs=big-ten": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-conference-compare",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0548: the conference hub's Compare section also shows each side's middle team, top teams, record against everyone else and the games between the two (utils/conferenceCompare.ts). It needs 'cfb-conference-hub'. Off: the section as it was, without the schedule reads.",
+ "summary": "ACC-2026-0548: the conference hub's Compare section also shows each side's middle team, top teams, record against everyone else and the games between the two (utils/conferenceCompare.ts). It needs 'cfb-conference-hub'. Off: the section as it was, without the schedule reads. Once Plus opens, the section as it was stays free, and these additions are Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -80,41 +80,46 @@
    "routes": [
     {
      "route": "/conference/sec?vs=big-ten",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2406.939825,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2412.2664000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "3 tests turn it on",
    "covering": [
-    "astro/test/cfbSeasonTools.test.ts"
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/conferenceHub.render.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "naming": [
-    "astro/test/cfbSeasonTools.test.ts"
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/conferenceHub.render.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1066
+    1066,
+    1271
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -148,5 +153,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "a601f3297635fbaa803ee7dfb1cc56b2b5b1e00720258ce79ce938d9f4137c0b"
+ "verdict_digest": "351d2e37dbb9ad5a2d17303798dabbd98c9ea6203928ce648842598a07635dd8"
 }

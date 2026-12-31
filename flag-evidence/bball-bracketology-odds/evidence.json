@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/bracketology": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/wbb/bracketology": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-bracketology-odds",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 .. win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's. Plus (owner 2026-12-12, \"Bracket free, odds Plus\"; BBALL_PLUS_FLAGS): once 'gop-plus' is on, a reader without Plus gets the first PLUS_TEASER_ROWS rows and the Plus card. Keep it at 'preview' until 'gop-plus' is on: before the launch the gate is open (isPlusLaunched), so 'on' would show every reader the full odds; for the same reason, a 'gop-plus' rollback takes this flag back to 'preview' first (test/bracketology.test.ts fails CI on 'on' here with 'gop-plus' not 'on').",
  "manifest": {
@@ -97,30 +97,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wbb/bracketology: CLS 0.005, LCP 2582 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/bracketology",
-     "cls": 0,
-     "lcp_ms": 2314.7264999999993,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2156.2370749999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/wbb/bracketology",
-     "cls": 0.004824427293919361,
-     "lcp_ms": 2581.6948999999995,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2314.0103499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
@@ -137,8 +137,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -153,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -211,5 +211,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e534912db6cee2ee9072ee3b6a8f2b71e25bd90b355d7748eef6435122f2c201"
+ "verdict_digest": "0d690c300f7f25664c73754f637364a58f56915d31d88666fe6f032f1c4711a3"
 }

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/team/1610612751/cap": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "nba-cap-value",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Salary beside value on that sheet (ACC-2026-0474), inside 'nba-team-cap-sheet': a Worth column after this season's salaries, what each player's wins above replacement (nba_stats.player_war) would cost at the season's league rate (utils/nbaCapValue.ts), with a team total. Seen by whoever sees the sheet, and gone when admin_only_fields holds the salaries or the cap. Off: no read and the sheet is today's, byte for byte.",
  "manifest": {
@@ -99,7 +99,7 @@
      "failed_runs": null,
      "failed_cls": null,
      "failed_lcp": null,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006457011774082124,
      "status": "fail",
      "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
     }
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/continuity": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/continuity?season=2025&team=61": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-roster-continuity",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity, utils/rosterContinuity.ts). Off: a 404.",
+ "summary": "ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity, utils/rosterContinuity.ts). Off: a 404. Once Plus opens, the first five teams stay free, and the rest is Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -109,42 +109,44 @@
    "routes": [
     {
      "route": "/continuity",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2345.6009999999997,
+     "cls": 0,
+     "lcp_ms": 2279.3765000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009660759319536043,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/continuity?season=2025&team=61",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2095.841875,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2215.1063999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/cfbSeasonTools.test.ts"
+    "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "naming": [
     "astro/test/cfbSeasonTools.test.ts",
-    "astro/test/explicitRoutes.test.ts"
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -155,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

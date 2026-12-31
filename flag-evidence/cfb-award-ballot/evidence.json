@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/ballot": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/ballot?season=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-award-ballot",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0600: fill in an All-America team from a season's leaders at each position and share it as a link (/ballot, utils/lineup.ts). Off: a 404.",
  "manifest": {
@@ -136,24 +136,24 @@
    "routes": [
     {
      "route": "/ballot",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2048.15,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2312.37675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/ballot?season=2025",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2307.8997,
+     "cls": 0,
+     "lcp_ms": 2184.291,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -167,8 +167,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -179,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

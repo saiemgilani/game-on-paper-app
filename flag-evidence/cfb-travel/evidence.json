@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/travel": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/travel?season=2025&team=62": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-travel",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "College travel, rest and time zones by team and season, /travel (ACC-2026-0549). Reads cfb.game_locations, which sdv-db has to load first: 503 until then.",
+ "summary": "College travel, rest and time zones by team and season, /travel (ACC-2026-0549). Reads cfb.game_locations, which sdv-db has to load first: 503 until then. Once Plus opens, the first five teams stay free, and the rest and the trips are Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -68,19 +68,13 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/travel",
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -117,38 +111,41 @@
     {
      "route": "/travel",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2166.5249999999996,
+     "lcp_ms": 2304.9951000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/travel?season=2025&team=62",
-     "cls": 0,
-     "lcp_ms": 2346.8769,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2155.8814500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.007142138771734917,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "named in tests, never turned on",
-   "covering": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
    "naming": [
-    "astro/test/explicitRoutes.test.ts"
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -159,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -217,5 +214,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "ce7af978c263fcfd95d51bbc9190d7bee8c207016868073025b1a8971542cc50"
+ "verdict_digest": "211f01c852d60b0e8b6d8bd9fb78f6b107797ae08fb2a2b15a0d6d512c7cb0db"
 }

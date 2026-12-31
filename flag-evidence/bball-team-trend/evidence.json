@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612738?season=2027#trend": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/team/150?season=2027#trend": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/team/150?season=2027&trend=d1#trend": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-team-trend",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
  "manifest": {
@@ -87,7 +87,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
@@ -125,7 +125,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ],
      "ok": true,
@@ -177,39 +177,39 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 3033 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2504 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2758 ms",
+   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 3031 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2778 ms",
    "routes": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
      "cls": 0,
-     "lcp_ms": 3033.1087499999994,
+     "lcp_ms": 3031.1469999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0032792109341659,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027#trend",
-     "cls": 0,
-     "lcp_ms": 2503.8865999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2489.7019999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "warn"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
      "cls": 0,
-     "lcp_ms": 2757.6490500000004,
+     "lcp_ms": 2778.1466,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -225,8 +225,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -239,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

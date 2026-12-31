@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nba/team/1610612751?season=2027": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-inside-the-game",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "nba.com's Inside the Game numbers inside each league's flag (resources/insideTheGame.ts): on the NBA player page his shot quality, gravity, leverage, best handle scores and dunk scores (2025-26 on; dunks 2024-25 on), and on the NBA team page zone defense and the team's leaders. The WNBA player panel and the NBA game report (2026-27 on) are built but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes. Off: no read, today's pages byte for byte.",
  "manifest": {
@@ -154,28 +154,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2803 ms; /nba/team/1610612751?season=2027: CLS 0.008, LCP 3041 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2778 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2888 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0,
-     "lcp_ms": 2802.5985999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2777.733225,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3040.7494510415722,
+     "cls": 0,
+     "lcp_ms": 2887.6308999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -193,8 +193,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -205,7 +205,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

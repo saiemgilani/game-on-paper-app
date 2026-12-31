@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/leaders/teams": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/leaders/teams?view=programs&sort=EPAplay_def": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "team-leaders",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs), from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag is public; in preview it is reached by URL. Off: both pages are the site's 404. All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).",
  "manifest": {
@@ -60,7 +60,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:15:12.886505+00:00",
+     "ingested_at": "2026-12-31T02:00:23.349043+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -143,46 +143,46 @@
    "routes": [
     {
      "route": "/leaders/teams",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2185.532,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2266.9358,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.010009001082174417,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2376.3822,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2277.776925,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2150.7776000000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2154.32515,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2326.7024,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2183.644,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.007139568679488044,
      "status": "pass"
     }
    ]
@@ -215,8 +215,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -230,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

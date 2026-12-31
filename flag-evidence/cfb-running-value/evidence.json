@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/players/4426338?season=2023": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-running-value",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0563: a college player's season page draws his EPA added up game by game, with every opponent marked (utils/runningValue.ts). A Plus section once Plus launched. Off: no panel.",
  "manifest": {
@@ -58,19 +58,19 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/players/4426338?season=2023: CLS 0.012, LCP 2604 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2603.6004999999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2463.7339500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009660759319536043,
-     "status": "warn"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -87,8 +87,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -99,7 +99,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -133,5 +133,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "5606ffbd09dd3716f8d5c9a39dad9b4fc00f87e1f734b9d59abb147adc4829e0"
+ "verdict_digest": "161b4071a19ff8365832724482ef7092f9ab48d50026e3ba86c2225554734a0a"
 }

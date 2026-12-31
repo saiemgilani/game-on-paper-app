@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/guides/rules": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/guides/playoff": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/guides/formations": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/guides/playoff": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "guides",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Guides (/guides and /nfl/guides, utils/guides.ts): the rules, the positions, the formations and the playoff in plain words, linked to our numbers and rewritten each season. Free. Off: a 404.",
  "manifest": {
@@ -124,46 +124,46 @@
    "routes": [
     {
      "route": "/guides/rules",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2004.2554500000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2156.8656,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/guides/playoff",
-     "cls": 0.011958496937005002,
-     "lcp_ms": 2192.7521,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2162.6124,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/guides/formations",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2011.1675,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2169.3096,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/guides/playoff",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2150.08275,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2142.6935999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

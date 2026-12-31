@@ -1,15 +1,15 @@
 {
  "servedVersions": {
   "/portal?season=2026&team=61": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-portal-team",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only and free: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision.",
+ "summary": "ACC-2026-0483: pick a team on /portal for its own losses and gains by position, linked from the team page's strip. Counts only: the players stay on the Pro board. Off: the page without the team picker, and ?team= ignored. Preview: Saiem's decision. Once Plus opens, the team picker is Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -71,13 +71,13 @@
    "routes": [
     {
      "route": "/portal?season=2026&team=61",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2072.6905,
+     "cls": 0,
+     "lcp_ms": 2229.2341,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -95,8 +95,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -105,12 +105,13 @@
     1036,
     1212,
     1214,
-    1257
+    1257,
+    1271
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -144,5 +145,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "b489064e7f3d08624a0288e424d0d8d378c7c7ff337e8cf462c4f81a34206839"
+ "verdict_digest": "7fd2dee787a670d7566fe99ef1547d1482af4207142abbd2e38aba2845f72242"
 }

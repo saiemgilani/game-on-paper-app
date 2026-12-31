@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/games/find?pass_yds=400&from=2025&to=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/games/find?pass_yds=400&from=2025&to=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nba/games/find?pts=50&from=2025&to=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "game-finder",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type (or, in basketball, one playoff round: type=<round>), the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for every league (college from coaching-staffs-data's head coach per game: football 2004, men's 2010, women's 2011). While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -240,46 +240,46 @@
    "routes": [
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
-     "cls": 0.007918074073118616,
-     "lcp_ms": 2165.6235,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2140.7334,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00922685287722907,
+     "cls_observed": 0.0000032828069035701386,
      "status": "pass"
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
-     "cls": 0.011447231954235087,
-     "lcp_ms": 2310.742399999999,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2151.0299999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028727152095899436,
+     "cls_observed": 0.006354850382295823,
      "status": "pass"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
-     "cls": 0.011447231954235087,
-     "lcp_ms": 2181.7436,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2301.8106,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00922685287722907,
+     "cls_observed": 0.006354850382295823,
      "status": "pass"
     },
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
-     "cls": 0.011450844086510167,
-     "lcp_ms": 2313.4488,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2310.40425,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.00922685287722907,
+     "cls_observed": 0.007118791629915067,
      "status": "pass"
     }
    ]
@@ -331,8 +331,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -343,12 +343,13 @@
     764,
     994,
     1039,
-    1074
+    1074,
+    1272
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -470,5 +471,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "eb0d87cda53550eec6f09eef80c59c7776f46344e4a452741716e38ead0c1801"
+ "verdict_digest": "8ba5aaba2be4fab4fed3f1d347b8fa47a708315b90d1be66140eeb78fa09a411"
 }

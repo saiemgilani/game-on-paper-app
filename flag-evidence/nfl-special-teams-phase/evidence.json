@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/team/12": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/year/2026/team/26": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/year/1999/team/12": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "nfl-special-teams-phase",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0362: the NFL team-season page's Special Teams table: EPA per kick and per game for punting, kickoffs and both returns against an average unit, and field goals over expected. The college table on nfl-data's nfl_special_teams_phase (nfl/special_teams_phase, regular season, 1999 on), with kickoffs marked noisier as kick returns are. Off: no read, and the page is today's.",
  "manifest": {
@@ -236,39 +236,39 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/team/12: CLS 0.008, LCP 2952 ms; /nfl/year/2026/team/26: CLS 0.008, LCP 2896 ms; /nfl/year/1999/team/12: CLS 0.000, LCP 2577 ms",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 3034 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2961 ms; /nfl/year/1999/team/12: CLS 0.000, LCP 2579 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": 0.008011644883765096,
-     "lcp_ms": 2952.343,
+     "cls": 0,
+     "lcp_ms": 3034.4748000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006486359734839912,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2026/team/26",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2896.3144,
+     "cls": 0,
+     "lcp_ms": 2961.113775,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/nfl/year/1999/team/12",
      "cls": 0,
-     "lcp_ms": 2576.7845,
+     "lcp_ms": 2579.2634999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009660759319536043,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -286,8 +286,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -298,7 +298,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

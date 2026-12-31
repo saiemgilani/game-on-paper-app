@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/search/seasons?ask=lefty+quarterbacks+with+4000+yards": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "season-finder-ai-read",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "\"Try reading it with AI\" under a question the fixed rules could not read in full (ACC-2026-0457): a Claude model picks the stats, values, seasons, team and position, the finder's own checks drop anything it does not have, and the page shows the filled-in form. Admins only while it is tested, since each press costs about a fifth of a cent. Needs 'season-finder-ask' and the ANTHROPIC_API_KEY secret. Off: no button.",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T21:02:14.495112+00:00",
+     "ingested_at": "2026-12-31T02:01:56.493830+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -85,13 +85,13 @@
    "routes": [
     {
      "route": "/search/seasons?ask=lefty+quarterbacks+with+4000+yards",
-     "cls": 0.011447231954235087,
-     "lcp_ms": 2229.6313,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2361.7598,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009636933322556225,
+     "cls_observed": 0.007118791629915067,
      "status": "pass"
     }
    ]
@@ -110,8 +110,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

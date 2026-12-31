@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/game/401873079": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/game/401772921": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "game-story-no-repeats",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "NM-0172 (owner 2026-12-12: \"Remove duplicates\"): the NFL game page's \"How they won it\" panel leaves out the Success Rate and Turnovers edges, which the Deserved Win % box's Margin table lists right above it; the next largest edges take their places (utils/gameStory marginEdges). NFL only, and only the edges that game's table has. Inside 'game-story'. Off: the three largest edges whatever they are, as before.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "nfl/game_story_edges",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T21:02:08.091164+00:00",
+     "ingested_at": "2026-12-31T02:01:50.000805+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -91,12 +91,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401873079: CLS 0.000, LCP 2917 ms; /nfl/game/401772921: CLS 0.000, LCP 3073 ms",
+   "reason": "/nfl/game/401873079: CLS 0.000, LCP 3125 ms; /nfl/game/401772921: CLS 0.000, LCP 3021 ms",
    "routes": [
     {
      "route": "/nfl/game/401873079",
-     "cls": 0,
-     "lcp_ms": 2917.13065,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3124.9704,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -106,8 +106,8 @@
     },
     {
      "route": "/nfl/game/401772921",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3072.9062000000004,
+     "cls": 0,
+     "lcp_ms": 3021.0660000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -128,8 +128,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -140,7 +140,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

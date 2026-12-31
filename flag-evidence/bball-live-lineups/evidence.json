@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/mbb/game/401920536": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-live-lineups",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Live college lineups (ACC-2026-0293), on a live men's or women's college game's page: who is on the floor now with each player's stint and margin (in the Latest strip, so it needs 'bball-latest-strip'), and the shift chart so far, both worked out from the substitutions in ESPN's play-by-play. A finished game's chart is 'bball-shift-chart'. Off: the page is today's, byte for byte.",
  "manifest": {
@@ -67,17 +67,17 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/game/401920536: CLS 0.000, LCP 3331 ms",
+   "reason": "/mbb/game/401920536: CLS 0.000, LCP 2947 ms",
    "routes": [
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3330.8814999999995,
+     "lcp_ms": 2947.0904999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028720024949332474,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -93,8 +93,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -105,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/kneel": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "football-kneel-out",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0601: whether an offense can kneel out the clock from the time, the down and the defense's timeouts, by rules college and the NFL share (/kneel, utils/kneelOut.ts). Off: a 404.",
  "manifest": {
@@ -63,13 +63,13 @@
    "routes": [
     {
      "route": "/kneel",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2174.7512,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2191.41295,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009660759319536043,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -83,8 +83,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -95,7 +95,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

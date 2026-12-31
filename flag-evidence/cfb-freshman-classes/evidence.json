@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/recruiting": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/recruiting?group=QB&team=251": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-freshman-classes",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting, utils/freshmanClasses.ts), from 2024. Counts only, from NCAA and ESPN rosters: no commitments, stars or signing dates. Off: a 404.",
+ "summary": "ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting, utils/freshmanClasses.ts), from 2024. Counts only, from NCAA and ESPN rosters: no commitments, stars or signing dates. Off: a 404. Once Plus opens, the first five teams stay free, and the rest is Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -118,39 +118,42 @@
    "routes": [
     {
      "route": "/recruiting",
-     "cls": 0,
-     "lcp_ms": 2232.8299500000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2244.7282,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/recruiting?group=QB&team=251",
      "cls": 0,
-     "lcp_ms": 2340.78105,
+     "lcp_ms": 2124.915,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "named in tests, never turned on",
-   "covering": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
    "naming": [
-    "astro/test/explicitRoutes.test.ts"
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -161,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -219,5 +222,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "06a262db26e07476ded9ae3448edab7b6430a4d59061dfaf349e05e5ef4e7c31"
+ "verdict_digest": "58371818a525be51c9a2620a23e6fba222df54bdd50ceea7768c6d4111081f62"
 }

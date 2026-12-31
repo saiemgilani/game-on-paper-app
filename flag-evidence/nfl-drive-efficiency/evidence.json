@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/drive-efficiency": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/year/2015/teams/drive-efficiency": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "nfl-drive-efficiency",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:15:12.886505+00:00",
+     "ingested_at": "2026-12-31T02:00:23.349043+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -101,24 +101,24 @@
    "routes": [
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
-     "cls": 0.00793603434149474,
-     "lcp_ms": 2439.575,
+     "cls": 0.00001737263618014604,
+     "lcp_ms": 2317.5094,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009660759319536043,
+     "cls_observed": 0.000012418512957584405,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2015/teams/drive-efficiency",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2386.9273999999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2325.1603500000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -136,8 +136,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -149,7 +149,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

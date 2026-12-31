@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/leaderboards?season=2027&board=value": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/leaderboards?season=2027&board=poe": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-war-boards",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Wins Above Replacement\" (WAR and VORP from sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Shot Making\" (points over expected, shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
  "manifest": {
@@ -151,7 +151,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/nba/leaderboards?season=2027&board=value",
@@ -182,42 +182,48 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/leaderboards?season=2027&board=poe: CLS 0.004, LCP 2555 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027&board=value",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2308.0915499999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2308.6472999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2555.2235,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2446.8080999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
-     "status": "warn"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "14 tests turn it on",
+   "reason": "15 tests turn it on",
    "covering": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
@@ -225,6 +231,7 @@
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusMarks.render.test.ts",
+    "astro/test/siteMenu.render.test.ts",
     "astro/test/taskNavigation.render.test.ts",
     "astro/test/warBoards.test.ts",
     "astro/test/basketball/header.test.ts",
@@ -242,6 +249,7 @@
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusMarks.render.test.ts",
+    "astro/test/siteMenu.render.test.ts",
     "astro/test/taskNavigation.render.test.ts",
     "astro/test/warBoards.test.ts",
     "astro/test/basketball/header.test.ts",
@@ -253,8 +261,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -266,7 +274,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -324,5 +332,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "f79a33fcb05958273bd421a84f0c57545af1f90575063afd3ad43c2a31d0c5f0"
+ "verdict_digest": "d95e7a966156c8d802814c4e1c9a301e92d929efc27a3476a085bcb42ab15d6a"
 }

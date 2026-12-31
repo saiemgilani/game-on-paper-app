@@ -1,21 +1,21 @@
 {
  "servedVersions": {
   "/conferences/paths": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/conferences/paths?season=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/conferences/paths?conference=Sun%20Belt": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-title-paths",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and who to root for (/conferences/paths, utils/titlePaths.ts): every FBS league with a title game but the American and the Mountain West, from 2024. Off: a 404.",
+ "summary": "ACC-2026-0589: pick the league games that are left, with the standings after each league's tiebreaks, each team's title game chance and who to root for (/conferences/paths, utils/titlePaths.ts): every FBS league with a title game but the American and the Mountain West, from 2024. Off: a 404. Once Plus opens, the first five places of one conference stay free, and the rest is Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -126,54 +126,58 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/conferences/paths: CLS 0.012, LCP 2730 ms",
+   "reason": "/conferences/paths: CLS 0.008, LCP 2570 ms; /conferences/paths?season=2025: CLS 0.008, LCP 2517 ms",
    "routes": [
     {
      "route": "/conferences/paths",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2729.5006000000003,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2570.0271,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/conferences/paths?season=2025",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2309.7084,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2516.9420000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     },
     {
      "route": "/conferences/paths?conference=Sun%20Belt",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2429.5475500000002,
+     "cls": 0.007967245757883906,
+     "lcp_ms": 2169.5627999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "named in tests, never turned on",
-   "covering": [],
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/cfbTitlePaths.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
    "naming": [
-    "astro/test/cfbTitlePaths.test.ts"
+    "astro/test/cfbTitlePaths.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -185,7 +189,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -267,5 +271,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "ed310b7134e9ccba383398b3b8e64e1a2f147f484cea671b1339ca65c5ce20f7"
+ "verdict_digest": "bb7fe062da237a1b26171a9984c43ccf369bb4227955c0e4105cf4795168564b"
 }

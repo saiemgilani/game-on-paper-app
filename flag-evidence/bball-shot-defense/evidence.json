@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/shot-defense?season=2026": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nba/players/shot-defense?season=2024&pos=C": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-shot-defense",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Shot defense (ACC-2026-0257), /nba/players/shot-defense: what shooters made with each player as the closest defender, against what they usually make, a season at a time. The rows ship with the site (static/nba-shot-defense.json). Off: the site's 404 and no menu entry.",
  "manifest": {
@@ -75,30 +75,30 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/players/shot-defense?season=2024&pos=C: CLS 0.008, LCP 2775 ms",
    "routes": [
     {
      "route": "/nba/players/shot-defense?season=2026",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2462.65545,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2186.9076,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nba/players/shot-defense?season=2024&pos=C",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2335.2563999999998,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2775.3585999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
-     "status": "pass"
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -193,5 +193,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "acac54cfd2661b7cd4719803c2bce861a7e7d8ffdc71c8e00c4b89c010bd3f6a"
+ "verdict_digest": "607fd89c5448b53411c05e0386206e19363dd2c6e199c55f2c59d3dd5cdd980b"
 }

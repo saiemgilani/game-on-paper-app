@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/head-coaches/records": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/head-coaches/nick-saban": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-coach-records",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0574: college head coaches by any number column in a span of seasons, and each coach's career by school and season, with the NFL seasons of those who had them (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts, utils/coachNfl.ts). Off: a 404, and coaches' names are not links.",
  "manifest": {
@@ -127,37 +127,41 @@
    "routes": [
     {
      "route": "/head-coaches/records",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2146.8678,
+     "cls": 0,
+     "lcp_ms": 2471.1615999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/head-coaches/nick-saban",
-     "cls": 0,
-     "lcp_ms": 2321.4669,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2301.0874000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "no test names it",
-   "covering": [],
-   "naming": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/siteMenu.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/siteMenu.render.test.ts"
+   ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -168,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -226,5 +230,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "ce7af978c263fcfd95d51bbc9190d7bee8c207016868073025b1a8971542cc50"
+ "verdict_digest": "211f01c852d60b0e8b6d8bd9fb78f6b107797ae08fb2a2b15a0d6d512c7cb0db"
 }

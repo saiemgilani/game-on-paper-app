@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/pricing": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/year/2025/teams/deserved-wins": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/search/seasons": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/all-time/players/passing": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "gop-plus",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374), and the changelog gains the basketball Plus note (ContentPage.astro plusBasketball; also purge after a basketball league or part flag changes). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
  "manifest": {
@@ -64,6 +64,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 4
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -74,8 +80,8 @@
      "errors": [],
      "notices": [
       {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
       }
      ],
      "ok": true,
@@ -119,6 +125,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold",
      "ok": null,
      "problems": [
@@ -144,28 +156,28 @@
    ]
   },
   "E3": {
-   "reason": "/search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "reason": "/pricing: CLS 0.008, LCP 2518 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2199.7664999999997,
+     "cls": 0.007963633625608826,
+     "lcp_ms": 2518.3955,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     },
     {
      "route": "/year/2025/teams/deserved-wins",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2342.0242,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2335.7970000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
@@ -178,20 +190,20 @@
     },
     {
      "route": "/all-time/players/passing",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2345.79335,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2170.3805000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "63 tests turn it on",
+   "reason": "72 tests turn it on",
    "covering": [
     "astro/test/account.test.ts",
     "astro/test/adminAccess.test.ts",
@@ -205,7 +217,10 @@
     "astro/test/cfbPollRatings.test.ts",
     "astro/test/cfbSeasonReview.test.ts",
     "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/cfbTitlePaths.test.ts",
+    "astro/test/cfbWhatIf.test.ts",
     "astro/test/cfbYardsProjections.test.ts",
+    "astro/test/conferenceHub.render.test.ts",
     "astro/test/disagreedResults.render.test.ts",
     "astro/test/draftBoard.test.ts",
     "astro/test/fiveFactors.render.test.ts",
@@ -222,6 +237,7 @@
     "astro/test/pastRatings.test.ts",
     "astro/test/playerImpact.test.ts",
     "astro/test/playerPassDirection.render.test.ts",
+    "astro/test/playerProfile.render.test.ts",
     "astro/test/playerTable.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusBasketball.test.ts",
@@ -230,12 +246,16 @@
     "astro/test/plusGoldLogo.render.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/plusTeasers.render.test.ts",
+    "astro/test/portalTotals.test.ts",
     "astro/test/pregameModels.test.ts",
+    "astro/test/previewBar.render.test.ts",
     "astro/test/proPanelsCache.test.ts",
     "astro/test/projectedBox.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/rankingsAnalytics.test.ts",
     "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/siteMenu.test.ts",
     "astro/test/sitemapAllTimeOn.test.ts",
     "astro/test/sitemapBballAllTime.test.ts",
     "astro/test/sitemapPlus.test.ts",
@@ -251,6 +271,7 @@
     "astro/test/teamTrend.test.ts",
     "astro/test/tradeBuilder.test.ts",
     "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/viewAs.test.ts",
     "astro/test/basketball/daily.test.ts",
     "astro/test/basketball/leagueShots.test.ts",
     "astro/test/basketball/plusWithheld.test.ts",
@@ -270,7 +291,10 @@
     "astro/test/cfbPollRatings.test.ts",
     "astro/test/cfbSeasonReview.test.ts",
     "astro/test/cfbSeasonTools.test.ts",
+    "astro/test/cfbTitlePaths.test.ts",
+    "astro/test/cfbWhatIf.test.ts",
     "astro/test/cfbYardsProjections.test.ts",
+    "astro/test/conferenceHub.render.test.ts",
     "astro/test/disagreedResults.render.test.ts",
     "astro/test/draftBoard.test.ts",
     "astro/test/evidenceRelease.test.ts",
@@ -291,6 +315,7 @@
     "astro/test/pastRatings.test.ts",
     "astro/test/playerImpact.test.ts",
     "astro/test/playerPassDirection.render.test.ts",
+    "astro/test/playerProfile.render.test.ts",
     "astro/test/playerTable.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusBasketball.test.ts",
@@ -300,12 +325,16 @@
     "astro/test/plusGoldLogo.render.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/plusTeasers.render.test.ts",
+    "astro/test/portalTotals.test.ts",
     "astro/test/pregameModels.test.ts",
+    "astro/test/previewBar.render.test.ts",
     "astro/test/proPanelsCache.test.ts",
     "astro/test/projectedBox.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/rankingsAnalytics.test.ts",
     "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/siteMenu.test.ts",
     "astro/test/sitemapAllTimeOn.test.ts",
     "astro/test/sitemapBballAllTime.test.ts",
     "astro/test/sitemapPlus.test.ts",
@@ -321,6 +350,7 @@
     "astro/test/teamTrend.test.ts",
     "astro/test/tradeBuilder.test.ts",
     "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/viewAs.test.ts",
     "astro/test/visitorCheck.test.ts",
     "astro/test/basketball/daily.test.ts",
     "astro/test/basketball/leagueShots.test.ts",
@@ -330,8 +360,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -361,7 +391,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

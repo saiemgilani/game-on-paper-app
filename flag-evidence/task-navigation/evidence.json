@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nba/scoreboard": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/wbb/scoreboard": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "task-navigation",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Preview the league directory, five desktop tasks and narrow-screen shortcuts over the gated Header links.",
  "manifest": {
@@ -130,74 +130,80 @@
    "routes": [
     {
      "route": "/",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2341.7540999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2391.9622,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2177.24925,
+     "cls": 0,
+     "lcp_ms": 1746.3841,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009660759319536043,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nba/scoreboard",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 1866.991,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1858.4954500000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/wbb/scoreboard",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2163.3852,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2142.18975,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.039309010181884776,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "6 tests turn it on",
+   "reason": "9 tests turn it on",
    "covering": [
     "astro/test/matchupBuilderV2.byteIdentity.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/previewBar.render.test.ts",
     "astro/test/ratingsShelf.render.test.ts",
     "astro/test/search.test.ts",
+    "astro/test/siteMenu.render.test.ts",
     "astro/test/taskNavigation.render.test.ts",
+    "astro/test/viewAs.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "naming": [
     "astro/test/matchupBuilderV2.byteIdentity.test.ts",
     "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/previewBar.render.test.ts",
     "astro/test/ratingsShelf.render.test.ts",
     "astro/test/search.test.ts",
+    "astro/test/siteMenu.render.test.ts",
     "astro/test/siteSearch.dom.test.ts",
     "astro/test/taskNavigation.render.test.ts",
+    "astro/test/viewAs.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -206,12 +212,13 @@
     1186,
     1188,
     1190,
-    1218
+    1218,
+    1272
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -317,5 +324,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "0493bfe8a3401e482dd84c73ffe6fd4940ce7627cd69bcb7265edb68f9615389"
+ "verdict_digest": "10715d81312468f43d4593b390b192480b1fbe0280c5f6fbc5c4a3523f7295b7"
 }

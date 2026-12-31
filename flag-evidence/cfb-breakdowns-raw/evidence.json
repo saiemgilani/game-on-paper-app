@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/year/2025/team/84": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-breakdowns-raw",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0026: hovering an opponent-adjusted cell of a college team's Adjusted Breakdowns also shows the raw number it started from (components/team/AdjustedBreakdownsTable.astro). It needs 'cfb-adjusted-breakdowns'. Off: the hover as it was, and the same read.",
  "manifest": {
@@ -67,17 +67,17 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/team/84: CLS 0.000, LCP 2879 ms",
+   "reason": "/year/2025/team/84: CLS 0.000, LCP 2719 ms",
    "routes": [
     {
      "route": "/year/2025/team/84",
      "cls": 0,
-     "lcp_ms": 2879.3695000000002,
+     "lcp_ms": 2719.406,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -95,19 +95,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1085
+    1085,
+    1273
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -141,5 +142,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "88038bb2905e919456c9c29cfe4f054694de743c47f1d5765f92e4607d934a23"
+ "verdict_digest": "e311e6cfe5c6183b2f6847d69d5a1ef134aedd6d456c6e0cf60ccea1018b5064"
 }

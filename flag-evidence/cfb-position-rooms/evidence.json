@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/rooms": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/rooms?season=2025&room=qb": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/rooms?season=2025&view=starters": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-position-rooms",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Position rooms (/rooms): every FBS team's rooms ranked by what they produced, one room in detail, and each team's starters above the typical one (utils/positionRooms.ts). The numbers behind a rank are a Plus section once Plus launched. Off: a 404.",
  "manifest": {
@@ -143,39 +143,39 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/rooms: CLS 0.012, LCP 2608 ms",
+   "reason": "/rooms?season=2025&room=qb: CLS 0.008, LCP 2565 ms",
    "routes": [
     {
      "route": "/rooms",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2607.9760000000006,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2156.671149999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
-     "status": "warn"
-    },
-    {
-     "route": "/rooms?season=2025&room=qb",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2309.9842,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
-     "route": "/rooms?season=2025&view=starters",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2349.0243,
+     "route": "/rooms?season=2025&room=qb",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2564.549,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
+    },
+    {
+     "route": "/rooms?season=2025&view=starters",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2290.6818500000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -191,20 +191,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     1032,
-    1066
+    1066,
+    1271
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -286,5 +287,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "af67af215b6d252f29d69f626654742fdb44e99f5343daa103a496f90c658826"
+ "verdict_digest": "c47c65f06d12050a803d7b9eda858028a00b0e1ed330faae4e6e1c583dec4808"
 }

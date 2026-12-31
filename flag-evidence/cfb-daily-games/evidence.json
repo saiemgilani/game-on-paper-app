@@ -1,15 +1,15 @@
 {
  "servedVersions": {
   "/play": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-daily-games",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé, higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves stay in the browser. Free. Off: a 404.",
+ "summary": "ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé, higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves stay in the browser. Off: a 404. Once Plus opens, today's games stay free, and the past days are Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -63,7 +63,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T21:02:14.495112+00:00",
+     "ingested_at": "2026-12-31T02:01:56.493830+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -98,31 +98,33 @@
    "routes": [
     {
      "route": "/play",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2170.09245,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2144.5076,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/cfbDailyGames.test.ts"
+    "astro/test/cfbDailyGames.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "naming": [
     "astro/test/cfbDailyGames.test.ts",
-    "astro/test/explicitRoutes.test.ts"
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -133,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

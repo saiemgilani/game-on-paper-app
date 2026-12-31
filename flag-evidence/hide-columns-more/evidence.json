@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/best-games?season=2025": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/teams": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/rankings": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/rankings": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "hide-columns-more",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "ACC-2026-0454: the same menu on the tables that aren't leaderboards: Best Games (every league), the football team index, /rankings (today's polls, and the Volatility and GoP vs Polls views) and /nfl/rankings. The column a page is ranked by stays. Inside 'hide-columns', and inside each page's own flag. On promotion: purge-game-cache tags=season,nba,wnba,mbb,wbb. Off: those pages are byte-for-byte today's.",
  "manifest": {
@@ -128,50 +128,50 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/rankings: CLS 0.008, LCP 3031 ms",
+   "reason": "/rankings: CLS 0.008, LCP 2890 ms",
    "routes": [
     {
      "route": "/best-games?season=2025",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2152.67115,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2186.21725,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009646583654486878,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/nfl/teams",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2246.1079499999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2253.91755,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/rankings",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3031.1964,
+     "lcp_ms": 2889.6675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     },
     {
      "route": "/nfl/rankings",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2004.6555,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2117.9501,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009646583654486878,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -195,8 +195,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -207,7 +207,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

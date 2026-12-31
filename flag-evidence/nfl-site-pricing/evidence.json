@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nfl/pricing": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
  "manifest": {
@@ -38,7 +38,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2; Cloudflare Turnstile console probe x16, not counted)",
+   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3; Cloudflare Turnstile console probe x12, not counted)",
    "loads": [
     {
      "route": "/nfl/pricing",
@@ -52,7 +52,7 @@
       },
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 4
+       "count": 8
       }
      ],
      "ok": true,
@@ -65,8 +65,12 @@
      "errors": [],
      "notices": [
       {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      },
+      {
        "text": "Cloudflare Turnstile console probe",
-       "count": 12
+       "count": 4
       }
      ],
      "ok": true,
@@ -75,19 +79,19 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/nfl/pricing: CLS 0.008, LCP 2502 ms",
    "routes": [
     {
      "route": "/nfl/pricing",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2333.7291,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2502.2799999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     }
    ]
   },
@@ -106,8 +110,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -118,7 +122,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -152,5 +156,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "dc365cb0005126e9b7e1e09a7470f56848bfdfe9ab24a26ff9957b512668ee30"
+ "verdict_digest": "fd13c1422963f5b7456d9f1eba96b14222cddf7309c2497ba4b2b8aaf91e48b4"
 }

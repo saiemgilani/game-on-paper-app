@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/wbb": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/wbb/teams": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "wbb",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
  "manifest": {
@@ -218,36 +218,36 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wbb/teams: CLS 0.008, LCP 2624 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/wbb",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 1866.1656499999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1861.3489499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/wbb/teams",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2624.368,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2308.9032,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "94 tests turn it on",
+   "reason": "97 tests turn it on",
    "covering": [
     "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
@@ -309,6 +309,7 @@
     "astro/test/predictionTrackerNav.render.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
+    "astro/test/previewBar.render.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/rankTies.test.ts",
     "astro/test/rosterMoves.test.ts",
@@ -317,6 +318,8 @@
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
     "astro/test/shotQuality.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/siteMenu.test.ts",
     "astro/test/sitemapBasketballPlayersOn.test.ts",
     "astro/test/situationalBox.test.ts",
     "astro/test/situations.test.ts",
@@ -408,10 +411,12 @@
     "astro/test/plus.test.ts",
     "astro/test/plusBasketball.test.ts",
     "astro/test/plusCard.test.ts",
+    "astro/test/poeTalent.test.ts",
     "astro/test/predictionFilter.test.ts",
     "astro/test/predictionTrackerNav.render.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
+    "astro/test/previewBar.render.test.ts",
     "astro/test/previewRelease.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/processorVersion.test.ts",
@@ -426,6 +431,8 @@
     "astro/test/shotFilters.test.ts",
     "astro/test/shotQuality.test.ts",
     "astro/test/shotViews.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/siteMenu.test.ts",
     "astro/test/sitemapBasketballPlayersOn.test.ts",
     "astro/test/situationalBox.test.ts",
     "astro/test/situations.test.ts",
@@ -479,8 +486,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -493,7 +500,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -551,5 +558,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "25ac449134f783361cd7266b18c8649b1d74995c612a83e6514045caaa29c4cb"
+ "verdict_digest": "3ca0fb4adc05b83aca943ed6d8ddaddf8d903e4c76466ce8fce64ad8d509d150"
 }

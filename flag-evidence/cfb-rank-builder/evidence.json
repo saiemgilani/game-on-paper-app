@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/rankings/build": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/rankings/build?season=2024": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-rank-builder",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "ACC-2026-0597: weigh results, schedule, efficiency and margin to rank every FBS team, set beside the committee's order and graded on the season's bowls (/rankings/build, utils/rankBuilder.ts). Off: a 404.",
+ "summary": "ACC-2026-0597: weigh results, schedule, efficiency and margin to rank every FBS team, set beside the committee's order and graded on the season's bowls (/rankings/build, utils/rankBuilder.ts). Off: a 404. Once Plus opens, the first five teams at even weights stay free, and the rest is Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -118,42 +118,44 @@
    "routes": [
     {
      "route": "/rankings/build",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2349.2889999999998,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2330.5466,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/rankings/build?season=2024",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2236.5496,
+     "cls": 0,
+     "lcp_ms": 2240.6374,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.0064973596239191935,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "2 tests turn it on",
    "covering": [
-    "astro/test/cfbWhatIf.test.ts"
+    "astro/test/cfbWhatIf.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "naming": [
     "astro/test/cfbWhatIf.test.ts",
-    "astro/test/explicitRoutes.test.ts"
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -164,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

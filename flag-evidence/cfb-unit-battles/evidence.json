@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/battles": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/battles?week=8": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "cfb-unit-battles",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
- "summary": "Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404.",
+ "summary": "Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404. Once Plus opens, past weeks stay free, and the games still to come are Plus's.",
  "manifest": {
   "leagues": [
    "cfb"
@@ -100,40 +100,43 @@
    "routes": [
     {
      "route": "/battles",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2383.19535,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2316.9891000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/battles?week=8",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2328.7791000000007,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2239.54295,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "named in tests, never turned on",
-   "covering": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
    "naming": [
     "astro/test/cfbUnitBattles.test.ts",
-    "astro/test/explicitRoutes.test.ts"
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -144,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -202,5 +205,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6f790e0f21d8a8aae647880fb78ee2bffd159437b7b3b8f1fc373488a5691553"
+ "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
 }

@@ -1,0 +1,230 @@
+{
+ "servedVersions": {
+  "/pro/plays?team=61&season=2025": [
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+  ],
+  "/pro/plays?league=nfl&team=9&season=2025&down=3": [
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+  ]
+ },
+ "flag": "play-finder",
+ "generated_at": "2026-12-31T04:43:26.139Z",
+ "base": "https://gameonpaper.com",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "method": "production-preview",
+ "summary": "Play Finder (/pro/plays, ACC-2026-0373 step 6): every play of one college or NFL team's season, filtered by opponent, down, distance, field position, score, play type, player and result, each with a link to its game. One bounded read of the Data API a search (features/playFinder/data.ts). Any Pro tier, inside 'pro'. Off: the page is the site's 404 and ProNav is as before. Promote after the load test passes on production (docs/play-finder-load-test.md) and the owner's yes.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/pro/plays?team=61&season=2025",
+   "/pro/plays?league=nfl&team=9&season=2025&down=3"
+  ],
+  "reads": [
+   "cfb/pbp?season={season}",
+   "nfl/espn_pbp?season={season}"
+  ],
+  "sources": [
+   "Data API: GraphQL games and their plays",
+   "KV: pro:ent"
+  ],
+  "requires": [
+   "pro"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "privateShots": true,
+  "prs": [
+   1269
+  ],
+  "todo": "before promotion: the load test (docs/play-finder-load-test.md) and a walkthrough with a Pro entitlement; the preview cookie alone is redirected to /pricing"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/pbp?season={season}",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-30T15:03:32.529737+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/espn_pbp?season={season}",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-31T02:00:46.581287+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "4 of 4 loads not measured: /pro/plays?team=61&season=2025 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/plays?team=61&season=2025 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/plays?league=nfl&team=9&season=2025&down=3 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /pro/plays?league=nfl&team=9&season=2025&down=3 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/pro/plays?team=61&season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/plays?team=61&season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/plays?league=nfl&team=9&season=2025&down=3",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    },
+    {
+     "route": "/pro/plays?league=nfl&team=9&season=2025&down=3",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "shot_error": "not taken: this page requires private visual review",
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pro/plays?team=61&season=2025: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/plays?league=nfl&team=9&season=2025&down=3: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pro/plays?team=61&season=2025",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/pro/plays?league=nfl&team=9&season=2025&down=3",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/playFinder.test.ts"
+   ],
+   "naming": [
+    "astro/test/playFinder.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1269,
+    1270
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-31T04:43:26.139Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pro/plays?team=61&season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/plays?team=61&season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/plays?team=61&season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/plays?team=61&season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/plays?league=nfl&team=9&season=2025&down=3",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/plays?league=nfl&team=9&season=2025&down=3",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/plays?league=nfl&team=9&season=2025&down=3",
+     "surface": "public",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    },
+    {
+     "route": "/pro/plays?league=nfl&team=9&season=2025&down=3",
+     "surface": "public",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: this page requires private visual review"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "399c4c64e38ea1ea5c2711fd784be19f23a00dcf1042865009da5d03c11c77b1"
+}

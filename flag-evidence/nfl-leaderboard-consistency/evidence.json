@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/players/passing?sort=EPAplay_sd": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/year/2025/players/receiving?sort=boom_rate": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/nfl/year/2008/players/rushing?sort=EPAplay_p10": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). A sort with no published rank numbers players by position, equal values sharing \"T-<n>\" (NM-0784). Off: today's boards.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:14:52.850356+00:00",
+     "ingested_at": "2026-12-31T02:00:23.839430+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:15:08.105396+00:00",
+     "ingested_at": "2026-12-31T02:00:24.724267+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-30T15:15:05.984988+00:00",
+     "ingested_at": "2026-12-31T02:00:25.246599+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -124,41 +124,41 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.012, LCP 2559 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2489.69035,
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2314.814799999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2275.5114999999996,
+     "lcp_ms": 2431.7230499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2559.202,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2417.2337000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028752853018368173,
-     "status": "warn"
+     "cls_observed": 0.006733862722842116,
+     "status": "pass"
     }
    ]
   },
@@ -175,8 +175,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -188,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
@@ -270,5 +270,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "97a7d05ce675b36f114f3da95862ab79331d41b0e556152866cb3be25608c6a3"
+ "verdict_digest": "45034b796097c56378a19fc8a292235142f1cf77c66e8021c794596fe5706487"
 }

@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/wnba": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/wnba/teams": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/wnba/players/1628932?season=2026": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/wnba/leaderboards?season=2026&board=impact&impact=current": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "wnba",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -248,57 +248,57 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/wnba/players/1628932?season=2026: CLS 0.008, LCP 3113 ms; /wnba/leaderboards?season=2026&board=impact&impact=current: CLS 0.012, LCP 2510 ms",
+   "reason": "/wnba/players/1628932?season=2026: CLS 0.008, LCP 2944 ms",
    "routes": [
     {
      "route": "/wnba",
-     "cls": 0.01155345267473163,
-     "lcp_ms": 2230.506125,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2350.8295,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/wnba/teams",
-     "cls": 0.003943239920964826,
-     "lcp_ms": 2143.0390499999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2173.6740000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/wnba/players/1628932?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3112.72725,
+     "lcp_ms": 2944.4866,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009326444176768497,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
-     "cls": 0.01155706480700671,
-     "lcp_ms": 2509.7277499999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2312.4918,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
-     "status": "warn"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "92 tests turn it on",
+   "reason": "94 tests turn it on",
    "covering": [
     "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
@@ -365,6 +365,8 @@
     "astro/test/shotFilters.test.ts",
     "astro/test/shotProfile.test.ts",
     "astro/test/shotQuality.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/siteMenu.test.ts",
     "astro/test/sitemapBasketballPlayersOn.test.ts",
     "astro/test/sitemapWnbaOn.test.ts",
     "astro/test/situationalBox.test.ts",
@@ -461,6 +463,7 @@
     "astro/test/plus.test.ts",
     "astro/test/plusBasketball.test.ts",
     "astro/test/plusCard.test.ts",
+    "astro/test/poeTalent.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/proOddsCopy.test.ts",
@@ -478,6 +481,8 @@
     "astro/test/shotProfile.test.ts",
     "astro/test/shotQuality.test.ts",
     "astro/test/shotViews.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/siteMenu.test.ts",
     "astro/test/sitemapBasketballPlayersOn.test.ts",
     "astro/test/sitemapWnbaOn.test.ts",
     "astro/test/situationalBox.test.ts",
@@ -536,8 +541,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -550,7 +555,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",

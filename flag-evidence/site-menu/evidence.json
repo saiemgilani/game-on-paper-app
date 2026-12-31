@@ -1,0 +1,311 @@
+{
+ "servedVersions": {
+  "/": [
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+  ],
+  "/pages": [
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+  ],
+  "/nba/pages": [
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+  ],
+  "/wbb/pages": [
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
+  ]
+ },
+ "flag": "site-menu",
+ "generated_at": "2026-12-31T04:43:26.139Z",
+ "base": "https://gameonpaper.com",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+ "method": "production-preview",
+ "summary": "The regrouped menu (owner 2026-12-30): Scores, Teams, Players, Season and Tools in every league, Rosters in college football, one line for each group of pages, the group's tabs across its pages, a shortcut row on the scoreboard and /pages, every page in one list (utils/siteMenu.ts). Seen with the preview switcher's \"New menu\".",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/",
+   "/pages",
+   "/nba/pages",
+   "/wbb/pages"
+  ],
+  "reads": [],
+  "sources": [
+   "Header navigation and league configuration"
+  ],
+  "selector": null,
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1273
+  ],
+  "todo": "In the preview switcher pick \"New menu\" and walk every section in each league, as Free, Plus and Pro. After promotion run purge-game-cache with tags=league-flip."
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (Header navigation and league configuration)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean (no root to find: selector null)",
+   "loads": [
+    {
+     "route": "/",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/pages",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/pages",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/pages",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/pages",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/pages",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wbb/pages",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "routes": [
+    {
+     "route": "/",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2391.9622,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/pages",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 1855.6860000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/pages",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2016.4578999999999,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/pages",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2458.11,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/previewBar.render.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/viewAs.test.ts"
+   ],
+   "naming": [
+    "astro/test/previewBar.render.test.ts",
+    "astro/test/siteMenu.render.test.ts",
+    "astro/test/viewAs.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1273
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-31T04:43:26.139Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home/preview-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home/preview-desktop.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home/public-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home/public-desktop.jpg"
+    },
+    {
+     "route": "/pages",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pages/preview-mobile.jpg"
+    },
+    {
+     "route": "/pages",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pages/preview-desktop.jpg"
+    },
+    {
+     "route": "/pages",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pages/public-mobile.jpg"
+    },
+    {
+     "route": "/pages",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pages/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/pages",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-pages/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/pages",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-pages/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/pages",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-pages/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/pages",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-pages/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/pages",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-pages/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/pages",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-pages/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/pages",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-pages/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/pages",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-pages/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "f6101ba22f91e55b11d0469a4d4be1b6b63fed18b201d26485b22eccd9f6566a"
+}

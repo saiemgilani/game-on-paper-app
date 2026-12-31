@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/teams/range?season=2026": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ],
   "/mbb/teams/range?season=2026&stat=allowed": [
-   "98610cae4893012bdff0f9daf60d683a36313d5b-52856970440"
+   "84aacfbbd9887ce46b90ffe6570e0adef9385c12-52901225229"
   ]
  },
  "flag": "bball-team-range",
- "generated_at": "2026-12-30T23:10:10.479Z",
+ "generated_at": "2026-12-31T04:43:26.139Z",
  "base": "https://gameonpaper.com",
- "commit": "98610cae4893012bdff0f9daf60d683a36313d5b",
+ "commit": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
  "method": "production-preview",
  "summary": "Best and worst games (ACC-2026-0539), /<league>/teams/range: every team's worst, typical and best game of a season by margin, points scored or points allowed, with or without its one best and one worst (the season's schedule). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -115,29 +115,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/teams/range?season=2026&stat=allowed: CLS 0.008, LCP 2793 ms",
+   "reason": "/nba/teams/range?season=2026: CLS 0.008, LCP 2724 ms",
    "routes": [
     {
      "route": "/nba/teams/range?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2490.2209999999995,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2724.0018999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0028694324026863733,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     },
     {
      "route": "/mbb/teams/range?season=2026&stat=allowed",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2793.0962,
+     "lcp_ms": 2224.146675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.009323874084521623,
-     "status": "warn"
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
     }
    ]
   },
@@ -154,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "98610cae4893012bdff0f9daf60d683a36313d5b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52840090361"
+    "sha": "84aacfbbd9887ce46b90ffe6570e0adef9385c12",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/52901225230"
    }
   },
   "E6": {
@@ -168,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-30T23:10:10.479Z"
+   "generated_at": "2026-12-31T04:43:26.139Z"
   },
   "E5": {
    "status": "n/a",
