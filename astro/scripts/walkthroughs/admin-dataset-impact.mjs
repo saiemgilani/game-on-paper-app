@@ -8,7 +8,8 @@ export default async function datasetImpact(page, base) {
     await main.getByRole('button', { name: 'Apply' }).click();
     await page.waitForURL(url => url.searchParams.get('q') === 'shot_quality_season');
     await main.locator('summary').filter({ hasText: 'wbb/shot_quality_season' }).click();
-    const feature = main.locator('li').filter({ has: page.getByRole('link', { name: 'bball-poe', exact: true }) });
+    // The comparison build promotes preview flags. The same consumer is then plain text.
+    const feature = main.locator('li').filter({ has: page.getByText('bball-poe', { exact: true }) });
     await feature.locator('summary').click();
     await feature.getByText('/nba/game/401811022', { exact: true }).waitFor();
     await main.locator('summary').filter({ hasText: 'Upstream sources' }).click();
