@@ -11,7 +11,7 @@ We look at the [EPA](/glossary/expected-points-added-epa) of the play, not the y
 - **A pass play** is explosive at 2.4 EPA or more.
 - **A run** is explosive at 1.8 EPA or more. The bar is lower than it is for a pass.
 
-The explosive play rate is the number of explosive plays divided by all plays. The season leaderboards use passes and runs only, without kneel-downs. For a defense, it is the rate allowed, so lower is better.
+The explosive play rate is the number of explosive plays divided by all plays. Season numbers use passes and runs only, without kneel-downs. For a defense, it is the rate allowed, so lower is better.
 
 ## An Example
 

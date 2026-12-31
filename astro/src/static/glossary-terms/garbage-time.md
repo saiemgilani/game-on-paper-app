@@ -22,7 +22,7 @@ Our NFL numbers use the same margins as our college numbers.
 ## Where We Use It
 
 - **[Adjusted EPA/Play](/glossary/adjusted-epa-play)** drops these plays, both when it rates opponents and when it measures the team.
-- **Raw numbers keep them.** [EPA per play](/glossary/epa-per-play-epa-play), success rate, explosive play rate and havoc rate on the season leaderboards count every pass and run.
+- **Raw numbers keep them.** [EPA per play](/glossary/epa-per-play-epa-play), success rate, explosive play rate and havoc rate for a season count every pass and run.
 - **College game pages let you choose.** If a finished game had garbage time, Team Stats has an All view and a Non-garbage view.
 
 ## An Example

@@ -42,7 +42,7 @@ For an offense, a high rate allowed often points to trouble up front or a quarte
 
 - **Pressure that does not end in a sack.** A hurried throw that falls incomplete is not havoc unless somebody breaks it up.
 - **How much the play cost.** A 1-yard loss and an interception both count once.
-- **Missing credit.** We read breakups from the play-by-play text. If the text does not name one, we do not count it.
+- **Missing credit.** College numbers and every game page read breakups from the play-by-play text, so one the text does not name is not counted. NFL season numbers use the league's own pass-defense credits instead.
 - **The opponent.** Our havoc rate is not adjusted for the schedule. A defense that faces shaky offensive lines will look better than it is.
 
 The NFL and college football have different normal levels, so compare a team with its own league.
