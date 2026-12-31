@@ -23,6 +23,8 @@ type Props = CoachWinsProps;
 const { season, sort, seasons, rows, total, locked } = Astro.props;
 const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
 const url = (s: number | null, by: string) => { const q = new URLSearchParams({ ...(s !== null && { season: String(s) }), ...(by === 'rate' && { sort: by }) }).toString(); return `/head-coaches${q && `?${q}`}`; };
+// the bare address is a locked reader's free season board, so their careers need an address of their own: a Plus view, and careers once they have it
+const CAREERS_LOCKED = '/head-coaches?season=careers';
 const vs = (m: Measure | null) => (m ? signed(m.per12) : '—');
 const title = season === null ? 'College Football Coaches by Wins Above Expected' : `${season} College Football Coaches by Wins Above Expected`;
 const description = 'Which head coaches win more than an average coach would with the same roster talent against the same schedule.';
@@ -41,7 +43,7 @@ const shade = (i: number) => generateColorRampValue(i + 1, total, true);
                 {seasons.length > 0 && (
                     <div class="d-flex gap-2">
                         <select id="coach-wins-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
-                            <option value={url(null, sort)} selected={season === null}>Careers{locked && PLUS_MARK}</option>
+                            <option value={locked ? CAREERS_LOCKED : url(null, sort)} selected={season === null}>Careers{locked && PLUS_MARK}</option>
                             {seasons.map((s) => <option value={url(s, sort)} selected={s === season}>{s}{locked && s !== season && PLUS_MARK}</option>)}
                         </select>
                         {!locked && <select id="coach-wins-sort" class="form-select form-select-md w-auto" aria-label="Order" onchange={SELECT_NAV}>

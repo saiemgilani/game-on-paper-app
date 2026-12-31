@@ -47,9 +47,9 @@ const split = splitByMinPlays(sortCoachRows(ordered, sortColumn, dir), minPlays,
 const { qualified } = split;
 const partial = allTime || main ? [] : split.partial;
 // ranked and shaded over every season that qualifies, then cut to one page
-const valued = allTime ? qualified.filter((r) => numericValue(r, sortKey) !== null) : qualified;
+const valued = allTime || main ? qualified.filter((r) => numericValue(r, sortKey) !== null) : qualified;
 const from = allTime && limit === undefined ? (page - 1) * COACH_ALL_TIME_PAGE : 0;
-const listed = allTime ? valued.slice(from, from + (limit ?? COACH_ALL_TIME_PAGE)) : qualified.slice(0, limit);
+const listed = allTime ? valued.slice(from, from + (limit ?? COACH_ALL_TIME_PAGE)) : valued.slice(0, limit);
 // a new sort starts at the first page: only these links carry one
 const pageHref = (p: number) => `?view=${COACH_VIEW_SEASONS}&sort=${sortKey}${dir ? `&dir=${dir}` : ''}${p > 1 ? `&page=${p}` : ''}`;
 // rank 1 is the best whichever way the rows are listed

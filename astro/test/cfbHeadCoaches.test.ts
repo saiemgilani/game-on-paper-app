@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import { NFL_COACHES, NFL_COACH_FIRST_SEASON, nflCareer, nflRecord, nflTotal, type NflStintRow } from '../src/utils/coachNfl';
 import { withoutRoot } from './helpers/astroRoot';
 import { PLUS_OPEN, checkFreeColumns } from './helpers/plusLock';
+import { isPlusGatedPage } from '../src/utils/plus';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -342,7 +343,12 @@ describe('once Plus opened, a reader without it', () => {
         const { props, whole, free } = await both(Wins, prepareCoachWins, '/head-coaches?season=2025', '/head-coaches?sort=rate');
         checkFreeColumns(free, whole, 'coach-wins-plus', 'coach-wins-table', 5, ['Coach', 'Above expected', 'Record', 'Teams']);
         expect([props.season, props.sort, props.locked]).toEqual([2025, 'total', true]);
-        expect(free).toMatch(/Careers \(Plus\)<\/option>/);
+        // the bare address is this free board, so careers have an address of their own: a Plus view, and careers for a subscriber
+        const careers = /<option value="([^"]+)"[^>]*>Careers \(Plus\)<\/option>/.exec(free)?.[1] ?? '', at = new URL(careers, 'https://x.test');
+        expect(isPlusGatedPage(at.pathname, { preview: true, ...PLUS_OPEN }, at.searchParams)).toBe(true);
+        expect(isPlusGatedPage('/head-coaches', { preview: true, ...PLUS_OPEN }, new URLSearchParams())).toBe(false);
+        expect((await prepareCoachWins(request(careers).astro)).season).toBeNull();
+        expect(whole).toMatch(/<option value="\/head-coaches"[^>]*>Careers<\/option>/);
         expect(free).not.toContain('id="coach-wins-sort"');
     });
 });

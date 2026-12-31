@@ -652,6 +652,12 @@ describe('once Plus opened, a reader without it (owner 2026-12-31)', () => {
         expect(got).not.toMatch(/After Bye<\/abbr>|Openers<\/abbr>|>vs Ranked<\/abbr>/);
         expect(got).toContain('>One-Score</abbr>');
     }, 60_000);
+    test('a coach whose number is missing is left out, not shown as a dash; the whole board keeps them', async () => {
+        const six = fx.coach_tendencies.toSorted((x, y) => Number(y.plays) - Number(x.plays)).slice(0, 6).map((r, i) => (i < 2 ? { ...r, sec_per_play: null } : r));
+        const shown = (h: string) => six.map((r) => String(r.coach)).filter((n) => h.includes(n));
+        expect(shown(await reading(six, () => renderBoard('nfl', 'pace', { season: METRIC_YEAR, ...free }))).toSorted()).toEqual(six.slice(2).map((r) => String(r.coach)).toSorted());
+        expect(shown(await reading(six, () => renderBoard('nfl', 'pace', { season: METRIC_YEAR })))).toHaveLength(6);
+    }, 60_000);
     test('the careers and a past season: the heading and the card, with no coach read', async () => {
         for (const opts of [{}, { season: 2019 }]) {
             const got = await reading([], () => renderBoard('cfb', 'pace', { ...opts, ...free }));
