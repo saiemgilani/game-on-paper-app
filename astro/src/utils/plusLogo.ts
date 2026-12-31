@@ -13,6 +13,7 @@
 import { isFeatureEnabled } from './features';
 import { PLUS_HINT_KEY } from './plusHint';
 import { hasPlus } from './pro';
+import { isSimulated, simulatedPlus } from './viewAs';
 
 export const PLUS_LOGO_SRC = '/assets/img/favicon-plus.svg';
 
@@ -33,7 +34,8 @@ export function plusGoldServer(locals: Locals): boolean {
  * server's half on: it draws the gold shield and keeps the hint.
  */
 export function plusGoldViewer(locals: App.Locals): boolean {
-    return plusGoldServer(locals) && (hasPlus(locals.plus) || hasPlus(locals.pro));
+    // a preview view of Plus or Pro (utils/viewAs.ts) has no hint in the browser, so every page draws it here
+    return plusGoldServer(locals) && (hasPlus(locals.plus) || hasPlus(locals.pro) || (isSimulated(locals) && !!simulatedPlus(locals)));
 }
 
 /** Inline, after the logo <img> and its link text: the script's previous element sibling is the image it swaps. */

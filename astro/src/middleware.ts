@@ -18,8 +18,9 @@ import { isProMatchPath } from './utils/proPortalMatch';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPageWithheld, isPlusPath, isPlusPlayerPath, isTeamLeadersPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserDefault, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
-import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
+import { failBuckets, firstThrottleInWindow, isAdminOwner, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
+import { applyViewAs, blockedInView, isSimulated, pickedView, simulatedPlus, simulatedPro } from './utils/viewAs';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
@@ -45,10 +46,11 @@ const GAME_ID_RE = /\/game\/(\d+)/;
 
 /** The Plus gates' entitlement check, every request (resources/pro.ts plusViewer: its KV rows held briefly per isolate).
  *  A KV failure is reported and reads as no entitlement. */
-async function readPlusViewer(cookieHeader: string | null) {
+async function readPlusViewer(context: APIContext) {
+  if (isSimulated(context.locals)) return simulatedPlus(context.locals); // the preview switcher's viewer (utils/viewAs.ts)
   const secret = getSecret('PRO_COOKIE_SECRET');
   try {
-    return await plusViewer(cookieHeader, secret);
+    return await plusViewer(context.request.headers.get('cookie'), secret);
   } catch (err) {
     captureException(err);
     return null;
@@ -173,6 +175,9 @@ const handleRequest = (async (context, next) => {
     if (!cookieOk) {
       return context.redirect(target + url.search, 302);
     }
+    // A choice in the preview switcher (utils/viewAs.ts): kept in a cookie, then the same page without the parameters.
+    const pick = pickedView(url, target, context.request.headers.get('cookie'));
+    if (pick) return new Response(null, { status: 302, headers: { Location: pick.to, 'Set-Cookie': pick.cookie, 'Cache-Control': 'no-store' } });
     context.locals.preview = true;
     previewRewrite = target + url.search;
   }
@@ -223,6 +228,14 @@ const handleRequest = (async (context, next) => {
     // (Plus gate below, features.ts hasPlusView); ?admin_view=live is the anonymous page, teasers included.
     // An admin's render is no-store and skips Workers Caching already (withPreviewCacheGuard, cacheKey.ts skipsCache).
     context.locals.adminPlus = readAdminView(url.searchParams) !== 'live';
+  }
+
+  // The preview switcher: a verified preview viewer browses as a free, Plus or Pro viewer, or as an admin (utils/viewAs.ts).
+  // It fills the same locals a real viewer's session fills, so everything below follows; an ?admin_view=live page has no preview.
+  const viewed = new URL(previewRewrite ?? url.pathname + url.search, url);
+  applyViewAs(context.locals, viewed.pathname, viewed.searchParams, context.request.headers.get('cookie'), isAdminOwner(context.locals));
+  if (blockedInView(context.locals, viewed.pathname, context.request.method)) {
+    return new Response('Saving, checkout and downloads are off in a preview view.', { status: 403, headers: { 'Cache-Control': 'no-store' } });
   }
 
   // The NFL surface is a 'preview' feature (utils/features.ts). The explicit
@@ -352,9 +365,13 @@ const handleRequest = (async (context, next) => {
     // the roster budget: its own flag inside Pro
     previewRewrite = '/404';
   } else if (proPath) {
-    const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
-    const ent = email ? await readEntitlement(email) : null;
-    context.locals.pro = ent && email ? { ...ent, email } : null;
+    if (isSimulated(context.locals)) {
+      context.locals.pro = simulatedPro(context.locals);
+    } else {
+      const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
+      const ent = email ? await readEntitlement(email) : null;
+      context.locals.pro = ent && email ? { ...ent, email } : null;
+    }
     // No entitlement, or one whose tier/add-ons don't cover this path (utils/pro.ts proRequirement).
     const allowed = context.locals.pro && proAllows(context.locals.pro, effectivePath);
     if (!allowed && !isOpenProPath(effectivePath)) {
@@ -382,7 +399,7 @@ const handleRequest = (async (context, next) => {
       previewRewrite = '/404';
     } else {
       // A KV failure reads as no entitlement (the Plus card, no-store), never a 500 on a page that was free before 'gop-plus'.
-      context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
+      context.locals.plus = await readPlusViewer(context);
       // an admin passes a Plus-gated public page (not /plus/**, whose pages and API act on a subscriber's own account)
       if (!context.locals.plus && !(plusGatedPage && context.locals.adminPlus === true)) {
         const headers = { 'Cache-Control': 'no-store' };
@@ -421,11 +438,11 @@ const handleRequest = (async (context, next) => {
     // Team Leaders companions, basketball depth and player panels read a signed-in visitor's
     // entitlement on an otherwise free page. Only subscribers get the extra columns or sections.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
-    context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
+    context.locals.plus = await readPlusViewer(context);
   } else if (capSheet && previewRewrite !== '/404') {
     // The cap sheet is Plus whether or not Plus has launched (owner D5): its route renders the sheet for Plus (or an
     // admin) and the Plus card otherwise. Every render of it is no-store (routes/nba/teamCap.ts).
-    context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
+    context.locals.plus = await readPlusViewer(context);
   }
   // The basketball market panels and the NFL props panel are Pro's (utils/features.ts BBALL_PRO_FLAGS, NFL_PRO_FLAGS):
   // on a game page where one of its league's flags is live for this viewer (utils/pro.ts hasProPanels), the odds board's
@@ -435,7 +452,8 @@ const handleRequest = (async (context, next) => {
   // an admin's request skips Workers Caching too, cacheKey.ts skipsCache).
   const proPanels = previewRewrite !== '/404' && hasProPanels(effectivePath, (f) => isFlagLive(f, context.locals));
   if (proPanels) {
-    context.locals.pro = await proOddsViewer(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });
+    // (every Pro tier opens the odds board: utils/pro.ts proRequirement)
+    context.locals.pro = isSimulated(context.locals) ? simulatedPro(context.locals) : await proOddsViewer(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });
   }
 
   // The visitor rides on the collector whether or not this Worker ships telemetry: the API
@@ -565,9 +583,9 @@ const handleRequest = (async (context, next) => {
     throw err;
   }
   // 'Flag Preview Opened': a page of the /preview surface rendered for a cookie holder
-  if (previewRewrite && response.status === 200 && (response.headers.get('content-type') ?? '').startsWith('text/html')) {
+  if (previewRewrite && !isSimulated(context.locals) && response.status === 200 && (response.headers.get('content-type') ?? '').startsWith('text/html')) {
     // locals.plus is read on Plus paths only; elsewhere the plan is read here for the count (no session, no KV read)
-    const viewer = context.locals.plus ?? await readPlusViewer(context.request.headers.get('cookie'));
+    const viewer = context.locals.plus ?? await readPlusViewer(context);
     gopStorage.run(collector, () => featureEvent('Flag Preview Opened', viewer?.tier, url.pathname, context.request.headers));
   }
   emit(context, collector, url, response, response.status, t0, key);

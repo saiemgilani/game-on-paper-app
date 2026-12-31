@@ -27,6 +27,8 @@ declare namespace App {
         adminUser?: import('./utils/adminSession').AdminUser;
         /** a UI account (utils/adminAccounts.ts) signed in but still to choose its own password: reaches only /admin/password, its API and sign-out; never adminAuthed */
         adminPending?: import('./utils/adminSession').AdminUser;
+        /** the preview switcher (utils/viewAs.ts), for a verified preview viewer outside /admin: whose view this render is */
+        viewAs?: import('./utils/viewAs').ViewAs;
         /** which league this request renders; set by the page (pages/nfl/** set 'nfl'), 'cfb' when absent */
         league?: import('./utils/league').League;
         /** 'final-score-first' chip label for this game, set by routes/game.ts; null = no chip */

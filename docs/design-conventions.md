@@ -282,6 +282,14 @@ the modules into `FLAGS` and rejects duplicate keys.
 | Anyone else, no login | `/admin` → **`Copy preview link`** (`POST /admin/api/preview-link`) mints `?preview_key=<signed token>`, valid `PREVIEW_LINK_TTL_S` = 14 days. One click on any browser sets the 30-day cookie |
 | Guaranteed render | the link lands on **`/preview/<path>`** (`PREVIEW_PATH_PREFIX`), which is never cached. A clean URL can be served from a Workers Caching HIT, which never runs middleware and so ignores the cookie |
 
+**Whose view it is.** The amber badge at the bottom left opens a switcher (`components/PreviewBar.astro`,
+`utils/viewAs.ts`): browse as a free visitor, a Plus user, a Pro user or an admin, with today's menu or with every
+preview page in it. The choice stays while you click through `/preview/`. A link can carry it:
+`/preview/?view_as=plus&view_menu=open` (`view_as=off` ends it). A preview link alone opens the free view, an admin
+sign-in adds Plus and admin, and the owner's adds Pro. It fills the same `Astro.locals` a real viewer's session fills,
+so a lock that asks `isFeatureEnabled`, `hasPlusView` or `isPlusGatedPage` follows it, and one that reads the
+`gop_pro` cookie or `FLAGS` itself does not. Nothing is saved, bought or downloaded as Free, Plus or Pro.
+
 Both tokens are HMAC'd with the `ADMIN_PASS` secret. `withPreviewCacheGuard` in `middleware.ts`
 forces every preview response uncacheable — a preview variant in Workers Caching would be served
 to everyone (the bug reviewed on #213).
