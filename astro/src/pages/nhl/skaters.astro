@@ -1,0 +1,64 @@
+---
+/** /nhl/skaters: wins above replacement by part of the game, or five-on-five RAPM. */
+import HockeyPick from '../../features/hockey/HockeyPick.astro';
+import HockeyShell from '../../features/hockey/HockeyShell.astro';
+import HockeyTable, { type Column } from '../../features/hockey/HockeyTable.astro';
+import { DEFAULT_MINUTES, GROUP_LABEL, GROUPS, hockeyHref, PAGE_ROWS, RAPM_SORTS, seasonLabel, SKATER_MINUTES, WAR_SORTS, type SkaterSort } from '../../features/hockey/filters';
+import { longDate, signed1, signed2, whole } from '../../features/hockey/format';
+import { prepareSkaters } from '../../features/hockey/route';
+import { nhlTeam } from '../../features/hockey/teams';
+
+const r = await prepareSkaters(Astro);
+if (r instanceof Response) return r;
+const { season, view, pos, team, min, sort } = r;
+const war = view === 'war';
+const now = { season: season === r.current ? undefined : season, view, pos, team, sort, min };
+const href = (change: Partial<Record<keyof typeof now | 'page', string | number | undefined>>) => {
+    const next = { ...now, ...change };
+    const v = next.view === 'rapm' ? 'rapm' : 'war';
+    return hockeyHref('/nhl/skaters', next, { view: 'war', sort: v === 'war' ? WAR_SORTS[0] : RAPM_SORTS[0], min: DEFAULT_MINUTES[v], page: 1 });
+};
+const LABEL: Record<SkaterSort, [string, string, (v: number | null) => string]> = {
+    war: ['WAR', 'Wins above replacement: goals above replacement over the goals a win takes', signed2],
+    gar: ['Goals', 'Goals above replacement, the six parts to the right added up', signed1],
+    evOff: ['Even off.', 'Goals from even-strength offense', signed1],
+    evDef: ['Even def.', 'Goals from even-strength defense', signed1],
+    pp: ['Power play', 'Goals from the power play', signed1],
+    pk: ['Short-handed', 'Goals from killing penalties', signed1],
+    pens: ['Penalties', 'Goals from penalties drawn less penalties taken', signed1],
+    faceoffs: ['Faceoffs', 'Goals from faceoffs won and lost', signed1],
+    net: ['Net', 'Offense and defense added up', signed2],
+    off: ['Offense', 'Effect on his own team’s expected goals per 60 minutes, five on five', signed2],
+    def: ['Defense', 'Effect on the opponent’s expected goals per 60 minutes, turned round so that more is better', signed2],
+    minutes: ['Minutes', 'Five-on-five minutes played', whole],
+};
+const columns: Column[] = (war ? WAR_SORTS : RAPM_SORTS).map((k) => ({ key: k, label: LABEL[k][0], title: LABEL[k][1], href: href({ sort: k, page: undefined }), sorted: k === sort ? 'descending' : undefined, text: LABEL[k][2] }));
+const rows = r.rows.map((x) => ({ rank: x.rank, name: x.row.name, note: x.row.position, teams: x.row.teams, cells: x.cells }));
+const title = war ? 'Skater wins above replacement' : 'Skater RAPM';
+const description = war ? `What each NHL skater was worth in ${seasonLabel(season)}, by part of the game.` : `Each NHL skater’s effect on expected goals at five on five in ${seasonLabel(season)}, with teammates and opponents held fixed.`;
+const from = (r.page - 1) * PAGE_ROWS;
+---
+<HockeyShell page="skaters" title={title} description={description} season={season} current={r.current} keep={{ view: war ? undefined : view, pos, sort: sort === columns[0].key ? undefined : sort, min: min === DEFAULT_MINUTES[view] ? undefined : min }}
+    canonical={hockeyHref('/nhl/skaters', { season: now.season, view }, { view: 'war' })}>
+    <Fragment slot="filters">
+        <HockeyPick id="nhl-view" label="Measure" options={[{ href: href({ view: 'war', sort: undefined, min: undefined }), text: 'WAR', on: war }, { href: href({ view: 'rapm', sort: undefined, min: undefined }), text: 'RAPM', on: !war }]} />
+        <HockeyPick id="nhl-pos" label="Position" options={[{ href: href({ pos: undefined }), text: 'All skaters', on: !pos }, ...GROUPS.map((g) => ({ href: href({ pos: g }), text: GROUP_LABEL[g], on: g === pos }))]} />
+        <HockeyPick id="nhl-team" label="Team" options={[{ href: href({ team: undefined }), text: 'All teams', on: !team }, ...r.teams.map((t) => ({ href: href({ team: t }), text: nhlTeam(t, season).name, on: t === team }))]} />
+        <HockeyPick id="nhl-min" label="Five-on-five minutes" options={SKATER_MINUTES.map((m) => ({ href: href({ min: m }), text: m ? `${m}+ minutes` : 'Any minutes', on: m === min }))} />
+    </Fragment>
+    <p class="text-muted" id="nhl-lead">{description}</p>
+    <HockeyTable id="nhl-skaters" caption={`${title}, ${seasonLabel(season)}`} who="Player" columns={columns} rows={rows} />
+    {r.pages > 1 && (
+        <nav class="d-flex justify-content-between align-items-center" aria-label="Pages of skaters">
+            {r.page > 1 ? <a href={href({ page: r.page - 1 })}>Previous {PAGE_ROWS}</a> : <span></span>}
+            <span class="small text-muted">{`${from + 1} to ${from + rows.length} of ${r.total}`}</span>
+            {r.page < r.pages ? <a href={href({ page: r.page + 1 })}>Next {PAGE_ROWS}</a> : <span></span>}
+        </nav>
+    )}
+    <p class="small text-muted mt-2" id="nhl-note">
+        {war
+            ? 'Goals and wins above a replacement-level skater. Read even-strength offense and defense together: their sum is surer than the split.'
+            : 'Goals per 60 five-on-five minutes above or below average. One season is a small sample for a measure like this, so treat players a few hundredths apart as level.'}
+        {` Regular season and playoffs both count. Ranks and shading compare a player with everyone at the position and minutes chosen, not only his team.${r.updated ? ` Numbers from ${longDate(r.updated)}.` : ''}`}
+    </p>
+</HockeyShell>

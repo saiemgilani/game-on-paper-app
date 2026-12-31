@@ -1,0 +1,10 @@
+---
+/** A select whose options are links, as the other league pages' filters are. */
+import { SELECT_NAV } from '../../utils/adminView';
+interface Props { id: string; label: string; options: { href: string; text: string; on: boolean }[] }
+const { id, label, options } = Astro.props;
+---
+<label class="visually-hidden" for={id}>{label}</label>
+<select id={id} class="form-select w-auto" onchange={SELECT_NAV}>
+    {options.map((o) => <option value={o.href} selected={o.on}>{o.text}</option>)}
+</select>

@@ -1,0 +1,31 @@
+---
+/** A ranked table: name, teams, then one shaded column a stat. A column with `href` sorts by it. */
+import { generateColorRampValue } from '../../utils/misc';
+import HockeyLogo from './HockeyLogo.astro';
+import type { Cell } from './route';
+
+export interface Column { key: string; label: string; title?: string; href?: string; sorted?: 'ascending' | 'descending'; text: (v: number | null) => string }
+interface Props { id: string; caption: string; who: string; columns: Column[]; rows: { rank: number; name: string; note?: string; teams?: string[]; logo?: string; cells: Record<string, Cell> }[]; empty?: string }
+const { id, caption, who, columns, rows, empty = 'No one fits these filters.' } = Astro.props;
+const withTeams = rows.some((r) => r.teams);
+---
+<div class="table-responsive">
+    <table class="table table-sm align-middle table-fix-first-col" id={id}>
+        <caption class="visually-hidden">{caption}</caption>
+        <thead><tr>
+            <th scope="col">{who}</th>
+            {withTeams && <th scope="col">Team</th>}
+            {columns.map((c) => <th scope="col" class="text-center text-nowrap" title={c.title} aria-sort={c.sorted}>{c.href ? <a class="text-reset" href={c.href}>{c.label}</a> : c.label}</th>)}
+        </tr></thead>
+        <tbody>
+            {rows.map((r) => (
+                <tr>
+                    <th scope="row" class="fw-normal text-nowrap"><span class="text-muted numeral me-1">{r.rank}</span>{r.logo && <HockeyLogo team={r.logo} />}{r.name}{r.note && <span class="text-muted small ms-1">{r.note}</span>}</th>
+                    {withTeams && <td class="text-nowrap">{r.teams!.map((t) => <span class="me-1"><HockeyLogo team={t} />{t}</span>)}</td>}
+                    {columns.map((c) => <td class:list={['text-center', 'numeral', generateColorRampValue(r.cells[c.key].pct, 100)]}>{c.text(r.cells[c.key].value)}</td>)}
+                </tr>
+            ))}
+            {!rows.length && <tr><td colspan={columns.length + 1}>{empty}</td></tr>}
+        </tbody>
+    </table>
+</div>

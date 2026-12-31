@@ -1,0 +1,34 @@
+---
+/** Offense across, defense up, a logo a team: the best teams are top right. The table under it holds the same numbers. */
+import type { TeamRating } from './data';
+import HockeyLogo from './HockeyLogo.astro';
+import { nhlTeam } from './teams';
+import { plain2 } from './format';
+interface Props { teams: TeamRating[]; season: number }
+const { teams, season } = Astro.props;
+const span = (values: number[]) => {
+    const lo = Math.min(...values), hi = Math.max(...values), pad = (hi - lo || 1) * 0.08;
+    return { lo: lo - pad, hi: hi + pad, mean: values.reduce((a, b) => a + b, 0) / values.length };
+};
+const x = span(teams.map((t) => t.xgf)), y = span(teams.map((t) => t.xga));
+const left = (v: number) => `${((100 * (v - x.lo)) / (x.hi - x.lo)).toFixed(1)}%`;
+const top = (v: number) => `${((100 * (v - y.lo)) / (y.hi - y.lo)).toFixed(1)}%`; // fewer allowed is better, so low values sit at the top
+---
+<figure class="mx-auto mb-3" id="nhl-scatter">
+    <div class="nhl-plot border position-relative" role="img" aria-label="Every team by expected goals for and against at even strength; the table below lists the numbers">
+        <span class="nhl-mean-x position-absolute border-start" style={`left:${left(x.mean)}`}></span>
+        <span class="nhl-mean-y position-absolute border-top" style={`top:${top(y.mean)}`}></span>
+        {teams.map((t) => <span class="nhl-dot position-absolute" style={`left:${left(t.xgf)};top:${top(t.xga)}`} title={`${nhlTeam(t.team, season).name}: ${plain2(t.xgf)} for, ${plain2(t.xga)} against`}><HockeyLogo team={t.team} size={26} /></span>)}
+        <span class="position-absolute top-0 end-0 small text-muted px-1">Good at both</span>
+        <span class="position-absolute bottom-0 start-0 small text-muted px-1">Weak at both</span>
+    </div>
+    <figcaption class="small text-muted text-center">Better offense to the right, better defense to the top. The lines are the league average.</figcaption>
+</figure>
+<style>
+    figure { max-width: 640px; }
+    .nhl-plot { aspect-ratio: 4 / 3; }
+    .nhl-mean-x { top: 0; bottom: 0; }
+    .nhl-mean-y { left: 0; right: 0; }
+    .nhl-dot { transform: translate(-50%, -50%); line-height: 1; }
+    .nhl-dot :global(img) { margin: 0 !important; }
+</style>
