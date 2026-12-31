@@ -2,9 +2,9 @@
 import { METRIC_YEAR } from "../utils/constants";
 import { LEAGUES, leaguePath, type BasketballLeague, type League } from "../utils/league";
 import { predictionTrackerPublic } from "../utils/predictions";
-import { isFeatureEnabled, isFeaturePublic, isFlagLive, isPlusWithheld } from "../utils/features";
+import { isFeatureEnabled, isFeaturePublic, isFlagLive, isPlusClosed, isPlusWithheld } from "../utils/features";
 import { basketball, BASKETBALL_NAV, navMenu } from "../basketball/config";
-import { boardLabel } from "../utils/leaderboards";
+import { boardLabel, defaultBoard } from "../utils/leaderboards";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import { championsLabel } from "../utils/champions";
@@ -74,7 +74,7 @@ const row = menu && (() => {
     const { sections, href, mark } = menu;
     if (onScoreboard) return { label: "Shortcuts", items: shortcuts(league, sections, new Date().getMonth() + 1).map((t) => ({ label: t.label, href: href(t.path) })) };
     const rest = currentPath.slice(cfg.urlPrefix.length) || "/";
-    const open = currentTab(sections, rest, Astro.url.searchParams);
+    const open = currentTab(sections, rest, Astro.url.searchParams, football ? {} : { board: defaultBoard(league as BasketballLeague, isPlusClosed(viewer)), group: 'ratings' });
     return open && open.hub.tabs.length > 1 ? { label: open.hub.label, items: open.hub.tabs.map((t) => ({ label: t.label + mark(t), href: href(t.path), active: t === open.tab })) } : null;
 })();
 ---

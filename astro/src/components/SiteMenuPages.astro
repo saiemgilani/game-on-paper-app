@@ -1,6 +1,7 @@
 ---
 /** Every page of a league in one list with a filter (/pages and /<league>/pages, 'site-menu'): utils/siteMenu.ts, unfolded. */
 import GenericPage from '../layouts/GenericPage.astro';
+import { METRIC_YEAR } from '../utils/constants';
 import { LEAGUES, leaguePath, type League } from '../utils/league';
 import { PAGES_PATH } from '../utils/siteMenu';
 import { siteMenuView } from '../utils/siteMenuView';
@@ -9,7 +10,8 @@ interface Props { league: League }
 const { league } = Astro.props;
 const cfg = LEAGUES[league];
 const { sections, href, mark } = siteMenuView(league, Astro.locals, Astro.url.search);
-const years = cfg.sport === 'football' ? cfg.seasons.toSorted((a, b) => b - a) : [];
+// a season has its tables once its numbers are released
+const years = cfg.sport === 'football' ? cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a) : [];
 const title = `${cfg.name} pages`;
 const description = `Every ${cfg.name} page on Game on Paper in one list: scores, teams, players, the season and tools.`;
 // a hub of one page is its own line; a hub of several names them after it

@@ -52,9 +52,16 @@ describe('on', () => {
         expect(await pills('records')).not.toContain('head-coach-views');
         expect(await pills(null)).toContain('head-coach-views');
         const { 'cfb-coach-records': _, ...unlisted } = everything as Record<string, boolean>;
-        expect(await container.renderToString(HeadCoachViews, { props: { view: 'records' }, locals: { preview: true, flagOverrides: unlisted } as any })).toContain('head-coach-views');
+        // while one of them is not listed, every one keeps the pills: they are the only way to it
+        for (const view of ['records', 'wins']) expect(await container.renderToString(HeadCoachViews, { props: { view }, locals: { preview: true, flagOverrides: unlisted } as any }), view).toContain('head-coach-views');
         const flow = row(await render(Header, '/nba/leaderboards?board=teams&group=flow', { league: 'nba' }));
         expect([flow.label, flow.on]).toEqual(['Team stats', 'Game flow']);
+        // a link that names no view opens the board the page does: impact, or for a college reader without Plus the ratings
+        const bare = async (league: string, extra: object = {}) => row(await render(Header, `/${league}/leaderboards`, { league, ...extra }));
+        expect((await bare('nba')).label).toBe('Player stats');
+        expect((await bare('mbb')).label).toBe('Team stats');
+        expect((await bare('mbb', { adminPlus: true })).label).toBe('Player stats');
+        expect(row(await render(Header, '/nba/leaderboards?board=teams', { league: 'nba' })).on).toBe('Ratings');
         // a page of its own, and one the menu does not list, have none
         expect(row(await render(Header, '/tv')).tabs).toEqual([]);
         expect(row(await render(Header, '/team/61')).tabs).toEqual([]);

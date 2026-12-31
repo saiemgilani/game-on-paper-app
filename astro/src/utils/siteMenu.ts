@@ -258,15 +258,16 @@ const pageKey = (path: string): string => path.replace(/^\/year\/\d+(?=\/)/, '/y
 
 /**
  * The hub this page is a tab of, and which. `path` is league-relative. A tab that names a view (`?board=teams&group=flow`)
- * is this page only while the query says the same; of two that fit, the one naming more wins.
+ * is this page only while the query says the same; of two that fit, the one naming more wins. `defaults` is the view a page
+ * opens on when its query names none (/leaderboards).
  */
-export function currentTab(sections: readonly SiteSection[], path: string, query: URLSearchParams): { hub: SiteHub; tab: SiteTab } | null {
+export function currentTab(sections: readonly SiteSection[], path: string, query: URLSearchParams, defaults: Readonly<Record<string, string>> = {}): { hub: SiteHub; tab: SiteTab } | null {
     let best: { hub: SiteHub; tab: SiteTab; score: number } | null = null;
     for (const hub of sections.flatMap((s) => s.hubs)) for (const t of hub.tabs) {
         if (t.path.includes('#')) continue; // a place on another hub's page
         const [at, q = ''] = t.path.split('?');
         const named = [...new URLSearchParams(q)].filter(([k]) => k !== 'season');
-        if (pageKey(at) !== pageKey(path) || !named.every(([k, v]) => query.get(k) === v)) continue;
+        if (pageKey(at) !== pageKey(path) || !named.every(([k, v]) => (query.get(k) || defaults[k]) === v)) continue;
         if (!best || named.length > best.score) best = { hub, tab: t, score: named.length };
     }
     return best && { hub: best.hub, tab: best.tab };

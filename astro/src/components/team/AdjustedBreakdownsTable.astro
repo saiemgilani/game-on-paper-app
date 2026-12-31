@@ -71,7 +71,7 @@ const lowCoverage = !nfl && isLowCoverageSeason(row.season);
                         <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} data-tier={cell.tier} title={nfl && cell.plays !== null ? `${cell.plays} plays` : undefined}>
                             {formatMetricValue(cell.value, b.format)}
                             {cell.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(cell.rank)}</span>}
-                            {raw !== null && <span class="d-block text-small text-muted" data-raw hidden>{formatMetricValue(raw, b.format)} raw</span>}
+                            {raw !== null && <div class="text-small text-muted" data-raw hidden>{formatMetricValue(raw, b.format)} raw</div>}
                             {!nfl && <abbr class="text-small text-muted ms-1" title={`${TIER_HOVER[cell.tier]}${cell.plays === null ? '' : `; ${cell.plays} plays`}${raw === null ? '' : `; ${formatMetricValue(raw, b.format)} raw`}${cell.adj === null ? '' : `; ${formatMetricValue(cell.adj, b.format)} before shrinking`}`} aria-label={cell.tier === 'adjusted' ? 'adjusted' : 'raw'} data-flag={rawOn ? 'cfb-breakdowns-raw' : undefined}>{cell.tier === 'adjusted' ? 'A' : 'R'}</abbr>}
                         </td>
                     );

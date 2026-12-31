@@ -106,7 +106,7 @@ describe('the AdjustedBreakdownsTable', () => {
         expect(on).toContain('Show raw values</button>');
         expect([...on.matchAll(/data-raw hidden[^>]*>([^<]*) raw</g)].map((m) => m[1])).toEqual(cells);
         // the rest of the table is the same
-        const bare = (h: string) => h.replace(/<button[^>]*id="breakdowns-raw"[\s\S]*?<\/script>/, '').replace(/<span class="d-block text-small text-muted" data-raw hidden[^>]*>[^<]*<\/span>/g, '').replaceAll(' data-flag="cfb-breakdowns-raw"', '').replace(/; [^;"]+ raw(?=[;"])/g, '').replace('Before shrinking, an adjusted value is in the hover on its A.', 'Hover A for the value before shrinking.');
+        const bare = (h: string) => h.replace(/<button[^>]*id="breakdowns-raw"[\s\S]*?<\/script>/, '').replace(/<div class="text-small text-muted" data-raw hidden[^>]*>[^<]*<\/div>/g, '').replaceAll(' data-flag="cfb-breakdowns-raw"', '').replace(/; [^;"]+ raw(?=[;"])/g, '').replace('Before shrinking, an adjusted value is in the hover on its A.', 'Hover A for the value before shrinking.');
         expect(bare(on)).toBe(off);
     });
 
