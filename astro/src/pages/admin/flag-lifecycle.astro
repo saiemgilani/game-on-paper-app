@@ -32,7 +32,8 @@ const title = 'Flag lifecycle';
 ---
 <GenericPage title="Flag lifecycle | Game on Paper" subtitle={title} slug="/admin/flag-lifecycle" breadcrumbs={[]} noAnalytics>
     <main class="container py-3" data-flag="admin-flag-lifecycle">
-        <a class="text-reset" href="/admin/flags?admin_view=preview">← Flags</a>
+        <a class="text-reset" href="/admin/flags?admin_view=preview">← Flags</a>{isFeatureEnabled('admin-dataset-impact', Astro.locals) &&
+            <a class="ms-3" href="/admin/dataset-impact?admin_view=preview">Dataset impact</a>}
         <h1 class="h2 mt-3">{title}</h1>
         {observed
             ? <p>Audit from {observed} (UTC). Open a flag for its review criteria and blockers.</p>

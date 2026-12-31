@@ -14,7 +14,7 @@ const conditions = {
 export type FlagKind = keyof typeof conditions;
 
 const operational = new Set([
-    'admin-flag-lifecycle', 'admin-access', 'source-switch', 'feedback-inbox', 'admin-accounts', 'csp-enforce', 'data-error-report', 'web-push',
+    'admin-flag-lifecycle', 'admin-dataset-impact', 'admin-access', 'source-switch', 'feedback-inbox', 'admin-accounts', 'csp-enforce', 'data-error-report', 'web-push',
     'game-live-refresh', 'live-score-push', 'queue-purges', 'queue-repacks', 'queue-webhooks',
     'nfl', 'nba', 'wnba', 'mbb', 'wbb', 'live-shared-copy', 'recent-final-copy',
 ]);

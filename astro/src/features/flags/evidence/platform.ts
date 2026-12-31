@@ -28,6 +28,11 @@ export const platform = {
         sources: ['Feature registry, policy and deployment history'], selector: null, gates: ['owner-decision'], prs: [1184],
         todo: 'As a named owner, verify the filters and history. A signed-out login redirect cannot verify the dashboard.',
     },
+    'admin-dataset-impact': {
+        leagues: ['site'], routes: ['/admin/dataset-impact?admin_view=preview'], reads: [],
+        sources: ['Flag evidence and static dataset catalog'], prs: [1278], selector: null, gates: ['owner-decision'],
+        todo: 'As a named owner, search for a release and filter its downstream features by league. Verify a reviewer gets no results page.',
+    },
     'admin-access': {
         leagues: ['site'], routes: ['/admin/access?admin_view=preview'], reads: [], sources: ['Named owner session and the site entitlement rules'],
         selector: null, gates: ['owner-decision'], prs: [933],
@@ -76,7 +81,7 @@ export const platform = {
     },
     'data-checks': {
         leagues: ['cfb', 'nfl'], routes: ['/data-sources', '/nfl/data-sources'], reads: [], requires: ['data-status'],
-        sources: ['sportsdataverse-data releases: espn_cfb_qa and espn_nfl_qa, the season summary file'], gates: ['owner-decision'], prs: [1060],
+        releases: ['espn_cfb_qa', 'espn_nfl_qa'], sources: ['sportsdataverse-data season summary file'], gates: ['owner-decision'], prs: [1060],
     },
     'data-error-report': {
         leagues: ['site'], routes: ['/report-error', '/teams'], reads: [],

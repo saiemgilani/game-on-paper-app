@@ -12,6 +12,8 @@ export const platform = {
     'easy-read': 'preview',
     // Owner-only lifecycle review for release flags and ongoing controls.
     'admin-flag-lifecycle': 'preview',
+    // Owner-only reverse lookup for declared feature inputs. No live reads or refresh actions.
+    'admin-dataset-impact': 'preview',
     // Owner-only plan comparison and sandboxed page previews from Admin → Route access.
     'admin-access': 'preview',
     // The content security policy, enforced: the browser refuses scripts, images, frames and form posts from anywhere the
