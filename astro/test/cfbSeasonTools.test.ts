@@ -9,7 +9,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
-import { PLUS_OPEN, checkFreePart, tableRows } from './helpers/plusLock';
+import { PLUS_OPEN, checkFreeColumns, checkFreePart, tableRows } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -456,9 +456,10 @@ describe('once Plus opened, a reader without it', () => {
         expect(free).not.toMatch(/sort=(left|offense|defense)/);
         expect(whole).toMatch(/sort=offense/);
     });
-    test('returning players: the first five teams by score, and no team by season', async () => {
+    test('returning players: the first ten teams by score, and no team by season', async () => {
         const { props, whole, free } = await both(ContinuityPage, prepareContinuity, '/continuity?season=2025', '/continuity?season=2025&team=61&sort=offense');
-        checkFreePart(free, whole, 'continuity-plus', 'continuity-table');
+        const plain = whole.replaceAll(' ▼', '');
+        checkFreeColumns(free, plain, 'continuity-plus', 'continuity-table', 10, ['Team', 'Continuity', 'Offense', 'Defense']);
         expect(props.history).toBeNull();
         expect(free).not.toContain('id="continuity-history"');
     });

@@ -32,11 +32,13 @@ const boardLastmod = (year: number, gated: boolean): string => {
 // a Usage board while free; once 'gop-plus' is on, a crawler gets only this season's (the teaser is the default view, owner
 // 2026-12-12: another season redirects there, utils/plus.ts plusTeaserDefault)
 /** A page Plus holds with nothing for a crawler to read: it answers with the way to the Plus card, not a teaser of its own. */
-const plusOnly = (loc: string): boolean => {
-    if (FLAGS['gop-plus'] !== 'on') return false;
+const plusOnly = (): ((loc: string) => boolean) => {
+    if (FLAGS['gop-plus'] !== 'on') return () => false;
     const states = { flagOverrides: Object.fromEntries(Object.entries(FLAGS).map(([f, state]) => [f, state === 'on'])) };
-    const [path, search] = loc.split('?'), query = new URLSearchParams(search);
-    return isPlusGatedPage(path, states, query) && !plusTeaserPage(path, states, query);
+    return (loc) => {
+        const [path, search] = loc.split('?'), query = new URLSearchParams(search);
+        return isPlusGatedPage(path, states, query) && !plusTeaserPage(path, states, query);
+    };
 };
 const usageInSitemap = (year: number): boolean => FLAGS['usage-leaderboard'] === 'on' && !plusRedirects() && year >= USAGE_FIRST_SEASON
     && (FLAGS['gop-plus'] !== 'on' || year === METRIC_YEAR);
@@ -278,7 +280,8 @@ function buildEntries(): SitemapEntry[] {
             }
         }
     }
-    return out.filter((e) => !plusOnly(e.loc));
+    const closed = plusOnly();
+    return out.filter((e) => !closed(e.loc));
 }
 
 // Game pages are intentionally absent: their ids only exist upstream at ESPN, so

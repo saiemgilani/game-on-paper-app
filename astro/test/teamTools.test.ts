@@ -517,17 +517,6 @@ describe('once Plus opened, for a reader without it', () => {
         expect(table).not.toMatch(/transfer/i);
         expect(JSON.stringify(free.rosters)).not.toMatch(/"transfers(In|Out)":\d/);
     });
-    test('rosters: every team, without the transfer columns', async () => {
-        const { whole, free, wholeHtml, freeHtml } = await both('/rosters', {}, prepareRosterBoard, RosterBoard);
-        expect(free.teams).toHaveLength(whole.teams.length);
-        expect(JSON.stringify(whole.teams)).toMatch(/"transfersIn":\d/);
-        expect(JSON.stringify(free.teams)).not.toMatch(/"transfers(In|Out)":\d/);
-        expect(wholeHtml).not.toContain('id="roster-plus"');
-        expect(freeHtml).toContain('id="roster-plus"');
-        expect(freeHtml.split('id="roster-table"')[1].split('</table>')[0]).not.toMatch(/transfer/i);
-        const old = await both('/rosters?season=2014', {}, prepareRosterBoard, RosterBoard);
-        expect(old.freeHtml).toBe(old.wholeHtml); // no transfers to hold back before 2015
-    });
     test('team history: the record by season alone', async () => {
         const { wholeHtml, freeHtml } = await both('/team/61/history', { id: '61' }, (a) => prepareTeamHistory(a, 'cfb'), TeamHistory);
         expect(wholeHtml).toContain('id="history-situation-table"');
@@ -537,4 +526,14 @@ describe('once Plus opened, for a reader without it', () => {
         expect(freeHtml).not.toContain('id="history-situation-table"');
         expect(freeHtml.split('id="history-season-table"')[1].split('</table>')[0]).not.toContain('Postseason');
     });
+});
+
+test('the roster board once Plus opened, without it: ten teams by talent, and two of the columns', async () => {
+    const at = async (query: string, locals: object) => { const { astro } = fakeAstro(`/rosters${query}`); Object.assign(astro.locals, locals); const props = await prepareRosterBoard(astro); return { props, page: await html(RosterBoard, props, astro) }; };
+    const free = await at('?sort=transfersIn&dir=asc', PLUS_OPEN), whole = await at('', {});
+    expect([free.props.sort, free.props.ascending, free.props.locked]).toEqual(['talent', false, true]);
+    expect(free.page).toContain('id="roster-plus"');
+    expect(words(free.page)).not.toMatch(/Blue-Chip|Transfers In|Off Returning/);
+    expect((free.page.match(/<tr data-team=/g) ?? []).length).toBe(Math.min(10, (whole.page.match(/<tr data-team=/g) ?? []).length));
+    expect(free.page.split('id="roster-table"')[1].split('</table>')[0]).not.toMatch(/[?&;]sort=/);
 });

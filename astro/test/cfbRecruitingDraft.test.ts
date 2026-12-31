@@ -8,7 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
-import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
+import { PLUS_OPEN, checkFreeColumns } from './helpers/plusLock';
 import { nameKey } from '../src/utils/officialBox';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -413,17 +413,24 @@ describe('once Plus opened, for a reader without it', () => {
         const view = await prepare(r.astro);
         return { view, h: await html(Page, { view }, path), held: held(r.cache) };
     };
-    test('the draft page keeps its totals and its first five colleges, whatever the address asks', async () => {
+    test('the draft page keeps its totals and its first ten colleges, whatever the address asks', async () => {
         const got = await free(prepareDraft, Draft, '/draft?draft=last10&group=qb&round=1&state=GA');
         const whole = await html(Draft, { view: await prepareDraft(request('/draft').astro) }, '/draft');
-        checkFreePart(got.h, whole, 'draft-plus', 'draft-schools');
+        checkFreeColumns(got.h, whole, 'draft-plus', 'draft-schools', 10, ['College', 'Picks', 'R1', 'R2-3', 'R4-7']);
         expect(got.held).toBe(true);
         expect(got.h).not.toMatch(/id="draft-players"|<select/);
     });
     test('the high schools page keeps five schools', async () => {
         const got = await free(prepareHighSchools, Schools, '/high-schools?season=2025&state=TX');
         const whole = await html(Schools, { view: await prepareHighSchools(request('/high-schools?season=2025').astro) }, '/high-schools?season=2025');
-        checkFreePart(got.h, whole, 'high-schools-plus', 'high-schools');
+        checkFreeColumns(got.h, whole, 'high-schools-plus', 'high-schools', 5, ['High school', 'State', 'Players']);
         expect(got.held).toBe(true);
+    });
+    test('talent keeps ten teams against the line, without the chart or the numbers behind it', async () => {
+        const at = async (path: string, locals: Row) => { const r = request(path); r.astro.locals = { ...locals }; return html(Talent, { ...await prepareTalent(r.astro), picks: null }, path); };
+        const got = await at('/talent?season=2025', PLUS_OPEN), whole = await at('/talent?season=2025', {});
+        checkFreeColumns(got, whole, 'talent-plus', 'talent-table', 10, ['Team', 'Vs. talent']);
+        expect(whole).toContain('id="talent-chart"');
+        expect(got).not.toMatch(/id="talent-(chart|missing)"/);
     });
 });

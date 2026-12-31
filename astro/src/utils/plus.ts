@@ -301,7 +301,7 @@ const COACH_PAGE_FLAGS: Record<string, string> = { compare: 'cfb-coach-compare',
 /** A view of PLUS_BOARD_VIEWS, or one of the coach pages, with its page live. */
 function isPlusBoardView(path: string, query: URLSearchParams, on: (flag: string) => boolean): boolean {
     const coach = COACH_PAGE.exec(path)?.[1];
-    if (coach) return on(COACH_PAGE_FLAGS[coach] ?? 'cfb-coach-records');
+    if (coach) return on(Object.hasOwn(COACH_PAGE_FLAGS, coach) ? COACH_PAGE_FLAGS[coach] : 'cfb-coach-records');
     const key = path.replace(/\/$/, ''), board = PLUS_BOARD_VIEWS[key];
     if (!board || !on(board.flag) || (key.startsWith('/nfl/') && !on('nfl'))) return false;
     const season = query.get('season');

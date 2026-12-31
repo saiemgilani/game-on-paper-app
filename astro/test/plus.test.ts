@@ -1705,8 +1705,9 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
     test('the leaders boards for the public, every viewer, gop-plus on and off (ACC-2026-0450)', async () => {
         const names = ['gop-plus', 'plus-teasers', 'team-leaders', 'special-teams-leaders', 'coach-all-time'] as const;
         const was = names.map((n) => FLAGS[n]);
-        const VIEWS = ['/leaders/teams', '/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/splits?view=seasons'];
-        const FREE_VIEWS = ['/leaders/teams?season=2025', '/leaders/special-teams?season=2025', '/coaches/splits', '/year/2025/coaches/splits'];
+        // Team Leaders for one season, the coach careers and their past seasons: owner 2026-12-31
+        const VIEWS = ['/leaders/teams', '/leaders/teams?season=2025', '/leaders/teams?view=programs', '/leaders/special-teams?view=punting', '/coaches/splits?view=seasons', '/coaches/splits', '/year/2025/coaches/splits'];
+        const FREE_VIEWS = ['/leaders/special-teams?season=2025', `/year/${METRIC_YEAR}/coaches/splits`];
         // signed out, an account whose Plus lapsed, a subscriber
         const VIEWERS = [undefined, 'lapsed@example.com', 'fan@example.com'];
         try {

@@ -3,6 +3,7 @@
 // calculation of the same rule, written in Python over the published files (`oracle`).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { checkFreeColumns } from './helpers/plusLock';
 import { JSDOM } from 'jsdom';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -134,25 +135,31 @@ describe('position rooms', () => {
         expect(all.cache.at(-1)).toMatchObject({ tags: ['season'] });
         const one = await preparePositionRooms(request('/rooms?season=2025&room=qb').astro);
         expect(one.before).not.toBeNull();
-        const open = await html(Rooms, one, '/rooms?season=2025&room=qb'), locked = await html(Rooms, one, '/rooms?season=2025&room=qb', { flagOverrides: PLUS });
+        const open = await html(Rooms, one, '/rooms?season=2025&room=qb');
         // a share of the plays is 0 to 1 in the data and 0 to 100 on the page
         const shares = [...open.matchAll(/(\d+)%/g)].map((m) => Number(m[1]));
         expect(shares.length).toBeGreaterThan(0);
         expect(Math.max(...shares)).toBeLessThanOrEqual(100);
         expect(shares).not.toContain(0);
         expect(open).toContain('&lt;1%');
-        clean(open); clean(locked);
+        clean(open);
         expect(bodyRows(open, 'room-table')).toBe(one.teams!.length);
         const starter = one.teams!.find((t) => t.rooms.qb!.players.length)!.rooms.qb!.players[0];
         expect(open).toContain(`/players/${starter.id}`);
-        expect(locked).not.toContain(`/players/${starter.id}`);
-        expect(locked).toContain('id="rooms-plus"');
         const starters = await preparePositionRooms(request('/rooms?season=2025&view=starters').astro);
         expect(starters.scored).toEqual([...SCORE_POSITIONS]);
         const s = await html(Rooms, starters, '/rooms?season=2025&view=starters');
         clean(s);
         expect(bodyRows(s, 'starters-table')).toBe(starters.lines.length);
         expect((await preparePositionRooms(request('/rooms?season=2024&view=starters').astro)).scored).not.toContain('WR');
+    });
+    test('once Plus launched, a reader without it gets the first ten teams by average rank and the quarterbacks, whatever the address asks', async () => {
+        const plus = { flagOverrides: PLUS }, free = await preparePositionRooms(request('/rooms?sort=k&dir=asc&room=wr', {}, plus).astro);
+        expect([free.room, free.sort, free.ascending, free.locked]).toEqual([null, 'average', false, true]);
+        // the capture's full season is 2025
+        const past = await preparePositionRooms(request('/rooms?season=2025').astro);
+        const cut = await html(Rooms, { ...past, locked: true }, '/rooms?season=2025', plus);
+        checkFreeColumns(cut, await html(Rooms, past, '/rooms?season=2025'), 'rooms-plus', 'rooms-table', 10, ['Team', 'Avg. Rank', 'QB']);
     });
     test('a failed read is a 503 kept out of the cache; a failed season before only drops the change; no rows is a page that says so', async () => {
         feed.fail = ['usage_players'];
@@ -253,9 +260,8 @@ describe('player lists', () => {
             expect(whole).not.toContain('id="player-list-plus"');
             expect(new JSDOM(whole).window.document.querySelectorAll('#list-team:not([disabled]) option').length).toBeGreaterThan(100);
         }
-        // the starters board links to one team's players, a filter this reader lacks
+        // the starters board links to one team's players
         const starters = await preparePositionRooms(request('/rooms?season=2025&view=starters').astro), rooms = '/rooms?season=2025&view=starters';
-        expect(table(await html(Rooms, starters, rooms, { flagOverrides: { ...PLUS, 'cfb-player-lists': true } }), 'starters-table')).not.toContain('/players/positions/');
         expect(table(await html(Rooms, starters, rooms, { flagOverrides: { 'cfb-player-lists': true } }), 'starters-table')).toContain('/players/positions/');
         feed.fail = ['rosters'];
         const down = (await preparePlayerList(request(asked, { position: 'qb' }, locals).astro))!;

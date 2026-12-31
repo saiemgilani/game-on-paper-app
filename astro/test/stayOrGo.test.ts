@@ -5,6 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { PLUS_OPEN, checkFreeColumns } from './helpers/plusLock';
 import { withoutRoot } from './helpers/astroRoot';
 
 type Row = Record<string, any>;
@@ -106,13 +107,20 @@ describe('the page', () => {
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     beforeEach(() => { feed.fail = false; feed.short = false; feed.calls = []; });
     afterEach(() => vi.restoreAllMocks());
-    async function load() {
+    async function load(locals: Record<string, unknown> = {}) {
         const cache: any[] = [];
-        const astro = { params: {}, url: new URL('https://gameonpaper.com/stay-or-go'), locals: {}, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any;
+        const astro = { params: {}, url: new URL('https://gameonpaper.com/stay-or-go'), locals: { ...locals }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers: new Headers(), status: 200 } } as any;
         const props = await prepareStayOrGo(astro);
         const html = withoutRoot(await container.renderToString(Page as any, { props: props as any, request: new Request('https://gameonpaper.com/stay-or-go'), locals: { league: 'cfb' } as any }));
         return { astro, props, html, held: cache.some((v) => v && v.maxAge > 0), text: html.replaceAll('&#39;', "'").replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
     }
+    test('once Plus opened, a reader without it: what the first ten picks pay, and nothing of the calculator or the careers', async () => {
+        const free = await load(PLUS_OPEN), whole = await load();
+        checkFreeColumns(free.html, whole.html, 'stay-plus', 'stay-pay', 10, ['Pick', 'First season', 'Four years']);
+        expect(whole.html).toMatch(/<astro-island[^>]*StayOrGo/);
+        expect(free.html).not.toMatch(/<astro-island[^>]*StayOrGo|id="stay-odds"|goodDeal|fifthYear/);
+        expect(free.held).toBe(true);
+    });
     test('the flag is preview', () => expect(FLAGS['cfb-stay-or-go']).toBe('preview'));
     test('strict reads of the class and of ten finished drafts, held for the day', async () => {
         const r = await load();

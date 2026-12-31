@@ -171,7 +171,7 @@ const earlyHref = early && spanHref(leaguePath(league, `/year/${early.season}/co
 const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
-<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? `${pageUrl}${page > 1 && ownOrder ? `&page=${page}` : ''}` : undefined}>
+<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser || locked ? plusTeaserJsonLd(dataset) : dataset]} heading={heading} canonicalPath={early || allTime ? `${pageUrl}${page > 1 && ownOrder ? `&page=${page}` : ''}` : undefined}>
     <div class="container">
         {early && (
             <p class="alert alert-info coach-early-season" role="note">Early in {early.season}, only {early.ranked} {early.ranked === 1 ? 'coach has' : 'coaches have'} the {earlyFloors} a rank needs, so this shows {season}. <a href={earlyHref}>See {early.season} so far →</a></p>

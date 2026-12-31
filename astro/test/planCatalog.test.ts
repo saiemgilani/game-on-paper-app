@@ -35,7 +35,7 @@ test('guest loss counts use ranked teams, never per-position rows or truncated c
         expect(row.exampleRows).toEqual({ season: 2025, full: 136, shown: 5, hidden: 131 });
     }
     expect(report.guestChanges.filter(row => row.guest === 'Teaser' && !row.exampleRows)
-        .map(row => row.name)).toEqual(['All-time receiving · TEPA', 'All-time passing', 'All-time passing']);
+        .map(row => row.name)).toEqual(['All-time receiving · TEPA', 'All-time passing', 'Coach careers', 'Coaches of a past season', 'All-time passing', 'Coach careers', 'Coaches of a past season']);
     for (const row of complete) {
         expect(row.seasons).toEqual([row.exampleRows, { season: 2026, full: 138, shown: 5, hidden: 133 }]);
     }
@@ -128,8 +128,9 @@ test.each(['cfb', 'nfl'])('%s season metric choices keep the free view separate 
         expect(row.flags).toEqual(base.flags);
         expect(row.public.label).toBe('Off');
         expect(row.preview.label).toBe(label);
-        expect(row.launch.label).toBe(label);
-        expect(report.descriptions.find(d => d.scope === league)!.names.includes(row.name)).toBe(label === 'Plus');
+        // Team Leaders is Plus in every view once Plus launched (owner 2026-12-31)
+        expect(row.launch.label).toBe('Plus');
+        expect(report.descriptions.find(d => d.scope === league)!.names.includes(row.name)).toBe(true);
     }
 });
 
@@ -373,7 +374,8 @@ test.each(['cfb', 'nfl'])('%s board links and both chart axes agree across launc
         for (const stat of ['havoc_off', 'havoc_def', 'havoc_off_rank', 'havoc_def_rank', 'havoc_off_rush', 'havoc_def_pass', 'line_yards_off_rush']) {
             const free = /^havoc_(off|def)(_rank)?$/.test(stat);
             const expected = free || tier !== 'guest' ? 'Open' : 'Plus';
-            expect(access('/leaders/teams?season=2025&sort=' + stat), stat).toBe(expected);
+            // Team Leaders answers any guest view with its teaser (owner 2026-12-31), a Plus stat's with the Plus card
+            expect(access('/leaders/teams?season=2025&sort=' + stat), stat).toBe(free && tier === 'guest' ? 'Teaser' : expected);
             for (const axis of ['x', 'y']) expect(access('/charts/builder?season=2025&' + axis + '=' + stat), stat).toBe(expected);
         }
     }

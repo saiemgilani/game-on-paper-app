@@ -627,3 +627,33 @@ describe('the current season Situations board early in the year', () => {
         }
     }, 60_000);
 });
+
+describe('once Plus opened, a reader without it (owner 2026-12-31)', () => {
+    const free = { preview: true, flagOverrides: { 'gop-plus': true } };
+    const reading = async (rows: CoachRow[], render: () => Promise<string>) => {
+        const saved = feed.season;
+        Object.assign(feed, { season: rows, calls: [] });
+        try { return await render(); } finally { feed.season = saved; }
+    };
+    const cards = (h: string) => (h.match(/id="plus-teaser"/g) ?? []).length;
+    test("this season's board: the first five coaches by the board's own column, whatever the address sorts by", async () => {
+        const got = await reading(sx.cfb_coach_tendencies_2025, () => renderBoard('cfb', 'situations', { season: METRIC_YEAR, metric: 'win_rate_opener', dir: 'asc', ...free }));
+        const whole = await reading(sx.cfb_coach_tendencies_2025, () => renderBoard('cfb', 'situations', { season: METRIC_YEAR }));
+        const teams = (h: string) => [...h.matchAll(/<td class="text-right" colspan="1">[^<]*<\/td>\s*<td[^>]*>\s*(?:<strong>)?([^<]+)/g)].map((m) => m[1].trim());
+        expect(teams(got)).toHaveLength(5);
+        expect(teams(got)).toEqual(teams(whole).slice(0, 5));
+        expect(cards(got)).toBe(1);
+        expect(cards(whole)).toBe(0);
+        expect(got).not.toMatch(/After Bye<\/abbr>|Openers<\/abbr>|>vs Ranked<\/abbr>/);
+        expect(got).toContain('>One-Score</abbr>');
+    }, 60_000);
+    test('the careers and a past season: the heading and the card, with no coach read', async () => {
+        for (const opts of [{}, { season: 2019 }]) {
+            const got = await reading([], () => renderBoard('cfb', 'pace', { ...opts, ...free }));
+            expect(feed.calls).toEqual([]);
+            expect(cards(got)).toBe(1);
+            expect(got).not.toContain('<thead');
+            expect(got).toMatch(/Career \(Plus\)/);
+        }
+    }, 60_000);
+});

@@ -8,7 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withoutRoot } from './helpers/astroRoot';
-import { PLUS_OPEN, checkFreePart } from './helpers/plusLock';
+import { PLUS_OPEN, checkFreeColumns, checkFreePart } from './helpers/plusLock';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 type Row = Record<string, any>;
@@ -323,4 +323,14 @@ test('once Plus opened, the team strip keeps its game and rating, and its portal
     const early = await loadTeamProfile(request('/team/61', { id: '61' }, { flagOverrides: { ...PLUS_OPEN.flagOverrides, 'cfb-team-pulse': true } }).astro, 'cfb') as Row;
     expect(early.portalLocked).toBe(false);
     expect(await html(TeamRoute, early, '/team/61')).not.toContain('id="pulse-plus"');
+});
+
+test('hometowns once Plus opened, without it: the whole map, the first five teams by in-state share, and nothing picked', async () => {
+    const path = '/hometowns', whole = await html(Homes, await prepareHometowns(request(path).astro), path);
+    const props = await prepareHometowns(request('/hometowns?state=ga&team=61&sort=states', {}, PLUS_OPEN).astro), free = await html(Homes, props, path);
+    checkFreeColumns(free, whole, 'hometowns-plus', 'hometown-teams', 5, ['Team', 'In state']);
+    expect([props.state, props.team, props.sort]).toEqual([null, null, 'home']);
+    const map = (h: string) => h.split('id="hometown-map"')[1].split('</svg>')[0];
+    expect(map(free)).toBe(map(whole));
+    expect(free).not.toMatch(/id="hometown-(team|sort)"/);
 });

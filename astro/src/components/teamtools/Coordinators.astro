@@ -46,7 +46,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Coordinators', url: keep('/nfl/
 const model = SIDES.find((s) => s.key === side)!.model;
 const allowed = side === 'defense' ? ' allowed. Lower is better' : '';
 const note = [
-    all && !locked && 'In order of seasons, not a ranking.',
+    all && 'In order of seasons, not a ranking.',
     !locked && "Expected looks back: last season's number, who played this season, what they did in earlier seasons and where they were drafted.",
     "The numbers are the whole unit's, luck and injuries included.",
     !locked && !model.record.passed && "A coordinator's past results against expected have not helped predict the next season, though our test could miss a small effect.",
@@ -84,7 +84,7 @@ const note = [
             ? `No ${missingSeason} ${side} rankings are available. Choose another season or try again shortly.`
             : 'The coordinators are temporarily unavailable. Please try again shortly.'}</p>}
         {board?.kind === 'season' && side === 'defense' && (
-            <p class="text-muted text-small mb-2">A lower adjusted EPA allowed per play is better. A positive change means the defense improved.</p>
+            <p class="text-muted text-small mb-2">A lower adjusted EPA allowed per play is better.{!locked && ' A positive change means the defense improved.'}</p>
         )}
         {board?.kind === 'season' && (
             <div class="table-responsive" tabindex="0" role="region" aria-label={title}>
