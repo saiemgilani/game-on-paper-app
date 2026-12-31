@@ -5,7 +5,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 const lookup = (q: string, kind = '', league = '') => impact(new URLSearchParams({ q, type: kind, league }));
 test('a published release resolves to the corresponding API table and real consumers', () => {
     const row = lookup('ncaa_wbb_rapm', 'release').rows.find(r => r.id === 'wbb/ncaa_rapm');
-    expect(row?.features.map(f => f.name)).toContain('bball-impact');
+    expect(row?.features.map(f => f.name)).toContain('bball-college-impact-scatter');
     expect(lookup('ncaa_wbb_rapm', 'release', 'mbb').total).toBe(0);
     expect(lookup('nfl-raw').rows.some(r => r.id === 'nfl/espn_pbp')).toBe(true);
 });
