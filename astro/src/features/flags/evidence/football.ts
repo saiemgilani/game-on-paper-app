@@ -417,7 +417,7 @@ export const football = {
     'cfb-win-path': { leagues: ['cfb'], routes: ['/team/61/wins', '/team/84/wins?season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/paper_index_games'], gates: ['owner-decision'], prs: [1066] },
     'cfb-availability': {
         leagues: ['cfb'], routes: ['/availability', '/availability?team=333'], reads: ['cfb/schedule'],
-        sources: ['HD Intelligence public report pages (app.hdintelligence.com)', 'KV: SDV_API_CACHE cfb:availability:v1:<season>'], gates: ['owner-decision'], prs: [1288],
+        sources: ['HD Intelligence public report pages (app.hdintelligence.com)', 'KV: SDV_API_CACHE cfb:availability:v1:<season>'], gates: ['owner-decision'], prs: [1289],
         // it names college students beside a health status, and the screenshots go on a public branch
         privateShots: true,
     },

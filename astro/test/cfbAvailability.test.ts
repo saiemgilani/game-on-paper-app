@@ -229,7 +229,7 @@ describe('the page', () => {
     test('a past week says it is past, and a team without a report is left out', async () => {
         const { props, html, text } = await show('/availability?week=week-10&conference=SEC');
         expect([props.week, props.code]).toEqual(['week-10', 'SEC']);
-        expect(text).toContain('These are from before each game, not today.');
+        expect(text).toContain('For a game already played, these are from before it, not today.');
         expect(text).not.toContain('Nobody listed');
         expect(html).toContain('type=archive');
         expect(html.match(/rowspan="(\d+)"/g)!.reduce((n, m) => n + Number(/\d+/.exec(m)![0]), 0)).toBe(rowsOf(props.shown[0].games).length);

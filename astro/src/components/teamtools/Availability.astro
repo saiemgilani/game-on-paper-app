@@ -43,7 +43,7 @@ const warn = [
     old && 'The last check that worked was more than three hours ago, so newer reports may be out.',
     !old && behind.length > 0 && `The last check could not read these reports, so they may be missing or out of date: ${names(behind)}.`,
 ].filter(Boolean).join(' ') || null;
-const past = shown.length > 0 && !shown.some((w) => w.upcoming);
+const past = games.some((g) => g.started);
 const title = `${season} College Football Availability Reports`;
 const description = 'Who each team listed as out, doubtful or questionable before its game, from the reports conferences publish.';
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Availability Reports', url: '/availability', active: true }];
@@ -82,7 +82,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Availability Reports', url: '/a
         {board === null && <p class="text-muted" id="availability-unavailable">The reports are temporarily unavailable. Please try again shortly.</p>}
         {board === undefined && <p class="text-muted" id="availability-empty">No {season} reports yet.</p>}
         {board && games.length === 0 && <p class="text-muted" id="availability-none">No report matches. <a href={keep('/availability')}>Clear the filters</a></p>}
-        {past && <p class="m-0 mb-2 text-muted text-small" id="availability-past">These are from before each game, not today. A team that is not shown listed nobody or has no report.</p>}
+        {past && <p class="m-0 mb-2 text-muted text-small" id="availability-past">For a game already played, these are from before it, not today. A team that is not shown listed nobody or has no report.</p>}
         {shown.map((w) => (
             <section>
                 <h2 class="fs-5">{w.label}</h2>
