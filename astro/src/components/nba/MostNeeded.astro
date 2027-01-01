@@ -1,0 +1,39 @@
+---
+// src/components/nba/MostNeeded.astro
+// ACC-2026-0724, behind 'bball-most-needed': the players a men's college team would miss most, in points a game and in its
+// national rank (utils/mostNeeded.ts). `ranks` null: the team ratings' read failed, so that column is left out.
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtDate, fmtDec } from '../../nba/format';
+import { playerHref } from '../../nba/links';
+import { signed } from '../../utils/headCoaches';
+import { ordinal } from '../../utils/misc';
+import type { NeededTeam } from '../../utils/mostNeeded';
+
+interface Props { data: NeededTeam & { ranks?: { now: number; without: number[] } | null }; season: number; /** the season's `?season=` */ q: string; teamName: string; /** the players with a page this season */ pages: number[] }
+const { data, season, q, teamName, pages } = Astro.props;
+const { league } = basketball(Astro.locals.league);
+const label = seasonLabelFor(league, season);
+const linked = new Set(pages);
+const { ranks } = data;
+---
+<section id="most-needed" aria-label={`${label} most needed players`} class="mb-4" data-flag="bball-most-needed">
+  <h2 class="h5">Most needed players</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle table-fix-first-col mb-1" id="most-needed-table">
+      <caption class="visually-hidden">{teamName}, {label}: how much worse the team is without each player</caption>
+      <thead><tr>
+        <th scope="col">Player</th><th scope="col" class="text-end"><abbr title="Minutes a game">MIN</abbr></th>
+        <th scope="col" class="text-end"><abbr title="His rating less that of the teammates who would take his minutes, in points per 100 possessions">Over teammates</abbr></th>
+        <th scope="col" class="text-end"><abbr title="How many points a game worse the team is when he is out">Points lost</abbr></th>
+        {ranks && (<th scope="col" class="text-end"><abbr title={`The team's national rank by adjusted net rating if he played no game; it is ${ordinal(ranks.now)} now`}>Rank without</abbr></th>)}
+      </tr></thead>
+      <tbody>{data.players.map((p, i) => (
+        <tr>
+          <th scope="row" class="fw-normal text-nowrap">{p.id !== null && linked.has(p.id) ? (<a href={playerHref(p.id, q, league)}>{p.name}</a>) : p.name}</th>
+          <td class="numeral text-end">{fmtDec(p.mpg)}</td><td class="numeral text-end">{signed(p.better)}</td>
+          <td class="numeral text-end fw-bold">{fmtDec(p.points)}</td>{ranks && (<td class="numeral text-end">{ordinal(ranks.without[i])}</td>)}
+        </tr>))}</tbody>
+    </table>
+  </div>
+  <p class="small text-muted mb-0">Points lost: how much worse a game the team is when he is out. Over teammates: his rating less theirs, per 100 possessions. {ranks && `${teamName} rank ${ordinal(ranks.now)} now. `}Through {fmtDate(data.through)}, for players with 15 minutes a game in at least half the games. An estimate from how teams did in 10,263 games a regular missed; a single game can go very differently.</p>
+</section>

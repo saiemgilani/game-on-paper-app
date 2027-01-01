@@ -276,6 +276,14 @@ export const basketball = {
     'bball-roster-moves': {
         leagues: COLLEGE, routes: ['/mbb/team/150?season=2027', '/wbb/team/41?season=2027'], reads: games(['roster_moves'], COLLEGE), prs: [1185],
     },
+    'bball-most-needed': {
+        leagues: ['mbb'], routes: ['/mbb/team/127?season=2027', '/mbb/team/251?season=2026'], reads: stats(['team_strength'], ['mbb']), prs: [1298],
+        selector: '#most-needed tbody td:not(:empty)',
+    },
+    'bball-neutral-results': {
+        leagues: ['mbb'], routes: ['/mbb/team/127?season=2027', '/mbb/team/251?season=2026'], reads: games(['schedule', 'game_team_rates'], ['mbb']), requires: ['bball-team-season'], prs: [1298],
+        selector: '#neutral-court tbody td:not(:empty)',
+    },
     'bball-lineup-sum': {
         leagues: PRO, routes: ['/nba/lineups/find?team=1610612738&season=2026', '/nba/team/1610612738?season=2026', '/nba/leaderboards?board=lineups&season=2026', '/wnba/leaderboards?board=lineups&season=2026'],
         reads: [...stats(['lineup_seasons', 'game_lineups_used'], PRO), ...games(['current_impact'], PRO)], requires: ['bball-current-impact', 'wnba-current-impact', 'bball-lineups', 'bball-lineup-finder', 'bball-leaderboards-v2'], prs: [1034, 1092, 1099],

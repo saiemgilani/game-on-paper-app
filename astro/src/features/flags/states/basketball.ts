@@ -353,6 +353,13 @@ export const basketball = {
     // Roster moves (ACC-2026-0525) on a college team's page: who is back, came in from which college, is new, and left since last season, with each
     // player's averages in both seasons (roster_moves). Off: no read and not a byte.
     'bball-roster-moves': 'preview',
+    // Most needed players (ACC-2026-0724) on a men's college team's page: how many points a game, and how many places, the team is worse
+    // without each, from a saved copy (static/mbb-most-needed.json) and the season's team ratings. Tested on missed games before it was built.
+    // Off: no read and not a byte.
+    'bball-most-needed': 'preview',
+    // A men's college team's record and margins as if every game were on a neutral court (ACC-2026-0724), inside 'bball-team-season': the home
+    // edge, by crowd, comes out of each margin (utils/neutralCourt.ts). On, the schedule reads add `attendance`. Off: today's reads and not a byte.
+    'bball-neutral-results': 'preview',
     // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA and WNBA lineup finder's fives, the team
     // page's Lineups table (fives per 100 possessions) and the league's Lineups board, the WNBA's at 85% (utils/lineupSum.ts): `current_impact` on its latest day, zero at the league average. The ratings are
     // 'bball-current-impact' ('wnba-current-impact') numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.

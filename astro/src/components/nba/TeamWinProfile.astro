@@ -8,11 +8,15 @@ import { basketball, seasonLabelFor } from '../../basketball/config';
 import { fmtDec, fmtPct } from '../../nba/format';
 import { record } from '../../utils/bracketology';
 import PlusTeaser from '../plus/PlusTeaser.astro';
-import { MIN_EACH, type FactorKey, type WinProfile } from '../../utils/winProfile';
+import { MIN_EACH, usualGap, type FactorKey, type WinProfile } from '../../utils/winProfile';
 
 interface Props { data: WinProfile | 'none' | 'locked' | null; season: number; teamName: string }
 const { data, season, teamName } = Astro.props;
-const label = seasonLabelFor(basketball(Astro.locals.league).league, season);
+const { league } = basketball(Astro.locals.league);
+const label = seasonLabelFor(league, season);
+// men's college: the usual gap between wins and losses stands beside the team's own, because the list is mostly everyone's (ACC-2026-0724)
+const usual = usualGap(league, 'eFG%') !== null;
+const gap = (key: FactorKey, v: number | null) => { if (v === null) return '—'; const t = (Math.abs(v) * (key === 'ft_rate' ? 1 : 100)).toFixed(key === 'ft_rate' ? 3 : 1); return `${Number(t) === 0 ? '' : v > 0 ? '+' : '−'}${t}`; };
 const value = (key: FactorKey, v: number) => (key === 'ft_rate' ? fmtDec(v, 3) : fmtPct(v));
 ---
 <section id="win-profile" aria-label={`${label} win profile`} class="mb-4" data-flag="bball-win-profile">
@@ -25,6 +29,7 @@ const value = (key: FactorKey, v: number) => (key === 'ft_rate' ? fmtDec(v, 3) :
           <caption class="visually-hidden">{teamName}, {label}: the numbers that differ most between wins and losses</caption>
           <thead><tr>
             <th scope="col">Stat</th><th scope="col" class="text-end">In wins</th><th scope="col" class="text-end">In losses</th>
+            {usual && (<Fragment><th scope="col" class="text-end">Gap</th><th scope="col" class="text-end"><abbr title="The average Division I team's wins less its losses, 2014-15 to 2025-26">Usual gap</abbr></th></Fragment>)}
             <th scope="col" class="text-end"><abbr title="Halfway between the two averages">Target</abbr></th><th scope="col" class="text-end">Met</th><th scope="col" class="text-end">Missed</th>
           </tr></thead>
           <tbody>
@@ -32,6 +37,7 @@ const value = (key: FactorKey, v: number) => (key === 'ft_rate' ? fmtDec(v, 3) :
               <tr>
                 <th scope="row" class="fw-normal">{t.label}</th>
                 <td class="numeral text-end">{value(t.key, t.inWins)}</td><td class="numeral text-end">{value(t.key, t.inLosses)}</td>
+                {usual && (<Fragment><td class="numeral text-end">{gap(t.key, t.inWins - t.inLosses)}</td><td class="numeral text-end">{gap(t.key, usualGap(league, t.label))}</td></Fragment>)}
                 <td class="numeral text-end text-nowrap">{t.atLeast ? '≥' : '≤'} {value(t.key, t.target)}</td>
                 <td class="numeral text-end text-nowrap">{record(t.met.wins, t.met.losses)}</td><td class="numeral text-end text-nowrap">{record(t.missed.wins, t.missed.losses)}</td>
               </tr>
@@ -49,6 +55,6 @@ const value = (key: FactorKey, v: number) => (key === 'ft_rate' ? fmtDec(v, 3) :
       </div>
     </div>
   </div>
-  <p class="small text-muted mt-2 mb-0">Over {data.games} games. The targets come from these same games, so they describe the season and do not predict the next one.</p>
+  <p class="small text-muted mt-2 mb-0">{usual && "Most teams' lists look much alike: shooting decides the most at both ends. What sets one team's list apart has not carried over to its later games. "}Over {data.games} games, {data.wins} wins and {data.losses} losses. The targets come from these same games, so they describe the season and do not predict the next one.</p>
   </Fragment>)}
 </section>

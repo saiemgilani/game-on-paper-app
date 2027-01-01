@@ -3126,6 +3126,15 @@ three seasons, and all three within two years of his age, worked out in polars a
 
 **Used by:** `test/playerRoles.test.ts`.
 
+## `team-insights-mbb-2026.json.gz`
+Texas's 36 games of 2025-26 (ESPN 251) for the neutral-court results, most needed players and usual gaps (ACC-2026-0724), from the
+`espn_mbb_schedules`, `espn_mbb_team_boxscores` and `mbb_team_adjustment_ledger` releases, 2026 files, read 2027-01-01: `schedule` (the page's
+columns and `attendance`), `gameRates` (the ledger's possessions and the four factors), `opponents` (the other side's factors), `strength` (every
+Division I team's `adj_em`, the number `team_strength` serves as `adj_net_rtg`) and `expected` (each game's margin, and the margin without the home
+edge, from `court_games` and `crowd_term` of sportsdataverse-py's `tools/models/mbb_team_insights/study.py`).
+
+**Used by:** `test/teamInsights.test.ts`, `test/mbb/rosterAndRanksRoutes.test.ts`.
+
 ## `win-profile-opponents-nba-2026.json.gz` and `impact-factors-nba-2026.json.gz`
 Real release data, no edits.
 - `win-profile-opponents-nba-2026.json.gz` (ACC-2026-0516): the opponent's four factors in each of the Nets' 82 games of
