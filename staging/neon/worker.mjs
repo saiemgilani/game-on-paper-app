@@ -3,7 +3,7 @@ import { proSession } from '../../astro/src/resources/pro';
 import { activeStoredEntitlement } from '../../astro/src/utils/pro';
 import { mergeViews, parseAccount, subscriptionView } from '../../astro/src/utils/account';
 import { applySubscriptions, planByKey, subscriptionState, verifyStripeSignature } from '../../astro/src/utils/billing';
-import { account, sync } from './database.mjs';
+import { account, observe, sync } from './database.mjs';
 import { claimExport, readLegacy, writeAccount } from './legacy.mjs';
 
 const fixture = /^fixture-[0-9a-f]{32}$/;
@@ -11,11 +11,20 @@ const respond = (status, data = {}) => Response.json(data, {
     status, headers: { 'Cache-Control': 'private, no-store' },
 });
 
-async function subscription(request, env) {
+async function subscription(request, env, independent) {
     const bytes = new Uint8Array(await request.arrayBuffer());
     if (bytes.length > 16384 || !await verifyStripeSignature(bytes,
         request.headers.get('Stripe-Signature'), env.SIGNING)) return respond(400);
     const event = JSON.parse(new TextDecoder().decode(bytes));
+    if (independent) {
+        // Full synthetic observations use a separate signed event type. No client
+        // supplied entitlement or customer data enters the account request path.
+        if (event?.type !== 'fixture.grant' || event.livemode !== false
+            || typeof event.actor !== 'string' || !fixture.test(event.actor)
+            || event.run !== env.RUN || !event.grant
+            || (!event.grant.canceled && event.payment !== 'paid')) return respond(400);
+        return respond(await observe(env, event.actor, event.grant));
+    }
     const sub = event?.data?.object;
     const actor = sub?.metadata?.fixture;
     const item = sub?.items?.data?.[0];
@@ -58,7 +67,9 @@ async function handle(request, env) {
     if (url.origin !== 'https://fixture.invalid' || env.STAGE !== 'synthetic' ||
         !['legacy', 'neon'].includes(env.STORE) || url.search) return respond(404);
     const route = request.method + ' ' + url.pathname;
-    if (route === 'POST /subscription' && env.STORE === 'neon') return subscription(request, env);
+    if (env.STORE === 'neon' && ['POST /grant', 'POST /subscription'].includes(route)) {
+        return subscription(request, env, route === 'POST /grant');
+    }
     // A fresh rollback target must remain unavailable until the last parity check.
     if (env.STORE === 'legacy' && await env.SESSION.get('fixture:frozen')) return respond(503);
     if (env.STORE === 'legacy' && env.RETURN_RUN &&
