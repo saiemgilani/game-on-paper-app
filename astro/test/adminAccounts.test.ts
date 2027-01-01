@@ -24,6 +24,7 @@ import { GET as purgeGame } from '../src/pages/admin/api/purge-game';
 import {
     ADMIN_COOKIE, mintAdminCookie, mintAdminSession, parseAdminAccounts, pbkdf2, verifyAdminSession,
 } from '../src/utils/adminSession';
+import { mintPreviewCookie, mintPreviewLink, verifyPreviewCookie, verifyPreviewLink } from '../src/utils/preview';
 import { LOGIN_LIMIT } from '../src/utils/adminAuth';
 import { createCollector, gopStorage } from '../src/utils/telemetry';
 
@@ -616,4 +617,34 @@ describe('the service account (ADMIN_USER/ADMIN_PASS basic auth)', () => {
         expect((await mw('/players/1', basic)).locals.adminAuthed).toBeUndefined();
         expect((await mw('/admin/api/purge-game', { authorization: 'Basic ' + btoa('saiem:' + OWNER_PW) })).res.status).toBe(401);
     });
+});
+
+test('rotating the service secret preserves named sessions but retires old preview grants', async () => {
+    const before = h.secrets.ADMIN_PASS!;
+    const basic = (pw: string) => mw('/admin/api/purge-game', {
+        authorization: 'Basic ' + btoa('gop:' + pw),
+        'cf-connecting-ip': '203.0.113.60',
+    });
+    const { cookie } = await signIn('saiem', OWNER_PW);
+    const link = await mintPreviewLink(before);
+    const preview = await mintPreviewCookie(before);
+    expect((await basic(before)).locals.adminAuthed).toBe(true);
+    expect(await verifyPreviewCookie(preview, before)).toBe(true);
+    expect(await verifyPreviewLink(link, before)).toBe(true);
+
+    const linkResult = () => mw('/?preview_key=' + link);
+    const previewResult = () => mw('/', { cookie: 'gop_preview=' + preview });
+    expect((await linkResult()).res.headers.get('Set-Cookie')).toContain('gop_preview=');
+    expect((await previewResult()).locals.preview).toBe(true);
+    const after = crypto.randomUUID();
+    h.secrets.ADMIN_PASS = after;
+    expect((await basic(before)).res.status).toBe(401);
+    expect((await basic(after)).locals.adminAuthed).toBe(true);
+    expect((await mw('/admin', { cookie: ADMIN_COOKIE + '=' + cookie })).locals.adminAuthed).toBe(true);
+    expect((await linkResult()).res.headers.get('Set-Cookie')).toBeNull();
+    expect((await previewResult()).locals.preview).not.toBe(true);
+    expect(await verifyPreviewCookie(preview, after)).toBe(false);
+    expect(await verifyPreviewLink(link, after)).toBe(false);
+    expect(await verifyPreviewLink(await mintPreviewLink(after), after)).toBe(true);
+    expect(await verifyPreviewCookie(await mintPreviewCookie(after), after)).toBe(true);
 });
