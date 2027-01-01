@@ -19,7 +19,7 @@ import type { SortDir } from '../../nba/table';
 import { ROSTER_COLUMNS, parseDir, parseMode, parseSort, rosterRows, sortRosterRows, teamsFromSeasonRows, type Mode, type RosterRow, type RosterSortKey } from '../../nba/tables';
 import type { LineupShotsView } from '../../nba/lineupShots';
 import { readLineupSum } from './lineupSum';
-import { hasFactorPoints, retrieveLineups } from '../../resources/lineups';
+import { hasFactorPoints, retrieveLineups, retrieveNcaaNames } from '../../resources/lineups';
 import { retrieveConferenceRows, retrieveLeagueContextRows, retrieveScheduleTeamRows, retrieveSeasonPlayerRows, retrieveTeamShots, type SeasonPlayerRow } from '../../resources/nbaShots';
 import { retrieveBioNames, retrieveOnOff } from '../../resources/onOff';
 import { retrieveTeamPlayStyle } from '../../resources/playStyles';
@@ -34,7 +34,7 @@ import { enoughForProfile, winProfile, type WinProfile } from '../../utils/winPr
 import { oddsLines, winColumns, type SimDay } from '../../utils/oddsHistory';
 import { spreadColumns } from '../../utils/winSpread';
 import { retrieveTeamResume, retrieveTeamSims, type TeamResumeRow } from '../../resources/bracketology';
-import { retrieveLeagueBreakdown, retrieveSituational } from '../../resources/situational';
+import { retrieveLeagueBreakdown, retrieveSituational, retrieveTeamGarbage } from '../../resources/situational';
 import { retrieveRosterMoves } from '../../resources/rosterMoves';
 import { rosterMoves, type RosterMoves } from '../../utils/rosterMoves';
 import { possessionBreakdown, type PossessionBreakdown } from '../../utils/possessionBreakdown';
@@ -55,6 +55,7 @@ import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { setNoindex } from '../../utils/seo';
 import { parseBasis, parseGate, parseLineupSort, parseUnit, playerNames, playerPages, sortUnits, unitLabels, type LineupsTab } from '../../utils/lineups';
 import { parseWowy, wowyLines, type OnOffTab } from '../../utils/onOff';
+import { GARBAGE_PARAM, garbageOnOff, garbageUnits, type GarbageTab } from '../../utils/garbageFree';
 import { nameRows, parseSituation, situationsFor, type SituationsTab } from '../../utils/situations';
 import type { BasketballLeague } from '../../utils/league';
 import { teamPlayStyles, type PlayStyleChip } from '../../utils/playStyles';
@@ -93,6 +94,8 @@ export interface BasketballTeamParams {
     lineups?: LineupsTab;
     /** BB-G4, only with 'bball-on-off' on: the On/Off and WOWY section; `players` null when a read failed */
     onOff?: OnOffTab;
+    /** only with 'bball-garbage-free' on: whether ?garbage=out is asked, and then the On/Off rows and fives without garbage time; `reads` null when a read failed */
+    garbage?: GarbageTab;
     /** BB-G25, only with 'bball-situational' on: the Situations section's control and rows; `reads` null when a read failed */
     situations?: SituationsTab;
     /** ACC-2026-0516, only with 'bball-win-profile' and the season block on: null when the read failed, 'none' with too few wins or losses,
@@ -212,6 +215,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const lineupsOn = isFeatureEnabled('bball-lineups', Astro.locals);
     const onOffOn = isFeatureEnabled('bball-on-off', Astro.locals);
     const situationsOn = isFeatureEnabled('bball-situational', Astro.locals);
+    const garbageOn = (onOffOn || lineupsOn) && isFeatureEnabled('bball-garbage-free', Astro.locals);
     const resumeOn = isNcaaDashboards(league) && isFeatureEnabled('bball-team-resume', Astro.locals); // ACC-2026-0507
     const outlookOn = isFeatureEnabled('bball-odds-history', Astro.locals); // ACC-2026-0529; college's odds are Plus's, as on the bracketology page
     const breakdownOn = isFeatureEnabled('bball-possession-breakdown', Astro.locals); // ACC-2026-0505
@@ -231,7 +235,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const itgP = isFeatureEnabled('bball-inside-the-game', Astro.locals) && hasTeamItg(league, season) ? retrieveTeamItg(league, season, teamId) : undefined;
     const twoForOneOn = hasTwoForOne(league) && isFeatureEnabled('bball-two-for-one', Astro.locals); // BB-G62
     const effectOn = isNcaaDashboards(league) && isFeatureEnabled('bball-schedule-effect', Astro.locals); // B1.3
-    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend, twoForOne, scheduleEffect, breakdown, resume, outlook, moves] = await Promise.all([
+    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend, twoForOne, scheduleEffect, breakdown, resume, outlook, moves, garbage] = await Promise.all([
         flagged ? readSeasonBlock(league, season, teamId) : undefined,
         lineupsOn ? readLineups(Astro, league, season, teamId, rows) : undefined,
         onOffOn ? readOnOff(Astro, league, season, teamId, rows) : undefined,
@@ -247,9 +251,10 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         resumeOn ? readResume(league, season, teamId) : undefined,
         outlookOn ? readOutlook(league, season, teamId, Astro.locals) : undefined,
         movesOn ? readRosterMoves(league, season, teamId) : undefined,
+        garbageOn ? readGarbage(Astro, league, season, teamId, rows) : undefined,
     ]);
     // the block and the tabs are decorative: a failed read renders the rest of the page, never cached
-    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook?.rows === null || moves === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
+    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook?.rows === null || moves === null || garbage?.reads === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
     const itg = await itgP;
@@ -272,7 +277,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         : seasonBlock && isFlagLive('bball-win-profile', Astro.locals)
             ? (enoughForProfile(scheduleRows(seasonBlock.games, seasonBlock.gameRates, espnIdOf(league, season, teamId))) ? 'locked' as const : 'none' as const) : undefined;
     if (profile === null) uncacheable(Astro);
-    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(moves !== undefined ? { moves } : {}), ...(outlook?.rows === null || outlook?.rows.length ? { oddsHistory: outlook } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
+    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(garbage ? { garbage } : {}), ...(profile !== undefined ? { winProfile: profile } : {}), ...(breakdown !== undefined ? { breakdown } : {}), ...(resume !== undefined ? { resume } : {}), ...(moves !== undefined ? { moves } : {}), ...(outlook?.rows === null || outlook?.rows.length ? { oddsHistory: outlook } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}), ...(scheduleEffect !== undefined && scheduleEffect !== 'none' && scheduleEffect !== 'pending' ? { scheduleEffect } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
     // college: the team's member seasons (R-P11), already filtered from resolved.seasons
     const members = memberSeasonsOf(league, teamId, season, resolved.seasons);
@@ -306,7 +311,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     };
 }
 
-const espnIdOf = (league: BasketballLeague, season: number, teamId: number) => BASKETBALL[league].teams.inSeason(teamId, season)?.espn_id ?? (BASKETBALL[league].currentMembers ? teamId : 0);
+export const espnIdOf = (league: BasketballLeague, season: number, teamId: number) => BASKETBALL[league].teams.inSeason(teamId, season)?.espn_id ?? (BASKETBALL[league].currentMembers ? teamId : 0);
 
 /**
  * The trend board (ACC-2026-0067) from the league-season's team_luck rows: the pros' whole league (stats ids, named by the
@@ -483,6 +488,19 @@ async function readSituations(Astro: AstroGlobal, league: BasketballLeague, seas
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} ${situation.key} situational splits for team ${teamId}: ${teamReadError(e)}`);
         return { situation, options, reads: null, playerNames: [], unitLabels: [] };
+    }
+}
+
+/** ?garbage=out ('bball-garbage-free'): the On/Off rows and the fives without garbage time; nothing is read until it is asked. `reads` null when a read failed. */
+async function readGarbage(Astro: AstroGlobal, league: BasketballLeague, season: number, teamId: number, rows: SeasonPlayerRow[]): Promise<GarbageTab> {
+    if (Astro.url.searchParams.get(GARBAGE_PARAM) !== 'out') return { out: false };
+    try {
+        const [r, ncaa] = await Promise.all([retrieveTeamGarbage(league, season, teamId), retrieveNcaaNames(league, season, teamId)]);
+        const units = garbageUnits(r.units, r.everyUnit), names = playerNames(isNcaaDashboards(league) ? [] : rows, ncaa);
+        return { out: true, reads: { players: garbageOnOff(r.team, r.players, r.everyPlayer), names, units, labels: unitLabels(r.units, names) } };
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} splits without garbage time for team ${teamId}: ${teamReadError(e)}`);
+        return { out: true, reads: null };
     }
 }
 

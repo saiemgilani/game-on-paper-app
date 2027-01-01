@@ -1,0 +1,39 @@
+---
+// src/components/nba/GarbageOnOffTable.astro
+// 'bball-garbage-free': the On/Off section's table with ?garbage=out. The off side is the team's row minus the player's (utils/garbageFree.ts), so
+// it covers the team's whole season; the last column is the same difference with garbage time in.
+import { fmtDec, fmtInt } from '../../nba/format';
+import type { BasketballLeague } from '../../utils/league';
+import { PRO_LEAGUES } from '../../utils/league';
+import type { GarbageOnOff, Side } from '../../utils/garbageFree';
+import { generateMarginalString } from '../../utils/misc';
+
+interface Props { rows: GarbageOnOff[]; name: (id: string) => string; league: BasketballLeague }
+const { rows, name, league } = Astro.props;
+const dash = '—';
+const rtg = (v: number | null) => (v === null ? dash : fmtDec(v)), net = (v: number | null) => (v === null ? dash : generateMarginalString(v, 1, 1));
+const HEAD: { key: 'off' | 'def' | 'net'; label: string; hover: string }[] = [
+    { key: 'off', label: 'ORtg', hover: 'Points scored per 100 possessions' }, { key: 'def', label: 'DRtg', hover: 'Points allowed per 100 possessions' }, { key: 'net', label: 'Net', hover: 'ORtg minus DRtg' },
+];
+const cells = (side: Omit<Side, 'minutes'>, signed: boolean) => HEAD.map((h) => (signed || h.key === 'net' ? net : rtg)(side[h.key]));
+---
+<div class="table-responsive">
+  <table class="table table-sm align-middle mb-0" id="on-off-garbage-table">
+    <caption class="small text-muted">Per 100 possessions outside garbage time{PRO_LEAGUES.includes(league) && ', regular season'}. Off is the rest of the team's season, games the player missed included. Garbage in is the same On − off net rating over every possession, so it can differ from the all-possessions table for a player who joined or left during the season.</caption>
+    <thead>
+      <tr><td colspan="3"></td><th scope="colgroup" colspan="3" class="text-center">On the floor</th><th scope="colgroup" colspan="3" class="text-center">Off the floor</th><th scope="colgroup" colspan="3" class="text-center">On − off</th><td></td></tr>
+      <tr>
+        <th scope="col">Player</th><th scope="col" class="text-end"><abbr title="Minutes on the floor">Min on</abbr></th><th scope="col" class="text-end"><abbr title="The team's minutes with the player off the floor">Min off</abbr></th>
+        {[0, 1, 2].flatMap(() => HEAD.map((h) => (<th scope="col" class="text-end text-nowrap"><abbr title={h.hover}>{h.label}</abbr></th>)))}
+        <th scope="col" class="text-end text-nowrap"><abbr title="On − off net rating with garbage time in">Garbage in</abbr></th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((p) => (
+        <tr data-player={p.id}>
+          <th scope="row" class="fw-normal text-nowrap">{name(p.id)}</th><td class="numeral text-end">{fmtInt(p.on.minutes)}</td><td class="numeral text-end">{fmtInt(p.offFloor.minutes)}</td>
+          {[...cells(p.on, false), ...cells(p.offFloor, false), ...cells(p.diff, true), net(p.withGarbage)].map((v) => (<td class="numeral text-end">{v}</td>))}
+        </tr>))}
+    </tbody>
+  </table>
+</div>

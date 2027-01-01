@@ -1,0 +1,74 @@
+---
+// src/components/nba/LeagueMinutes.astro
+// /nba/players/minutes (behind 'bball-league-minutes'): every NBA player's next game in one table, with the chance of playing, the projected minutes and
+// how far they are from the season average. The rows are utils/leagueMinutes.ts. `data` 'locked': Plus's.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import { fmtDate, fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { teamById } from '../../nba/data/teams';
+import { playerHref, teamHref, withParams } from '../../nba/links';
+import type { LeagueMinutesParams } from '../../routes/basketball/leagueMinutes';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import type { MinutesSort } from '../../utils/leagueMinutes';
+import { generateMarginalString } from '../../utils/misc';
+import { easternClock } from '../../utils/projectedBox';
+
+interface Props { data: LeagueMinutesParams | 'locked' | 'none' }
+const { data } = Astro.props;
+const page = typeof data === 'string' ? null : data;
+const path = leaguePath('nba', '/players/minutes');
+const title = 'Projected Minutes';
+const description = "Every NBA player's projected minutes and chance of playing in the next game, beside the season average.";
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES.nba.shortName, url: leaguePath('nba', '/'), active: false }, { title: 'Players', url: leaguePath('nba', '/players'), active: false }, { title, active: true }];
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const url = (over: { team?: string; sort?: MinutesSort }) => carry(withParams(path, { team: page?.team ? String(page.team) : '', sort: page?.sort ?? 'minutes', ...over }, { team: '', sort: 'minutes' }));
+const tricode = (id: number) => teamById(id)?.tricode ?? String(id), teamName = (id: number) => teamById(id)?.name ?? `Team ${id}`;
+const teams = (page?.teams ?? []).map((id) => ({ id, name: teamName(id) })).sort((a, b) => a.name.localeCompare(b.name));
+const dash = '—';
+const num = (v: number | null) => (v === null ? dash : fmtDec(v));
+const COLUMNS: { key: MinutesSort; label: string; hover: string; text: (v: number | null) => string }[] = [
+    // nobody is certain to play: 99.7% is not written as 100%
+    { key: 'chance', label: 'Plays', hover: 'Chance of playing', text: (v) => (v === null ? dash : v > 0.99 ? '99%+' : fmtPct(v, 0)) },
+    { key: 'minutes', label: 'Min.', hover: 'Projected minutes in a game the player plays', text: num },
+    { key: 'expected', label: 'Expected', hover: 'Projected minutes times the chance of playing', text: num },
+    { key: 'average', label: 'Average', hover: 'Minutes a game played this season', text: num },
+    { key: 'change', label: '+/− avg.', hover: 'Projected minutes minus the season average', text: (v) => (v === null ? dash : generateMarginalString(v, 1, 1)) },
+];
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="league-minutes" data-flag="bball-league-minutes">
+    <h1 class="fs-3">{title}</h1>
+    {data === 'locked' && (<PlusTeaser inPanel rest="every player's projected minutes before the game" />)}
+    {data === 'none' && (<p class="text-muted" id="league-minutes-none">No games ahead to project. Projections start with each team's fourth game of the season.</p>)}
+    {page && (<Fragment>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <label class="visually-hidden" for="league-minutes-team">Team</label>
+        <select id="league-minutes-team" class="form-select w-auto mw-100" onchange={SELECT_NAV}>
+          <option value={url({ team: '' })} selected={page.team === null}>Every team</option>
+          {teams.map((t) => (<option value={url({ team: String(t.id) })} selected={t.id === page.team}>{t.name}</option>))}
+        </select>
+        {isFeatureEnabled('bball-projected-box', Astro.locals) && (<a href={carry(leaguePath('nba', '/projections'))}>Projected box scores &rarr;</a>)}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle table-fix-first-col mb-2" id="league-minutes-table">
+          <thead><tr>
+            <th scope="col">Player</th><th scope="col" class="text-center">Team</th><th scope="col" class="text-center">Next game</th>
+            {COLUMNS.map((c) => (<th scope="col" class="text-center text-nowrap" aria-sort={page.sort === c.key ? 'descending' : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': page.sort === c.key, 'fw-normal': page.sort !== c.key }}>{c.label}</a></th>))}
+          </tr></thead>
+          <tbody>{page.rows.map((r) => (
+            <tr data-player={r.id} class:list={[r.minutes === null && 'text-muted']}>
+              <th scope="row" class="fw-normal text-nowrap"><a href={carry(playerHref(r.id, '', 'nba'))}>{r.name}</a>{r.status && r.status !== 'Available' && (<span class="small text-muted d-block">{r.status}</span>)}</th>
+              <td class="text-center"><a href={carry(teamHref(r.team, '', 'nba'))}>{tricode(r.team)}</a></td>
+              <td class="text-center text-nowrap">{`${fmtDate(r.date)} ${r.home ? 'vs' : 'at'} ${tricode(r.opponent)}`}</td>
+              {COLUMNS.map((c) => (<td class="text-center numeral">{c.text(r[c.key])}</td>))}
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p class="small text-muted mb-0">{`${fmtInt(page.rows.length)} players on ${page.team === null ? `${page.teams.length} teams` : teamName(page.team)}.`} A team's expected minutes add up to 240. A game is projected once it is the next one for both teams, so a few teams can be missing. A team's first three games and a player's first game with a team have no projection.{page.built && ` Updated ${fmtDate(page.built.slice(0, 10))}, ${easternClock(page.built)}.`}</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

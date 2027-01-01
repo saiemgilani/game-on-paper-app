@@ -8,6 +8,9 @@
 // percentile on the site's green-to-purple ramp where the producer ranked the unit, and left plain below its rank gate.
 // A player's surname links to his player page where he has one.
 import LineupBubbles from './LineupBubbles.astro';
+import GarbageUnitsTable from './GarbageUnitsTable.astro';
+import { GARBAGE_PARAM, type GarbageTab } from '../../utils/garbageFree';
+import { PRO_LEAGUES } from '../../utils/league';
 import { SELECT_NAV } from '../../utils/adminView';
 import { UNIT_LIMIT, UNIT_SIZES, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
 import { basesFor, BASIS_LABEL, DEFAULT_BASIS, DEFAULT_SORT, DEFAULT_UNIT, GATE_LABEL, type LineupsTab } from '../../utils/lineups';
@@ -19,8 +22,8 @@ import { snapshotDay } from '../../utils/bracketology';
 import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
 import { isFeatureEnabled } from '../../utils/features';
 
-interface Props { data: LineupsTab; season: number; current: number; basePath: string; teamName: string }
-const { data, season, current, basePath, teamName } = Astro.props;
+interface Props { data: LineupsTab; season: number; current: number; basePath: string; teamName: string; /** 'bball-garbage-free' */ garbage?: GarbageTab }
+const { data, season, current, basePath, teamName, garbage } = Astro.props;
 const league = basketball(Astro.locals.league).league;
 const label = seasonLabelFor(league, season);
 const { unit, basis, gate, sort, dir, units, labels } = data;
@@ -29,6 +32,8 @@ const pq = seasonQuery(season, current);
 
 const defaults = { season: String(current), unit: String(DEFAULT_UNIT), basis: DEFAULT_BASIS, min: DEFAULT_GATE[league], lsort: DEFAULT_SORT, ldir: 'desc' };
 const state = { season: String(season), unit: String(unit), basis, min: gate, lsort: sort, ldir: dir };
+// only the fives have rows without garbage time
+const garbageHref = `${withParams(basePath, { season: state.season, [GARBAGE_PARAM]: garbage?.out ? '' : 'out' }, { season: defaults.season, [GARBAGE_PARAM]: '' })}#lineups`;
 const href = (over: Partial<typeof state>) => `${withParams(basePath, { ...state, ...over }, defaults)}#lineups`;
 const bubbleHref = (player: string) => `${withParams(basePath, { ...state, lplayer: player }, { ...defaults, lplayer: '' })}#lineups`;
 // a new basis has other columns, so it drops the sort
@@ -101,8 +106,8 @@ const gateText = ranked ? 'each with a league rank' : `each with at least ${gate
 const emptyText = ranked ? `No ${teamName} ${unit}-man unit has a league rank in ${label} yet. A rank takes a large sample, and at least ten units in the league that reach it.` : `No ${teamName} ${unit}-man unit has ${gate} possessions in ${label} yet.`;
 ---
 <section id="lineups" aria-label={`${label} lineups`} class="mb-4" data-flag="bball-lineups">
-  <h2 class="h5">Lineups</h2>
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h2 class="h5">Lineups</h2>{garbage && (garbage.out || unit === 5) && (<p class="small mb-2" id="lineups-garbage" data-flag="bball-garbage-free">{garbage.out ? 'Garbage time is left out.' : 'Garbage time counts.'} <a href={garbageHref}>{garbage.out ? 'Count every possession' : 'Leave garbage time out'}</a></p>)}
+  {garbage?.out ? (!garbage.reads ? (<p class="text-muted" id="lineups-garbage-unavailable">The {label} lineups without garbage time are temporarily unavailable.</p>) : garbage.reads.units.length === 0 ? (<p class="text-muted" id="lineups-garbage-empty">No {teamName} lineups without garbage time for {label} yet.</p>) : (<GarbageUnitsTable units={garbage.reads.units} labels={garbage.reads.labels} pro={PRO_LEAGUES.includes(league)} />)) : (<Fragment><div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <label class="visually-hidden" for="lineups-unit">Unit size</label>
     <select id="lineups-unit" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
       {UNIT_SIZES.map((u) => (<option value={href({ unit: String(u) })} selected={u === unit}>{u}-man units</option>))}
@@ -137,5 +142,5 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has a league rank in
         </tbody>
       </table>
     </div>{ratings && (<p class="small text-muted mt-2 mb-0">{sumNote(snapshotDay(ratings.asOf), ratings)}</p>)}</Fragment>
-  )}
+  )}</Fragment>)}
 </section>

@@ -108,6 +108,7 @@ export const ZONES: { key: Zone; label: string; title: string }[] = [
     { key: 'ft', label: 'Free throws', title: 'Free throws (never assisted)' },
 ];
 const RIM = /lay ?up|dunk|tip|alley|putback|put back|finger ?roll/i;
+export const isRimType = (type: string | null): boolean => RIM.test(type ?? '');
 
 /** A made shot's zone by its type (both feeds' type texts; coordinates are not always located in college). */
 export function zoneOf(p: NbaPlay): Zone {
