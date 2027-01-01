@@ -3301,6 +3301,20 @@ team games of 2023 to 2026, FCS opponents included). Game 401640992 of 2024 was 
 `oracle` is a second calculation of every chance, result and season record: each game is joined to all of its teams' earlier games at once with
 polars and scored with numpy from the weights in `src/static/unit-battles-model.json`, where the site walks the season in order.
 
+### `cfb-availability.json.gz`
+
+For `test/cfbAvailability.test.ts`. What the public report pages behind https://app.hdintelligence.com answered on 2026-12-30 (`get-archive-public`
+and `get-publish-public`, one pair a publisher), cut to the playoff, Week 10 of every conference, the ACC's Week 9, the SEC's Week 2 and the MAC's bowls: 1,307 archive
+rows and four posted playoff games, with the MAC's pending report of 2026-12-31. `schedule` is the 946 rows of 2026 with an FBS team from the Data API's
+`schedule` table, the columns the page reads.
+
+**No player in it is real.** Every name and jersey number is made up, the same one wherever a player appears, and the statuses were shuffled among
+the players of a publisher's day who were on the same reports, as were the posted positions, so no row says how a student was listed. Teams, games,
+dates, times and the shape of every answer are as captured. Logos and colors were dropped, and so were all but three of each posted team's players
+who were simply available. Never add a real name, number or status here: the repository is public.
+
+**To regenerate:** ask the same routes again and replace the players the same way before anything is written inside the repository.
+
 ### `cfb-betting-lines.json.gz`
 
 For `test/cfbBettingLines.test.ts`, captured 2026-12-26 from the public releases that feed the Data API: `matchup_line` (every game of 2024 and

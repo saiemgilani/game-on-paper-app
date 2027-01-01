@@ -217,6 +217,7 @@ function buildEntries(): SitemapEntry[] {
         if (league === 'cfb' && FLAGS['cfb-bracket-picker'] === 'on') out.push({ loc: '/playoff/pick', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-playoff-formats'] === 'on') out.push({ loc: '/playoff/formats', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-schedule-swap'] === 'on') out.push({ loc: '/schedule-swap', lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        if (league === 'cfb' && FLAGS['cfb-availability'] === 'on') out.push({ loc: '/availability', lastmod: today, changefreq: 'daily', priority: '0.6' });
         if (league === 'cfb' && FLAGS['cfb-line-board'] === 'on') out.push({ loc: '/lines', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-betting-record'] === 'on') out.push({ loc: '/against-the-spread', lastmod: today, changefreq: 'weekly', priority: '0.5' });
         if (league === 'cfb' && FLAGS['cfb-win-totals'] === 'on') out.push({ loc: '/win-totals', lastmod: today, changefreq: 'weekly', priority: '0.5' });

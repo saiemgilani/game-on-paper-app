@@ -190,6 +190,8 @@ const row = menu && (() => {
                             {league === 'cfb' && isFeaturePublic("cfb-win-totals", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/win-totals", Astro.url.search)} id="nav-win-totals">Win Totals{pm("/win-totals")}</a></li>)}
                             {/* 'cfb-yards-projections' (ACC-2026-0582): college only, listed only once the flag is public */}
                             {league === 'cfb' && isFeaturePublic("cfb-yards-projections", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/yards", Astro.url.search)} id="nav-yards">Yards Projections{pm("/yards")}</a></li>)}
+                            {/* 'cfb-availability' (ACC-2026-0569): college only, listed only once the flag is public */}
+                            {league === 'cfb' && isFeaturePublic("cfb-availability", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/availability", Astro.url.search)} id="nav-availability">Availability Reports</a></li>)}
                             {/* 'cfb-line-board', 'cfb-betting-record' (ACC-2026-0577, 0578): college only, listed only once their flags are public */}
                             {league === 'cfb' && isFeaturePublic("cfb-line-board", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/lines", Astro.url.search)} id="nav-lines">Lines{pm("/lines")}</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-betting-record", viewer) && (<li><a class="dropdown-item" href={carryAdminParams("/against-the-spread", Astro.url.search)} id="nav-against-the-spread">Against the Spread{pm("/against-the-spread")}</a></li>)}

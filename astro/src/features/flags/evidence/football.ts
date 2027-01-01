@@ -415,6 +415,12 @@ export const football = {
     'cfb-yards-projections': { leagues: ['cfb'], routes: ['/yards', '/yards?view=passers', '/yards?season=2025&week=9&view=receivers'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/player_box'], gates: ['owner-decision'], prs: [1085] },
     'cfb-breakdowns-raw': { leagues: ['cfb'], routes: ['/year/2025/team/84'], reads: ['cfb/adjusted_breakdowns'], gates: ['owner-decision'], prs: [1085] },
     'cfb-win-path': { leagues: ['cfb'], routes: ['/team/61/wins', '/team/84/wins?season=2025'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries', 'cfb/paper_index_games'], gates: ['owner-decision'], prs: [1066] },
+    'cfb-availability': {
+        leagues: ['cfb'], routes: ['/availability', '/availability?team=333'], reads: ['cfb/schedule'],
+        sources: ['HD Intelligence public report pages (app.hdintelligence.com)', 'KV: SDV_API_CACHE cfb:availability:v1:<season>'], gates: ['owner-decision'], prs: [1288],
+        // it names college students beside a health status, and the screenshots go on a public branch
+        privateShots: true,
+    },
     'cfb-line-board': { leagues: ['cfb'], routes: ['/lines', '/lines?season=2025&week=8'], reads: ['cfb/matchup_line', 'cfb/betting_lines', 'cfb/ratings_weekly', 'cfb/schedule'], gates: ['owner-decision'], prs: [1129] },
     'cfb-betting-record': { leagues: ['cfb'], routes: ['/against-the-spread', '/against-the-spread?season=2025&by=coach', '/against-the-spread?season=all&by=situation'], reads: ['cfb/matchup_line', 'cfb/betting_lines', 'cfb/schedule', 'cfb/head_coach_stints'], gates: ['owner-decision'], prs: [1129] },
     'cfb-schedule-strength': { leagues: ['cfb'], routes: ['/schedule-strength', '/schedule-strength?season=2025&sort=record'], reads: ['cfb/schedule', 'cfb/ratings_weekly', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1066] },
