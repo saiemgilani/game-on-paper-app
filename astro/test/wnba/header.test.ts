@@ -114,6 +114,7 @@ describeBballNav('wnba', {
         'bball-lineup-builder': [],
         'bball-team-tonight': [],
         'bball-projected-box': [],
+        'bball-league-minutes': [],
         'bball-skills': [],
         'bball-trade-builder': [],
         'bball-past-ratings': ['  Ratings by Date /wnba/players/ratings'],

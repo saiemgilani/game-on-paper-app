@@ -20,9 +20,9 @@ const upcoming = games.some((g) => g.homeScore === null);
         <input id="nhl-date" class="form-control w-auto" type="date" name="date" value={date} min={r.first} max={r.last} required />
         <button class="btn btn-outline-secondary" type="submit">Go</button>
     </form>
-    <nav class="d-flex justify-content-between align-items-center mb-2" aria-label="Days with games">
+    <nav class="d-flex justify-content-between align-items-center gap-2 mb-2" aria-label="Days with games">
         {r.previous ? <a href={href(r.previous)}>Earlier</a> : <span></span>}
-        <h2 class="fs-5 m-0">{weekday(date)}</h2>
+        <h2 class="fs-5 m-0 text-center">{weekday(date)}</h2>
         {r.next ? <a href={href(r.next)}>Later</a> : <span></span>}
     </nav>
     {games.length ? <HockeyGames games={games} season={season} caption={`NHL games of ${weekday(date)}`} /> : <p>No games that day.</p>}

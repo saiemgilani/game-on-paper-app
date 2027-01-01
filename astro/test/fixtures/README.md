@@ -3017,9 +3017,29 @@ Every team's 2025-26 rows in the `all`, `play_type` and `chance` families: sport
 published possessions and play-by-play, run 2026-12-28, with the shots, free throws and turnovers of each split. They are the
 functions sdv-db's `situational_team` is built with. Rows are arrays in the order of `columns`; no edits.
 
-**Used by:** `test/teamPanels.test.ts` (ACC-2026-0505).
+**Used by:** `test/teamPanels.test.ts` (ACC-2026-0505), `test/garbageFree.test.ts`.
 
 **To regenerate:** run the two functions in an sdv-py checkout, keep the three families and the listed columns.
+
+## `passing-networks-2026.json.gz`
+Every assisted basket and block behind `/<league>/teams/networks` (`'bball-networks'`) for two teams of 2025-26, as `{nba, mbb}`, no edits, from the public releases on
+2026-12-31: Oklahoma City (ESPN 25; 97 games, playoffs included; 2,498 assisted baskets, 938 blocks by either side) and Duke (ESPN 150; 38 games, 610 and 247).
+`schedule` is `espn_nba_schedules/nba_schedule_2026` and `espn_mens_college_basketball_schedules/mbb_schedule_2026` in the columns the page filters on; `assists` and `blocks`
+(`columns` once, then `rows`) are `espn_nba_pbp/play_by_play_2026` and `espn_mens_college_basketball_pbp/play_by_play_2026` with a passer or a blocker named, in the columns
+`resources/passingNetwork.ts` selects; `nba.crosswalk` is `nba_crosswalk`'s ESPN and stats ids of the players who took a shot for Oklahoma City.
+
+**Used by:** `test/passingNetwork.test.ts`.
+
+**To regenerate:** the same releases and filters.
+
+## `garbage-teams-2026.json.gz`
+Every team's 2025-26 rows in the `garbage` family (`garbage_time` and `not_garbage_time`): sportsdataverse-py main 1b62c0d3's `nba_situational_team(2026)` (30 teams, 60 rows) and
+`mbb_situational_team(2026)` (365 teams, 730 rows) over the published possessions and play-by-play, run 2026-12-31, in the columns of `situations-league-2026.json.gz`, whose
+`all` rows they add up to. No edits.
+
+**Used by:** `test/garbageFree.test.ts`.
+
+**To regenerate:** run the two functions in an sdv-py checkout and keep the family and the listed columns.
 
 ## `hub-trending.json.gz`
 The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsdataverse-py main 791c982a over published data; no edits.

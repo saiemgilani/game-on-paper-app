@@ -1,0 +1,16 @@
+---
+// src/pages/wnba/teams/garbage-time.astro: every team without garbage time, behind 'bball-garbage-free'
+import GarbageTeams from '../../../components/nba/GarbageTeams.astro';
+import { unavailable } from '../../../routes/basketball/cache';
+import { prepareGarbageTeams } from '../../../routes/basketball/garbageTeams';
+
+const r = await prepareGarbageTeams(Astro, 'wnba');
+if ('unavailable' in r) {
+    return unavailable('wnba', 'The numbers without garbage time are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<GarbageTeams data={'locked' in r ? null : r} league="wnba" />

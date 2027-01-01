@@ -2507,6 +2507,30 @@
      "seasons": true
     },
     {
+     "id": "bball-networks",
+     "level": "f",
+     "name": "Who sets up whom",
+     "what": "One team's assists by passer and scorer, and its blocks by blocker and shooter",
+     "path": "/nba/teams/networks?team=1610612760&season=2026",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "No picture yet. Open the page to see it.",
+     "seasons": true
+    },
+    {
+     "id": "bball-garbage-free",
+     "level": "p",
+     "name": "Without garbage time",
+     "what": "Every team's ratings with garbage time left out, and the same switch for on/off and lineups on a team page",
+     "path": "/nba/teams/garbage-time?season=2026",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "No picture yet. Open the page to see it.",
+     "seasons": true
+    },
+    {
      "id": "bball-team-tonight",
      "level": "p",
      "name": "Teams tonight",
@@ -3020,6 +3044,18 @@
      "go": "",
      "pic": "bball-projected-box",
      "nopic": "",
+     "seasons": false
+    },
+    {
+     "id": "bball-league-minutes",
+     "level": "p",
+     "name": "Projected minutes",
+     "what": "Every NBA player's likely minutes and chance of playing in the next game",
+     "path": "/nba/players/minutes",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "No picture yet. Open the page to see it.",
      "seasons": false
     },
     {
