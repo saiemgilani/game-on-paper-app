@@ -1,10 +1,10 @@
 # GoP account Worker rehearsal
 
-This standalone Worker tests a single GoP Plus subscription per synthetic user. It runs on local workerd with ephemeral KV and R2 and an opt-in, dedicated Neon project. There is no deploy configuration. Do not run it against customer data or a shared database. It uses the GoP cookie verifier, session revocation check, profile parser, billing reducer, subscription views and existing KV/R2 readers. No real email, Stripe, SDV, processor, sports API, DNS or Cloudflare account is needed.
+This standalone Worker tests a single GoP Plus, Analyst or Pro card subscription per synthetic user. It runs on local workerd with ephemeral KV and R2 and an opt-in, dedicated Neon project. There is no deploy configuration. Do not run it against customer data or a shared database. It uses the GoP cookie verifier, session revocation check, profile parser, billing reducer, subscription views and existing KV/R2 readers. No real email, Stripe, SDV, processor, sports API, DNS or Cloudflare account is needed.
 
 ## Run
 
-Use Node 24. Install the locked dependencies with npm ci in astro and in staging/neon. Run npm test here for offline contracts. The paired test is skipped unless GOP_STAGE_MODE is synthetic.
+Use Node 24. Install the locked dependencies with npm ci in astro and in staging/neon. Run npm test here for offline contracts. The paired tests are skipped unless GOP_STAGE_MODE is synthetic.
 
 For the paired test, provision a dedicated Neon project in the supported US East region. Create gop_migrate11 as the non-inheriting owner of the empty gop_stage schema. Create gop_worker11 and gop_billing11 as separate non-inheriting roles without administrative or schema privileges. Apply schema.sql once as the owner. Use disposable credentials. Restrict access to the runner.
 
@@ -31,3 +31,18 @@ Use two dedicated hosts, each with an independent workerd instance and fresh, of
 4. Verify quota, sign-out, profile and erasure behavior with Neon offline on the destination. Repeat with fresh fixtures and the other region as primary. Remove test bindings, runs and hosts and disable temporary logins.
 
 This tests a coordinated return to independent local emulations on hosted machines. Cloudflare-managed propagation, automatic failover and recovery after loss of the coordinator require separate tests.
+
+## Independent failure and recovery checks
+
+Use only disposable synthetic instances. Keep the operator and deletion journal separate from the database. Disable automatic restarts on the disposable primary for this exercise.
+
+1. Replicate one active fixture run between two PostgreSQL hosts over a private connection. Require synchronous replication with remote_apply, and check that the standby reports streaming and sync before any test writes. Save a separate pg_dump archive and its digest outside the pair.
+2. Erase one fixture and commit an export for another. Record the erasure and the acknowledged counter independently. Begin a second export in an open transaction. Interrupt the test primary before commit. Require positive evidence that the original writer is stopped and cannot restart before promoting one standby. Loss of connectivity alone is insufficient.
+3. Verify the erased actor returns 404, only the committed export is counted and a new export increments the counter once. Measure from interruption to that verified new write. This exercises PostgreSQL recovery, not managed Neon failover.
+4. Restore the older archive into a separate synthetic_rollback database listening only on a private Unix socket. All three fixture roles must have NOLOGIN. In one trusted session load quarantine.sql and call pg_temp.quarantine_gop(run_id, deleted_actors) with the independently retained manifest. Roll back once to test interruption, then retry and commit. Confirm run freeze, erased profiles, preserved usage, no grants and no access. Keep the copy offline. Destroy all copies and temporary credentials.
+
+## Reconciliation and managed storage
+
+Use reconciliationDelivery with a trusted synthetic subscription and original observation time. Deliver its result to POST /subscription. Verify the profile after each attempt. Retrying the same observation must not create a new grant. A newer cancellation is terminal. The supported prices cover monthly and annual Plus, Analyst and Pro. Program, Agency, add-ons and overlapping subscriptions require separate review. Existing empty staging installations must replace only the sync function from schema.sql as the same owner and verify the execute grants before the paired tests.
+
+To test managed propagation separately, use propagation.mjs on a disposable Worker with fresh KV and LOG (R2) bindings. Set a unique RUN marker and use GET /probe with X-Rehearsal set to RUN. From both regions read generation at v1, update R2 and KV to v2, then delete both. Record region and time until both agree at each step. A mismatch, missing value or failed read must deny the test. Never put credentials or account records in the probe. Delete the disposable bindings and Worker. The marker is diagnostic only. Neither cache agreement nor a cached grant authorizes a user request.

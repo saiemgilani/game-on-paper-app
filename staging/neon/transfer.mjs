@@ -66,7 +66,7 @@ export async function copyRevocations(actors, source, target) {
 }
 
 // The runner stops the legacy writer before loading. The synthetic migration
-// supports only single Plus subscriptions and one daily export counter.
+// supports one self-serve subscription and one daily export counter.
 export async function load(sql, run, actors, source) {
     manifest(actors);
     if (await source.kv.get('fixture:frozen') !== run) throw new Error('Legacy writer still available');
@@ -82,9 +82,10 @@ export async function load(sql, run, actors, source) {
             || !new Date(counter.day).toISOString().startsWith(counter.day)
             || (view && (!Number.isSafeInteger(view.at) || view.at <= 0
                 || view.customer !== 'cus_' + actor.replace('-', '_')
-                || view.plan !== 'gop_plus_monthly' || !['active','canceled'].includes(view.status)))
+                || !/^gop_(plus|pro|analyst)_(annual|monthly)$/.test(view.plan) || !['active','canceled'].includes(view.status)))
             || Object.keys(views).some(id => id !== sub)
-            || (entitlement && (entitlement.tier !== 'plus' || entitlement.sub !== sub
+            || (entitlement && (entitlement.tier !== view?.plan?.split('_')[1] || entitlement.sub !== sub
+                || ['plusSub','plusExpires','team','contract','addons'].some(k => k in entitlement)
                 || !Number.isFinite(Date.parse(entitlement.expires)) || view?.status !== 'active'))) {
             throw new Error('Unsupported legacy snapshot');
         }
