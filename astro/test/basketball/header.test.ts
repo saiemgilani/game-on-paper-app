@@ -119,6 +119,7 @@ describeBballNav('nba', {
         'bball-conferences': [],
         'bball-team-tonight': ['  Teams Tonight /nba/teams/tonight'],
         'bball-projected-box': ['  Projected Box Scores /nba/projections'],
+        'bball-league-minutes': ['  Projected Minutes /nba/players/minutes'],
         'bball-player-table': ['  Player Table /nba/players/table'],
         'bball-skills': ['  Skill Scores /nba/players/skills'],
         'bball-lineup-finder': ['  Lineup Finder /nba/lineups/find'],

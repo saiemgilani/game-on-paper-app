@@ -378,6 +378,19 @@ export const basketball = {
     // Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the
     // floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.
     'bball-rotation-minutes': 'preview',
+    // Who sets up whom, /<league>/teams/networks?team=&season=&games=: a team's assists by passer and scorer as a grid of squares and a table, and
+    // its blocks by blocker and shooter, both ways, counted from ESPN's play-by-play (pbp, by the team's games in schedule). The team page
+    // links it. Off: the route is the site's 404 and the team page has no link.
+    'bball-networks': 'preview',
+    // League minutes, /nba/players/minutes?team=&sort=: every NBA player's projected minutes and chance of playing in the next game, beside the season
+    // average (projected_box, the rows behind 'bball-projected-box'). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer
+    // without it gets the Plus card. The Season menu links it. Off: the site's 404 and no link.
+    'bball-league-minutes': 'preview',
+    // Without garbage time, /<league>/teams/garbage-time?season=&sort=: every team's ratings, shooting and turnovers with garbage time left out, and
+    // how far that moves its net rating. On the team page, ?garbage=out does the same to On/Off and to the five-man lineups
+    // (situational_team, situational_player, situational_lineup). Plus's (BBALL_PLUS_FLAGS), like the sections it changes.
+    // Off: the site's 404, and the team page reads nothing and is byte for byte what it was.
+    'bball-garbage-free': 'preview',
     // Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small
     // samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404
     // and no entry.
