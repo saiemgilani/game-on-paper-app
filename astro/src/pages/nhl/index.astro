@@ -1,0 +1,42 @@
+---
+/** /nhl: the top of each hockey page. */
+import HockeyGames from '../../features/hockey/HockeyGames.astro';
+import HockeyShell from '../../features/hockey/HockeyShell.astro';
+import HockeyTable, { type Column } from '../../features/hockey/HockeyTable.astro';
+import { hockeyHref, seasonLabel } from '../../features/hockey/filters';
+import { longDate, signed1, signed2, weekday } from '../../features/hockey/format';
+import { prepareHome } from '../../features/hockey/route';
+import { nhlTeam } from '../../features/hockey/teams';
+
+const r = await prepareHome(Astro);
+if (r instanceof Response) return r;
+const { season } = r;
+const to = (page: string) => hockeyHref(`/nhl/${page}`, { season: season === r.current ? undefined : season });
+const one = (key: string, label: string, title: string, text: Column['text']): Column[] => [{ key, label, title, text }];
+---
+<HockeyShell page="" title="NHL" description={`Skaters, goalies, teams and game forecasts for the ${seasonLabel(season)} NHL season.`} season={season} current={r.current}>
+    {r.day && r.games.length > 0 && (
+        <section class="mb-4">
+            <h2 class="fs-5"><a class="text-reset" href={to('games')}>{weekday(r.day)}</a></h2>
+            <HockeyGames games={r.games} season={season} caption={`NHL games of ${weekday(r.day)}`} />
+        </section>
+    )}
+    <div class="row">
+        <section class="col-12 col-lg-4 mb-3">
+            <h2 class="fs-5">Skaters</h2>
+            <HockeyTable id="nhl-top-skaters" caption="Ten most valuable skaters" who="Player" columns={one('war', 'WAR', 'Wins above replacement', signed2)} rows={r.skaters.map((x) => ({ rank: x.rank, name: x.row.name, teams: x.row.teams.slice(-1), cells: x.cells }))} />
+            <a href={to('skaters')}>All skaters</a>
+        </section>
+        <section class="col-12 col-lg-4 mb-3">
+            <h2 class="fs-5">Goalies</h2>
+            <HockeyTable id="nhl-top-goalies" caption="Ten goalies with the most goals saved" who="Goalie" columns={one('gsax', 'Saved', 'Goals saved beyond an average goalie', signed1)} rows={r.goalies.map((x) => ({ rank: x.rank, name: x.row.name, teams: x.row.teams.slice(-1), cells: x.cells }))} />
+            <a href={to('goalies')}>All goalies</a>
+        </section>
+        <section class="col-12 col-lg-4 mb-3">
+            <h2 class="fs-5">Teams</h2>
+            <HockeyTable id="nhl-top-teams" caption="Ten best teams" who="Team" columns={one('net', 'Net', 'Expected goals for less against a game at even strength, adjusted for opponents', signed2)} rows={r.teams.map((x) => ({ rank: x.rank, name: nhlTeam(x.row.team, season).name, logo: x.row.team, cells: x.cells }))} />
+            <a href={to('teams')}>All teams</a>
+        </section>
+    </div>
+    {r.before && <p class="small text-muted" id="nhl-note">{`Team ratings count the regular-season games before ${longDate(r.before)}. Player numbers count the regular season and playoffs.`}</p>}
+</HockeyShell>

@@ -1,0 +1,31 @@
+---
+/** /nhl/games: a day's forecasts, and how the season's have done. */
+import HockeyGames from '../../features/hockey/HockeyGames.astro';
+import HockeyShell from '../../features/hockey/HockeyShell.astro';
+import { hockeyHref, seasonLabel } from '../../features/hockey/filters';
+import { longDate, percent, weekday } from '../../features/hockey/format';
+import { prepareGames } from '../../features/hockey/route';
+
+const r = await prepareGames(Astro);
+if (r instanceof Response) return r;
+const { season, date, games, record } = r;
+const seasonParam = season === r.current ? undefined : season;
+const href = (d: string) => hockeyHref('/nhl/games', { season: seasonParam, date: d });
+const upcoming = games.some((g) => g.homeScore === null);
+---
+<HockeyShell page="games" title="Game forecasts" description={`Win chances for every NHL game of ${seasonLabel(season)}, from the two teams’ ratings before it.`} season={season} current={r.current}>
+    <form slot="filters" method="get" class="d-flex gap-2">
+        {seasonParam && <input type="hidden" name="season" value={seasonParam} />}
+        <label class="visually-hidden" for="nhl-date">Day</label>
+        <input id="nhl-date" class="form-control w-auto" type="date" name="date" value={date} min={r.first} max={r.last} required />
+        <button class="btn btn-outline-secondary" type="submit">Go</button>
+    </form>
+    <nav class="d-flex justify-content-between align-items-center mb-2" aria-label="Days with games">
+        {r.previous ? <a href={href(r.previous)}>Earlier</a> : <span></span>}
+        <h2 class="fs-5 m-0">{weekday(date)}</h2>
+        {r.next ? <a href={href(r.next)}>Later</a> : <span></span>}
+    </nav>
+    {games.length ? <HockeyGames games={games} season={season} caption={`NHL games of ${weekday(date)}`} /> : <p>No games that day.</p>}
+    {record && <p id="nhl-record">{`${season === r.current ? 'This season' : `In ${seasonLabel(season)}`} the favorite won ${record.right.toLocaleString('en-US')} of ${record.games.toLocaleString('en-US')} finished games (${percent(record.right / record.games)}); the home team won ${percent(record.homeRate)}.`} <span class="text-muted">{`Average squared error ${record.brier.toFixed(3)}, against ${record.baseline.toFixed(3)} for giving every home team that same chance. Lower is better.`}</span></p>}
+    <p class="small text-muted" id="nhl-note">{`Forecasts use team ratings and home ice only: no injuries, starting goalies or betting lines.${upcoming && r.ratedBefore ? ` The ratings count the games before ${longDate(r.ratedBefore)}.` : ''} A game has no forecast until the season’s first results are in.`}</p>
+</HockeyShell>
