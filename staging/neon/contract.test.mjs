@@ -7,7 +7,7 @@ import { reconciliationDelivery } from './reconcile.mjs';
 import { classify, exercise } from './continuity.mjs';
 import { grantDispatcher, loadPortfolios } from './portfolio.mjs';
 import propagation from './propagation.mjs';
-import { client, sync } from './database.mjs';
+import { client, drainBilling, sync } from './database.mjs';
 import { bundle, cookies, runtime } from './runtime.mjs';
 import { copyRevocations, freeze, load, prepareReturn, readCopy, restore, stores, writeCopy } from './transfer.mjs';
 
@@ -455,6 +455,41 @@ test('grant intake requires a signed, paid observation for this run', async () =
         await assert.rejects(loadPortfolios(null, run, [{ ...row, grants: [grant, grant] }]), /manifest/);
     } finally {
         await worker.dispose();
+    }
+});
+
+test('committed purchases survive dispatcher loss and reconcile with a separate journal', {
+    skip: process.env.GOP_STAGE_MODE !== 'synthetic',
+}, async () => {
+    const env = process.env;
+    const admin = () => client(env.GOP_STAGE_HOST, 'gop_migrate11', env.GOP_STAGE_OPERATOR);
+    const [guard] = await admin()`select current_setting('neon.project_id') as project,
+        current_setting('neon.branch_id') as branch, current_user as role`;
+    assert.deepEqual(guard, { project: env.GOP_STAGE_PROJECT, branch: env.GOP_STAGE_BRANCH, role: 'gop_migrate11' });
+    const run = randomUUID();
+    const fixture = { HOST: env.GOP_STAGE_HOST, BILLING: env.GOP_STAGE_BILLING, RUN: run };
+    const seat = purchase(a, 'program', { scope: 'Synthetic X' });
+    const addon = purchase(a, 'portal', { parent: seat.source });
+    const expected = [seat, addon].map(grant => ({ ...grant, subject: a }));
+    const compare = async () => {
+        const [row] = await admin()`select gop_stage.reconcile_purchases(
+            ${run},${JSON.stringify(expected)}::jsonb) as report`;
+        return row.report;
+    };
+    try {
+        await loadPortfolios(admin(), run, [{ actor: a, name: 'Synthetic A', day: currentDay(), used: 0, grants: [] }]);
+        for (const grant of [seat, addon]) {
+            const send = client(fixture.HOST, 'gop_billing11', fixture.BILLING);
+            const [row] = await send`select gop_stage.enqueue(${run},${a},true,${JSON.stringify(grant)}::jsonb) as accepted`;
+            assert.ok(row.accepted.job);
+        }
+        assert.deepEqual(await compare(), { pending: 2, missing: 2, unexpected: 0, changed: 0 });
+        assert.deepEqual(await drainBilling(fixture, 1), [201]);
+        assert.deepEqual(await drainBilling(fixture), [201]);
+        assert.deepEqual(await drainBilling(fixture), []);
+        assert.deepEqual(await compare(), { pending: 0, missing: 0, unexpected: 0, changed: 0 });
+    } finally {
+        await admin()`delete from gop_stage.runs where id=${run}`;
     }
 });
 

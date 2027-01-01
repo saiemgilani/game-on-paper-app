@@ -24,8 +24,7 @@ export async function loadPortfolios(sql, run, records) {
     ]);
 }
 
-// One trusted dispatcher for the whole rehearsal. Keep one of three billing
-// connections in reserve and reject excess work without retrying a write.
+// Test traffic shaper only. Accepted deliveries live in PostgreSQL.
 export function grantDispatcher() {
     let active = 0;
     const queue = [];
