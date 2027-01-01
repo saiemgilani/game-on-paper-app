@@ -59,6 +59,11 @@ describe('the TV schedule', () => {
         expect(days(html)).toEqual(['2026-12-05', '2026-12-04']);
         expect(html).toMatch(/id="tv-2026-12-05"[\s\S]*<details[^>]*id="tv-earlier"[^>]*><summary[^>]*>Earlier this week<\/summary>[\s\S]*id="tv-2026-12-04"/);
     });
+    test('on a phone every game may wrap, its time above it, so the evening column fits', async () => {
+        const html = await page(true, '2026-12-05T15:00Z');
+        expect(html.match(/class="tv-game text-nowrap mb-1"/g)).toHaveLength(board('cfb-2026-ccg').length);
+        expect(html).toMatch(/@media \(max-width: 767\.98px\)[^<]*\.tv-game, th\[scope="row"\]\) \{ white-space: normal !important; \}/);
+    });
     test('with nothing behind or nothing ahead there is no fold, and off the days run in order', async () => {
         for (const [easy, at] of [[true, '2026-12-04T15:00Z'], [true, '2026-12-08T15:00Z'], [false, '2026-12-05T15:00Z']] as const) {
             const html = await page(easy, at);
@@ -129,5 +134,26 @@ describe('the phone rules', () => {
         const style = sources['../src/components/EasyReadHead.astro'];
         expect(style).toContain(hook);
         expect(Object.entries(sources).some(([file, text]) => !file.endsWith('EasyReadHead.astro') && text.includes(hook))).toBe(true);
+    });
+});
+
+// last in the file: it loads the page again with a made-up poll, and modules loaded before that can't be drawn after it
+describe('the college top 25', () => {
+    const team = (current: number, more: object) => ({ current, previous: current, trend: '-', recordSummary: '12-1', team: { id: '61', location: 'Georgia', nickname: 'Bulldogs' }, ...more });
+    const page = async (easy: boolean, ranks: object[]) => {
+        vi.doMock('../src/resources/espn', async (real) => ({ ...(await real<object>()), retrieveRankings: async () => ({ latestSeason: { year: 2026 }, rankings: [{ id: '21', name: 'Playoff Committee Rankings', season: { year: 2026 }, occurrence: { displayValue: 'Week 15' }, ranks }] }) }));
+        vi.resetModules();
+        try {
+            const { default: Rankings } = await import('../src/pages/rankings.astro');
+            return await container.renderToString(Rankings, { request: new Request('https://gameonpaper.com/rankings'), locals: locals(easy, { flagOverrides: { 'site-search': false, 'rankings-analytics': false, 'easy-read': easy } }) });
+        } finally { vi.doUnmock('../src/resources/espn'); vi.resetModules(); }
+    };
+    // ESPN sends the committee's teams with 0 points and 0 first-place votes
+    test("the committee's table has no points column; a poll with points keeps it, and off both do", async () => {
+        const committee = [team(1, { points: 0, firstPlaceVotes: 0 })], poll = [team(1, { points: 1550, firstPlaceVotes: 62 })];
+        const on = await page(true, committee);
+        expect(on).toContain('Georgia');
+        expect(on).not.toMatch(/>Pts<|First-place votes in parentheses/);
+        for (const html of [await page(true, poll), await page(false, committee)]) expect(html).toMatch(/>Pts<[\s\S]*First-place votes in parentheses\. Poll data from ESPN\./);
     });
 });

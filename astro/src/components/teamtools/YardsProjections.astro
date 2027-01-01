@@ -86,9 +86,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
                             <th class="text-left">{view.players ? 'Player' : 'Team'}</th>
                             <th class="text-left">Opponent</th>
                             <th class="text-center"><abbr title="Yards a game this season, before this one">Average</abbr></th>
-                            <th class="text-center"><abbr title={view.players ? 'His expected share of the yards his team should gain in this game' : 'Yards the team should gain in this game'}>Projected</abbr></th>
-                            <th class="text-center"><abbr title={view.players ? 'Where he should finish 8 times in 10, if he plays' : 'Where the team should finish 8 times in 10'}>Range</abbr></th>
-                            {over && <th class="text-center"><abbr title={view.players ? 'What he gained. A dash is a player without a line in the box score' : 'What the team gained'}>Finished</abbr></th>}
+                            <th class="text-center"><abbr title={view.players ? "The player's expected share of the yards the team should gain in this game" : 'Yards the team should gain in this game'}>Projected</abbr></th>
+                            <th class="text-center"><abbr title={view.players ? 'Where the player should finish 8 times in 10, if they play' : 'Where the team should finish 8 times in 10'}>Range</abbr></th>
+                            {over && <th class="text-center"><abbr title={view.players ? 'What the player gained. A dash is a player without a line in the box score' : 'What the team gained'}>Finished</abbr></th>}
                         </tr></thead>
                         <tbody>
                             {lines.map((l, i) => (
@@ -108,7 +108,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Yards Projections', url: '/yard
                 </div>
                 <p class="text-muted text-small" id="yards-note">
                     {view.players
-                        ? 'A player is listed when he had a line in one of his last two games and enough of his team\'s work this season. Injury news is not used, and about 15% end up without a line. In tests on 2016 to 2019 the ranges held 78% to 80% of those who did play.'
+                        ? 'A player is listed after a line in one of their last two games and enough of the team\'s work this season. Injury news is not used, and about 15% end up without a line. In tests on 2016 to 2019 the ranges held 78% to 80% of those who did play.'
                         : 'A projection weighs what the team has gained, what its opponent has allowed, their ratings and home field. In tests on 2025 and 2026, seasons the model was not fitted on, the ranges held 82% to 83% of results.'}
                 </p>
             </Fragment>

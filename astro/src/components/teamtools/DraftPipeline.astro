@@ -71,7 +71,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <Lead text={description}>Every pick since {DRAFT_FIRST_YEAR}, under the school the player left for the draft. A transfer counts for his last school only.</Lead>
+                <Lead text={description}>Every pick since {DRAFT_FIRST_YEAR}, under the school the player left for the draft. A transfer counts for the last school only.</Lead>
                 <FreshnessStamp stamp={stamp} />
                 {v && !v.locked && <div class="d-flex flex-wrap gap-2">
                     <select id="draft-span" class="form-select form-select-md w-auto" aria-label="Draft" onchange={SELECT_NAV}>
@@ -144,7 +144,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'NFL Draft', url: '/draft', acti
                                         <th class="text-center"><abbr title="Position">Pos.</abbr></th>
                                         {!single && <th class="text-center">Draft</th>}
                                         <th class="text-center"><abbr title="Round and overall pick">Pick</abbr></th>
-                                        <th class="text-center"><abbr title="The team that drafted him, by its name today">NFL team</abbr></th>
+                                        <th class="text-center"><abbr title="The team that made the pick, by its name today">NFL team</abbr></th>
                                         {!v.school && <th class="text-left">College</th>}
                                         {v.homes && <th class="text-left">Hometown</th>}
                                     </tr></thead>

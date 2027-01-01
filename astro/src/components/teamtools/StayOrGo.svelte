@@ -27,9 +27,9 @@
 
 <div id="stay-or-go" data-ready={ready ? 'true' : undefined}>
     <div class="d-flex flex-wrap gap-3 align-items-end mb-3">
-        <label class="form-label mb-0">Pick if he enters now
+        <label class="form-label mb-0">Pick if entering now
             <input class="form-control form-control-sm" type="number" inputmode="numeric" min="1" max={LAST_PICK} id="stay-now" disabled={!ready} value={choice.now} onchange={(e) => set('now', e.currentTarget)} /></label>
-        <label class="form-label mb-0">Pick if he waits a year
+        <label class="form-label mb-0">Pick after waiting a year
             <input class="form-control form-control-sm" type="number" inputmode="numeric" min="1" max={LAST_PICK} id="stay-later" disabled={!ready} value={choice.later} onchange={(e) => set('later', e.currentTarget)} /></label>
         <label class="form-label mb-0">College offer for the year (optional)
             <input class="form-control form-control-sm" type="text" autocomplete="off" placeholder="$1,000,000" id="stay-offer" disabled={!ready} bind:value={offerText} aria-invalid={offerText.trim() !== '' && offer === null} aria-describedby="stay-offer-note" /></label>
@@ -37,8 +37,8 @@
     <p class="text-muted text-small" id="stay-offer-note">{offerText.trim() !== '' && offer === null ? 'Type an amount, such as $1,000,000, 1.5M or 750k.' : 'The offer stays in your browser.'}</p>
     <div aria-live="polite">
         <p class="fs-5 mb-1" id="stay-answer">
-            {#if c.even > 0}To make up for waiting, college would have to pay him <strong>{money(c.even)}</strong>.
-            {:else}<strong>Waiting pays more</strong> even with no college pay, by {money(c.even)}, if he goes at pick {choice.later}.{/if}
+            {#if c.even > 0}To make up for waiting, college would have to pay <strong>{money(c.even)}</strong>.
+            {:else}<strong>Waiting pays more</strong> even with no college pay, by {money(c.even)}, at pick {choice.later}.{/if}
         </p>
         {#if lead !== null && offer !== null}
             <p class="mb-1" id="stay-verdict">With {money(offer)} from college, {Math.abs(lead) < 0.0025 ? 'the two come out even' : `${lead > 0 ? 'staying' : 'entering now'} comes out ${money(lead)} ahead`} over four seasons.</p>
