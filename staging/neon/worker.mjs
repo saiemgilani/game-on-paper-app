@@ -1,0 +1,109 @@
+// Standalone staging entrypoint. No Astro handler, scheduled events or production bindings.
+import { proSession } from '../../astro/src/resources/pro';
+import { activeStoredEntitlement } from '../../astro/src/utils/pro';
+import { mergeViews, parseAccount, subscriptionView } from '../../astro/src/utils/account';
+import { applySubscriptions, subscriptionState, verifyStripeSignature } from '../../astro/src/utils/billing';
+import { account, sync } from './database.mjs';
+import { claimExport, readLegacy, writeAccount } from './legacy.mjs';
+
+const fixture = /^fixture-[0-9a-f]{32}$/;
+const respond = (status, data = {}) => Response.json(data, {
+    status, headers: { 'Cache-Control': 'private, no-store' },
+});
+
+async function subscription(request, env) {
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.length > 16384 || !await verifyStripeSignature(bytes,
+        request.headers.get('Stripe-Signature'), env.SIGNING)) return respond(400);
+    const event = JSON.parse(new TextDecoder().decode(bytes));
+    const sub = event?.data?.object;
+    const actor = sub?.metadata?.fixture;
+    const item = sub?.items?.data?.[0];
+    if (typeof actor !== 'string' || !fixture.test(actor) || !/^evt_fixture_[0-9a-f]{32}$/.test(event.id)
+        || !Number.isSafeInteger(event.created) || event.created > Date.now() / 1000 + 5
+        || event.type !== 'customer.subscription.updated'
+        || event.livemode !== false || sub.livemode !== false
+        || sub.id !== 'sub_' + actor.replace('-', '_')
+        || sub.customer !== 'cus_' + actor.replace('-', '_')
+        || sub.metadata.gop_email !== actor + '@example.invalid'
+        || !['active', 'canceled'].includes(sub.status)
+        || sub.items?.data?.length !== 1 || sub.items.has_more !== false
+        || item?.price?.lookup_key !== 'gop_plus_monthly' || item.price.livemode !== false
+        || !Number.isSafeInteger(item.current_period_end)
+        || !['paid', 'open'].includes(sub.latest_invoice?.status)) return respond(400);
+
+    const prior = await account(env, actor, 'read');
+    if (prior.status !== 200) return respond(prior.status);
+    const change = applySubscriptions(prior.entitlement, [subscriptionState(sub)]);
+    const result = await sync(env, actor, {
+        event: event.id, issued: event.created, ended: sub.status === 'canceled',
+        version: prior.version,
+        entitlement: change.changed ? change.row : prior.entitlement,
+        views: mergeViews(prior.views, { [sub.id]: subscriptionView(sub, event.created * 1000) }),
+    });
+    return respond(result.status, result);
+}
+
+async function handle(request, env) {
+    const url = new URL(request.url);
+    if (url.origin !== 'https://fixture.invalid' || env.STAGE !== 'synthetic' ||
+        !['legacy', 'neon'].includes(env.STORE) || url.search) return respond(404);
+    const route = request.method + ' ' + url.pathname;
+    if (route === 'POST /subscription' && env.STORE === 'neon') return subscription(request, env);
+    // A fresh rollback target must remain unavailable until the last parity check.
+    if (env.STORE === 'legacy' && await env.SESSION.get('fixture:frozen')) return respond(503);
+    if (env.STORE === 'legacy' && env.RETURN_RUN &&
+        await env.SESSION.get('fixture:returned') !== env.RETURN_RUN) return respond(503);
+    const session = await proSession(request.headers.get('Cookie'), env.COOKIE);
+    const email = session?.email;
+    const actor = email?.split('@')[0];
+    if (!actor || !fixture.test(actor) || email !== actor + '@example.invalid') return respond(401);
+
+    if (env.STORE === 'legacy') {
+        if (await env.SESSION.get('fixture:erased:' + actor)) return respond(404);
+        if (route === 'GET /me') return respond(200, await readLegacy(email));
+        if (route === 'POST /export') {
+            if (!(await readLegacy(email)).access) return respond(403);
+            const outcome = await claimExport(email);
+            return respond(outcome === 'ok' ? 200 : outcome === 'over' ? 429 : 503);
+        }
+        if (route === 'PATCH /me') {
+            await writeAccount(email, await namePatch(request));
+            return respond(200);
+        }
+        return respond(404);
+    }
+
+    if (route === 'GET /me') {
+        const row = await account(env, actor, 'read');
+        if (row.status !== 200) return respond(row.status);
+        return respond(200, { profile: parseAccount(row.profile), views: row.views,
+            access: activeStoredEntitlement(row.entitlement), used: row.used });
+    }
+    if (route === 'PATCH /me') {
+        return respond((await account(env, actor, 'rename', await namePatch(request))).status);
+    }
+    if (route === 'POST /export') return respond((await account(env, actor, 'export')).status);
+    if (route === 'DELETE /me') return respond((await account(env, actor, 'erase')).status);
+    return respond(404);
+}
+
+async function namePatch(request) {
+    const body = await request.json();
+    if (!body || Object.keys(body).length !== 1 || typeof body.name !== 'string'
+        || !/^Synthetic [A-Z]{1,8}$/.test(body.name)) {
+        throw new SyntaxError('Invalid fixture profile');
+    }
+    return parseAccount(body);
+}
+
+export default {
+    async fetch(request, env) {
+        try {
+            return await handle(request, env);
+        } catch (error) {
+            // A failed store operation must never leak a driver error or fall back to stale KV.
+            return respond(error instanceof SyntaxError ? 400 : 503);
+        }
+    },
+};

@@ -4,8 +4,9 @@ export function wholeObject(obj: Pick<R2Object, 'size' | 'range'>): boolean {
     if (!Number.isSafeInteger(obj.size) || obj.size <= 0) return false;
     const range = obj.range;
     if (range === undefined) return true;
-    return !!range && typeof range === 'object' && !('suffix' in range)
-        && range.offset === 0 && range.length === obj.size;
+    // workerd can expose an unset suffix getter even on a complete offset range.
+    if (!range || typeof range !== 'object' || ('suffix' in range && range.suffix !== undefined)) return false;
+    return 'offset' in range && range.offset === 0 && 'length' in range && range.length === obj.size;
 }
 
 type Versioned = Pick<R2Object, 'key' | 'etag' | 'range' | 'size'>;

@@ -1,0 +1,134 @@
+// Operator-only. No imports from this module in either Worker.
+import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+
+const day = () => new Date().toISOString().slice(0, 10);
+
+function paths(actor) {
+    if (!/^fixture-[0-9a-f]{32}$/.test(actor)) throw new Error('Invalid account');
+    const email = actor + '@example.invalid';
+    const digest = createHash('sha256').update(email).digest('hex');
+    return {
+        profile: 'pro:acct:' + email, views: 'bill:subs:' + email,
+        entitlement: 'pro:ent:' + email, erased: 'fixture:erased:' + actor,
+        quota: 'quota/plus/' + digest + '.json',
+    };
+}
+
+export async function stores(worker) {
+    return { kv: await worker.getKVNamespace('SESSION'), r2: await worker.getR2Bucket('PRO_BUCKET') };
+}
+
+export async function readCopy({ kv, r2 }, actor) {
+    const keys = paths(actor);
+    const [profile, views, entitlement, erased, object] = await Promise.all([
+        kv.get(keys.profile, 'json'), kv.get(keys.views, 'json'), kv.get(keys.entitlement, 'json'),
+        kv.get(keys.erased), r2.get(keys.quota),
+    ]);
+    const counter = object ? await object.json() : null;
+    return { profile, views, entitlement, erased, counter };
+}
+
+export async function writeCopy({ kv, r2 }, actor, copy) {
+    const keys = paths(actor);
+    // Even a partial erasure must never reopen a prior account.
+    if (copy.erased) await kv.put(keys.erased, '1');
+    else if (await kv.get(keys.erased)) throw new Error('Refusing resurrection');
+    for (const field of ['profile', 'views', 'entitlement']) {
+        if (copy[field] === null) await kv.delete(keys[field]);
+        else await kv.put(keys[field], JSON.stringify(copy[field]));
+    }
+    if (copy.counter) await r2.put(keys.quota, JSON.stringify(copy.counter));
+    else await r2.delete(keys.quota);
+}
+
+function manifest(actors) {
+    if (!actors.length || new Set(actors).size !== actors.length) throw new Error('Invalid manifest');
+    for (const actor of actors) paths(actor);
+}
+
+// The session invalidation watermark stays in KV. A fresh Worker namespace
+// must not bring back signed-out sessions. No sign-in writes during the drill.
+export async function copyRevocations(actors, source, target) {
+    manifest(actors);
+    for (const actor of actors) {
+        const key = 'pro:since:' + actor + '@example.invalid';
+        const values = await Promise.all([source.kv.get(key), target.kv.get(key)]);
+        if (values.some(v => v !== null && !/^[1-9][0-9]{0,11}$/.test(v))) {
+            throw new Error('Malformed revocation watermark');
+        }
+        const since = Math.max(...values.map(Number));
+        if (since) {
+            await target.kv.put(key, String(since));
+            if (await target.kv.get(key) !== String(since)) throw new Error('Revocation copy failed');
+        }
+    }
+}
+
+// The runner stops the legacy writer before loading. The synthetic migration
+// supports only single Plus subscriptions and one daily export counter.
+export async function load(sql, run, actors, source) {
+    manifest(actors);
+    if (await source.kv.get('fixture:frozen') !== run) throw new Error('Legacy writer still available');
+    const rows = [];
+    for (const actor of actors) {
+        const copy = await readCopy(source, actor);
+        const { counter, profile, entitlement, views } = copy;
+        const sub = 'sub_' + actor.replace('-', '_');
+        const view = views?.[sub];
+        if (copy.erased || !profile || !views || !counter || !Number.isInteger(counter.n)
+            || !/^\d{4}-\d\d-\d\d$/.test(counter.day) || counter.day > day()
+            || !Number.isFinite(Date.parse(counter.day))
+            || !new Date(counter.day).toISOString().startsWith(counter.day)
+            || (view && (!Number.isSafeInteger(view.at) || view.at <= 0
+                || view.customer !== 'cus_' + actor.replace('-', '_')
+                || view.plan !== 'gop_plus_monthly' || !['active','canceled'].includes(view.status)))
+            || Object.keys(views).some(id => id !== sub)
+            || (entitlement && (entitlement.tier !== 'plus' || entitlement.sub !== sub
+                || !Number.isFinite(Date.parse(entitlement.expires)) || view?.status !== 'active'))) {
+            throw new Error('Unsupported legacy snapshot');
+        }
+        rows.push({ actor, profile, views, entitlement, counter,
+            watermark: Math.floor((view?.at ?? 0) / 1000), ended: view?.status === 'canceled' });
+    }
+    await sql.transaction(tx => [
+        tx`insert into gop_stage.runs values(${run},'loading')`,
+        ...rows.map(({ actor, profile, views, entitlement, counter, watermark, ended }) => tx`
+            insert into gop_stage.accounts(run,subject,profile,views,entitlement,paid_until,day,used,watermark,ended)
+            values(${run},${actor},${JSON.stringify(profile)},${JSON.stringify(views)},
+                ${entitlement ? JSON.stringify(entitlement) : null},${entitlement?.expires ?? null},
+                ${counter.day},${counter.n},${watermark},${ended})`),
+        tx`update gop_stage.runs set phase='active' where id=${run} and phase='loading'`,
+    ]);
+}
+
+export async function freeze(sql, run) {
+    const rows = await sql`update gop_stage.runs set phase='frozen'
+        where id=${run} and phase='active' returning id`;
+    if (rows.length !== 1) throw new Error('No active writer');
+}
+
+export async function restore(sql, run, actors, target, sessionSource) {
+    manifest(actors);
+    const rows = await sql`select subject,profile,views,entitlement,erased,used,day::text as day
+        from gop_stage.accounts a join gop_stage.runs r on r.id=a.run
+        where a.run=${run} and r.phase='frozen'`;
+    if (rows.length !== actors.length || rows.some(row => !actors.includes(row.subject))) {
+        throw new Error('Frozen manifest mismatch');
+    }
+    await copyRevocations(actors, sessionSource, target);
+    for (const row of rows) {
+        const copy = row.erased
+            ? { erased: '1', profile: null, views: null, entitlement: null, counter: null }
+            : { erased: null, profile: row.profile, views: row.views,
+                entitlement: row.entitlement, counter: { day: row.day, n: row.used } };
+        await writeCopy(target, row.subject, copy);
+        if (!isDeepStrictEqual(await readCopy(target, row.subject), copy)) {
+            throw new Error('Incomplete rollback');
+        }
+    }
+    const result = await sql`update gop_stage.runs set phase='returned'
+        where id=${run} and phase='frozen' returning id`;
+    if (result.length !== 1) throw new Error('Rollback not verified');
+    await target.kv.put('fixture:returned', run);
+}
