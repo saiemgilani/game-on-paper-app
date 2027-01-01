@@ -17,6 +17,12 @@ const FACTORS: { key: FactorKey; own: string; opp: string }[] = [
     { key: 'ft_rate', own: 'FT rate', opp: 'Opp FT rate' },
 ];
 
+/** What a Division I men's team averages in its wins less its losses, 3,817 team seasons, 2015 to 2026 (sportsdataverse-py tools/models/mbb_team_insights/described.json). */
+const USUAL_MEN: Record<string, number> = {
+    'eFG%': 0.0848, 'TOV%': -0.0118, 'ORB%': 0.0342, 'FT rate': 0.0703, 'Opp eFG%': -0.0865, 'Opp TOV%': 0.0186, 'Opp ORB%': -0.0337, 'Opp FT rate': -0.0742,
+};
+export const usualGap = (league: string, label: string): number | null => (league === 'mbb' ? (USUAL_MEN[label] ?? null) : null);
+
 export interface Target {
     label: string;
     key: FactorKey;
@@ -30,6 +36,8 @@ export interface Target {
 }
 export interface WinProfile {
     games: number;
+    wins: number;
+    losses: number;
     targets: Target[];
     /** the record with each number of targets met, all of them first; counts with no game are left out */
     byMet: { met: number; wins: number; losses: number }[];
@@ -68,6 +76,8 @@ export function winProfile(schedule: readonly ScheduleRow[], opponents: readonly
     const record = (list: typeof games) => ({ wins: list.filter((g) => g.won).length, losses: list.filter((g) => !g.won).length });
     return {
         games: games.length,
+        wins: wins.length,
+        losses: losses.length,
         targets: ranked.map((t) => ({
             label: t.label, key: t.key, atLeast: t.atLeast, target: t.target, inWins: t.inWins, inLosses: t.inLosses,
             met: record(games.filter((g) => meets(g, t))), missed: record(games.filter((g) => !meets(g, t))),

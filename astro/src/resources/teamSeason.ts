@@ -79,6 +79,8 @@ export interface ScheduleGameRow {
     away_display_name: string | null;
     home_score: number | string | null;
     away_score: number | string | null;
+    /** read only for 'bball-neutral-results' */
+    attendance?: number | string | null;
 }
 const SCHEDULE_SELECT = 'id,date,status_type_completed,neutral_site,home_id,away_id,home_abbreviation,away_abbreviation,home_display_name,away_display_name,home_score,away_score';
 
@@ -107,14 +109,14 @@ export interface TeamSeasonReads {
 }
 
 /** The four reads, in parallel, strict. `teamId` keys the season tables; `espnId` the games (the same id in college). */
-export async function retrieveTeamSeason(league: BasketballLeague, season: number, teamId: number, espnId: number): Promise<TeamSeasonReads> {
+export async function retrieveTeamSeason(league: BasketballLeague, season: number, teamId: number, espnId: number, attendance = false): Promise<TeamSeasonReads> {
     const s = String(season);
     const games = BASKETBALL[league].gamesSource;
     // the rates' scope: the NBA/WNBA regular season (ESPN season_type 2; sdv-py nba_team_season_rates season_type="regular-season"),
     // every college game (sdv-py mbb_team_season_rates / mbb_team_strength read all of ESPN's games, the tournaments included)
     const scope: Record<string, string> = PRO_LEAGUES.includes(league) ? { season_type: '2' } : {};
     const side = (key: 'home_id' | 'away_id') =>
-        retrieveRowsFrom<ScheduleGameRow>(games, 'schedule', { season: s, ...scope, [key]: String(espnId), select: SCHEDULE_SELECT, limit: GAME_LIMIT }, TTL, true);
+        retrieveRowsFrom<ScheduleGameRow>(games, 'schedule', { season: s, ...scope, [key]: String(espnId), select: attendance ? `${SCHEDULE_SELECT},attendance` : SCHEDULE_SELECT, limit: GAME_LIMIT }, TTL, true);
     const [rates, strength, home, away, gameRates] = await Promise.all([
         retrieveRows<TeamSeasonRateRow>(league, 'team_season_rates', { season: s, team_id: String(teamId), limit: SPLIT_LIMIT }, TTL, true),
         retrieveTeamStrength(league, season, teamId),
