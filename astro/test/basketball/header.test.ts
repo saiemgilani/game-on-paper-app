@@ -38,6 +38,7 @@ describeBballNav('nba', {
         '  Standings /nba/standings',
         '  Teams Tonight /nba/teams/tonight',
         '  Projected Box Scores /nba/projections',
+        '  Projected Minutes /nba/players/minutes',
         '  Playoffs /nba/series',
         '  NBA Cup /nba/cup',
         '  Best Games /nba/best-games',

@@ -61,8 +61,7 @@ const others = (l: BlockLine) => l.others.slice(0, 3).map((o) => `${shortName(o.
     {!network ? (<p class="text-muted" id="networks-pick">Pick a team to start.</p>) : !network.assists ? (<p class="text-muted" id="networks-none">The play-by-play names no passers for {cleanName(team!)} in {label}.</p>) : (<Fragment>
       <h2 class="h5">Assists</h2>
       <div class="table-responsive">
-        <table class="table table-sm table-borderless align-middle table-fix-first-col w-auto mb-2" id="networks-grid">
-          <caption class="small text-muted">Passers down, scorers across.{network.people.length > GRID_PLAYERS && ` The ${GRID_PLAYERS} players with the most assists and assisted baskets.`}</caption>
+        <table class="table table-sm table-borderless align-middle table-fix-first-col w-auto mb-2" id="networks-grid" aria-label="Assists by passer and scorer">
           <thead><tr><td></td>{grid.map((p) => (<th scope="col" class="fw-normal text-nowrap align-bottom small"><span style="writing-mode: vertical-rl; transform: rotate(180deg)">{labels.get(p.id)}</span></th>))}<th scope="col" class="text-end align-bottom"><abbr title="Assists on every teammate's baskets">AST</abbr></th></tr></thead>
           <tbody>
             {grid.map((a) => (
@@ -75,6 +74,7 @@ const others = (l: BlockLine) => l.others.slice(0, 3).map((o) => `${shortName(o.
           <tfoot><tr><th scope="row" class="fw-normal"><abbr title="Baskets off a teammate's pass">Assisted</abbr></th>{grid.map((p) => (<td class="text-center numeral">{fmtInt(p.taken)}</td>))}<td></td></tr></tfoot>
         </table>
       </div>
+      <p class="small text-muted">Passers down, scorers across.{network.people.length > GRID_PLAYERS && ` The ${GRID_PLAYERS} players with the most assists and assisted baskets.`}</p>
       {groups.map((g) => { const table = (
         <div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col mb-2" id={g.rest ? 'networks-more' : 'networks-pairs'}>

@@ -30,9 +30,9 @@ const teams = (page?.teams ?? []).map((id) => ({ id, name: teamName(id) })).sort
 const dash = '—';
 const num = (v: number | null) => (v === null ? dash : fmtDec(v));
 const COLUMNS: { key: MinutesSort; label: string; hover: string; text: (v: number | null) => string }[] = [
+    { key: 'minutes', label: 'Min.', hover: 'Projected minutes in a game the player plays', text: num },
     // nobody is certain to play: 99.7% is not written as 100%
     { key: 'chance', label: 'Plays', hover: 'Chance of playing', text: (v) => (v === null ? dash : v > 0.99 ? '99%+' : fmtPct(v, 0)) },
-    { key: 'minutes', label: 'Min.', hover: 'Projected minutes in a game the player plays', text: num },
     { key: 'expected', label: 'Expected', hover: 'Projected minutes times the chance of playing', text: num },
     { key: 'average', label: 'Average', hover: 'Minutes a game played this season', text: num },
     { key: 'change', label: '+/− avg.', hover: 'Projected minutes minus the season average', text: (v) => (v === null ? dash : generateMarginalString(v, 1, 1)) },
@@ -56,15 +56,16 @@ const COLUMNS: { key: MinutesSort; label: string; hover: string; text: (v: numbe
       <div class="table-responsive">
         <table class="table table-sm align-middle table-fix-first-col mb-2" id="league-minutes-table">
           <thead><tr>
-            <th scope="col">Player</th><th scope="col" class="text-center">Team</th><th scope="col" class="text-center">Next game</th>
+            <th scope="col">Player</th><th scope="col" class="text-center">Team</th>
             {COLUMNS.map((c) => (<th scope="col" class="text-center text-nowrap" aria-sort={page.sort === c.key ? 'descending' : undefined}><a href={url({ sort: c.key })} title={c.hover} class:list={{ 'fw-bold': page.sort === c.key, 'fw-normal': page.sort !== c.key }}>{c.label}</a></th>))}
+            <th scope="col" class="text-center">Next game</th>
           </tr></thead>
           <tbody>{page.rows.map((r) => (
             <tr data-player={r.id} class:list={[r.minutes === null && 'text-muted']}>
               <th scope="row" class="fw-normal text-nowrap"><a href={carry(playerHref(r.id, '', 'nba'))}>{r.name}</a>{r.status && r.status !== 'Available' && (<span class="small text-muted d-block">{r.status}</span>)}</th>
               <td class="text-center"><a href={carry(teamHref(r.team, '', 'nba'))}>{tricode(r.team)}</a></td>
-              <td class="text-center text-nowrap">{`${fmtDate(r.date)} ${r.home ? 'vs' : 'at'} ${tricode(r.opponent)}`}</td>
               {COLUMNS.map((c) => (<td class="text-center numeral">{c.text(r[c.key])}</td>))}
+              <td class="text-center text-nowrap">{`${fmtDate(r.date)} ${r.home ? 'vs' : 'at'} ${tricode(r.opponent)}`}</td>
             </tr>))}</tbody>
         </table>
       </div>

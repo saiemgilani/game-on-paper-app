@@ -61,7 +61,7 @@ const columns = ALL.filter((c) => data?.rows.some((r) => r[c.key] !== null));
               </tr>))}</tbody>
           </table>
         </div>
-        <p class="small text-muted mb-0">{PRO_LEAGUES.includes(league) ? 'Regular season' : 'Every game'}, not adjusted for opponents. <a href={leaguePath(league, '/glossary')}>Garbage time</a> is the end of a decided game, once the starters are out. A team opens its page with garbage time left out of on/off and lineups.</p>
+        <p class="small text-muted mb-0">{PRO_LEAGUES.includes(league) ? 'Regular season' : 'Every game'}, not adjusted for opponents. <a href={leaguePath(league, '/glossary')}>Garbage time</a> is the end of a decided game, once most of the starters are out. Each team links to its page with garbage time left out of on/off and lineups.</p>
       </Fragment>)}
     </Fragment>)}
   </div>
