@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-ncaa-history",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -93,29 +93,29 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb/tournaments/ncaa: CLS 0.008, LCP 2572 ms",
    "routes": [
     {
      "route": "/mbb/tournaments/ncaa",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2448.7155000000002,
+     "lcp_ms": 2571.6536,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/tournaments/ncaa?season=1987",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2495.38915,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/wbb/tournaments/ncaa?season=1987",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2294.86665,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -145,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -203,5 +203,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "8d7b736805eb848e61b984c296cc2ac654af6c647f7f631639407c0875f1c3ff"
+ "verdict_digest": "8e5c6767196210ae750280bb76ceb220873473746763f26b60d02c56133a378c"
 }

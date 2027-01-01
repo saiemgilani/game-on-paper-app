@@ -5,7 +5,7 @@
   ]
  },
  "flag": "cfb-team-pulse",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -85,12 +85,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/team/61: CLS 0.000, LCP 2738 ms",
+   "reason": "/team/61: CLS 0.008, LCP 2751 ms",
    "routes": [
     {
      "route": "/team/61",
-     "cls": 0,
-     "lcp_ms": 2737.6090000000004,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2751.4054,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -127,7 +127,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

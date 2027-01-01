@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-conference-history",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -49,7 +49,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/conferences/history",
@@ -72,6 +72,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -91,8 +97,8 @@
    "routes": [
     {
      "route": "/conferences/history",
-     "cls": 0,
-     "lcp_ms": 2021.5582,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2143.2453000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -102,13 +108,13 @@
     },
     {
      "route": "/conferences/history?conference=ACC",
-     "cls": 0,
-     "lcp_ms": 2275.1246000000006,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2166.88175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -134,7 +140,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

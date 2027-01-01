@@ -8,7 +8,7 @@
   ]
  },
  "flag": "mbb",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -224,7 +224,7 @@
     {
      "route": "/mbb",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2312.89125,
+     "lcp_ms": 2290.48065,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -235,7 +235,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2148.6643499999996,
+     "lcp_ms": 2450.9462000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -611,7 +611,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

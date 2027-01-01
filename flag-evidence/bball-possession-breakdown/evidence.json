@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-possession-breakdown",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -204,23 +204,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2010: CLS 0.000, LCP 3200 ms; /wnba/team/1611661313?season=2005: CLS 0.008, LCP 3174 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2606 ms; /wbb/team/2579?season=2019: CLS 0.008, LCP 3173 ms",
+   "reason": "/nba/team/1610612750?season=2010: CLS 0.000, LCP 2598 ms; /wnba/team/1611661313?season=2005: CLS 0.008, LCP 2876 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2566 ms; /wbb/team/2579?season=2019: CLS 0.000, LCP 3172 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2010",
      "cls": 0,
-     "lcp_ms": 3200.1561999999994,
+     "lcp_ms": 2598.2254,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/wnba/team/1611661313?season=2005",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3173.558650000001,
+     "lcp_ms": 2876.3729500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -231,23 +231,23 @@
     {
      "route": "/mbb/team/127?season=2026",
      "cls": 0,
-     "lcp_ms": 2605.9650076887215,
+     "lcp_ms": 2566.1430499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     },
     {
      "route": "/wbb/team/2579?season=2019",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3172.721,
+     "cls": 0,
+     "lcp_ms": 3172.43425,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -280,7 +280,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

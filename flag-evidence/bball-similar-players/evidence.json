@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-similar-players",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -155,28 +155,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.008, LCP 2631 ms; /nba/players/1629008?season=2026&pool=all: CLS 0.000, LCP 2780 ms",
+   "reason": "/nba/players/1629008?season=2026: CLS 0.008, LCP 3018 ms; /nba/players/1629008?season=2026&pool=all: CLS 0.000, LCP 3022 ms",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2631.0465,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
-     "route": "/nba/players/1629008?season=2026&pool=all",
-     "cls": 0,
-     "lcp_ms": 2779.7219999999998,
+     "lcp_ms": 3017.8184,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/players/1629008?season=2026&pool=all",
+     "cls": 0,
+     "lcp_ms": 3021.6838000000007,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -208,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "nhl",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -170,8 +170,8 @@
    "routes": [
     {
      "route": "/nhl",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2223.2892,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2243.77725,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -182,29 +182,29 @@
     {
      "route": "/nhl/skaters",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2353.8557,
+     "lcp_ms": 2209.367975,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.013819215144401749,
      "status": "pass"
     },
     {
      "route": "/nhl/teams",
      "cls": 0.007610212753766805,
-     "lcp_ms": 1774.3544000000002,
+     "lcp_ms": 2213.6976250000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/nhl/games",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2309.121,
+     "lcp_ms": 2374.9230749999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -246,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

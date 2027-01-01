@@ -14,7 +14,7 @@
   ]
  },
  "flag": "game-finder",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -240,8 +240,8 @@
    "routes": [
     {
      "route": "/games/find?pass_yds=400&from=2025&to=2025",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2308.3282500000005,
+     "cls": 0.007507604165545341,
+     "lcp_ms": 1982.8139999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -251,30 +251,30 @@
     },
     {
      "route": "/nfl/games/find?pass_yds=400&from=2025&to=2025",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2151.4982999999997,
+     "cls": 0.007507604165545341,
+     "lcp_ms": 2316.92175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.006767500919869851,
      "status": "pass"
     },
     {
      "route": "/nba/games/find?pts=50&from=2025&to=2025",
      "cls": 0.007503992033270261,
-     "lcp_ms": 2303.3871,
+     "lcp_ms": 2217.7304999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.006357420474542697,
      "status": "pass"
     },
     {
      "route": "/mbb/games/find?unit=coach&pts=100&from=2025&to=2025",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2166.9878,
+     "cls": 0.007507604165545341,
+     "lcp_ms": 2313.87015,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -349,7 +349,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-shot-views",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -139,7 +139,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "reason": "8 loads clean (7 loads reported ResizeObserver loop completed with undelivered notifications. x8, not counted)",
    "loads": [
     {
      "route": "/nba/players/1629008?season=2026&shot_view=hexes",
@@ -191,7 +191,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ],
      "ok": true,
@@ -238,6 +238,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -245,12 +251,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026&shot_view=hexes: CLS 0.000, LCP 3015 ms; /nba/team/1610612751?season=2026&shot_garbage=out: CLS 0.000, LCP 3166 ms; /mbb/team/150?season=2026&shot_view=density: CLS 0.000, LCP 2645 ms; /nba/game/401909088: CLS 0.000, LCP 3357 ms",
+   "reason": "/nba/players/1629008?season=2026&shot_view=hexes: CLS 0.008, LCP 2666 ms; /nba/team/1610612751?season=2026&shot_garbage=out: CLS 0.000, LCP 3038 ms; /mbb/team/150?season=2026&shot_view=density: CLS 0.000, LCP 2589 ms; /nba/game/401909088: CLS 0.000, LCP 3261 ms",
    "routes": [
     {
      "route": "/nba/players/1629008?season=2026&shot_view=hexes",
-     "cls": 0,
-     "lcp_ms": 3014.9485999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2665.5400000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -261,7 +267,7 @@
     {
      "route": "/nba/team/1610612751?season=2026&shot_garbage=out",
      "cls": 0,
-     "lcp_ms": 3165.580570369975,
+     "lcp_ms": 3037.8239999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -272,7 +278,7 @@
     {
      "route": "/mbb/team/150?season=2026&shot_view=density",
      "cls": 0,
-     "lcp_ms": 2644.978,
+     "lcp_ms": 2589.2845499999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -282,13 +288,13 @@
     },
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3357.3237,
+     "cls": 0,
+     "lcp_ms": 3260.857,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -328,7 +334,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

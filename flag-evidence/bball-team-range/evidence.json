@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-team-range",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -120,7 +120,7 @@
     {
      "route": "/nba/teams/range?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2331.1405000000004,
+     "lcp_ms": 2452.5905999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -130,8 +130,8 @@
     },
     {
      "route": "/mbb/teams/range?season=2026&stat=allowed",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2447.616,
+     "cls": 0,
+     "lcp_ms": 2450.92595,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -169,7 +169,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

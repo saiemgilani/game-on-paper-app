@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-unit-battles",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -101,7 +101,7 @@
     {
      "route": "/battles",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2389.739,
+     "lcp_ms": 2285.9817,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -111,13 +111,13 @@
     },
     {
      "route": "/battles?week=8",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2367.528949999999,
+     "cls": 0,
+     "lcp_ms": 2241.65415,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -147,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

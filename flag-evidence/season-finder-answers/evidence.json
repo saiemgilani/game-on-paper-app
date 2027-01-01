@@ -8,7 +8,7 @@
   ]
  },
  "flag": "season-finder-answers",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -111,23 +111,23 @@
     {
      "route": "/search/seasons?ask=running+backs+with+2000+yards+since+2014",
      "cls": 0.007507604165545341,
-     "lcp_ms": 2306.9416,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
-     "cls": 0.007503992033270261,
-     "lcp_ms": 2229.5711499999998,
+     "lcp_ms": 2268.0806999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006357420474542697,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/search/team-seasons?ask=best+offenses+since+2015",
+     "cls": 0.007507604165545341,
+     "lcp_ms": 2348.9043,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006354850382295823,
      "status": "pass"
     }
    ]
@@ -157,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

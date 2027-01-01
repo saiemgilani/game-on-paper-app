@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-on-off",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -196,12 +196,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 3177 ms; /mbb/team/150?season=2027: CLS 0.008, LCP 2616 ms",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 3174 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2768 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0,
-     "lcp_ms": 3176.8795499999997,
+     "lcp_ms": 3174.1444,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -211,8 +211,8 @@
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2615.7000000000007,
+     "cls": 0,
+     "lcp_ms": 2767.524900000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -262,7 +262,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

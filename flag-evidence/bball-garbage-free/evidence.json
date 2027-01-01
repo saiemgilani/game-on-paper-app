@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-garbage-free",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -218,23 +218,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2026&garbage=out: CLS 0.000, LCP 3324 ms",
+   "reason": "/nba/team/1610612738?season=2026&garbage=out: CLS 0.000, LCP 3177 ms",
    "routes": [
     {
      "route": "/nba/teams/garbage-time?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2160.426,
+     "cls": 0,
+     "lcp_ms": 2460.2918999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nba/team/1610612738?season=2026&garbage=out",
      "cls": 0,
-     "lcp_ms": 3323.870325930613,
+     "lcp_ms": 3176.689,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -245,12 +245,12 @@
     {
      "route": "/mbb/teams/garbage-time?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2444.6609999999996,
+     "lcp_ms": 2293.3030000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -282,7 +282,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

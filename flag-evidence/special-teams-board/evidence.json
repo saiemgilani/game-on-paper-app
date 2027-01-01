@@ -11,7 +11,7 @@
   ]
  },
  "flag": "special-teams-board",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -134,41 +134,41 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/year/2025/teams/special-teams?sort=punt_epa_edge: CLS 0.010, LCP 2522 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/year/2025/teams/special-teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2462.55235,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2383.75165,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.01344417290345985,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2025/teams/special-teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2312.7670000000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2335.7710000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/year/2025/teams/special-teams?sort=punt_epa_edge",
-     "cls": 0.010438688810783855,
-     "lcp_ms": 2522.2560000000003,
+     "cls": 0.014037827555357466,
+     "lcp_ms": 2430.9026,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0.01344417290345985,
+     "status": "pass"
     }
    ]
   },
@@ -196,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -278,5 +278,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e7c96b9d12f6462a852d78286d10beafc98558e339a1e370b907447730a4c8fc"
+ "verdict_digest": "79d2bf30db3b4d5393abf97908a99df1609b295d714d429757733cb9c73cc802"
 }

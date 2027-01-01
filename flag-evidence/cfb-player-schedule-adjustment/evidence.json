@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-player-schedule-adjustment",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -134,23 +134,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/players/4426338?season=2023: CLS 0.000, LCP 2584 ms; /players/4890973?season=2024: CLS 0.008, LCP 2510 ms; /players/5079720?season=2025: CLS 0.000, LCP 2523 ms",
+   "reason": "/players/4426338?season=2023: CLS 0.008, LCP 2584 ms; /players/4890973?season=2024: CLS 0.008, LCP 2648 ms; /players/5079720?season=2025: CLS 0.000, LCP 2569 ms",
    "routes": [
     {
      "route": "/players/4426338?season=2023",
-     "cls": 0,
-     "lcp_ms": 2583.5537249999998,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2583.549,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/players/4890973?season=2024",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2509.936399999999,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2647.5555000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -161,12 +161,12 @@
     {
      "route": "/players/5079720?season=2025",
      "cls": 0,
-     "lcp_ms": 2523.496075,
+     "lcp_ms": 2568.69655,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006734794673746587,
+     "cls_observed": 0.0067373647659934605,
      "status": "warn"
     }
    ]
@@ -196,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

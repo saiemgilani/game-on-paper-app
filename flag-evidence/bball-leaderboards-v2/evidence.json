@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-leaderboards-v2",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -291,7 +291,7 @@
     {
      "route": "/nba/leaderboards?season=2027",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2296.0236000000004,
+     "lcp_ms": 2302.0079999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -301,13 +301,13 @@
     },
     {
      "route": "/mbb/leaderboards?season=2027",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2289.498,
+     "cls": 0.011154720349328451,
+     "lcp_ms": 2138.73945,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0033772728105945678,
+     "cls_observed": 0.009874579959547325,
      "status": "pass"
     }
    ]
@@ -373,7 +373,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

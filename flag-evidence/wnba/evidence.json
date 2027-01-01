@@ -14,7 +14,7 @@
   ]
  },
  "flag": "wnba",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -248,12 +248,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/wnba/players/1628932?season=2026: CLS 0.008, LCP 2649 ms",
+   "reason": "/wnba/players/1628932?season=2026: CLS 0.008, LCP 3090 ms",
    "routes": [
     {
      "route": "/wnba",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2167.8899999999994,
+     "lcp_ms": 2322.7749,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -263,8 +263,8 @@
     },
     {
      "route": "/wnba/teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2156.7315,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2347.2298000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -275,23 +275,23 @@
     {
      "route": "/wnba/players/1628932?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2648.7881999999995,
+     "lcp_ms": 3089.6115999999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/wnba/leaderboards?season=2026&board=impact&impact=current",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2445.9985500000003,
+     "lcp_ms": 2343.1139999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -559,7 +559,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

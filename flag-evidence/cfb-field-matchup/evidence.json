@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-field-matchup",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -154,19 +154,19 @@
    "routes": [
     {
      "route": "/field-matchup",
-     "cls": 0,
-     "lcp_ms": 2149.2587999999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2164.26195,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006777151251800504,
      "status": "pass"
     },
     {
      "route": "/field-matchup?team=333&opponent=2&season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2146.0665,
+     "lcp_ms": 2299.553,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -202,7 +202,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

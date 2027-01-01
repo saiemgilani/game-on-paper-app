@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-game-flow",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -112,7 +112,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
+   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909834",
@@ -141,12 +141,6 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -155,6 +149,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -162,28 +162,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 3461 ms; /mbb/game/401920536: CLS 0.000, LCP 3147 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 3281 ms; /mbb/game/401920536: CLS 0.000, LCP 3170 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3461.2511999999997,
+     "cls": 0,
+     "lcp_ms": 3280.9005999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3146.8892999999994,
+     "lcp_ms": 3170.3369999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -221,7 +221,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

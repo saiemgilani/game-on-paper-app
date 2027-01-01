@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-college-pros",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -75,24 +75,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/pros: CLS 0.008, LCP 2575 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/pros",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2574.9493999999995,
+     "lcp_ms": 2133.3968,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/mbb/pros?school=96",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2311.2935,
+     "cls": 0,
+     "lcp_ms": 2286.9237000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -187,5 +187,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "607fd89c5448b53411c05e0386206e19363dd2c6e199c55f2c59d3dd5cdd980b"
+ "verdict_digest": "acac54cfd2661b7cd4719803c2bce861a7e7d8ffdc71c8e00c4b89c010bd3f6a"
 }

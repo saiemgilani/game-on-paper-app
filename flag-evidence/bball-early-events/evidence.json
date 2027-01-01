@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-early-events",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -129,29 +129,29 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb/tournaments/early?season=2026: CLS 0.008, LCP 2574 ms",
    "routes": [
     {
      "route": "/mbb/tournaments/early?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2300.5146,
+     "lcp_ms": 2574.3504999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0070878159890622044,
+     "status": "warn"
     },
     {
      "route": "/mbb/tournaments/early/2026-southwest-maui-invitational",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2176.4200000000005,
+     "lcp_ms": 2350.5039999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -239,5 +239,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "0732c745bcb4dde75cf082bc336f3f70d49660b8d6e18ea39a0b4a8e131888c5"
+ "verdict_digest": "4238f538ebff8fa88c019d8c67aa4b054294c5eac077b673bd71dbc2c04bddf1"
 }

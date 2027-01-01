@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-all-time",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -153,51 +153,51 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "status": "warn",
+   "reason": "/wnba/all-time/players/reb: CLS 0.008, LCP 2579 ms; /mbb/all-time/players/ast_pg: CLS 0.008, LCP 2577 ms",
    "routes": [
     {
      "route": "/nba/all-time/players/pts",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2303.18535,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2339.7400000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/wnba/all-time/players/reb",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2320.8922000000002,
+     "lcp_ms": 2579.422600000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     },
     {
      "route": "/mbb/all-time/players/ast_pg",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2321.856399999999,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2577.3239000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wbb/all-time/players/pts_per36",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2155.0769999999998,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2408.6679999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -245,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -351,5 +351,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "fcf4591f86e79ba44b300dd936dbeb2f3321e6c0aee2c306d573e0361f88c37d"
+ "verdict_digest": "3079dff468872c973558e3493b0bb07d9bc7481da91f4f6ebc98ea57826e3032"
 }

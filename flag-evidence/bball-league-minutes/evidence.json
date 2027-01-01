@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-league-minutes",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -84,29 +84,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/minutes?team=1610612760&sort=change: CLS 0.008, LCP 2615 ms",
+   "reason": "/nba/players/minutes: CLS 0.008, LCP 2616 ms",
    "routes": [
     {
      "route": "/nba/players/minutes",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2437.8732,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/players/minutes?team=1610612760&sort=change",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2614.6018000000004,
+     "lcp_ms": 2615.9624999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
      "status": "warn"
+    },
+    {
+     "route": "/nba/players/minutes?team=1610612760&sort=change",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2287.5961500000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0070878159890622044,
+     "status": "pass"
     }
    ]
   },
@@ -145,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

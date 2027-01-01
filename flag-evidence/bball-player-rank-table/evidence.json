@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-player-rank-table",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -203,29 +203,29 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/ranks?season=2026: CLS 0.008, LCP 2568 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/players/ranks?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2568.0679,
+     "lcp_ms": 2474.008,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/players/ranks?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2445.5595000000003,
+     "lcp_ms": 2126.8813,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -263,7 +263,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -321,5 +321,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4d569aa451919f259384b44159affe430b80a296555b8055aec9e6284838cb7a"
+ "verdict_digest": "8f1ed0d17913396a2ad9f7a38ea0583dd66b10eaa14c2af9f555846fd767f4d2"
 }

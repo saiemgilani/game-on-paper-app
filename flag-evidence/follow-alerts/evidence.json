@@ -14,7 +14,7 @@
   ]
  },
  "flag": "follow-alerts",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -157,45 +157,45 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/team/228: CLS 0.008, LCP 2723 ms; /nfl/team/21: CLS 0.000, LCP 3186 ms; /nba/team/1610612738: CLS 0.000, LCP 3087 ms; /nba/players/1629008: CLS 0.008, LCP 3024 ms",
+   "reason": "/team/228: CLS 0.000, LCP 2723 ms; /nfl/team/21: CLS 0.000, LCP 3018 ms; /nba/team/1610612738: CLS 0.008, LCP 2881 ms; /nba/players/1629008: CLS 0.000, LCP 2633 ms",
    "routes": [
     {
      "route": "/team/228",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2723.1225,
+     "cls": 0,
+     "lcp_ms": 2722.7821498761755,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/nfl/team/21",
      "cls": 0,
-     "lcp_ms": 3186.0615,
+     "lcp_ms": 3017.6288,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612738",
-     "cls": 0,
-     "lcp_ms": 3086.959,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2880.9001999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629008",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3023.8076,
+     "cls": 0,
+     "lcp_ms": 2633.26,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -234,7 +234,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-roster-board",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -125,13 +125,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/rosters?season=2025&sort=transfersIn: CLS 0.008, LCP 2579 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/rosters",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2326.7479999999996,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2321.7979000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/rosters?season=2025&sort=transfersIn",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2246.2280250000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -140,25 +151,14 @@
      "status": "pass"
     },
     {
-     "route": "/rosters?season=2025&sort=transfersIn",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2578.9422,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
      "route": "/rosters?season=2010",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2374.4007,
+     "lcp_ms": 2312.4843,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -188,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -270,5 +270,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "cbd3d9aceba27e2d0710beb9af92a6180feffbd33f191c737b548845fa6cc359"
+ "verdict_digest": "f6bdfa1065c59456b2461916fb4ab159b408e077f03724e1b530bb98fff467e7"
 }

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-save-image",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -46,7 +46,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean",
+   "reason": "6 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
@@ -93,6 +93,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     }
@@ -100,39 +106,39 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3357 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3261 ms",
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2334.9044000000004,
+     "lcp_ms": 2310.101800000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2464.3263,
+     "lcp_ms": 2293.789,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3357.3237,
+     "cls": 0,
+     "lcp_ms": 3260.857,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -176,7 +182,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

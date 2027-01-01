@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-lineup-sum",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -109,7 +109,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "reason": "8 loads clean (3 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
    "loads": [
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026",
@@ -124,6 +124,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -191,50 +197,50 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2026: CLS 0.000, LCP 3183 ms",
+   "reason": "/nba/team/1610612738?season=2026: CLS 0.008, LCP 3012 ms",
    "routes": [
     {
      "route": "/nba/lineups/find?team=1610612738&season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2295.549,
+     "lcp_ms": 2164.26,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/nba/team/1610612738?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3182.933266967774,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3012.255,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/leaderboards?board=lineups&season=2026",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2297.8880000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
-     "route": "/nba/leaderboards?board=lineups&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2304.9717,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/wnba/leaderboards?board=lineups&season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2316.1225,
+     "lcp_ms": 2315.4967500000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -268,7 +274,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

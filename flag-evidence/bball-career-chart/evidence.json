@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-career-chart",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -318,40 +318,40 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season: CLS 0.008, LCP 3411 ms",
+   "reason": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game: CLS 0.000, LCP 3569 ms; /nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age: CLS 0.008, LCP 2573 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2311.5446,
+     "cls": 0,
+     "lcp_ms": 3568.637550000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2315.1749,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2572.9235,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3410.6425000000013,
+     "cls": 0,
+     "lcp_ms": 2357.7261999999996,
      "runs": 3,
-     "failed_runs": 0,
+     "failed_runs": 1,
      "failed_cls": 0,
-     "failed_lcp": 0,
+     "failed_lcp": 1,
      "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -382,7 +382,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

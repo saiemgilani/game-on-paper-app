@@ -11,7 +11,7 @@
   ]
  },
  "flag": "glossary-term-pages",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -47,7 +47,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean",
+   "reason": "6 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/glossary/expected-points-added-epa",
@@ -70,6 +70,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -105,19 +111,19 @@
    "routes": [
     {
      "route": "/glossary/expected-points-added-epa",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2337.5860000000002,
+     "cls": 0.007950073683735773,
+     "lcp_ms": 2144.3655,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/glossary/expected-points-added-epa",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2185.1926,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2164.98675,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -128,12 +134,12 @@
     {
      "route": "/glossary",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2144.1258,
+     "lcp_ms": 2134.2271499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -174,7 +180,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

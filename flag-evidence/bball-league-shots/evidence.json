@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-league-shots",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -115,7 +115,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
    "loads": [
     {
      "route": "/nba/shots",
@@ -139,7 +139,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ],
      "ok": true,
@@ -182,7 +182,7 @@
     {
      "route": "/nba/shots",
      "cls": 0.02746903324017424,
-     "lcp_ms": 2300.629,
+     "lcp_ms": 2435.5209,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -192,8 +192,8 @@
     },
     {
      "route": "/mbb/shots",
-     "cls": 0.020245864894219635,
-     "lcp_ms": 2465.593,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2341.888,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -247,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

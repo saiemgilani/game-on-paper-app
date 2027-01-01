@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-lineup-builder",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -119,19 +119,19 @@
    "routes": [
     {
      "route": "/nba/lineups/build?ids=1629008,1628369,1627759,1628401",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2314.02,
+     "cls": 0,
+     "lcp_ms": 2346.81,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nba/lineups/build?team=BOS",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2300.98705,
+     "lcp_ms": 2310.1512000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -175,7 +175,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

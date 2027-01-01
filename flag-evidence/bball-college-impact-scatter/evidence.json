@@ -11,7 +11,7 @@
   ]
  },
  "flag": "bball-college-impact-scatter",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -185,13 +185,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wbb/scatter?season=2026: CLS 0.008, LCP 2507 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/mbb/scatter?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2331.2783999999997,
+     "lcp_ms": 2311.8202,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -201,8 +201,8 @@
     },
     {
      "route": "/mbb/scatter?season=2026&view=teams",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2329.0132000000003,
+     "cls": 0,
+     "lcp_ms": 2340.3822,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -213,13 +213,13 @@
     {
      "route": "/wbb/scatter?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2507.08475,
+     "lcp_ms": 2464.7970000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -249,7 +249,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -331,5 +331,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "989d37c733668df5d2cce68c72b2a79a16c2af2b66f53e597b350822aabb3d43"
+ "verdict_digest": "962c79a0443c63a367f26a342672c9bbfd1b1fbf50edbcb16eef50dc04cd4da6"
 }

@@ -8,7 +8,7 @@
   ]
  },
  "flag": "data-checks",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -97,24 +97,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/data-sources: CLS 0.008, LCP 2533 ms",
    "routes": [
     {
      "route": "/data-sources",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2317.6032,
+     "lcp_ms": 2533.4557499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     },
     {
      "route": "/nfl/data-sources",
-     "cls": 0,
-     "lcp_ms": 2144.6298,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2310.33865,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -148,7 +148,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -206,5 +206,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "253b2ba7ba321070426d46171e7f7a10bfc43f4d9002738535e15122e4be35e3"
+ "verdict_digest": "618bf4b1140c3b738dce7fd42fd323ab8923c3fe921fb4bbe36ec7136d987d21"
 }

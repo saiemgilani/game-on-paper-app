@@ -8,7 +8,7 @@
   ]
  },
  "flag": "player-pass-direction",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -96,29 +96,29 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/players/5141629?season=2026: CLS 0.000, LCP 2519 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/players/5141629?season=2026",
-     "cls": 0,
-     "lcp_ms": 2518.5866250000004,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2454.97375,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     },
     {
      "route": "/nfl/players/3139477?season=2025",
-     "cls": 0,
-     "lcp_ms": 2434.104,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2382.40455,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -155,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,5 +213,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "b6c8985ef418aca142c1bba7a6bc49a49e61031b459c6121a4d1451d3b415cf2"
+ "verdict_digest": "bfdfd8f9e2107c1f452d07ae7eb4d9d1fb566493bcc20122047d387d50ad6a2e"
 }

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-methods",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -124,46 +124,46 @@
    "routes": [
     {
      "route": "/nba/methods",
-     "cls": 0,
-     "lcp_ms": 2453.234299999999,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2358.485,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/wnba/methods",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2308.5933999999993,
+     "lcp_ms": 2334.2861999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/methods",
-     "cls": 0,
-     "lcp_ms": 2306.735,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2328.7980000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/wbb/methods",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2149.48485,
+     "lcp_ms": 2168.67345,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -199,7 +199,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-bracket-picker",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -138,7 +138,7 @@
     {
      "route": "/mbb/bracketology/pick",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2224.0515000000005,
+     "lcp_ms": 2389.9434,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,7 +149,7 @@
     {
      "route": "/wbb/bracketology/pick",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2298.7209999999995,
+     "lcp_ms": 2489.352,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -186,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "special-teams-leaders",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -173,46 +173,46 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "status": "warn",
+   "reason": "/leaders/special-teams: CLS 0.008, LCP 2525 ms",
    "routes": [
     {
      "route": "/leaders/special-teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2325.0152,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2524.54825,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/leaders/special-teams?view=punting&season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2075.5919,
+     "lcp_ms": 2090.8255,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/leaders/special-teams?view=kick-returns",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2214.396,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2276.004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nfl/leaders/special-teams",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2365.9922500000002,
+     "lcp_ms": 2362.3688,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -262,7 +262,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -368,5 +368,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6fbcf72c8b375c5fe5c165c65895743e9a44a84c19f3edf78fd72f7e30dd8556"
+ "verdict_digest": "922d70dc3b4760d3ba635e9d4a633712c998b2f600ecc02684e0826cf09325d7"
 }

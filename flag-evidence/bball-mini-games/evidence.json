@@ -8,7 +8,7 @@
   ]
  },
  "flag": "bball-mini-games",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -111,24 +111,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/play: CLS 0.008, LCP 2528 ms",
    "routes": [
     {
      "route": "/nba/play",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2323.069,
+     "lcp_ms": 2527.9695,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     },
     {
      "route": "/wnba/play",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2318.3693500000004,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2418.5530000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -171,7 +171,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -229,5 +229,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3297ef322a386690b073f3382e5a43e0c416182c3923ebfd8f46bbc7d73b6508"
+ "verdict_digest": "7f3ffd843df91d33a7204959345d6062fca48918881a2bf97faaf8ccc034b585"
 }

@@ -14,7 +14,7 @@
   ]
  },
  "flag": "bball-draft-board",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -151,13 +151,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "status": "warn",
+   "reason": "/wbb/draft?season=2025: CLS 0.008, LCP 2650 ms",
    "routes": [
     {
      "route": "/mbb/draft?season=2025",
-     "cls": 0,
-     "lcp_ms": 2120.41,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2358.941999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -168,35 +168,35 @@
     {
      "route": "/mbb/draft?view=board",
      "cls": 0.037506885559959416,
-     "lcp_ms": 2446.96695,
+     "lcp_ms": 2299.1862,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.03647920959602614,
+     "cls_observed": 0.030024767914190884,
      "status": "pass"
     },
     {
      "route": "/mbb/draft?view=seasons&season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2182.0942,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
-    },
-    {
-     "route": "/wbb/draft?season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 1966.8598,
+     "lcp_ms": 2310.67725,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
      "status": "pass"
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2649.8685750000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -237,7 +237,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -343,5 +343,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "58d9cf2d10d737bbad88003a291ad0f20644ff3615af5b003e7b160044b25109"
+ "verdict_digest": "98fb39f0a7f85dc64888ea6dbb7ae7c15a1abf95cec49f90256a24500b5a1ccf"
 }

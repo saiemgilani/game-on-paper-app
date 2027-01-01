@@ -11,7 +11,7 @@
   ]
  },
  "flag": "defender-play-credits",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -100,12 +100,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401873094: CLS 0.000, LCP 3178 ms; /game/400869270: CLS 0.000, LCP 3076 ms; /nfl/game/401671789: CLS 0.000, LCP 3067 ms",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2937 ms; /game/400869270: CLS 0.000, LCP 3098 ms; /nfl/game/401671789: CLS 0.000, LCP 2919 ms",
    "routes": [
     {
      "route": "/nfl/game/401873094",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3177.76,
+     "cls": 0,
+     "lcp_ms": 2936.6647000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,7 +116,7 @@
     {
      "route": "/game/400869270",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3075.8136000000004,
+     "lcp_ms": 3097.8975,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -127,7 +127,7 @@
     {
      "route": "/nfl/game/401671789",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3066.9224334838864,
+     "lcp_ms": 2918.66715,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -160,7 +160,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

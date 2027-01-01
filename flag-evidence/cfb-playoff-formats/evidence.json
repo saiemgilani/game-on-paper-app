@@ -8,7 +8,7 @@
   ]
  },
  "flag": "cfb-playoff-formats",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -104,29 +104,29 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/playoff/formats: CLS 0.008, LCP 2574 ms",
    "routes": [
     {
      "route": "/playoff/formats",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2289.0477,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2573.879999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007139568679488044,
-     "status": "pass"
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     },
     {
      "route": "/playoff/formats?format=24",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2209.30635,
+     "cls": 0.007551205522629171,
+     "lcp_ms": 2150.9862000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
@@ -217,5 +217,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+ "verdict_digest": "cbcf0b4a0fc39487f772cf824d738958fee9a1812dee0465b0146206dcfd681d"
 }

@@ -11,7 +11,7 @@
   ]
  },
  "flag": "cfb-team-styles",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -130,7 +130,7 @@
     {
      "route": "/styles",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2317.88935,
+     "lcp_ms": 2309.3079,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -141,23 +141,23 @@
     {
      "route": "/styles?view=tempo",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2437.31505,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
-     "route": "/styles?view=style",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2304.5218999999997,
+     "lcp_ms": 2332.6804999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/styles?view=style",
+     "cls": 0.007727107159400975,
+     "lcp_ms": 2083.2043000000003,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -187,7 +187,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",

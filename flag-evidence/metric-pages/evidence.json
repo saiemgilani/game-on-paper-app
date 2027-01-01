@@ -14,7 +14,7 @@
   ]
  },
  "flag": "metric-pages",
- "generated_at": "2027-01-01T05:28:14.820Z",
+ "generated_at": "2027-01-01T11:11:53.220Z",
  "base": "https://gameonpaper.com",
  "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
@@ -150,19 +150,19 @@
    "routes": [
     {
      "route": "/metrics/offense-epa-per-play",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2226.73545,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 1997.6774,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/metrics/passing-epa",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2402.7054,
+     "lcp_ms": 2224.02785,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -173,7 +173,7 @@
     {
      "route": "/nfl/metrics/offense-epa-per-play",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2149.56975,
+     "lcp_ms": 2256.174,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -183,13 +183,13 @@
     },
     {
      "route": "/nfl/metrics",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2163.59805,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2184.80965,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -222,7 +222,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T05:28:14.820Z"
+   "generated_at": "2027-01-01T11:11:53.220Z"
   },
   "E5": {
    "status": "n/a",
