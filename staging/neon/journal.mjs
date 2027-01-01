@@ -39,3 +39,46 @@ export function readJournal(pages, roster, snapshot) {
     }
     return [...rows.values()];
 }
+
+// Use a separately captured issuer ledger, never the destination's grants.
+// Each source has a complete, contiguous revision history through the cutoff.
+export function checkedJournal(pages, control) {
+    const reject = () => { throw new Error('Purchase control mismatch'); };
+    const { snapshot, cutoff, history, total, changes } = control ?? {};
+    if (control?.livemode !== false || !positive(cutoff) || cutoff > 253402300799 ||
+        !positive(total) || !positive(changes) || !Array.isArray(history) ||
+        history.length !== changes || !Array.isArray(pages) ||
+        pages.some(p => p?.cutoff !== cutoff)) reject();
+    const latest = new Map();
+    // Delivery order is not authoritative. Reject gaps, repeats and time reversals.
+    for (const change of history) {
+        if (!change || change.livemode !== false || !positive(change.at) || change.at > cutoff ||
+            !positive(change.revision) || typeof change.source !== 'string') reject();
+    }
+    for (const change of [...history].sort((a, b) => a.revision - b.revision)) {
+        const previous = latest.get(change.source);
+        if (change.revision !== (previous?.revision ?? 0) + 1 ||
+            change.at < (previous?.at ?? 0) || previous?.status === 'canceled' ||
+            !['paid', 'canceled'].includes(change.status)) reject();
+        latest.set(change.source, change);
+    }
+    if (latest.size !== total) reject();
+    const rows = readJournal(pages, [...latest.keys()], snapshot);
+    const final = new Map(pages.flatMap(page => page.data.map(r => [r.source, r])));
+    for (const change of history) {
+        const record = final.get(change.source);
+        const plan = sku => change.source.startsWith('card:') ? products.get(sku) : sku;
+        if (record.owner !== change.owner || plan(record.sku) !== plan(change.sku) ||
+            record.scope !== change.scope || record.parent !== change.parent ||
+            !positive(change.expires) || change.expires > 253402300799) reject();
+    }
+    for (const page of pages) {
+        for (const record of page.data) {
+            const end = latest.get(record.source);
+            for (const field of ['sku', 'owner', 'status', 'revision', 'scope', 'parent', 'expires']) {
+                if (end[field] !== record[field]) reject();
+            }
+        }
+    }
+    return rows;
+}

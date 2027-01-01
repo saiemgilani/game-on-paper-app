@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { client } from './database.mjs';
-import { readJournal } from './journal.mjs';
+import { checkedJournal, readJournal } from './journal.mjs';
 import { loadPortfolios } from './portfolio.mjs';
 import { schedule } from './schedule.mjs';
 
@@ -24,8 +24,19 @@ const records = skus.map((sku, i) => ({
     ...(i === 6 || i === 7 ? { scope: 'Synthetic X' } : {}),
     ...(i >= 8 ? { parent: sources[i - 2] } : {}),
 }));
+const cutoff = expires - 7200;
+const control = {
+    snapshot, cutoff, total: 10, changes: 20, livemode: false,
+    history: sources.flatMap((source, i) => [2, 1].map(revision => ({
+        source, revision, owner: owners[i % 2], at: cutoff - 2 + revision, expires,
+        sku: skus[i], livemode: false,
+        status: revision === 2 && [2, 9].includes(i) ? 'canceled' : 'paid',
+        ...(i === 6 || i === 7 ? { scope: 'Synthetic X' } : {}),
+        ...(i >= 8 ? { parent: sources[i - 2] } : {}),
+    }))),
+};
 const pages = [0, 4, 8].map((offset, i) => ({
-    snapshot, livemode: false, number: i + 1, has_more: i !== 2, data: records.slice(offset, offset + 4),
+    snapshot, cutoff, livemode: false, number: i + 1, has_more: i !== 2, data: records.slice(offset, offset + 4),
 }));
 
 test('control roster detects incomplete exports, foreign parents and live records', () => {
@@ -77,7 +88,7 @@ test('scheduled recovery and independent paginated export', {
         not exists(select from gop_stage.runs) and to_regnamespace('sdv_access') is null as isolated`;
     assert.deepEqual(guard, { project: env.GOP_STAGE_PROJECT, branch: env.GOP_STAGE_BRANCH,
         role: 'gop_migrate11', isolated: true });
-    const expected = readJournal(pages, sources, snapshot);
+    const expected = checkedJournal(pages, control);
     const reconcile = async () => (await admin()`select gop_stage.reconcile_purchases(
         ${run},${JSON.stringify(expected)}::jsonb) as report`)[0].report;
     async function runner(ticks) {
@@ -124,5 +135,32 @@ test('scheduled recovery and independent paginated export', {
         console.log('GATES_OK backlog_seconds=' + age.seconds + ' drained=19 corrected=1');
     } finally {
         await admin()`delete from gop_stage.runs where id=${run}`;
+    }
+});
+
+test('issuer history checks terminal state, scope, product, cutoff and every revision', () => {
+    assert.equal(checkedJournal(pages, control).length, 10);
+    for (const alter of [
+        (p, c) => { c.history.pop(); },
+        (p, c) => { c.history[1].sku = cards[4]; },
+        (p, c) => { c.history[1].owner = fixture(); },
+        (p, c) => { c.history[1].expires = -1; },
+        (p, c) => { c.history[13].scope = 'Synthetic Y'; },
+        (p, c) => { c.history[17].parent = sources[7]; },
+        p => { Object.assign(p[2].data[1], { revision: 1, status: 'paid' }); },
+        (p, c) => { c.history[0].at++; },
+        (p, c) => { c.history[1].revision++; },
+        (p, c) => { c.history[0].livemode = true; },
+        (p, c) => { c.history[1].status = 'canceled'; },
+        p => { p[0].cutoff--; },
+        p => { p[0].data[0].sku = cards[1]; },
+        p => { p[2].data[1].status = 'paid'; },
+        p => { p[1].data[2].scope = 'Synthetic Y'; },
+        p => { p[0].data[1].expires--; },
+    ]) {
+        const snapshotPages = structuredClone(pages);
+        const journal = structuredClone(control);
+        alter(snapshotPages, journal);
+        assert.throws(() => checkedJournal(snapshotPages, journal), /control mismatch/);
     }
 });

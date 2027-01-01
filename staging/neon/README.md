@@ -106,3 +106,11 @@ Before testing provider deliveries, verify a dedicated sandbox has no destinatio
 ### Provider recovery evidence
 
 Record both writer IDs and availability zones from provider evidence, the operation time and cause, fencing of the first writer, a reconnect from each client and a successful new write. Check retained usage, revoked access and all ambiguous deliveries against the independent journal. A previous promotion or a queue restart does not prove automatic cross-zone compute failover. See [Neon high availability](https://neon.com/docs/introduction/high-availability) and [the provider roadmap](https://neon.com/docs/introduction/roadmap).
+
+## Independent issuer history
+
+Use checkedJournal with the per-source issuer history captured before reading the paginated snapshot. Bind every page to the same cutoff in Unix seconds. Supply the snapshot, livemode false, total source count, changes count and history as separate controls. Include every revision from one, each with its observation time in at and the full normalized grant fields. A skipped revision, changed owner, changed product or scope, later revision after cancellation or mismatched final expiration stops reconciliation. Annual and monthly for one card tier map to the same product. Test fixtures simulate both sides and cannot establish provider completeness.
+
+## Service credential rehearsal
+
+Run the adminAccounts test with the mocked secret store. Check named account sign-in and a distinct session signing key first. Inventory the Worker, deployment and scheduled jobs, pack builder, cache purges, journey and preview checks, and service clients outside the repository. In a separately approved window coordinate all consumers, verify the new service credential, old credential refusal and named-session continuity, then replace preview links and cookies. Keep time-limited access to a recovery procedure with a fresh replacement credential. Do not restore an exposed credential. No live rotation or preview distribution is part of this test.
