@@ -78,6 +78,7 @@ declare
     a gop_stage.accounts;
     issued bigint := (args->>'issued')::bigint;
     sub text := 'sub_'||replace(actor,'-','_');
+    plan text := args->'views'->sub->>'plan';
     ending boolean := (args->>'ended')::boolean;
     grant_row jsonb := nullif(args->'entitlement','null'::jsonb);
 begin
@@ -91,9 +92,12 @@ begin
         or a.version is distinct from (args->>'version')::integer
         then return '{"status":409}'; end if;
     if args->'views'->sub->>'customer' is distinct from 'cus_'||replace(actor,'-','_')
+        or plan is null or plan !~ '^gop_(plus|analyst|pro)_(annual|monthly)$'
         or (ending and grant_row is not null)
         or (grant_row is not null and (grant_row->>'sub' is distinct from sub
-            or grant_row->>'tier' is distinct from 'plus' or grant_row->>'expires' is null))
+            or grant_row->>'tier' is distinct from split_part(plan,'_',2)
+            or grant_row ?| array['plusSub','plusExpires','team','contract','addons']
+            or grant_row->>'expires' is null))
         then return '{"status":400}'; end if;
     insert into gop_stage.events values(batch,actor,args->>'event');
     update gop_stage.accounts set views=args->'views',entitlement=grant_row,

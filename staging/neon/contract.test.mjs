@@ -3,6 +3,8 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import test from 'node:test';
 
+import { reconciliationDelivery } from './reconcile.mjs';
+import propagation from './propagation.mjs';
 import { client } from './database.mjs';
 import { bundle, cookies, runtime } from './runtime.mjs';
 import { copyRevocations, freeze, load, prepareReturn, readCopy, restore, stores, writeCopy } from './transfer.mjs';
@@ -111,6 +113,7 @@ test('regional preparation compares frozen copies and never releases either writ
         await assert.rejects(prepare(right, [{ ...row, used: null }, tombstone]), /Incomplete/);
         await assert.rejects(prepare({ ...left, r2: {
             put() { throw new Error('interruption'); },
+            get: k => left.r2.get(k), delete: k => left.r2.delete(k),
         } }), /interruption/);
         assert.equal((await call(west, a)).status, 503);
         const receipt = await prepare(left);
@@ -223,7 +226,7 @@ test('isolated Neon cutover, concurrency, billing, erasure and interrupted rollb
         assert.equal((await call(neon, b, 'POST /export')).status, 503);
         await assert.rejects(restore(admin, run, [a, b], target, sessions), /manifest/);
         await assert.rejects(restore(admin, run, actors, { ...target,
-            r2: { put() { throw new Error('Interrupted copy'); }, delete: k => target.r2.delete(k) },
+            r2: { put() { throw new Error('Interrupted copy'); }, get: k => target.r2.get(k), delete: k => target.r2.delete(k) },
         }, sessions), /Interrupted copy/);
         assert.equal((await call(after, a)).status, 503);
         assert.equal((await call(neon, a)).status, 503);
@@ -247,4 +250,76 @@ test('isolated Neon cutover, concurrency, billing, erasure and interrupted rollb
         await Promise.all([before.dispose(), neon.dispose(), after.dispose()]);
         await admin`delete from gop_stage.runs where id=${run}`;
     }
+});
+
+test('fixture reconciliation rejects unpaid upgrades and cross-customer snapshots', () => {
+    const sub = event(a, 0).data.object;
+    const at = Math.floor(Date.now() / 1000) - 10;
+    for (const bad of [{ livemode: true }, { customer: 'cus_test_other' },
+        { latest_invoice: { status: 'open' } }, { items: { data: [] } }]) {
+        assert.throws(() => reconciliationDelivery({ ...sub, ...bad }, at, signing));
+    }
+    const signed = reconciliationDelivery(sub, at, signing);
+    const reordered = Object.fromEntries(Object.entries(sub).reverse());
+    assert.equal(reconciliationDelivery(reordered, at, signing).body, signed.body);
+});
+
+test('a signed reconciliation repairs missing events across the six card plans', {
+    skip: process.env.GOP_STAGE_MODE !== 'synthetic',
+}, async () => {
+    const { GOP_STAGE_HOST: host, GOP_STAGE_OPERATOR: operator, GOP_STAGE_PROJECT: project } = process.env;
+    const admin = client(host, 'gop_migrate11', operator);
+    const [{ ok }] = await admin`select current_setting('neon.project_id')=${project}
+        and current_user='gop_migrate11' and to_regnamespace('sdv_access') is null as ok`;
+    assert.equal(ok, true);
+    const run = randomUUID();
+    const worker = runtime(script, { STAGE: 'synthetic', STORE: 'neon', COOKIE: key, SIGNING: signing,
+        RUN: run, HOST: host, WORKER: process.env.GOP_STAGE_WORKER, BILLING: process.env.GOP_STAGE_BILLING });
+    const sub = event(a, 0).data.object;
+    const replay = async at => {
+        const signed = reconciliationDelivery(sub, at, signing);
+        return worker.dispatchFetch('https://fixture.invalid/subscription', { method: 'POST', ...signed });
+    };
+    try {
+        await admin`insert into gop_stage.runs values(${run},'active')`;
+        await admin`insert into gop_stage.accounts(run,subject,day,used) values(${run},${a},current_date,0)`;
+        let observed = Math.floor(Date.now() / 1000) - 40;
+        for (const tier of ['plus', 'analyst', 'pro']) {
+            for (const cadence of ['monthly', 'annual']) {
+                sub.items.data[0].price.lookup_key = 'gop_' + tier + '_' + cadence;
+                sub.items.data[0].current_period_end += 60;
+                assert.equal((await replay(++observed)).status, 200);
+                assert.equal((await (await replay(observed)).json()).duplicate, true);
+                assert.equal((await call(worker, a)).data.access.tier, tier);
+            }
+        }
+        sub.status = 'canceled';
+        assert.equal((await replay(observed - 1)).status, 409);
+        assert.equal((await replay(++observed)).status, 200);
+        sub.status = 'active';
+        assert.equal((await replay(++observed)).status, 409);
+        assert.equal((await call(worker, a)).data.access, null);
+    } finally {
+        await worker.dispose();
+        await admin`delete from gop_stage.runs where id=${run}`;
+    }
+});
+
+test('managed storage probe rejects lagging, deleted and unavailable markers', async () => {
+    const RUN = randomUUID();
+    const request = new Request('https://fixture.invalid/probe', { headers: { 'X-Rehearsal': RUN } });
+    for (const marker of ['v1', 'v2', null]) {
+        for (const value of ['v1', 'v2', null]) {
+            const response = await propagation.fetch(request, {
+                RUN, KV: { get: async () => marker },
+                LOG: { get: async () => value && { text: async () => value } },
+            });
+            assert.equal(response.headers.get('cache-control'), 'no-store');
+            assert.equal((await response.json()).approved, marker === 'v2' && value === 'v2');
+        }
+    }
+    assert.equal((await propagation.fetch(request, {})).status, 404);
+    const unavailable = await propagation.fetch(request, { RUN });
+    assert.equal(unavailable.status, 503);
+    assert.equal((await unavailable.json()).approved, false);
 });

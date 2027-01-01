@@ -2,7 +2,7 @@
 import { proSession } from '../../astro/src/resources/pro';
 import { activeStoredEntitlement } from '../../astro/src/utils/pro';
 import { mergeViews, parseAccount, subscriptionView } from '../../astro/src/utils/account';
-import { applySubscriptions, subscriptionState, verifyStripeSignature } from '../../astro/src/utils/billing';
+import { applySubscriptions, planByKey, subscriptionState, verifyStripeSignature } from '../../astro/src/utils/billing';
 import { account, sync } from './database.mjs';
 import { claimExport, readLegacy, writeAccount } from './legacy.mjs';
 
@@ -28,13 +28,22 @@ async function subscription(request, env) {
         || sub.metadata.gop_email !== actor + '@example.invalid'
         || !['active', 'canceled'].includes(sub.status)
         || sub.items?.data?.length !== 1 || sub.items.has_more !== false
-        || item?.price?.lookup_key !== 'gop_plus_monthly' || item.price.livemode !== false
+        || !planByKey(item?.price?.lookup_key) || item.price.livemode !== false
         || !Number.isSafeInteger(item.current_period_end)
         || !['paid', 'open'].includes(sub.latest_invoice?.status)) return respond(400);
 
     const prior = await account(env, actor, 'read');
     if (prior.status !== 200) return respond(prior.status);
-    const change = applySubscriptions(prior.entitlement, [subscriptionState(sub)]);
+    // A single synthetic contract cannot also keep a prior product as an add-on.
+    // Only a paid, current snapshot may replace a different product.
+    const state = subscriptionState(sub);
+    const switching = prior.entitlement && prior.entitlement.tier !== state.plan?.tier;
+    if (switching && sub.status === 'active' &&
+        (sub.latest_invoice.status !== 'paid' || item.current_period_end <= Date.now() / 1000)) {
+        return respond(409);
+    }
+    const change = applySubscriptions(switching && sub.status === 'active' ? null : prior.entitlement,
+        [state]);
     const result = await sync(env, actor, {
         event: event.id, issued: event.created, ended: sub.status === 'canceled',
         version: prior.version,
