@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/nba/teams": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "nba",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -198,30 +198,30 @@
     {
      "route": "/nba",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2428.2944,
+     "lcp_ms": 1983.4063999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.0070878159890622044,
      "status": "pass"
     },
     {
      "route": "/nba/teams",
-     "cls": 0,
-     "lcp_ms": 2148.53355,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2321.6368,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "159 tests turn it on",
+   "reason": "160 tests turn it on",
    "covering": [
     "astro/test/adjustedBreakdowns.test.ts",
     "astro/test/adminAccess.test.ts",
@@ -349,6 +349,7 @@
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
     "astro/test/teamHistory.test.ts",
+    "astro/test/teamInsights.test.ts",
     "astro/test/teamPanels.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/teamStrength.test.ts",
@@ -554,6 +555,7 @@
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
     "astro/test/teamHistory.test.ts",
+    "astro/test/teamInsights.test.ts",
     "astro/test/teamPanels.test.ts",
     "astro/test/teamPassPlays.test.ts",
     "astro/test/teamSeason.test.ts",
@@ -643,8 +645,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -659,7 +661,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

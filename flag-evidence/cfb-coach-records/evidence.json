@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/head-coaches/records": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/head-coaches/nick-saban": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-coach-records",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0574: college head coaches by any number column in a span of seasons, and each coach's career by school and season, with the NFL seasons of those who had them (/head-coaches/records, /head-coaches/<coach>, utils/headCoaches.ts, utils/coachNfl.ts). Off: a 404, and coaches' names are not links.",
  "manifest": {
@@ -127,19 +127,19 @@
    "routes": [
     {
      "route": "/head-coaches/records",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2326.07985,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2293.7089499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/head-coaches/nick-saban",
      "cls": 0,
-     "lcp_ms": 2312.246,
+     "lcp_ms": 2470.652,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -162,8 +162,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -174,7 +174,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

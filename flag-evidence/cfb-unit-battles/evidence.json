@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/battles": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/battles?week=8": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-unit-battles",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Run and pass battles (/battles): a week's games with the chance before kickoff that each offense runs and passes better than the average game against that defense, graded after it, and the season's record (utils/unitBattles.ts). Off: a 404. Once Plus opens, past weeks stay free, and the games still to come are Plus's.",
  "manifest": {
@@ -101,23 +101,23 @@
     {
      "route": "/battles",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2414.552375,
+     "lcp_ms": 2389.739,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/battles?week=8",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2309.7771000000002,
+     "lcp_ms": 2367.528949999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -135,8 +135,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -147,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

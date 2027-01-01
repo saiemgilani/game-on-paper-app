@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/teams/betting?season=2026": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/mbb/teams/betting?season=2026": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/wbb/teams/betting?season=2026": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-betting-record",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Records against the spread (ACC-2026-0523), /<league>/teams/betting: every team against the closing spread, in all, as favorite, underdog, at home and away, and its games over the total (schedule, game_lines). A team with few priced games is listed below the ranked ones. The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -212,34 +212,34 @@
     {
      "route": "/nba/teams/betting?season=2026",
      "cls": 0,
-     "lcp_ms": 1914.1865,
+     "lcp_ms": 2232.00075,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/mbb/teams/betting?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2170.36555,
+     "cls": 0,
+     "lcp_ms": 2123.1193999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.007142138771734917,
      "status": "pass"
     },
     {
      "route": "/wbb/teams/betting?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2355.2242000000006,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2452.0317000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.008674921067751664,
+     "cls_observed": 0.00867235097550479,
      "status": "pass"
     }
    ]
@@ -257,8 +257,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -272,7 +272,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

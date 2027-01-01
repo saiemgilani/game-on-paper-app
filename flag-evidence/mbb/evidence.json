@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/mbb/teams": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "mbb",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -224,30 +224,30 @@
     {
      "route": "/mbb",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2352.2347999999997,
+     "lcp_ms": 2312.89125,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/mbb/teams",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2179.419,
+     "lcp_ms": 2148.6643499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "139 tests turn it on",
+   "reason": "140 tests turn it on",
    "covering": [
     "astro/test/adminAccess.test.ts",
     "astro/test/adminNavLink.render.test.ts",
@@ -358,6 +358,7 @@
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
     "astro/test/teamHistory.test.ts",
+    "astro/test/teamInsights.test.ts",
     "astro/test/teamPanels.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/teamStrength.test.ts",
@@ -520,6 +521,7 @@
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
     "astro/test/teamHistory.test.ts",
+    "astro/test/teamInsights.test.ts",
     "astro/test/teamOutlookAccess.test.ts",
     "astro/test/teamPanels.test.ts",
     "astro/test/teamSeason.test.ts",
@@ -590,8 +592,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -609,7 +611,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

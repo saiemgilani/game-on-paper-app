@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/teams/preseason": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/wbb/teams/preseason?sort=moved": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-preseason",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Preseason outlook (ACC-2026-0316), /<mbb|wbb>/teams/preseason: every team before its season, a rating with its likely range, a projected record, the share of minutes back and the top player kept, added and lost (preseason_outlook), and where it stands now (team_strength). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -116,24 +116,24 @@
    "routes": [
     {
      "route": "/mbb/teams/preseason",
-     "cls": 0.009732209556936572,
-     "lcp_ms": 2475.8350000000005,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2451.762,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.008530486056727623,
      "status": "pass"
     },
     {
      "route": "/wbb/teams/preseason?sort=moved",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2475.9790000000003,
+     "cls": 0.005610320377749626,
+     "lcp_ms": 2321.5211,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -151,8 +151,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/draft": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/draft?draft=all&school=333": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-draft-pipeline",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0604: which colleges send players to the NFL (/draft, utils/draftPipeline.ts): every pick since 2008 under the school the player left, by draft, round and position, a school's picks by year, and the home states of one draft. Off: a 404. Once Plus opens, the first five colleges stay free, and the rest is Plus's.",
  "manifest": {
@@ -109,19 +109,19 @@
    "routes": [
     {
      "route": "/draft",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2355.2996000000003,
+     "cls": 0,
+     "lcp_ms": 2315.4077500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/draft?draft=all&school=333",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2302.3975500000006,
+     "lcp_ms": 2318.977,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

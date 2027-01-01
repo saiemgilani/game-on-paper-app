@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/milestones": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/milestones?season=2025": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-milestones",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000 passing yards or the marks above, from the official box scores. Once Plus opens, who passed a mark and the first five on each other list stay free, and the rest is Plus's.",
  "manifest": {
@@ -104,30 +104,30 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/milestones?season=2025: CLS 0.000, LCP 2744 ms",
    "routes": [
     {
      "route": "/milestones",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2376.2964,
+     "lcp_ms": 2224.6479999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/milestones?season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2259.5630249999995,
+     "cls": 0,
+     "lcp_ms": 2744.3729999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
     }
    ]
   },
@@ -142,8 +142,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -154,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",
@@ -212,5 +212,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6305a9b8dd81a8363568c060539918a3da33a578b40f17d341fd85685f157f34"
+ "verdict_digest": "b1c8da92c60c904685c175bcf37adc4bbac443463ca74a2502c0bef345506d01"
 }

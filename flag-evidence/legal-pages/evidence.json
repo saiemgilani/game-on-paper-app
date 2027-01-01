@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/terms": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/privacy": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "legal-pages",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "The Terms of Use (/terms) and the Privacy Policy (/privacy), with a line in every page's footer linking to both. The privacy page describes an optional feature only while that feature is on for the public.",
  "manifest": {
@@ -85,7 +85,7 @@
     {
      "route": "/terms",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2169.536,
+     "lcp_ms": 2147.32635,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -96,7 +96,7 @@
     {
      "route": "/privacy",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2005.9617,
+     "lcp_ms": 2153.206,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -174,8 +174,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -186,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

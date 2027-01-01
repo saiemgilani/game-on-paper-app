@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/honors": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/honors?award=all-america": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-honors",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.",
  "manifest": {
@@ -83,24 +83,24 @@
    "routes": [
     {
      "route": "/honors",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2260.372875,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2297.8958,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/honors?award=all-america",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2227.1038499999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/honors?award=all-america",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2302.8413,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

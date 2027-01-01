@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/conferences?season=2026": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/mbb/conferences?season=2026&conference=mbb:big-ten": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-conferences",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "The conference board (ACC-2026-0506), /<mbb|wbb>/conferences?season=&conference=, inside each college league's flag: every conference's average, best and worst quarter by adjusted net rating with a dot for each team, and one conference's standings with its conference-only record and margin. From team_strength, the conference reference and the season schedule. The Season menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -152,24 +152,24 @@
    "routes": [
     {
      "route": "/mbb/conferences?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2450.7282000000005,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2450.652,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/mbb/conferences?season=2026&conference=mbb:big-ten",
-     "cls": 0,
-     "lcp_ms": 2073.8907,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2265.1122,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -201,8 +201,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -213,7 +213,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

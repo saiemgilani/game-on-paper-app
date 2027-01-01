@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/minutes": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/nba/players/minutes?team=1610612760&sort=change": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-league-minutes",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "League minutes, /nba/players/minutes?team=&sort=: every NBA player's projected minutes and chance of playing in the next game, beside the season average (projected_box, the rows behind 'bball-projected-box'). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -83,30 +83,30 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/players/minutes?team=1610612760&sort=change: CLS 0.008, LCP 2615 ms",
    "routes": [
     {
      "route": "/nba/players/minutes",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2449.4060999999997,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/players/minutes?team=1610612760&sort=change",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2495.8386,
+     "lcp_ms": 2437.8732,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
      "status": "pass"
+    },
+    {
+     "route": "/nba/players/minutes?team=1610612760&sort=change",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2614.6018000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -133,8 +133,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -145,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",
@@ -203,5 +203,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "c9c1906a88f23579abb8337fd8dbf4f64b840c01b844cac05d8e1443243cf4b3"
+ "verdict_digest": "9c8d386331b4a317c449b99205a44cba0a7a1accbbd6d9c743e6dab8d3508db9"
 }

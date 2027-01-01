@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba/team/1610612750?season=2010": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/wnba/team/1611661313?season=2005": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/mbb/team/127?season=2026": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/wbb/team/2579?season=2019": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-possession-breakdown",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Possession breakdown (ACC-2026-0505) inside each league's flag: a section on /<league>/team/[id] with offense beside defense in the half court, in transition and on second chances: the share of possessions, points per possession and the league rank, then eFG%, three-point rate, free throw rate and turnovers in each, from sdv-db's situational_team. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -204,12 +204,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2010: CLS 0.000, LCP 3025 ms; /wnba/team/1611661313?season=2005: CLS 0.008, LCP 2870 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2962 ms; /wbb/team/2579?season=2019: CLS 0.008, LCP 3177 ms",
+   "reason": "/nba/team/1610612750?season=2010: CLS 0.000, LCP 3200 ms; /wnba/team/1611661313?season=2005: CLS 0.008, LCP 3174 ms; /mbb/team/127?season=2026: CLS 0.000, LCP 2606 ms; /wbb/team/2579?season=2019: CLS 0.008, LCP 3173 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2010",
      "cls": 0,
-     "lcp_ms": 3024.8909499999995,
+     "lcp_ms": 3200.1561999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -220,34 +220,34 @@
     {
      "route": "/wnba/team/1611661313?season=2005",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2869.519987806378,
+     "lcp_ms": 3173.558650000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     },
     {
      "route": "/mbb/team/127?season=2026",
      "cls": 0,
-     "lcp_ms": 2962.0609999999997,
+     "lcp_ms": 2605.9650076887215,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/wbb/team/2579?season=2019",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3176.512849999999,
+     "lcp_ms": 3172.721,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -267,8 +267,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -280,7 +280,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "team-epa-timeline",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Team EPA history: four seasons of offense, defense and net special teams with each game's box values. Once Plus opens, one example team's season stays free, and every other team and the team page's panel are Plus's.",
  "manifest": {
@@ -122,7 +122,7 @@
     {
      "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2167.2156000000004,
+     "lcp_ms": 1998.4321,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -133,7 +133,7 @@
     {
      "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2005.42605,
+     "lcp_ms": 2146.515,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -159,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

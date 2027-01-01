@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/schedule-swap": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/schedule-swap?team=2005&opponent=333&season=2025": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-schedule-swap",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0594: two college teams with each other's regular season, game by game (/schedule-swap, utils/scheduleSwap.ts). Off: a 404. Once Plus opens, the season's first pair stays free, and picking the two teams is Plus's.",
  "manifest": {
@@ -104,13 +104,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/schedule-swap?team=2005&opponent=333&season=2025: CLS 0.008, LCP 2582 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/schedule-swap",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2432.02205,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2295.3799999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,13 +121,13 @@
     {
      "route": "/schedule-swap?team=2005&opponent=333&season=2025",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2582.1833999999994,
+     "lcp_ms": 2008.2700000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
     }
    ]
   },
@@ -145,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -157,7 +157,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",
@@ -215,5 +215,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "cbcf0b4a0fc39487f772cf824d738958fee9a1812dee0465b0146206dcfd681d"
+ "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
 }

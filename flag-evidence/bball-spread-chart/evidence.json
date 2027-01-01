@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/leaderboards?season=2026": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/nba/leaderboards?season=2027&qualified=all": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-spread-chart",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "The basketball leaderboards' spread chart: one dot for every row on the column the board is sorted by, above the table, closed on phones until it is opened (components/leaderboards/SpreadStrip.astro, utils/spreadStrip.ts; ACC-2026-0499). Off: the boards are unchanged.",
  "manifest": {
@@ -44,7 +44,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/mbb/leaderboards?season=2026",
@@ -75,25 +75,19 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     }
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/leaderboards?season=2027&qualified=all: CLS 0.008, LCP 2521 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026",
-     "cls": 0.006662851444523948,
-     "lcp_ms": 2208.412,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2302.2612,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -103,14 +97,14 @@
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.00803522385659422,
-     "lcp_ms": 2521.4000000000005,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2448.0606,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006923211861918807,
-     "status": "warn"
+     "cls_observed": 0.0000018033840555796486,
+     "status": "pass"
     }
    ]
   },
@@ -130,8 +124,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -142,7 +136,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",
@@ -200,5 +194,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "da581116005e5426939422721765cdcec1c89c2462c4ae027862bf59e3f00a0b"
+ "verdict_digest": "1c20c759897305b7f388dc67c4059d1cc73c38905478e12ff1ee9632fb1ae78c"
 }

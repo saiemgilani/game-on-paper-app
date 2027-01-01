@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909834": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/mbb/game/401920536": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-game-leaders",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "BB-G35's Leaders panel on /<league>/game/[id], live or final: each side's leader by category (from the box), the assist web (who assisted whom, from the play-by-play's assister on made shots; assisted and unassisted points by zone) and, for a final, the players over and under their season scoring average (player_season_stats). Off: no read, no panel, and the game page is today's, byte for byte.",
  "manifest": {
@@ -76,7 +76,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909834",
@@ -105,6 +105,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -120,28 +126,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909834: CLS 0.008, LCP 3274 ms; /mbb/game/401920536: CLS 0.008, LCP 3076 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 3461 ms; /mbb/game/401920536: CLS 0.000, LCP 3147 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 3273.84,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3461.2511999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3076.1752000000006,
+     "cls": 0,
+     "lcp_ms": 3146.8892999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -161,8 +167,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -176,7 +182,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

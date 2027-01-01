@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/mbb/team/150?season=2027": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-rank-neighbors",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Nearby ranks on the basketball team pages (BB-G12, football's 'rank-neighbors'), inside each league's flag: for each of twelve measures, the teams ranked within five places, the page's own row marked, by team_strength's ranks (all four leagues). Player lists wait for a producer-ranked player table with a minimum. Off: no read, the page is today's.",
  "manifest": {
@@ -141,29 +141,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.008, LCP 3026 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 3026 ms; /mbb/team/150?season=2027: CLS 0.008, LCP 2616 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.007551205522629171,
-     "lcp_ms": 3026.054471645661,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.00007599050059349692,
-     "status": "warn"
-    },
-    {
-     "route": "/mbb/team/150?season=2027",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2477.5336,
+     "cls": 0,
+     "lcp_ms": 3026.0975,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2615.7000000000007,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
     }
    ]
   },
@@ -192,8 +192,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -209,12 +209,13 @@
     1031,
     1063,
     1105,
-    1286
+    1286,
+    1298
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",
@@ -272,5 +273,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "35c54064fac7b0577d8bea7745e0b6991fe392854ace40e93fc475bed3225ad5"
+ "verdict_digest": "ad3d0bef81274e9cf26ebb7c4283d1e0d3076e72caca26969ffd8c24fd884589"
 }

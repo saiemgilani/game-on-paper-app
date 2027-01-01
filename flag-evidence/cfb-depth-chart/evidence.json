@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/team/61/roster": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/team/62/roster?season=2025": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/team/2390/roster?season=2014": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-depth-chart",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts, then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page. Off: the site's 404 and no link.",
  "manifest": {
@@ -166,8 +166,8 @@
    "routes": [
     {
      "route": "/team/61/roster",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2451.3421500000004,
+     "cls": 0,
+     "lcp_ms": 2212.02495,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -178,7 +178,7 @@
     {
      "route": "/team/62/roster?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2227.18395,
+     "lcp_ms": 2150.6412,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -188,8 +188,8 @@
     },
     {
      "route": "/team/2390/roster?season=2014",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2081.94315,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2142.90255,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -208,8 +208,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -222,7 +222,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,13 @@
 {
  "servedVersions": {
-  "/nba/game/401910232": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
-  ],
   "/nba/game/401909088": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-latest-strip",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the last five plays newest first with their WP change, beside a half court drawing the last few located shots with the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.",
  "manifest": {
@@ -21,7 +18,6 @@
    "wbb"
   ],
   "routes": [
-   "/nba/game/401910232",
    "/nba/game/401909088"
   ],
   "reads": [],
@@ -47,25 +43,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "not measured: no live NBA game on the schedule, only the final control was checked",
    "loads": [
-    {
-     "route": "/nba/game/401910232",
-     "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
-    },
-    {
-     "route": "/nba/game/401910232",
-     "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
-    },
     {
      "route": "/nba/game/401909088",
      "device": "mobile",
@@ -86,28 +65,17 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401910232: CLS 0.000, LCP 2686 ms; /nba/game/401909088: CLS 0.000, LCP 3194 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3357 ms",
    "routes": [
     {
-     "route": "/nba/game/401910232",
-     "cls": 0,
-     "lcp_ms": 2685.87875,
+     "route": "/nba/game/401909088",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3357.3237,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
-     "route": "/nba/game/401909088",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3193.9702500000008,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -128,8 +96,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -143,36 +111,12 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",
    "complete": true,
    "shots": [
-    {
-     "route": "/nba/game/401910232",
-     "surface": "preview",
-     "device": "mobile",
-     "path": "shots/nba-game-401910232/preview-mobile.jpg"
-    },
-    {
-     "route": "/nba/game/401910232",
-     "surface": "preview",
-     "device": "desktop",
-     "path": "shots/nba-game-401910232/preview-desktop.jpg"
-    },
-    {
-     "route": "/nba/game/401910232",
-     "surface": "public",
-     "device": "mobile",
-     "path": "shots/nba-game-401910232/public-mobile.jpg"
-    },
-    {
-     "route": "/nba/game/401910232",
-     "surface": "public",
-     "device": "desktop",
-     "path": "shots/nba-game-401910232/public-desktop.jpg"
-    },
     {
      "route": "/nba/game/401909088",
      "surface": "preview",
@@ -200,6 +144,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "c5d5797203a6d4adbdbb07ef802e4bc839213cf22b5a7fca29a229806f19d902"
+ "automated_state": "incomplete",
+ "verdict_digest": "32a9a676a8a3b02517cd15301dcca9ee493f5f681cfeaf854a991e81f7c2a4da"
 }

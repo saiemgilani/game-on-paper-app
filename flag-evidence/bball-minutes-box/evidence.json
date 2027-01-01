@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909279#minutes": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/wnba/game/401856890#minutes": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "bball-minutes-box",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "The player box for the minutes the reader picks (ACC-2026-0227), a panel on an NBA or WNBA final's page, counted from the plays and the shift chart's stints: it needs 'bball-shift-chart' on, and draws nothing when the count is far from the official box. Off: the page is today's.",
  "manifest": {
@@ -157,28 +157,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909279#minutes: CLS 0.008, LCP 3156 ms; /wnba/game/401856890#minutes: CLS 0.008, LCP 3207 ms",
+   "reason": "/nba/game/401909279#minutes: CLS 0.008, LCP 2867 ms; /wnba/game/401856890#minutes: CLS 0.008, LCP 3211 ms",
    "routes": [
     {
      "route": "/nba/game/401909279#minutes",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3155.8381,
+     "lcp_ms": 2867.452,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     },
     {
      "route": "/wnba/game/401856890#minutes",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3207.0871500000003,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 3211.49565,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -196,8 +196,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -208,7 +208,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

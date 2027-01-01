@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/against-the-spread": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/against-the-spread?season=2025&by=coach": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/against-the-spread?season=all&by=situation": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-betting-record",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread, utils/bettingRecord.ts). Results on a page only, as above. Off: a 404. Once Plus opens, team records stay free, and the coach and situation records are Plus's.",
  "manifest": {
@@ -138,8 +138,8 @@
    "routes": [
     {
      "route": "/against-the-spread",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2187.759,
+     "cls": 0,
+     "lcp_ms": 2295.9837000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,8 +149,8 @@
     },
     {
      "route": "/against-the-spread?season=2025&by=coach",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2302.6245,
+     "cls": 0,
+     "lcp_ms": 2401.7456999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -160,8 +160,8 @@
     },
     {
      "route": "/against-the-spread?season=all&by=situation",
-     "cls": 0,
-     "lcp_ms": 2169.07785,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2147.48265,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

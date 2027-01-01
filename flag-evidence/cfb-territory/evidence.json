@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/territory": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/territory?season=2025&week=0": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/territory?season=2025": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-territory",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "ACC-2026-0603: /territory, a map of who holds the country: each county starts with the nearest FBS stadium's team, and a win over another FBS team takes all the loser holds. A step a week since 2004, with that week's captures and a table of the holders.",
  "manifest": {
@@ -125,7 +125,18 @@
     {
      "route": "/territory",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2416.1159000000002,
+     "lcp_ms": 2361.3073749999994,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/territory?season=2025&week=0",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2225.7459999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -134,20 +145,9 @@
      "status": "pass"
     },
     {
-     "route": "/territory?season=2025&week=0",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2259.5894499999995,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
-     "status": "pass"
-    },
-    {
      "route": "/territory?season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2224.5522,
+     "cls": 0,
+     "lcp_ms": 2212.6846000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -168,8 +168,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -182,7 +182,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",

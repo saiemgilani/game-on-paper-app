@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/players/positions/qb": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/players/positions/lb?season=2025&conference=SEC": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/players/positions/wr?season=2023": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ],
   "/players/positions/k": [
-   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
   ]
  },
  "flag": "cfb-player-lists",
- "generated_at": "2027-01-01T02:18:53.979Z",
+ "generated_at": "2027-01-01T05:28:14.820Z",
  "base": "https://gameonpaper.com",
- "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
  "method": "production-preview",
  "summary": "Player lists by position (/players/positions/<key>): every FBS player at a position with school, conference and class filters, defenders and specialists included (utils/playerLists.ts). Once Plus launched a reader without it gets the first five rows and the Plus card, with no filter or sort. Off: a 404.",
  "manifest": {
@@ -177,29 +177,29 @@
     {
      "route": "/players/positions/qb",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2299.1299499999996,
+     "lcp_ms": 2303.203,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/players/positions/lb?season=2025&conference=SEC",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2343.8443499999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2223.861525,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/players/positions/wr?season=2023",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2295.8026,
+     "lcp_ms": 2304.728,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -210,12 +210,12 @@
     {
      "route": "/players/positions/k",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2174.9030000000002,
+     "lcp_ms": 2318.2605000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000022029362116062773,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -233,8 +233,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
    }
   },
   "E6": {
@@ -247,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T02:18:53.979Z"
+   "generated_at": "2027-01-01T05:28:14.820Z"
   },
   "E5": {
    "status": "n/a",
