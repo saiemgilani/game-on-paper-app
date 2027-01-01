@@ -5,6 +5,7 @@ import test from 'node:test';
 
 import { reconciliationDelivery } from './reconcile.mjs';
 import { classify, exercise } from './continuity.mjs';
+import { grantDispatcher, loadPortfolios } from './portfolio.mjs';
 import propagation from './propagation.mjs';
 import { client, sync } from './database.mjs';
 import { bundle, cookies, runtime } from './runtime.mjs';
@@ -102,7 +103,7 @@ test('regional preparation compares frozen copies and never releases either writ
         const right = await stores(east);
         const sessions = await stores(source);
         const row = {
-            run, phase: 'frozen', subject: a, erased: false, profile: seed(0).profile,
+            run, phase: 'frozen', grant_mode: false, subject: a, erased: false, profile: seed(0).profile,
             views: {}, entitlement: null, day: currentDay(), used: 97,
         };
         const tombstone = { ...row, subject: b, erased: true, used: 0 };
@@ -111,6 +112,7 @@ test('regional preparation compares frozen copies and never releases either writ
         for (const change of [{ run: randomUUID() }, { phase: 'active' }, { subject: b }]) {
             await assert.rejects(prepare(left, [{ ...row, ...change }, tombstone]), /manifest/);
         }
+        await assert.rejects(prepare(right, [{ ...row, grant_mode: undefined }, tombstone]), /grant-aware/);
         await assert.rejects(prepare(right, [{ ...row, used: null }, tombstone]), /Incomplete/);
         await assert.rejects(prepare({ ...left, r2: {
             put() { throw new Error('interruption'); },
@@ -423,4 +425,182 @@ test('continuity rejects mismatched accounts, partial responses and unscoped tar
     await assert.rejects(exercise({ GOP_STAGE_MODE: 'synthetic', GOP_STAGE_PROJECT: 'test',
         GOP_STAGE_BRANCH: 'test', GOP_STAGE_RUN: randomUUID() }, [a, b], 1, 12), /Invalid exercise/);
     await assert.rejects(exercise({}, [a, b], 1), /Invalid exercise/);
+});
+
+
+// Use new clients per call. Neon HTTP clients have a per-operation deadline.
+const purchase = (subject, product, extra = {}) => ({
+    source: (['plus', 'analyst', 'pro'].includes(product) ? 'card:' : 'invoice:') + subject + ':' + id(),
+    product, revision: 1, expires: Math.floor(Date.now() / 1000) + 3600, canceled: false, ...extra,
+});
+
+function observeGrant(worker, run, subject, grant, payment = 'paid', secret = signing) {
+    const ts = Math.floor(Date.now() / 1000);
+    const body = { type: 'fixture.grant', livemode: false, actor: subject, run, grant, payment };
+    const mac = createHmac('sha256', secret).update(ts + '.' + JSON.stringify(body)).digest('hex');
+    return call(worker, null, 'POST /grant', body, { 'Stripe-Signature': 't=' + ts + ',v1=' + mac });
+}
+
+test('grant intake requires a signed, paid observation for this run', async () => {
+    const run = randomUUID();
+    const worker = runtime(script, { STAGE: 'synthetic', STORE: 'neon', RUN: run, SIGNING: signing }, true);
+    const grant = purchase(a, 'pro');
+    try {
+        assert.equal((await observeGrant(worker, run, a, grant, 'paid', key)).status, 400);
+        assert.equal((await observeGrant(worker, run, a, grant, 'open')).status, 400);
+        assert.equal((await observeGrant(worker, randomUUID(), a, grant)).status, 400);
+        const row = { actor: a, name: 'Synthetic A', day: currentDay(), used: 0, grants: [grant] };
+        await assert.rejects(loadPortfolios(null, run, [{ ...row, actor: b }]), /manifest/);
+        await assert.rejects(loadPortfolios(null, run, [row, row]), /manifest/);
+        await assert.rejects(loadPortfolios(null, run, [{ ...row, grants: [grant, grant] }]), /manifest/);
+    } finally {
+        await worker.dispose();
+    }
+});
+
+test('independent grant fleet preserves purchase ownership through load, concurrency and rollback', {
+    skip: process.env.GOP_STAGE_MODE !== 'synthetic',
+}, async () => {
+    const env = process.env;
+    const admin = () => client(env.GOP_STAGE_HOST, 'gop_migrate11', env.GOP_STAGE_OPERATOR);
+    const [guard] = await admin()`select current_setting('neon.project_id') as project,
+        current_setting('neon.branch_id') as branch, current_user as role,
+        has_table_privilege('gop_worker11','gop_stage.grants','select') as direct,
+        has_function_privilege('gop_worker11','gop_stage.observe(uuid,text,jsonb)','execute') as mutate,
+        has_function_privilege('gop_billing11','gop_stage.handoff(uuid,uuid,text[])','execute') as promote`;
+    assert.deepEqual(guard, { project: env.GOP_STAGE_PROJECT, branch: env.GOP_STAGE_BRANCH,
+        role: 'gop_migrate11', direct: false, mutate: false, promote: false });
+
+    const run = randomUUID(), next = randomUUID();
+    const boundary = Math.floor(Date.now() / 1000) + 1800;
+    const plus = purchase(a, 'plus', { expires: boundary + 30 });
+    const pro = purchase(a, 'pro', { expires: boundary + 20 });
+    const seat = purchase(a, 'program', { scope: 'Synthetic A', expires: boundary + 10 });
+    const addon = purchase(a, 'portal', { parent: seat.source, expires: boundary });
+    const expired = purchase(a, 'dossier', { parent: seat.source, expires: 1 });
+    const agency = purchase(b, 'agency', { scope: 'Synthetic B' });
+    const dossier = purchase(b, 'dossier', { parent: agency.source });
+    const analyst = purchase(c, 'analyst');
+    const records = [[addon, seat, pro, plus, expired], [agency, dossier], [analyst], []]
+        .map((grants, i) => ({ grants, actor: actors[i], name: 'Synthetic ' + 'ABCD'[i], day: currentDay(), used: 0 }));
+    const blocked = new Set();
+    const spawn = (batch, i) => runtime(script, {
+        STAGE: 'synthetic', STORE: 'neon', COOKIE: key, SIGNING: signing,
+        RUN: batch, HOST: env.GOP_STAGE_HOST, WORKER: env.GOP_STAGE_WORKER, BILLING: env.GOP_STAGE_BILLING,
+    }, () => blocked.has(i));
+    const fleet = [0, 1, 2].map(i => spawn(run, i));
+    const tier = async (worker, subject) => {
+        const response = await call(worker, subject);
+        assert.equal(response.status, 200);
+        return response.data.access;
+    };
+    try {
+        const invalid = { ...addon, parent: agency.source };
+        await assert.rejects(loadPortfolios(admin(), run, [{ ...records[0], grants: [seat, invalid] }]), /invalid grant import/);
+        await loadPortfolios(admin(), run, records);
+        // Check exact expiry boundaries without sleeping or changing the database clock.
+        const projections = await admin()`select value->>'tier' as tier, value->'addons' as extras
+            from (select i, gop_stage.effective(${run},${a},to_timestamp(${boundary}::bigint+i)) as value
+                from unnest(array[-1,0,10,20,30]) i) steps order by i`;
+        assert.deepEqual(projections, [
+            { tier: 'program', extras: ['portal'] }, { tier: 'program', extras: null },
+            { tier: 'pro', extras: null }, { tier: 'plus', extras: null }, { tier: null, extras: null },
+        ]);
+        const [left, middle, right] = fleet;
+        assert.deepEqual((await tier(left, a)).addons, ['portal']);
+        assert.deepEqual((await tier(middle, b)).addons, ['dossier']);
+        assert.equal((await tier(right, c)).tier, 'analyst');
+        assert.equal((await call(left, d, 'POST /export')).status, 403);
+        assert.equal((await deliver(left, event(a, 1))).status, 409);
+        assert.equal((await observeGrant(middle, run, b, seat)).status, 400);
+        assert.equal((await observeGrant(right, run, a, { ...seat, scope: 'Synthetic B', revision: 2 })).status, 409);
+        const stale = { Cookie: 'gop_pro=' + await mintProCookie(c + '@example.invalid', key, Math.floor(Date.now() / 1000) - 60) };
+        for (const worker of fleet) {
+            await (await stores(worker)).kv.put('pro:since:' + c + '@example.invalid', String(Math.floor(Date.now() / 1000) - 30));
+            assert.equal((await call(worker, c, 'GET /me', null, stale)).status, 401);
+        }
+        const grants = [seat, agency, analyst];
+        const dispatch = grantDispatcher();
+        for (let n = 1; n <= 36; n++) {
+            // Each worker receives signed sessions, billing and metered work for different actors.
+            const outcomes = await Promise.all(grants.map(async (grant, i) => {
+                const actor = actors[i];
+                const [read, charge, bill] = await Promise.all([
+                    call(fleet[i], actor),
+                    call(fleet[(i + 1) % 3], actor, 'POST /export'),
+                    dispatch(() => observeGrant(fleet[(i + 2) % 3], run, actor, { ...grant, revision: n + 1 })),
+                ]);
+                return [read.status, read.data.profile?.name, read.data.access?.tier, charge.status, bill.status];
+            }));
+            assert.deepEqual(outcomes, grants.map((g, i) => [200, records[i].name, g.product, 200, 201]));
+            if (n === 18) {
+                blocked.add(0);
+                assert.deepEqual(await call(left, a, 'POST /export'), { status: 503, data: {} });
+                assert.equal((await call(middle, a)).data.used, n);
+                blocked.clear();
+                assert.equal((await call(left, a)).data.used, n);
+            }
+        }
+        assert.equal((await observeGrant(left, run, a, { ...seat, revision: 36 })).status, 409);
+        assert.equal((await observeGrant(right, run, a, { ...seat, revision: 37, expires: 1 })).status, 409);
+        assert.equal((await observeGrant(left, run, b, { ...dossier, revision: 2, parent: seat.source })).status, 400);
+        const cancel = (grant, revision) => ({ ...grant, canceled: true, revision });
+        assert.equal((await observeGrant(left, run, a, cancel(seat, 38))).status, 201);
+        assert.equal((await observeGrant(right, run, a, cancel(seat, 38))).status, 200);
+        assert.equal((await observeGrant(middle, run, a, { ...seat, revision: 39 })).status, 409);
+        assert.equal((await tier(middle, a)).tier, 'pro');
+        assert.deepEqual((await tier(right, a)).addons, []);
+        assert.equal((await observeGrant(right, run, b, cancel(dossier, 2))).status, 201);
+        assert.deepEqual((await tier(left, b)).addons, []);
+        assert.equal((await call(right, c, 'DELETE /me')).status, 200);
+        assert.equal((await observeGrant(left, run, c, { ...analyst, revision: 38 })).status, 404);
+        await freeze(admin(), run);
+        assert.equal((await observeGrant(left, run, a, cancel(pro, 2))).status, 503);
+        await assert.rejects(restore(admin(), run, actors, null, null), /grant-aware/);
+        await assert.rejects(admin()`select gop_stage.handoff(${run},${next},${[a, b]})`, /invalid frozen/);
+        assert.equal((await call(left, a)).status, 503);
+        // Copy and verify revocation watermarks while both sides are sealed.
+        const returned = spawn(next, 3);
+        fleet.push(returned);
+        for (const source of [left, middle, right]) {
+            await copyRevocations(actors, await stores(source), await stores(returned));
+        }
+        assert.equal((await call(returned, a)).status, 503);
+        await admin()`select gop_stage.handoff(${run},${next},${actors})`;
+        assert.equal((await call(middle, a, 'POST /export')).status, 503);
+        assert.equal((await call(returned, c)).status, 404);
+        assert.equal((await call(returned, c, 'GET /me', null, stale)).status, 401);
+        assert.equal((await call(returned, a)).data.used, 36);
+        assert.equal((await call(returned, b)).data.used, 36);
+        assert.equal((await tier(returned, b)).tier, 'agency');
+        assert.deepEqual((await tier(returned, b)).addons, []);
+        assert.equal((await observeGrant(returned, next, a, { ...seat, revision: 40 })).status, 409);
+        assert.equal((await observeGrant(returned, next, a, cancel(pro, 2))).status, 201);
+        assert.equal((await tier(returned, a)).tier, 'plus');
+        assert.equal((await observeGrant(returned, next, a, cancel(plus, 2))).status, 201);
+        assert.equal(await tier(returned, a), null);
+        assert.equal((await call(returned, a, 'POST /export')).status, 403);
+    } finally {
+        await Promise.allSettled(fleet.map(w => w.dispose()));
+        await admin()`delete from gop_stage.runs where id in (${run},${next})`;
+    }
+});
+
+test('a single dispatcher limits concurrent billing and releases slots on failure', async () => {
+    const dispatch = grantDispatcher();
+    const barrier = Promise.withResolvers();
+    let attempts = 0;
+    const pending = Array.from({ length: 6 }, (_, index) => dispatch(async () => {
+        attempts++;
+        await barrier.promise;
+        if (index === 0) throw new Error('Failed delivery');
+        return index;
+    }));
+    await assert.rejects(dispatch(() => null), /queue full/);
+    assert.equal(attempts, 2);
+    barrier.resolve();
+    const results = await Promise.allSettled(pending);
+    assert.equal(results[0].status, 'rejected');
+    assert.deepEqual(results.slice(1).map(r => r.value), [1, 2, 3, 4, 5]);
+    assert.equal(attempts, 6);
 });

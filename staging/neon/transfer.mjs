@@ -111,7 +111,7 @@ export async function freeze(sql, run) {
 
 export async function restore(sql, run, actors, target, sessionSource) {
     manifest(actors);
-    const rows = await sql`select a.run,r.phase,subject,profile,views,entitlement,erased,used,day::text as day
+    const rows = await sql`select a.run,r.phase,a.grant_mode,subject,profile,views,entitlement,erased,used,day::text as day
         from gop_stage.accounts a join gop_stage.runs r on r.id=a.run
         where a.run=${run} and r.phase='frozen'`;
     await prepareReturn(run, actors, rows, target, sessionSource);
@@ -129,6 +129,7 @@ export async function prepareReturn(run, actors, rows, target, sessionSource) {
         || rows.some(row => row.run !== run || row.phase !== 'frozen' || !actors.includes(row.subject))) {
         throw new Error('Frozen manifest mismatch');
     }
+    if (rows.some(row => row.grant_mode !== false)) throw new Error('Independent grants require a grant-aware target');
     if (rows.some(row => typeof row.erased !== 'boolean' || !Number.isInteger(row.used)
         || row.used < 0 || row.used > 100 || !/^\d{4}-\d\d-\d\d$/.test(row.day)
         || !row.profile || !row.views || row.entitlement === undefined)) {

@@ -1,18 +1,18 @@
 # GoP account Worker rehearsal
 
-This standalone Worker tests a single GoP Plus, Analyst or Pro card subscription per synthetic user. It runs on local workerd with ephemeral KV and R2 and an opt-in, dedicated Neon project. There is no deploy configuration. Do not run it against customer data or a shared database. It uses the GoP cookie verifier, session revocation check, profile parser, billing reducer, subscription views and existing KV/R2 readers. No real email, Stripe, SDV, processor, sports API, DNS or Cloudflare account is needed.
+This standalone Worker tests the single-card path and a separate purchase ledger for synthetic GoP accounts. It runs on local workerd with ephemeral KV and R2 and an opt-in, dedicated Neon project. There is no deploy configuration. Do not run it against customer data or a shared database. It uses the GoP cookie verifier, session revocation check, profile parser, billing reducer, subscription views and existing KV/R2 readers. No real email, Stripe, SDV, processor, sports API, DNS or Cloudflare account is needed.
 
 ## Run
 
-Use Node 24. Install the locked dependencies with npm ci in astro and in staging/neon. Run npm test here for offline contracts. The paired tests are skipped unless GOP_STAGE_MODE is synthetic.
+Use Node 24. Install the locked dependencies with npm ci in astro and in staging/neon. Run npm test here for offline contracts. The hosted tests are skipped unless GOP_STAGE_MODE is synthetic.
 
-For the paired test, provision a dedicated Neon project in the supported US East region. Create gop_migrate11 as the non-inheriting owner of the empty gop_stage schema. Create gop_worker11 and gop_billing11 as separate non-inheriting roles without administrative or schema privileges. Apply schema.sql once as the owner. Use disposable credentials. Restrict access to the runner.
+For the hosted tests, provision a dedicated Neon project in the supported US East region. Create gop_migrate11 as the non-inheriting owner of the empty gop_stage schema. Create gop_worker11 and gop_billing11 as separate non-inheriting roles without administrative or schema privileges. Apply schema.sql once as the owner over a direct connection. The HTTP runner uses the transaction pool for its queries. Use disposable credentials. Restrict access to the runner.
 
 Pass GOP_STAGE_HOST (direct endpoint hostname), GOP_STAGE_PROJECT (expected project ID), GOP_STAGE_BRANCH (expected branch ID), GOP_STAGE_OPERATOR, GOP_STAGE_WORKER and GOP_STAGE_BILLING through the isolated runner's secret store. Set GOP_STAGE_MODE to synthetic. Run npm test. The operator password stays in Node. The Worker has separate execution-only credentials for account requests and signed test subscription changes. Local egress is limited to Neon SQL in the configured region. Both legacy instances run offline. The signing key and cookie key are random per run.
 
-Inspect the test result and confirm that gop_stage.runs, accounts and events are empty. A failed or killed process may leave an isolated run behind. Inspect its ID and phase before removing that run as owner. Disable the temporary logins and remove their passwords at the end of the rehearsal.
+Inspect the test result and confirm that gop_stage.runs, accounts, grants and events are empty. A failed or killed process may leave an isolated run behind. Inspect its ID and phase before removing that run as owner. Disable the temporary logins and remove their passwords at the end of the rehearsal.
 
-## Switch and rollback
+## Single-card switch and rollback
 
 1. Stop legacy writes and sign-in changes. Transfer the session invalidation timestamps and load the complete fixture manifest in one database transaction. A signed-out session must remain invalid. Reject unsupported snapshots.
 2. Activate Neon as the only account writer. Check profile changes, signed billing events, cancellation, erasure and the UTC daily export allowance. A database failure returns an error. It never selects an older store.
@@ -25,7 +25,7 @@ These fixtures use one operator, a local KV namespace and a local R2 bucket. The
 
 Use two dedicated hosts, each with an independent workerd instance and fresh, offline KV and R2 bindings. Pin the same synthetic run and cookie key on both hosts. Keep the SQL owner off both Workers. Exercise concurrent exports against three remaining slots, a remote profile update, a stale cookie and an erasure.
 
-1. Stop sign-ins, drain requests and freeze the run as above. Confirm stale writes return 503 on both hosts. Query the joined rows in restore once on the coordinator. Keep the same serialized rows for all replicas.
+1. Stop sign-ins, drain requests and freeze the run as above. Confirm stale writes return 503 on both hosts. Query the joined rows in restore once on the coordinator, including the explicit grant_mode flag. Keep the same serialized rows for all replicas.
 2. On each host, call prepareReturn(run, actors, rows, target, sessionSource) with RETURN_RUN set on the offline Worker. Inject an interrupted copy and verify both rollback Workers still reject writes. Retry against the same frozen rows. Compare both returned digests, including sign-out timestamps. Keep both targets sealed on any mismatch.
 3. One trusted operator checks that both receipts match and performs the conditional frozen-to-returned update in restore exactly once. After one successful update, set fixture:returned to the run ID on the designated target alone. Never run restore independently on each host. If publication is ambiguous, stop and inspect the selected target. Keep the standby offline after new writes.
 4. Verify quota, sign-out, profile and erasure behavior with Neon offline on the destination. Repeat with fresh fixtures and the other region as primary. Remove test bindings, runs and hosts and disable temporary logins.
@@ -51,10 +51,26 @@ To test managed propagation separately, use propagation.mjs on a disposable Work
 
 Use continuity.mjs from an isolated Node runner. Call exercise(env, actors, seconds) with only GOP_STAGE_MODE=synthetic, GOP_STAGE_HOST, GOP_STAGE_PROJECT, GOP_STAGE_BRANCH, GOP_STAGE_RUN and GOP_STAGE_WORKER. Supply the two active fixture subjects in order. Their profile names must be Synthetic A and Synthetic B, each with unexpired Plus and one export today. Avoid a UTC day rollover. The local Worker calls Neon over HTTP and reads each account with a distinct signed cookie. Neither billing nor operator access belongs in this process.
 
-Program and Agency seats, add-ons, multiple views and combined subscriptions cannot be represented by one subscription and expiry. The contracts check legacy renewals, cancellation ownership and scope changes, then require both the importer and billing role to reject unsupported combinations without partial writes. Keep those accounts out of any migration until separate grants can be preserved. Existing synthetic schemas must replace only gop_stage.sync from schema.sql as the migration role, preserving the existing execution grants.
+The single-card path still rejects mixed purchases. Do not infer the missing source records from one row. For the independent grant test, use a fresh empty staging schema. For an existing empty pilot, the owner can instead apply the new grant section, replace request and sync and apply the final revocations and grants together in one transaction after confirming the installed function definitions match the prior version. Never do this with active runs.
+
+## Independent grants and three Workers
+
+Use the operator-only loadPortfolios helper with a complete trusted synthetic journal. Each fixture supplies its subject, synthetic profile name, UTC quota day, usage and full set of purchases including cancellations. This is an explicit import contract. It cannot reconstruct billing history or session state from legacy keys. An invalid grant rolls back the entire batch.
+
+Each source belongs to exactly one subject. Cards cover Plus, Analyst or Pro. Invoices cover a named Program or Agency seat or an add-on attached to a specific purchase. Changes have strictly increasing per-source revisions. Exact retries are idempotent. Cancellation is terminal. Changes in scope or product require a new source. A signed test observation binds the run and actor to the grant. The synthetic signing key represents a trusted fixture issuer. There is no payment-provider connection.
+
+The read path chooses the highest live tier, then the later expiry and finally a stable source ID. It never extends a higher tier with a cheaper purchase. Only the winning purchase supplies scope and add-ons. This deterministic tie rule is for rehearsal. It does not combine competing team or agency scopes.
+
+The connected fleet test starts three local Workers with separate cookie checks and KV stores. One trusted test dispatcher limits the whole run to two concurrent grant deliveries and four queued. The bound is local to that dispatcher. Multiple independent senders would need shared admission control and a durable receipt queue. No automatic write retries are permitted. The test exercises signed cookie validation and revocation, without a hosted sign-in provider.
+
+For a grant-aware rollback, freeze the run and block all sign-ins. Prepare an inaccessible destination with a fresh run ID. Merge the session revocation watermarks from every source before activation. Call gop_stage.handoff as the operator with the complete subject array including erasures. The transaction compares the frozen account and purchase rows before switching the only active writer. A failure keeps the source frozen. This tests a fresh run on the same database. Returning to an old single-card Worker or a flattened KV copy would lose purchase ownership and is blocked. An older independent backup must be quarantined and reconciled before access is restored.
 
 Use two **distinct synthetic accounts**. With an operator outside the reader process, commit exactly one metered request per account. Run 120 seconds uninterrupted, then use fresh fixtures for another run with a console restart of the dedicated staging compute. Verify the project, branch and absence of unrelated sessions first. Never restart a shared service.
 
 By default eight readers split the two identities evenly, each starting at most once per 800 ms. Pass 4 as the fourth argument to compare four readers at a 400 ms interval. Both target ten reads per second. Slow requests reduce throughput. Capture stdout as JSON lines with completion time (Unix ms), result and elapsed ms. Count every unavailable response separately. Reject any unexpected response or reader failure. Record backend counts by role and the server start timestamp periodically from an independent connection. Sampling can miss spikes. Compare the busiest sample to each role's own connection limit, not the database maximum.
 
 Before declaring recovery, verify the server start timestamp changed, both identities again return the right data, and one new metered request per identity takes each counter to exactly two. Do not retry an ambiguous write. Remove only the new fixtures, disable the test logins, clear their passwords and check session counts. A console restart exercises reconnection on the same endpoint. It does not simulate an availability-zone outage or demonstrate automatic failover.
+
+## Automatic failover evidence still required
+
+Use a provider-supported test on an isolated project when available. Require independent provider evidence that the writer moved between distinct availability zones without manual promotion. Record the writer identity, zone and timestamp before and after the event. Keep the old writer fenced. Verify reconnects from each client, an acknowledged write, no duplicate charge after an interrupted transaction, rejection of revoked access and a new write on the surviving writer. Reconcile uncertain write outcomes before reopening writes. A manual restart, local connection loss or same-database handoff alone cannot pass this check.

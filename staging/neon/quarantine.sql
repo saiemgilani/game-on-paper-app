@@ -17,6 +17,11 @@ begin
         then raise exception 'wrong backup run'; end if;
     update gop_stage.runs set phase='frozen' where id=expected_run;
     -- A stale grant or billing replay must never reactivate a restored actor.
+    -- Earlier single-subscription archives predate the independent grants table.
+    if to_regclass('gop_stage.grants') is not null then
+        lock table gop_stage.grants in access exclusive mode;
+        delete from gop_stage.grants;
+    end if;
     update gop_stage.accounts set entitlement=null,paid_until=null,views='{}',ended=true;
     delete from gop_stage.events where subject=any(deleted);
     update gop_stage.accounts set erased=true,profile='{}',used=0,watermark=0

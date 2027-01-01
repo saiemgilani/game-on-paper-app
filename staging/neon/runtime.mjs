@@ -41,7 +41,7 @@ export function runtime(script, bindings, offline = false) {
         compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
         kvNamespaces: ['SESSION'], r2Buckets: ['PRO_BUCKET'], bindings,
         outboundService: async request => {
-            if (offline || request.url !== 'https://api.c-17.us-east-1.aws.neon.tech/sql'
+            if ((typeof offline === 'function' ? offline() : offline) || request.url !== 'https://api.c-17.us-east-1.aws.neon.tech/sql'
                 || request.method !== 'POST') return new Response(null, { status: 503 });
             const headers = Object.fromEntries([...request.headers].filter(([k]) =>
                 k.toLowerCase().startsWith('neon-') || k.toLowerCase() === 'content-type'));

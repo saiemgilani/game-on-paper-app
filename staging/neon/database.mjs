@@ -6,7 +6,10 @@ export function client(host, role, password) {
         || !password || !['gop_worker11', 'gop_billing11', 'gop_migrate11'].includes(role)) {
         throw new Error('Dedicated staging credentials required');
     }
-    const url = 'postgresql://' + role + ':' + encodeURIComponent(password) + '@' + host + '/neondb';
+    // All HTTP calls are transaction-scoped. Schema installation stays on a separate direct connection.
+    const endpoint = host.includes('-pooler.')
+        ? host : host.replace('.c-', '-pooler.c-');
+    const url = 'postgresql://' + role + ':' + encodeURIComponent(password) + '@' + endpoint + '/neondb';
     return neon(url, { fetchOptions: { redirect: 'manual', signal: AbortSignal.timeout(12000) } });
 }
 
@@ -22,4 +25,11 @@ export async function sync(env, actor, args) {
     const [row] = await sql`select gop_stage.sync(
         ${env.RUN}, ${actor}, ${JSON.stringify(args)}::jsonb) as result`;
     return row.result;
+}
+
+export async function observe(env, actor, grant) {
+    const sql = client(env.HOST, 'gop_billing11', env.BILLING);
+    const [row] = await sql`select gop_stage.observe(
+        ${env.RUN}, ${actor}, ${JSON.stringify(grant)}::jsonb) as status`;
+    return row.status;
 }
