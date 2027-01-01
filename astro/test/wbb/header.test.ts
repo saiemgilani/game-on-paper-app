@@ -114,6 +114,7 @@ describeBballNav('wbb', {
         'bball-player-rank-table': [],
         'bball-timeout-habits': [],
         'bball-best-stretches': [],
+        'bball-multi-year-impact': [],
         'bball-shot-defense': [],
         'game-finder': [
             '  Game Finder /wbb/games/find',

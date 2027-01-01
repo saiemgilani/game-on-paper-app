@@ -21,6 +21,7 @@ describeBballNav('nba', {
         '  Ratings by Date /nba/players/ratings',
         '  Shot Defense /nba/players/shot-defense',
         '  Best Stretches /nba/players/stretches',
+        '  Multi-Year Impact /nba/players/multi-year',
         '  Recent Form /nba/leaders',
         '  Career Leaders /nba/all-time/players/pts',
         '  # Teams',
@@ -130,6 +131,7 @@ describeBballNav('nba', {
         'bball-player-rank-table': ['  Player Ranks /nba/players/ranks'],
         'bball-timeout-habits': ['  Timeout Habits /nba/teams/timeouts?view=coaches'],
         'bball-best-stretches': ['  Best Stretches /nba/players/stretches'],
+        'bball-multi-year-impact': ['  Multi-Year Impact /nba/players/multi-year'],
         'bball-shot-defense': ['  Shot Defense /nba/players/shot-defense'],
         'game-finder': [
             '  Game Finder /nba/games/find',

@@ -1382,7 +1382,7 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isFeatureEnabled('bball-war', on({ 'gop-plus': false }))).toBe(true); // gop-plus off: today's page
         expect(isFeatureEnabled('bball-war', { ...on({ 'bball-war': false }), plus: { tier: 'plus' } })).toBe(false); // its own flag still rules
         expect(isFeatureEnabled('nba', on())).toBe(true); // the league and the free sections stay free
-        expect(BBALL_PLUS_FLAGS.size).toBe(30); // 'bball-league-minutes' and 'bball-garbage-free' (2026-12-31); 'bball-career-chart' and 'bball-win-profile' (2026-12-30); 'bball-projected-box' (ACC-2026-0426); 'bball-lineup-finder' and 'bball-player-table' (ACC-2026-0463, 0512); 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus"); 'wnba-current-impact' (NM-0407); 'wnba-play-styles' (NM-0406)
+        expect(BBALL_PLUS_FLAGS.size).toBe(31); // 'bball-multi-year-impact', 'bball-league-minutes' and 'bball-garbage-free' (2026-12-31); 'bball-career-chart' and 'bball-win-profile' (2026-12-30); 'bball-projected-box' (ACC-2026-0426); 'bball-lineup-finder' and 'bball-player-table' (ACC-2026-0463, 0512); 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus"); 'wnba-current-impact' (NM-0407); 'wnba-play-styles' (NM-0406)
         expect(BBALL_PLUS_FLAGS.has('wnba-play-styles'), 'the WNBA chip is Plus-gated like the NBA one').toBe(true);
         expect(BBALL_PLUS_FLAGS.has('game-finder'), 'the finder is a Plus page of its own, not a section').toBe(false);
         expect(BBALL_PLUS_FLAGS.has('wnba-current-impact')).toBe(true);
@@ -1396,6 +1396,8 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         const live = (flags: string[]) => (f: string) => flags.includes(f);
         const q = (s = '') => new URLSearchParams(s);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba', 'bball-league-shots']))).toBe(true);
+        expect(isBasketballPlusPage('/nba/players/multi-year', q(), live(['nba', 'bball-multi-year-impact']))).toBe(true);
+        expect(isBasketballPlusPage('/nba/players/multi-year', q(), live(['nba'])), 'its flag off: the 404, never a sale').toBe(false);
         expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba', 'bball-playoff-scorers']))).toBe(true);
         expect(isBasketballPlusPage('/nba/series/scorers', q('season=2026'), live(['nba', 'bball-playoff-scorers'])), 'one postseason is free').toBe(false);
         expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba'])), 'off: its 404').toBe(false);

@@ -190,6 +190,7 @@ const BASKETBALL: readonly SiteSection[] = [
         { label: 'Player stats', tabs: [
             board('Impact', 'impact', [], PROS), tab('Blended rating', '/players/rating', 'bball-blended-rating', COLLEGE), tab('Ranks', '/players/ranks', 'bball-player-rank-table'), tab('Skill scores', '/players/skills', 'bball-skills', NBA),
             tab('Shot defense', '/players/shot-defense', 'bball-shot-defense', NBA),
+            tab('Multi-year impact', '/players/multi-year', 'bball-multi-year-impact', NBA),
             tab('Career', '/all-time/players/pts', 'bball-all-time'), board('Impact', 'impact', [], COLLEGE),
             tab('Ratings by date', '/players/ratings', ['bball-past-ratings', 'bball-current-impact'], NBA), tab('Ratings by date', '/players/ratings', ['bball-past-ratings', 'wnba-current-impact'], ['wnba']),
             board('Wins above replacement', 'value', ['bball-war-boards']), board('Shot making', 'poe', ['bball-war-boards']),

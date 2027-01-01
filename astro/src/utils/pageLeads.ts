@@ -122,6 +122,7 @@ const BASKETBALL: Leads = {
     '/players/ratings': "Every player's daily rating as it stood on a past date, and where it is now.",
     '/players/skills': 'Ten skills for every regular player, scored from tracking and hustle numbers.',
     '/players/shot-defense': 'What shooters make against each defender, set against what they usually make.',
+    '/players/multi-year': 'How much each player has helped over several seasons at once, with the margin of error.',
     '/players/stretches': "The best five straight seasons of each player's career.",
     '/leaders': 'Who is shooting best over the last few games.',
     '/all-time/players/*': 'The {league} career leaders, by the stat you pick.',
