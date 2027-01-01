@@ -1116,6 +1116,6 @@ export const football = {
     'nfl-live-cpoe': 'preview',
     // ACC-2026-0569: college football availability reports (/availability, utils/availability.ts): who each team listed before its game, as its
     // conference published it through HD Intelligence, read from the public report pages and kept in KV. It names college students and the
-    // source gives no license, so making it public is the owner's own decision. Free. Off: a 404 and no read.
-    'cfb-availability': 'preview',
+    // source gives no license, so it is public on the owner's own decision (2026-12-31). Free. Off: a 404 and no read.
+    'cfb-availability': 'on',
 } as const satisfies Record<string, FeatureState>;
