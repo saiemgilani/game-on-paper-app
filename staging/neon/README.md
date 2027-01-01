@@ -88,3 +88,21 @@ Compare a complete synthetic ledger with `select gop_stage.reconcile_purchases(:
 Run a bounded drain at runner startup and periodically during a rehearsal. An empty batch can also mean another runner holds a lock. Check pending counts and the oldest queued_at before stopping. Investigate persistent errors instead of dropping jobs. No scheduler, payment integration or production connection is installed.
 
 Pass the expected manifest as a nonempty JSON array, independently of the database under test. The read-only operator check reports missing, unexpected, changed and pending counts. Require four zeros at a quiet checkpoint and review rejected deliveries separately. A count match alone cannot establish that a real provider export is complete. Keep customer migration off.
+
+## Timed recovery and export rehearsal
+
+Use a dedicated empty synthetic branch. Start with the staging setup above and provide the exact expected project and branch IDs. The standalone runner uses GOP_STAGE_MODE=synthetic, the active fixture run in GOP_STAGE_RUN and the staging billing credential. Keep migration and account credentials out of its environment. Run `node schedule.mjs` with `GOP_STAGE_TICKS` between 1 and 120. Each tick processes up to four jobs, with a one-second delay after each completed tick. The finite process leaves no background service installed. Use a supervisor outside the application for repeated runs.
+
+The runner exits unsuccessfully on a rejected delivery or transport error. Counts describe completed calls only. A busy slot can look idle. Check the queue as the operator after each run. Alert on a missing heartbeat, unresolved rejection or increasing age of the oldest pending delivery. Stop admission before the final comparison. A zero exit status alone cannot clear the gate.
+
+For the automated exercise, set `GOP_STAGE_GATES=synthetic` and supply `GOP_STAGE_SKUS` as a JSON array of the complete active recurring lookup keys from the test catalog. Run `node --test gates.test.mjs`. The operator test starts and stops a runner, queues work over at least 90 seconds without it, then launches a fresh process. It intentionally omits a cancellation. Require the independent check to detect the discrepancy after the queue drains, then apply the missing delivery and require all four comparison counts to be zero. The test uses disposable fixtures and cleans up only its own records. Verify role and session cleanup separately.
+
+### Export boundary
+
+Use readJournal(pages, sources, snapshot) in journal.mjs before the operator comparison. Use every independent card and invoice source as the roster, including expired and canceled grants. Keep parent and scope on the corresponding purchases. The independent-grant reader does not accept flattened accounts. Supply nonempty numbered pages with one synthetic snapshot ID, livemode false and a final has_more false. Obtain the independent control roster before pagination. Compare at a fixed cutoff. Never build the roster from the destination database. The fixture simulates normalized records and tests the comparator. It cannot prove completeness of an external provider export.
+
+Before testing provider deliveries, verify a dedicated sandbox has no destinations pointing to a live service. Do not change shared webhook settings. Keep migration blocked until the complete external record set, including terminal changes and late events, has passed reconciliation.
+
+### Provider recovery evidence
+
+Record both writer IDs and availability zones from provider evidence, the operation time and cause, fencing of the first writer, a reconnect from each client and a successful new write. Check retained usage, revoked access and all ambiguous deliveries against the independent journal. A previous promotion or a queue restart does not prove automatic cross-zone compute failover. See [Neon high availability](https://neon.com/docs/introduction/high-availability) and [the provider roadmap](https://neon.com/docs/introduction/roadmap).
