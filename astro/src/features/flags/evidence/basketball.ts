@@ -235,14 +235,14 @@ export const basketball = {
     },
     'bball-networks': {
         leagues: BB, routes: ['/nba/teams/networks?team=1610612760&season=2026', '/wnba/teams/networks?team=1611661319&season=2026', '/mbb/teams/networks?team=150&season=2026'],
-        reads: [...games(['schedule', 'pbp']), ...stats(['shot_season_players']), ...games(['player_crosswalk'], PRO)], prs: [1284],
+        reads: [...games(['schedule', 'pbp']), ...stats(['shot_season_players']), ...games(['player_crosswalk'], PRO)], prs: [1286],
     },
     'bball-league-minutes': {
-        leagues: ['nba'], routes: ['/nba/players/minutes', '/nba/players/minutes?team=1610612760&sort=change'], reads: stats(['projected_box'], ['nba']), prs: [1284],
+        leagues: ['nba'], routes: ['/nba/players/minutes', '/nba/players/minutes?team=1610612760&sort=change'], reads: stats(['projected_box'], ['nba']), prs: [1286],
     },
     'bball-garbage-free': {
         leagues: BB, routes: ['/nba/teams/garbage-time?season=2026', '/nba/team/1610612738?season=2026&garbage=out', '/mbb/teams/garbage-time?season=2026'],
-        reads: stats(['situational_team', 'situational_player', 'situational_lineup']), prs: [1284],
+        reads: stats(['situational_team', 'situational_player', 'situational_lineup']), prs: [1286],
     },
     'bball-rotation-minutes': {
         leagues: BB, routes: ['/nba/teams/rotation?team=1610612738&season=2026', '/mbb/teams/rotation?team=150&season=2026&games=10'],
