@@ -15,6 +15,9 @@ begin
     if (select count(*) from gop_stage.runs) <> 1 or not exists
         (select from gop_stage.runs where id=expected_run and phase in ('active','frozen'))
         then raise exception 'wrong backup run'; end if;
+    if to_regclass('gop_stage.billing_queue') is not null then
+        delete from gop_stage.billing_queue;
+    end if;
     update gop_stage.runs set phase='frozen' where id=expected_run;
     -- A stale grant or billing replay must never reactivate a restored actor.
     -- Earlier single-subscription archives predate the independent grants table.

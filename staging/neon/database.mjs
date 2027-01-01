@@ -21,15 +21,38 @@ export async function account(env, actor, operation, args = {}) {
 }
 
 export async function sync(env, actor, args) {
-    const sql = client(env.HOST, 'gop_billing11', env.BILLING);
-    const [row] = await sql`select gop_stage.sync(
-        ${env.RUN}, ${actor}, ${JSON.stringify(args)}::jsonb) as result`;
-    return row.result;
+    return submit(env, actor, false, args);
 }
 
 export async function observe(env, actor, grant) {
+    return (await submit(env, actor, true, grant)).status;
+}
+
+async function submit(env, actor, independent, payload) {
     const sql = client(env.HOST, 'gop_billing11', env.BILLING);
-    const [row] = await sql`select gop_stage.observe(
-        ${env.RUN}, ${actor}, ${JSON.stringify(grant)}::jsonb) as status`;
-    return row.status;
+    const [row] = await sql`select gop_stage.enqueue(
+        ${env.RUN}, ${actor}, ${independent}, ${JSON.stringify(payload)}::jsonb) as result`;
+    if (!row.result.job) return row.result;
+    // The admission transaction is committed even if the next call never starts.
+    for (const delay of [0, 50, 150]) {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        const [delivery] = await sql`select gop_stage.dispatch(${env.RUN}, ${row.result.job}) as result`;
+        // Only explicit contention is retried. A transport failure escapes to
+        // the caller and leaves recovery to the durable job and its receipt.
+        if (delivery.result.status !== 503) return delivery.result;
+    }
+    return { status: 503 };
+}
+
+// Trusted staging runner only. A new process needs no in-memory delivery state.
+export async function drainBilling(env, limit = 32) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('Invalid batch');
+    const results = [];
+    while (results.length < limit) {
+        const sql = client(env.HOST, 'gop_billing11', env.BILLING);
+        const [row] = await sql`select gop_stage.dispatch(${env.RUN}) as result`;
+        if (!row.result || row.result.status === 503) break;
+        results.push(row.result.status);
+    }
+    return results;
 }
