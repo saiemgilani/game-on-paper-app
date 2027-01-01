@@ -29,7 +29,8 @@ export async function bundle() {
 export async function cookies() {
     const output = await build({ ...common, platform: 'node', stdin: {
         resolveDir: root,
-        contents: "export { mintProCookie } from '../../astro/src/utils/pro';",
+        contents: `export { mintProCookie } from '../../astro/src/utils/pro';
+            export { grantEntitlement, revokeEntitlement } from '../../astro/src/utils/entitlements';`,
     } });
     return import('data:text/javascript;base64,' + Buffer.from(output.outputFiles[0].text).toString('base64'));
 }
