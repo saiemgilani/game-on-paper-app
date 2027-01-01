@@ -23,7 +23,7 @@ function navOutline(html: string): string[] {
 
 /** Every flag a basketball Header entry reads (basketball/config.ts BASKETBALL_NAV, plus Tools' shared Game Finder), each off. */
 export const BBALL_NAV_FLAGS = ['bball-leaderboards-v2', 'bball-war-boards', 'bball-coaches', 'bball-college-coaches', 'bball-playoff-picture', 'bball-series', 'bball-nba-cup',
-    'bball-best-games', 'bball-daily', 'bball-mini-games', 'bball-compare', 'bball-team-compare', 'bball-league-shots', 'bball-bracketology', 'bball-all-time', 'bball-conferences', 'bball-lineup-builder', 'bball-trade-builder', 'bball-past-ratings', 'bball-player-table', 'bball-skills', 'bball-lineup-finder', 'bball-team-tonight', 'bball-projected-box', 'bball-player-rank-table', 'bball-timeout-habits', 'bball-best-stretches', 'bball-shot-defense', 'game-finder'] as const;
+    'bball-best-games', 'bball-daily', 'bball-mini-games', 'bball-compare', 'bball-team-compare', 'bball-league-shots', 'bball-bracketology', 'bball-all-time', 'bball-conferences', 'bball-lineup-builder', 'bball-trade-builder', 'bball-past-ratings', 'bball-player-table', 'bball-skills', 'bball-lineup-finder', 'bball-team-tonight', 'bball-projected-box', 'bball-player-rank-table', 'bball-timeout-habits', 'bball-best-stretches', 'bball-multi-year-impact', 'bball-shot-defense', 'game-finder'] as const;
 const allNavFlagsOff = (): Record<string, boolean> => Object.fromEntries(BBALL_NAV_FLAGS.map((f) => [f, false]));
 // a test that names a flag must name a real one: a renamed flag would otherwise leave its entry silently unchecked
 for (const f of BBALL_NAV_FLAGS) if (!(f in FLAGS)) throw new Error(`not a flag: ${f}`);
@@ -65,9 +65,9 @@ export function describeBballNav(league: string, expected: { allOn: string[]; al
         // college adds its impact board, RAPM alone (owner 2026-12-11, NM-0374: "BPM free, rest Plus"); the pros' stays free (BPM)
         const college = league === 'mbb' || league === 'wbb';
         test("'gop-plus' launched: the WAR, Shot Making, Career Leaders, Lineups, Shot Charts and Game Finder entries (and college's Impact) read (Plus), for a viewer without Plus too", async () => {
-            const sold = college ? /^(  (?:Impact \(RAPM\)|Wins Above Replacement|Shot Making|Career Leaders|Lineups|Shot Charts|Game Finder)) / : /^(  (?:Wins Above Replacement|Shot Making|Career Leaders|Lineups|Shot Charts|Game Finder)) /;
+            const sold = college ? /^(  (?:Impact \(RAPM\)|Wins Above Replacement|Shot Making|Career Leaders|Lineups|Shot Charts|Game Finder)) / : /^(  (?:Wins Above Replacement|Shot Making|Career Leaders|Multi-Year Impact|Lineups|Shot Charts|Game Finder)) /;
             const marked = expected.allOn.map((l) => l.replace(sold, '$1 (Plus) '));
-            expect(marked.filter((l) => l.includes('(Plus)'))).toHaveLength(college ? 7 : 6);
+            expect(marked.filter((l) => l.includes('(Plus)'))).toHaveLength(college || league === 'nba' ? 7 : 6); // the multi-year board is the NBA's alone
             // each list keeps its free entries first: the marked ones close their heading's (utils/freeFirst.ts)
             const lists: string[][] = [[]];
             for (const line of marked) { if (!line.startsWith('  ') || line.startsWith('  # ')) lists.push([]); lists.at(-1)!.push(line); }

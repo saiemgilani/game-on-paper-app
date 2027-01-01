@@ -116,6 +116,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'ready-made Plus charts', plus: page(...CHART_PRESETS.filter((c) => c.plus).map((c) => presetUrl('cfb', 2025, c))), off: ['chart-builder-v2', 'chart-presets'], words: /two of its ready-made charts/ },
     { what: 'chart builder players', plus: page('/charts/builder?entity=player'), off: ['chart-builder-v2', 'chart-builder-players'], words: /and player charts/ },
     { what: 'league shot map', plus: page('/nba/shots'), off: ['bball-league-shots', 'bball-shot-filters'], words: /^basketball .*the shot finder/ },
+    { what: 'multi-year impact', plus: page('/nba/players/multi-year'), off: WAR, words: /^basketball .*WAR and impact/ },
     { what: 'WAR and POE boards', plus: page('/nba/leaderboards?board=value', '/nba/leaderboards?board=poe'), off: WAR, words: /^basketball .*WAR and impact/ },
     // the Lineups board has no flag of its own: with every lineup section off it is still Plus, so the card still names lineups
     { what: 'lineups board', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-lineup-finder', 'bball-ingame-lineups', 'bball-lineup-shotchart'], words: /^basketball .*lineups/ },

@@ -654,6 +654,9 @@ export const basketball = {
     'bball-best-stretches': {
         leagues: ['nba'], routes: ['/nba/players/stretches', '/nba/players/stretches?seasons=2&decade=2000'], reads: [], sources: ['static/nba-best-stretches.json, built from the public nba_best_stretches release'], prs: [1141],
     },
+    'bball-multi-year-impact': {
+        leagues: ['nba'], routes: ['/nba/players/multi-year', '/nba/players/multi-year?window=all&sort=defense&active=1'], reads: [], sources: ['static/nba-multi-year.json, built from the public nba_stats_possessions release'], prs: [1286],
+    },
     'bball-college-pros': {
         leagues: ['mbb'], routes: ['/mbb/pros', '/mbb/pros?school=96'], reads: [], sources: ['static/mbb-college-pros.json, built from the public nba_college_to_pro release'], prs: [1141],
     },

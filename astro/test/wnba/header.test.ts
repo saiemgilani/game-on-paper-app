@@ -120,6 +120,7 @@ describeBballNav('wnba', {
         'bball-player-rank-table': ['  Player Ranks /wnba/players/ranks'],
         'bball-timeout-habits': [],
         'bball-best-stretches': [],
+        'bball-multi-year-impact': [],
         'bball-shot-defense': [],
         'game-finder': [
             '  Game Finder /wnba/games/find',

@@ -702,6 +702,10 @@ export const basketball = {
     // Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus,
     // with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.
     'bball-best-stretches': 'preview',
+    // Multi-year impact, /nba/players/multi-year: each player's regularized plus-minus over the last three or five seasons at once, over all since
+    // 1996-97, or with older possessions fading, and its error. The rows ship with the site (static/nba-multi-year.json). A Plus page
+    // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. Off: the site's 404 and no menu entry.
+    'bball-multi-year-impact': 'preview',
     // College programs in the NBA (ACC-2026-0465), /mbb/pros: how many NBA players each school has sent since the 2003 draft, and what they did
     // there. The rows ship with the site (static/mbb-college-pros.json). Off: the site's 404 and no link on the players page.
     'bball-college-pros': 'preview',
