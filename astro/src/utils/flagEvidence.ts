@@ -10,9 +10,10 @@
 import { football } from '../features/flags/evidence/football';
 import { basketball } from '../features/flags/evidence/basketball';
 import { subscriptions } from '../features/flags/evidence/subscriptions';
+import { hockey } from '../features/flags/evidence/hockey';
 import { platform } from '../features/flags/evidence/platform';
 import { combine } from '../features/flags/types';
 import type { FlagEvidence } from '../features/flags/evidence/shared';
 
 export { UNKNOWN, type FlagEvidence } from '../features/flags/evidence/shared';
-export const FLAG_EVIDENCE = combine<FlagEvidence>({ football, basketball, subscriptions, platform });
+export const FLAG_EVIDENCE = combine<FlagEvidence>({ football, basketball, hockey, subscriptions, platform });

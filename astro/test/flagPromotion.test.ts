@@ -45,7 +45,7 @@ describe('the registry edit', () => {
         const evidence = joined(after, 'evidence');
         expect(evidence).not.toMatch(/^    '[\w-]+': \{/m);
         expect(evidence.match(/^ *\/\/ ---- .*$/gm)).toEqual(joined(files, 'evidence').match(/^ *\/\/ ---- .*$/gm));
-        expect(evidence.match(/^} satisfies Partial<Record<FlagName, FlagEvidence>>;$/gm)).toHaveLength(4);
+        expect(evidence.match(/^} satisfies Partial<Record<FlagName, FlagEvidence>>;$/gm)).toHaveLength(5);
     });
 
     test('an entry goes with the comment right above it; a flag that does not match once changes nothing', () => {

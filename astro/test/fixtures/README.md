@@ -3627,3 +3627,14 @@ column, so `neutralSite` is null there.
 
 **To regenerate:** send `PLAY_FINDER_DOCUMENT` (`src/features/playFinder/data.ts`) for CFB 2025 team 61 and NFL 2025 team 9, and keep
 games 401752705, 401777351, 401769073, 401772613 and 401772981. The test pins counts of these rows.
+
+## `nhl/`
+Rows of seven files we publish on `sportsdataverse/sportsdataverse-data`, 2026-27 season (`_2027`): `nhl_skater_war`, `nhl_skater_rapm`,
+`nhl_goalie_gsax`, `rosters`, `nhl_team_ratings`, `nhl_schedule` and `nhl_game_predictions`.
+
+**Provenance (2026-12-31):** the released CSVs as downloaded that day. Whole rows, no hand edits: only rows were dropped, and columns the pages
+don't read were dropped from the schedule. The team ratings keep every team on three days, one of them after the last game counted.
+
+**Used by:** `test/hockey/data.test.ts` and `test/hockey/pages.render.test.ts`.
+
+**To regenerate:** download the same assets and keep the same players, days and games; the tests pin some of them.

@@ -1,0 +1,38 @@
+---
+/** A day's games: the score once final, the forecast either way. */
+import type { Game } from './data';
+import { easternTime, percent, plain1 } from './format';
+import HockeyLogo from './HockeyLogo.astro';
+import { nhlTeam } from './teams';
+interface Props { games: Game[]; season: number; caption: string }
+const { games, season, caption } = Astro.props;
+const favorite = (g: Game) => (g.homeWin === null || g.homeWin === 0.5 ? null : g.homeWin > 0.5 ? g.home : g.away);
+const winner = (g: Game) => (g.homeScore === null || g.awayScore === null || g.homeScore === g.awayScore ? null : g.homeScore > g.awayScore ? g.home : g.away);
+const forecast = (g: Game) => (g.homeWin === null ? 'No forecast' : favorite(g) ? `${favorite(g)} ${percent(Math.max(g.homeWin, 1 - g.homeWin))}` : 'Even');
+const verdict = (g: Game) => (favorite(g) && winner(g) ? (favorite(g) === winner(g) ? 'right' : 'wrong') : null);
+---
+<div class="table-responsive">
+    <table class="table table-sm align-middle" id="nhl-games">
+        <caption class="visually-hidden">{caption}</caption>
+        <thead><tr>
+            <th scope="col">Game</th>
+            <th scope="col" class="text-nowrap">Start or score</th>
+            <th scope="col" class="text-nowrap" title="The likelier winner and its chance, overtime and shootout included">Forecast</th>
+            <th scope="col" class="text-center" title="Goals expected from both teams together">Goals</th>
+            <th scope="col" class="text-center" title="Chance the game is tied after 60 minutes">Overtime</th>
+        </tr></thead>
+        <tbody>
+            {games.map((g) => (
+                <tr>
+                    <th scope="row" class="fw-normal text-nowrap">
+                        <HockeyLogo team={g.away} /><abbr class="text-decoration-none" title={nhlTeam(g.away, season).name}>{g.away}</abbr>{' at '}<HockeyLogo team={g.home} /><abbr class="text-decoration-none" title={nhlTeam(g.home, season).name}>{g.home}</abbr>{g.playoff && <span class="text-muted small ms-1">playoffs</span>}
+                    </th>
+                    <td class="text-nowrap numeral">{g.homeScore !== null && g.awayScore !== null ? `${g.away} ${g.awayScore}, ${g.home} ${g.homeScore}` : easternTime(g.time)}</td>
+                    <td class="text-nowrap numeral">{forecast(g)}{verdict(g) && <span class="text-muted small ms-1">{verdict(g)}</span>}</td>
+                    <td class="text-center numeral">{plain1(g.total)}</td>
+                    <td class="text-center numeral">{g.tie === null ? '–' : percent(g.tie)}</td>
+                </tr>
+            ))}
+        </tbody>
+    </table>
+</div>
