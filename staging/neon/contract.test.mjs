@@ -639,3 +639,59 @@ test('a single dispatcher limits concurrent billing and releases slots on failur
     assert.deepEqual(results.slice(1).map(r => r.value), [1, 2, 3, 4, 5]);
     assert.equal(attempts, 6);
 });
+
+test('competing workers share the final export across paid tiers', {
+    skip: process.env.GOP_STAGE_MODE !== 'synthetic',
+}, async () => {
+    const env = process.env;
+    const admin = client(env.GOP_STAGE_HOST, 'gop_migrate11', env.GOP_STAGE_OPERATOR);
+    const [pin] = await admin`select current_setting('neon.project_id') as project,
+        current_setting('neon.branch_id') as branch, current_user as role`;
+    assert.deepEqual(pin, { project: env.GOP_STAGE_PROJECT, branch: env.GOP_STAGE_BRANCH, role: 'gop_migrate11' });
+    const run = randomUUID();
+    const day = currentDay();
+    const records = ['plus', 'pro', 'analyst', 'program', 'agency'].map(product => {
+        const subject = actor();
+        const scope = ['program', 'agency'].includes(product) ? { scope: 'Synthetic PLAN' } : {};
+        return { actor: subject, name: 'Synthetic PLAN', day, used: 99,
+            grants: [purchase(subject, product, scope)] };
+    });
+    const fleet = [], timings = [];
+    try {
+        await loadPortfolios(admin, run, records);
+        for (let i = 0; i < 3; i++) {
+            fleet.push(runtime(script, {
+                STAGE: 'synthetic', STORE: 'neon', COOKIE: key, SIGNING: signing,
+                RUN: run, HOST: env.GOP_STAGE_HOST, WORKER: env.GOP_STAGE_WORKER, BILLING: env.GOP_STAGE_BILLING,
+            }));
+        }
+        for (const record of records) {
+            const subject = record.actor;
+            const before = await call(fleet[0], subject);
+            assert.equal(before.data.used, 99);
+            assert.equal(before.data.access.tier, record.grants[0].product);
+            const results = await Promise.all(fleet.map(async worker => {
+                const start = performance.now();
+                const result = await call(worker, subject, 'POST /export');
+                timings.push(performance.now() - start);
+                return result.status;
+            }));
+            assert.deepEqual(results.sort(), [200, 429, 429]);
+            for (const worker of fleet) {
+                const read = await call(worker, subject);
+                assert.equal(read.status, 200);
+                assert.equal(read.data.used, 100);
+            }
+        }
+        assert.equal(day, currentDay(), 'repeat away from UTC rollover');
+    } finally {
+        await Promise.allSettled(fleet.map(w => w.dispose()));
+        // Each client has a bounded fetch lifetime. Cleanup needs its own deadline.
+        const cleanup = client(env.GOP_STAGE_HOST, 'gop_migrate11', env.GOP_STAGE_OPERATOR);
+        const removed = await cleanup`delete from gop_stage.runs where id=${run} returning id`;
+        assert.equal(removed.length, 1);
+    }
+    timings.sort((x, y) => x - y);
+    const ms = p => Math.ceil(timings[Math.ceil(p * timings.length) - 1]);
+    console.log('GATES_OK local worker export samples=%d p50=%d p95=%d ms', timings.length, ms(.5), ms(.95));
+});
