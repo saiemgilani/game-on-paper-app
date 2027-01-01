@@ -19,7 +19,7 @@ const FACTORS: { key: FactorKey; own: string; opp: string }[] = [
 
 /** What a Division I men's team averages in its wins less its losses, 3,817 team seasons, 2015 to 2026 (sportsdataverse-py tools/models/mbb_team_insights/described.json). */
 const USUAL_MEN: Record<string, number> = {
-    'eFG%': 0.0848, 'TOV%': -0.0116, 'ORB%': 0.0342, 'FT rate': 0.0703, 'Opp eFG%': -0.0865, 'Opp TOV%': 0.0185, 'Opp ORB%': -0.0337, 'Opp FT rate': -0.0742,
+    'eFG%': 0.0848, 'TOV%': -0.0118, 'ORB%': 0.0342, 'FT rate': 0.0703, 'Opp eFG%': -0.0865, 'Opp TOV%': 0.0186, 'Opp ORB%': -0.0337, 'Opp FT rate': -0.0742,
 };
 export const usualGap = (league: string, label: string): number | null => (league === 'mbb' ? (USUAL_MEN[label] ?? null) : null);
 

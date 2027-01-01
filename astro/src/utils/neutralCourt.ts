@@ -47,7 +47,7 @@ export interface NeutralResults {
 const LABELS = { home: 'Home', away: 'Away', neutral: 'Neutral court', all: 'All games' } as const;
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
-/** Null before the first game that counts. `attendance`: by ESPN game id. */
+/** Null before the first finished game; no lines, only `left`, when none of the finished games can be counted. `attendance`: by ESPN game id. */
 export function neutralResults(schedule: readonly ScheduleRow[], attendance: ReadonlyMap<string, number | null>, season: number): NeutralResults | null {
     let left = 0;
     const games = schedule.flatMap((game): NeutralGame[] => {
@@ -62,7 +62,7 @@ export function neutralResults(schedule: readonly ScheduleRow[], attendance: Rea
         const edge = (homeEdge(season, crowd) * possessions) / 100;
         return [{ game, attendance: crowd, margin, neutral: margin + (game.venue === 'home' ? -edge : edge) }];
     });
-    if (!games.length) return null;
+    if (!games.length && !left) return null;
     const line = (key: NeutralLine['key']): NeutralLine[] => {
         const of = key === 'all' ? games : games.filter((g) => g.game.venue === key);
         if (!of.length) return [];

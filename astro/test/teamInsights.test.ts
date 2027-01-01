@@ -50,13 +50,20 @@ describe('neutral court', () => {
         const bare = SCHED.map((g) => ({ ...g, rates: null })), n = neutralResults(bare, CROWDS, 2026)!;
         expect(n.left).toBe(SCHED.filter((g) => g.venue !== 'neutral').length);
         expect(n.lines.map((l) => l.key)).toEqual(['neutral', 'all']);
+        // every finished game without possessions is not an unplayed season
+        expect(neutralResults(bare.filter((g) => g.venue !== 'neutral'), CROWDS, 2026)).toEqual({ lines: [], decided: [], left: n.left });
     });
     test('the section', async () => {
         const page = await html(NeutralCourt, { data: r, season: 2026, teamName: 'Texas Longhorns' });
         expect(page.match(/data-line="/g)).toHaveLength(4);
         expect(page).toContain('Games the home court decided');
         expect(page).toContain(`/mbb/game/${r.decided[0].game.gameId}`);
+        // tipped at 9 PM ET on February 17, which is February 18 in UTC
+        const night = r.decided.find((d) => d.game.date.startsWith('2026-02-18T02:00'))!;
+        expect(page.split(`/mbb/game/${night.game.gameId}`)[0]).toMatch(/Feb 17<\/span>\s*<a[^>]*$/);
         expect(page).not.toMatch(BAD);
+        for (const [left, words] of [[1, 'The one finished game of Texas Longhorns in 2025-26 has no play-by-play'], [3, 'None of the 3 finished games of Texas Longhorns in 2025-26 has play-by-play']] as const)
+            expect((await html(NeutralCourt, { data: { lines: [], decided: [], left }, season: 2026, teamName: 'Texas Longhorns' })).replace(/\s+/g, ' ')).toContain(words);
         expect(await html(NeutralCourt, { data: null, season: 2026, teamName: 'Texas Longhorns' })).toContain('temporarily unavailable');
         expect(await html(NeutralCourt, { data: 'none', season: 2027, teamName: 'Texas Longhorns' })).toContain('no finished game');
         expect(await html(NeutralCourt, { data: { ...r, decided: [], left: 1 }, season: 2021, teamName: 'Texas Longhorns' })).toMatch(/without crowds[\s\S]*1 game without play-by-play is left out/);
