@@ -5,7 +5,7 @@ import test from 'node:test';
 
 import { client } from './database.mjs';
 import { bundle, cookies, runtime } from './runtime.mjs';
-import { copyRevocations, freeze, load, readCopy, restore, stores, writeCopy } from './transfer.mjs';
+import { copyRevocations, freeze, load, prepareReturn, readCopy, restore, stores, writeCopy } from './transfer.mjs';
 
 const id = () => randomBytes(16).toString('hex');
 const actor = () => 'fixture-' + id();
@@ -86,6 +86,48 @@ test('unavailable Neon fails closed without serving legacy data', async () => {
         assert.deepEqual(await call(worker, a), { status: 503, data: {} });
     } finally {
         await worker.dispose();
+    }
+});
+
+test('regional preparation compares frozen copies and never releases either writer', async () => {
+    const run = randomUUID();
+    const west = legacy(run);
+    const east = legacy(run);
+    const source = legacy();
+    try {
+        const left = await stores(west);
+        const right = await stores(east);
+        const sessions = await stores(source);
+        const row = {
+            run, phase: 'frozen', subject: a, erased: false, profile: seed(0).profile,
+            views: {}, entitlement: null, day: currentDay(), used: 97,
+        };
+        const tombstone = { ...row, subject: b, erased: true, used: 0 };
+        const prepare = (target, rows = [row, tombstone]) =>
+            prepareReturn(run, [a, b], rows, target, sessions);
+        for (const change of [{ run: randomUUID() }, { phase: 'active' }, { subject: b }]) {
+            await assert.rejects(prepare(left, [{ ...row, ...change }, tombstone]), /manifest/);
+        }
+        await assert.rejects(prepare(right, [{ ...row, used: null }, tombstone]), /Incomplete/);
+        await assert.rejects(prepare({ ...left, r2: {
+            put() { throw new Error('interruption'); },
+        } }), /interruption/);
+        assert.equal((await call(west, a)).status, 503);
+        const receipt = await prepare(left);
+        assert.equal(await prepare(right, [tombstone, row]), receipt);
+        assert.equal((await readCopy(left, b)).erased, '1');
+        assert.equal((await readCopy(right, a)).counter.n, 97);
+        await right.kv.put('pro:since:' + a + '@example.invalid', '100');
+        assert.notEqual(await prepare(right), receipt);
+        for (const worker of [west, east]) {
+            assert.equal((await call(worker, a, 'POST /export')).status, 503);
+        }
+        await left.kv.put('fixture:returned', run);
+        await assert.rejects(prepare(left), /sealed/);
+        assert.equal((await call(west, a)).status, 200);
+        assert.equal((await call(east, a)).status, 503);
+    } finally {
+        await Promise.all([source.dispose(), west.dispose(), east.dispose()]);
     }
 });
 

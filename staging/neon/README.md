@@ -20,3 +20,14 @@ Inspect the test result and confirm that gop_stage.runs, accounts and events are
 4. An interrupted copy leaves both writers blocked. Retry from the frozen run. Publish the return marker only after verification. If the final marker write is interrupted after the phase becomes returned, keep traffic blocked and verify the destination before manually resuming. Confirm the original account readers and export reservations operate without Neon.
 
 These fixtures use one operator, a local KV namespace and a local R2 bucket. The local gate does not coordinate distributed production traffic. A real migration needs an independently enforced writer fence, a durable deletion journal, multi-region propagation and failure testing, full subscription and identity coverage, reconciliation, backups and separate approval. Do not promote this entrypoint or the synthetic subscription handler.
+
+## Two-region rehearsal
+
+Use two dedicated hosts, each with an independent workerd instance and fresh, offline KV and R2 bindings. Pin the same synthetic run and cookie key on both hosts. Keep the SQL owner off both Workers. Exercise concurrent exports against three remaining slots, a remote profile update, a stale cookie and an erasure.
+
+1. Stop sign-ins, drain requests and freeze the run as above. Confirm stale writes return 503 on both hosts. Query the joined rows in restore once on the coordinator. Keep the same serialized rows for all replicas.
+2. On each host, call prepareReturn(run, actors, rows, target, sessionSource) with RETURN_RUN set on the offline Worker. Inject an interrupted copy and verify both rollback Workers still reject writes. Retry against the same frozen rows. Compare both returned digests, including sign-out timestamps. Keep both targets sealed on any mismatch.
+3. One trusted operator checks that both receipts match and performs the conditional frozen-to-returned update in restore exactly once. After one successful update, set fixture:returned to the run ID on the designated target alone. Never run restore independently on each host. If publication is ambiguous, stop and inspect the selected target. Keep the standby offline after new writes.
+4. Verify quota, sign-out, profile and erasure behavior with Neon offline on the destination. Repeat with fresh fixtures and the other region as primary. Remove test bindings, runs and hosts and disable temporary logins.
+
+This tests a coordinated return to independent local emulations on hosted machines. Cloudflare-managed propagation, automatic failover and recovery after loss of the coordinator require separate tests.

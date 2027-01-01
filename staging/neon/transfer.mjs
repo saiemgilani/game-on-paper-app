@@ -110,14 +110,35 @@ export async function freeze(sql, run) {
 
 export async function restore(sql, run, actors, target, sessionSource) {
     manifest(actors);
-    const rows = await sql`select subject,profile,views,entitlement,erased,used,day::text as day
+    const rows = await sql`select a.run,r.phase,subject,profile,views,entitlement,erased,used,day::text as day
         from gop_stage.accounts a join gop_stage.runs r on r.id=a.run
         where a.run=${run} and r.phase='frozen'`;
-    if (rows.length !== actors.length || rows.some(row => !actors.includes(row.subject))) {
+    await prepareReturn(run, actors, rows, target, sessionSource);
+    const result = await sql`update gop_stage.runs set phase='returned'
+        where id=${run} and phase='frozen' returning id`;
+    if (result.length !== 1) throw new Error('Rollback not verified');
+    await target.kv.put('fixture:returned', run);
+}
+
+// The trusted coordinator fetches the frozen rows once. Each replica verifies
+// its own copy without receiving SQL credentials or permission to serve it.
+export async function prepareReturn(run, actors, rows, target, sessionSource) {
+    manifest(actors);
+    if (rows.length !== actors.length || new Set(rows.map(row => row.subject)).size !== actors.length
+        || rows.some(row => row.run !== run || row.phase !== 'frozen' || !actors.includes(row.subject))) {
         throw new Error('Frozen manifest mismatch');
     }
+    if (rows.some(row => typeof row.erased !== 'boolean' || !Number.isInteger(row.used)
+        || row.used < 0 || row.used > 100 || !/^\d{4}-\d\d-\d\d$/.test(row.day)
+        || !row.profile || !row.views || row.entitlement === undefined)) {
+        throw new Error('Incomplete frozen row');
+    }
+    if (!run || await target.kv.get('fixture:returned') !== null) {
+        throw new Error('Expected a sealed target');
+    }
     await copyRevocations(actors, sessionSource, target);
-    for (const row of rows) {
+    const receipt = createHash('sha256');
+    for (const row of [...rows].sort((a, b) => a.subject.localeCompare(b.subject))) {
         const copy = row.erased
             ? { erased: '1', profile: null, views: null, entitlement: null, counter: null }
             : { erased: null, profile: row.profile, views: row.views,
@@ -126,9 +147,8 @@ export async function restore(sql, run, actors, target, sessionSource) {
         if (!isDeepStrictEqual(await readCopy(target, row.subject), copy)) {
             throw new Error('Incomplete rollback');
         }
+        const since = await target.kv.get('pro:since:' + row.subject + '@example.invalid');
+        receipt.update(JSON.stringify([run, row.subject, since, copy]));
     }
-    const result = await sql`update gop_stage.runs set phase='returned'
-        where id=${run} and phase='frozen' returning id`;
-    if (result.length !== 1) throw new Error('Rollback not verified');
-    await target.kv.put('fixture:returned', run);
+    return receipt.digest('hex');
 }
