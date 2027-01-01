@@ -7,6 +7,7 @@ The request path loads the [registry](registry.ts) and [resolver](resolve.ts) th
 | Football and shared game tools | [football](states/football.ts) | [football](evidence/football.ts) |
 | Basketball and its namespaces | [basketball](states/basketball.ts) | [basketball](evidence/basketball.ts) |
 | Subscriptions and pricing | [subscriptions](states/subscriptions.ts) | [subscriptions](evidence/subscriptions.ts) |
+| Hockey | [hockey](states/hockey.ts) | [hockey](evidence/hockey.ts) |
 | Site and infrastructure | [platform](states/platform.ts) | [platform](evidence/platform.ts) |
 
 ## Adding a flag
