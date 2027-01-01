@@ -16,7 +16,7 @@ import { cleanName } from '../../utils/misc';
 import { blockLines, GRID_PLAYERS, type BlockLine, type NetworkGames, type Pair, type Person } from '../../utils/passingNetwork';
 
 interface Props { data: NetworksParams }
-const { league, seasons, season, current, teams, team, games, sets, network, pages } = Astro.props.data;
+const { league, seasons, season, current, teams, team, games, sets, network, made, pages } = Astro.props.data;
 const path = leaguePath(league, '/teams/networks'), label = seasonLabelFor(league, season), q = seasonQuery(season, current);
 const carry = (href: string) => carryAdminParams(href, Astro.url.search);
 const state = { team: team ? String(team.team_id) : '', season: String(season), games: games as string };
@@ -90,6 +90,7 @@ const others = (l: BlockLine) => l.others.slice(0, 3).map((o) => `${shortName(o.
           </table>
         </div>); return g.rest ? (<details class="mb-2"><summary>{`${fmtInt(g.rows.length)} more pairs`}</summary>{table}</details>) : table; })}
       <p class="small text-muted">{`${fmtInt(network.assists)} assists in ${fmtInt(network.games)} games.`}{PRO_LEAGUES.includes(league) && games === 'regular' && ' Play-in games are left out.'} Counted from ESPN's play-by-play, which can differ from the box score by a few.</p>
+      {!made && (<p class="small text-muted" id="networks-no-blocks">The blocks by {cleanName(team!)} are not available right now.</p>)}
       {blockTables.length > 0 && (
         <div class="row">
           {blockTables.map((t) => (

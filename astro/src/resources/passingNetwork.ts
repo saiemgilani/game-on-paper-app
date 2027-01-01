@@ -1,6 +1,8 @@
 /**
  * The reads behind /<league>/teams/networks ('bball-networks'): the team's played games (schedule), then their assisted baskets and blocks
- * (pbp). pbp is indexed by game, so the plays are read by game id, never by season. All strict; the player links are a read of their own.
+ * (pbp, split by season, indexed by team and by game). The team's own plays are read by season and team. A block by the team sits on the
+ * opponent's row, so those are read by game id. All strict but that last one: the Data API refuses a list filter until its next release,
+ * and the page then leaves those blocks out and says so. The player links are a read of their own.
  */
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
@@ -16,19 +18,23 @@ const GAMES_A_READ = 100;
 const PLAY_LIMIT = 10_000;
 const COLUMNS = 'game_id,season_type,team_id,type_text,score_value,shooter_player_id,shooter_player_name';
 
-export async function retrieveLinks(league: BasketballLeague, season: number, espnId: number): Promise<{ assists: LinkRow[]; blocks: LinkRow[] }> {
-    const source = BASKETBALL[league].gamesSource;
+/** `made` is false when the blocks by the team could not be read: `blocks` then holds only the team's own shots blocked. */
+export async function retrieveLinks(league: BasketballLeague, season: number, espnId: number): Promise<{ assists: LinkRow[]; blocks: LinkRow[]; made: boolean }> {
+    const source = BASKETBALL[league].gamesSource, own = { season: String(season), team_id: String(espnId) };
     const played = (side: 'home_id' | 'away_id') => retrieveRowsFrom<{ game_id: number | string; status_type_completed: boolean | string | null }>(source, 'schedule',
         { season: String(season), [side]: String(espnId), select: 'game_id,status_type_completed', order: 'game_id', limit: '200' }, TTL, true, NBA_READ_TIMEOUT_MS);
     const ids = [...new Set((await Promise.all([played('home_id'), played('away_id')])).flat().filter((r) => String(r.status_type_completed) === 'true').map((r) => String(r.game_id)))].sort();
-    const read = async (kind: 'assist' | 'block', extra: Record<string, string>) => (await Promise.all(Array.from({ length: Math.ceil(ids.length / GAMES_A_READ) }, async (_, i) => {
-        const rows = await retrieveRowsFrom<LinkRow>(source, 'pbp', { game_id__in: ids.slice(i * GAMES_A_READ, (i + 1) * GAMES_A_READ).join(','), [`${kind}_player_id__isnull`]: 'false', ...extra,
-            select: `${COLUMNS},${kind}_player_id,${kind}_player_name`, limit: String(PLAY_LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS);
+    if (!ids.length) return { assists: [], blocks: [], made: true };
+    const read = async (kind: 'assist' | 'block', filter: Record<string, string>) => {
+        const rows = await retrieveRowsFrom<LinkRow>(source, 'pbp', { ...filter, [`${kind}_player_id__isnull`]: 'false', select: `${COLUMNS},${kind}_player_id,${kind}_player_name`, limit: String(PLAY_LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS);
         if (rows.length >= PLAY_LIMIT) throw new Error(`${league} pbp ${kind}s of team ${espnId} filled the ${PLAY_LIMIT}-row limit`);
         return rows;
-    }))).flat();
-    const [assists, blocks] = await Promise.all([read('assist', { team_id: String(espnId) }), read('block', {})]);
-    return { assists, blocks };
+    };
+    const byGame = Promise.all(Array.from({ length: Math.ceil(ids.length / GAMES_A_READ) }, (_, i) => read('block', { game_id__in: ids.slice(i * GAMES_A_READ, (i + 1) * GAMES_A_READ).join(',') })))
+        .then((r) => r.flat().filter((b) => Number(b.team_id) !== espnId), (e) => (console.error(`ERROR while loading the ${league} ${season} blocks by team ${espnId}: ${e}`), null));
+    const [assists, blocked, made] = await Promise.all([read('assist', own), read('block', own), byGame]);
+    const done = new Set(ids), finished = (rows: LinkRow[]) => rows.filter((r) => done.has(String(r.game_id)));
+    return { assists: finished(assists), blocks: [...finished(blocked), ...(made ?? [])], made: made !== null };
 }
 
 /** ESPN athlete id -> the id of the player's page, for the players who have one that season. */

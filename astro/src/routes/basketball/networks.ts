@@ -13,7 +13,7 @@ import { espnIdOf } from './team';
 export interface NetworksParams {
     league: BasketballLeague; seasons: number[]; season: number; current: number; teams: Team[]; team: Team | null;
     games: NetworkGames; /** the sets with games in them; a college season is one set */ sets: NetworkGames[];
-    network: Network | null; /** ESPN athlete id -> page id; empty when that read failed */ pages: Map<string, string>;
+    network: Network | null; /** false when the blocks by the team could not be read */ made: boolean; /** ESPN athlete id -> page id; empty when that read failed */ pages: Map<string, string>;
 }
 export type NetworksPrep = { notFound: true } | { unavailable: true } | NetworksParams;
 
@@ -27,19 +27,19 @@ export async function prepareNetworks(Astro: AstroGlobal, league: BasketballLeag
     const { season, seasons, current } = resolveBasketballSeason(Astro, league);
     const q = Astro.url.searchParams, pro = PRO_LEAGUES.includes(league), teams = teamsThen(league, season);
     const team = teams.find((t) => String(t.team_id) === q.get('team')) ?? null;
-    const base = { league, seasons, season, current, teams, team, games: 'all' as NetworkGames, sets: [] as NetworkGames[], pages: new Map<string, string>() };
+    const base = { league, seasons, season, current, teams, team, games: 'all' as NetworkGames, sets: [] as NetworkGames[], made: true, pages: new Map<string, string>() };
     setCache(Astro, playerCache(league));
     if (!team) return { ...base, network: null };
     try {
         const espnId = espnIdOf(league, season, team.team_id);
         const pagesP = retrievePlayerPages(league, season).catch((e) => (console.error(`ERROR while loading the ${league} ${season} player pages: ${e}`), null));
-        const { assists, blocks } = await retrieveLinks(league, season, espnId);
+        const { assists, blocks, made } = await retrieveLinks(league, season, espnId);
         const pages = await pagesP;
         const sets = pro ? NETWORK_GAMES.filter((g) => inGames([...assists, ...blocks], g).length > 0) : ['all' as const];
         const games = sets.find((g) => g === q.get('games')) ?? sets[0] ?? 'all';
         const network = passingNetwork(inGames(assists, games), inGames(blocks, games), espnId);
-        if (!pages || !network.assists) uncacheable(Astro);
-        return { ...base, games, sets: sets.length === 2 ? [sets[0]] : sets, network, pages: pages ?? base.pages };
+        if (!pages || !made || !network.assists) uncacheable(Astro);
+        return { ...base, games, sets: sets.length === 2 ? [sets[0]] : sets, network, made, pages: pages ?? base.pages };
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${season} networks of team ${team.team_id}: ${e}, ${e?.stack}`);
         uncacheable(Astro);

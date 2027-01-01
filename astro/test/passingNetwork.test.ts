@@ -26,8 +26,8 @@ beforeEach(() => {
         const lg = src.schema === 'mbb' ? 'mbb' : 'nba';
         if (table === 'schedule') return F[lg].schedule.filter((g: any) => (q.home_id ? String(g.home_id) === q.home_id : String(g.away_id) === q.away_id));
         if (table === 'player_crosswalk') return F.nba.crosswalk;
-        const ids = new Set(q.game_id__in.split(','));
-        return (q.assist_player_id__isnull ? PLAYS[lg].assists : PLAYS[lg].blocks).filter((r) => ids.has(String(r.game_id)));
+        const ids = q.game_id__in && new Set(q.game_id__in.split(','));
+        return (q.assist_player_id__isnull ? PLAYS[lg].assists : PLAYS[lg].blocks).filter((r) => (ids ? ids.has(String(r.game_id)) : String(r.team_id) === q.team_id));
     });
 });
 const PAGES = { nba: () => import('../src/pages/nba/teams/networks.astro'), mbb: () => import('../src/pages/mbb/teams/networks.astro') };
@@ -73,13 +73,28 @@ test('the pages: a square a pair, the table under it, the blocks both ways, and 
     expect(college).not.toContain('id="networks-games"');
     for (const h of [html, playoffs, college]) expect(h).not.toMatch(/>[^<]*(NaN|undefined)[^<]*<|aria-label="[^"]*undefined/);
 });
-test('the plays are read by game id, a hundred at most, and a full read is an error and not a short count', async () => {
+test("the team's own plays are read by season and team, its blocks by game id, and a full read is an error and not a short count", async () => {
     await page('nba', '?team=1610612760&season=2026');
-    const reads = sdv.rows.mock.calls.filter((c) => c[1] === 'pbp').map((c) => c[2]);
-    for (const q of reads) { expect(q.game_id__in.split(',').length).toBeLessThanOrEqual(100); expect(q.season).toBeUndefined(); }
-    expect(reads.find((q) => q.assist_player_id__isnull)).toMatchObject({ team_id: '25' });
+    const reads = sdv.rows.mock.calls.filter((c) => c[1] === 'pbp').map((c) => c[2]), byGame = reads.filter((q) => q.game_id__in);
+    expect(byGame.length).toBeGreaterThan(0);
+    for (const q of byGame) { expect(q.game_id__in.split(',').length).toBeLessThanOrEqual(100); expect(q.assist_player_id__isnull).toBeUndefined(); }
+    const own = reads.filter((q) => !q.game_id__in);
+    expect(own).toHaveLength(2);
+    for (const q of own) expect(q).toMatchObject({ season: '2026', team_id: '25' });
     sdv.rows.mockImplementation(async (_s: unknown, table: string) => (table === 'schedule' ? F.nba.schedule : table === 'pbp' ? new Array(10_000).fill(PLAYS.nba.assists[0]) : []));
     expect((await page('nba', '?team=1610612760&season=2026')).status).toBe(503);
+});
+test('a Data API that refuses a list filter costs the page only the blocks by the team, said and uncached', async () => {
+    const answer = sdv.rows.getMockImplementation()!, whole = await text('nba', '?team=1610612760&season=2026');
+    expect(whole).not.toContain('networks-no-blocks');
+    sdv.rows.mockImplementation(async (...a: any[]) => { if (a[2].game_id__in) throw new Error("unknown filter operator 'in' on 'game_id'"); return answer(...a); });
+    const r = await page('nba', '?team=1610612760&season=2026'), html = withoutRoot(await r.text());
+    expect(r.status).toBe(200);
+    expect(r.headers.get('cache-control') ?? '').toMatch(/no-store|no-cache|^$/);
+    expect(html).toContain('id="networks-no-blocks"');
+    expect(html).not.toContain('id="networks-blocks"');
+    const part = (h: string, id: string) => h.split(`id="${id}"`)[1].split('</table>')[0];
+    for (const id of ['networks-grid', 'networks-pairs', 'networks-blocked']) expect(part(html, id)).toBe(part(whole, id));
 });
 test('no team, no read; no passers is said; no player links keeps the page, uncached; a failed read is a 503; off, no page', async () => {
     expect(await text('nba', '')).toContain('id="networks-pick"');
