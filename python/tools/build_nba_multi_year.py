@@ -133,12 +133,15 @@ def window(p: pl.DataFrame, name: str, last: int, through: dt.date) -> pl.DataFr
             {"o_multiseason_rapm": "offense", "d_multiseason_rapm": "defense"}
         )
         weights = np.ones(p.height)
-    both = rated.join(with_errors(p, weights), on="player_id", validate="1:1")
-    worst = max(
-        (both["o"] - both["offense"]).abs().max(),
-        (both["d"] - both["defense"]).abs().max(),
+    # a frame, not the pandas one the package's return type also allows
+    both = pl.DataFrame(rated).join(
+        with_errors(p, weights), on="player_id", validate="1:1"
     )
-    if both.height != rated.height or worst > 1e-6:
+    worst = max(
+        float(np.abs((both["o"] - both["offense"]).to_numpy()).max()),
+        float(np.abs((both["d"] - both["defense"]).to_numpy()).max()),
+    )
+    if both.height != rated.height or not worst <= 1e-6:
         raise SystemExit(f"{name}: this fit is not the package's ({worst})")
     played = (
         p.select("season", *LINEUPS)
@@ -178,6 +181,8 @@ def main() -> None:
     if missing := set(ends) - set(p["season"].unique()):
         raise SystemExit(f"no possessions for {sorted(missing)}")
     through = p["game_date"].max()
+    if not isinstance(through, dt.date):
+        raise SystemExit("the schedules gave no game dates")
     names = (
         load_nba_stats_player_season_stats([e - 1 for e in ends])
         .select(
