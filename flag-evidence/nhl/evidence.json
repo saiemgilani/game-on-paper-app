@@ -1,0 +1,356 @@
+{
+ "servedVersions": {
+  "/nhl": [
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+  ],
+  "/nhl/skaters": [
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+  ],
+  "/nhl/teams": [
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+  ],
+  "/nhl/games": [
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+  ]
+ },
+ "flag": "nhl",
+ "generated_at": "2027-01-01T02:18:53.979Z",
+ "base": "https://gameonpaper.com",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "method": "production-preview",
+ "summary": "/nhl and its skater, goalie, team and game pages, from our own release files. Visitors see them only on the owner's yes.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/nhl",
+   "/nhl/skaters",
+   "/nhl/teams",
+   "/nhl/games"
+  ],
+  "reads": [],
+  "sources": [
+   "sportsdataverse-data release files, one CSV per season (features/hockey/data.ts)"
+  ],
+  "releases": [
+   "nhl_skater_war",
+   "nhl_skater_rapm",
+   "nhl_goalie_gsax",
+   "nhl_team_ratings",
+   "nhl_game_predictions",
+   "nhl_schedules",
+   "nhl_rosters"
+  ],
+  "selector": "[data-flag=\"nhl\"]",
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1283
+  ],
+  "todo": "The model files are rebuilt by hand, so in season the pages are as old as the last run: schedule it before opening them."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "0 reads current",
+   "reads": [],
+   "releases": [
+    {
+     "tag": "nhl_skater_war",
+     "status": "pass",
+     "reason": "59 assets"
+    },
+    {
+     "tag": "nhl_skater_rapm",
+     "status": "pass",
+     "reason": "59 assets"
+    },
+    {
+     "tag": "nhl_goalie_gsax",
+     "status": "pass",
+     "reason": "59 assets"
+    },
+    {
+     "tag": "nhl_team_ratings",
+     "status": "pass",
+     "reason": "59 assets"
+    },
+    {
+     "tag": "nhl_game_predictions",
+     "status": "pass",
+     "reason": "59 assets"
+    },
+    {
+     "tag": "nhl_schedules",
+     "status": "pass",
+     "reason": "64 assets"
+    },
+    {
+     "tag": "nhl_rosters",
+     "status": "pass",
+     "reason": "58 assets"
+    }
+   ]
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/nhl",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nhl",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nhl/skaters",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nhl/skaters",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nhl/teams",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nhl/teams",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nhl/games",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nhl/games",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "routes": [
+    {
+     "route": "/nhl",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2475.5033,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nhl/skaters",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2164.11,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/nhl/teams",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2245.4769,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/nhl/games",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2159.1715500000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/proOdds.test.ts",
+    "astro/test/hockey/gate.middleware.test.ts",
+    "astro/test/hockey/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/autoPurgeWorkflows.test.ts",
+    "astro/test/followAlerts.routes.test.ts",
+    "astro/test/followAlerts.test.ts",
+    "astro/test/packs.test.ts",
+    "astro/test/proOdds.test.ts",
+    "astro/test/hockey/gate.middleware.test.ts",
+    "astro/test/hockey/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1283
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2027-01-01T02:18:53.979Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nhl",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nhl/preview-mobile.jpg"
+    },
+    {
+     "route": "/nhl",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nhl/preview-desktop.jpg"
+    },
+    {
+     "route": "/nhl",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nhl/public-mobile.jpg"
+    },
+    {
+     "route": "/nhl",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nhl/public-desktop.jpg"
+    },
+    {
+     "route": "/nhl/skaters",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nhl-skaters/preview-mobile.jpg"
+    },
+    {
+     "route": "/nhl/skaters",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nhl-skaters/preview-desktop.jpg"
+    },
+    {
+     "route": "/nhl/skaters",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nhl-skaters/public-mobile.jpg"
+    },
+    {
+     "route": "/nhl/skaters",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nhl-skaters/public-desktop.jpg"
+    },
+    {
+     "route": "/nhl/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nhl-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/nhl/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nhl-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/nhl/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nhl-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/nhl/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nhl-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/nhl/games",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nhl-games/preview-mobile.jpg"
+    },
+    {
+     "route": "/nhl/games",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nhl-games/preview-desktop.jpg"
+    },
+    {
+     "route": "/nhl/games",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nhl-games/public-mobile.jpg"
+    },
+    {
+     "route": "/nhl/games",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nhl-games/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "3a6017a6b19ba1809ae7c42f948603971601333f7dff801864eb8bc7adac46e6"
+}

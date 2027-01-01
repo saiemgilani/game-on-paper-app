@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/playoff/formats": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/playoff/formats?format=24": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-playoff-formats",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0591: each ranked team's title chance with a 4, 12, 16 or 24-team playoff, from the committee's own order with a place for the best-ranked Group of 6 team past 4 (/playoff/formats, utils/playoffFormats.ts), linked from /playoff. Off: a 404 and no link. Once Plus opens, the 16-team playoff's first five teams stay free, and the rest is Plus's.",
  "manifest": {
@@ -104,30 +104,30 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/playoff/formats?format=24: CLS 0.008, LCP 2503 ms",
    "routes": [
     {
      "route": "/playoff/formats",
-     "cls": 0.007950073683735773,
-     "lcp_ms": 2396.2968499999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2303.4981,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/playoff/formats?format=24",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2085.3630000000003,
+     "lcp_ms": 2503.3881499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -147,8 +147,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -217,5 +217,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
+ "verdict_digest": "cbcf0b4a0fc39487f772cf824d738958fee9a1812dee0465b0146206dcfd681d"
 }

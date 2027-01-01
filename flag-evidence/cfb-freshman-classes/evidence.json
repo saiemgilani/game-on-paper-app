@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/recruiting": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/recruiting?group=QB&team=251": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-freshman-classes",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0273: each FBS team's freshman class by position and home state, and the states whose players stay closest (/recruiting, utils/freshmanClasses.ts), from 2024. Counts only, from NCAA and ESPN rosters: no commitments, stars or signing dates. Off: a 404. Once Plus opens, the first five teams stay free, and the rest is Plus's.",
  "manifest": {
@@ -119,18 +119,18 @@
     {
      "route": "/recruiting",
      "cls": 0,
-     "lcp_ms": 2075.0973999999997,
+     "lcp_ms": 2251.8301,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/recruiting?group=QB&team=251",
      "cls": 0,
-     "lcp_ms": 2253.7205500000005,
+     "lcp_ms": 2223.5715,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -165,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/coordinators": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/coordinators?side=defense&season=2024": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/coordinators?view=all": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "nfl-coordinators",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0357: NFL offensive and defensive coordinators since 2002 (/nfl/coordinators, utils/nflCoordinators.ts): how each unit did, its change from the year before, the players it had and what those pointed to. Talent and the expected rating are Plus. Off: a 404.",
  "manifest": {
@@ -107,13 +107,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/nfl/coordinators: CLS 0.008, LCP 2585 ms",
    "routes": [
     {
      "route": "/nfl/coordinators",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2241.9849749999994,
+     "lcp_ms": 2584.5067,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/coordinators?side=defense&season=2024",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2256.0784250000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -122,25 +133,14 @@
      "status": "pass"
     },
     {
-     "route": "/nfl/coordinators?side=defense&season=2024",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2323.7952,
+     "route": "/nfl/coordinators?view=all",
+     "cls": 0.000412428102979655,
+     "lcp_ms": 2152.6110000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.007085245896815331,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/coordinators?view=all",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2308.3739999999993,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -160,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -174,7 +174,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -256,5 +256,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "b4b501ea3f2849042b3b15fcd133ad990d4299c2f8b4bc231ca1c6f2a16c9368"
+ "verdict_digest": "9427771a44b0fcbd6686cfa225061a4812ddf409bc28a2f50b79962c8d98e07a"
 }

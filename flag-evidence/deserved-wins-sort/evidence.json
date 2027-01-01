@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/teams/deserved-wins?sort=deserved_wins": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/year/2025/teams/deserved-wins?sort=paper_index_wins": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "deserved-wins-sort",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "G25 (ACC-2026-0188): the deserved-wins board offers Wins and Deserved Wins as sorts. The producer ranks neither (SDV_TEAM_UNRANKED_COLUMNS), so the page ranks them itself (SDV_TEAM_SITE_RANKED_COLUMNS, routes/leaderboards.ts siteRankedColumns, components/leaderboards/TeamLeaderboardTable.astro): the same teams as the default sort, ties share a rank (T-n), a team without the value sorts last unranked. Off: neither is offered and ?sort= falls back.",
  "manifest": {
@@ -81,18 +81,18 @@
     {
      "route": "/year/2025/teams/deserved-wins?sort=deserved_wins",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2292.25575,
+     "lcp_ms": 2457.5223,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.000012418512957584405,
      "status": "pass"
     },
     {
      "route": "/year/2025/teams/deserved-wins?sort=paper_index_wins",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2308.4300000000003,
+     "lcp_ms": 2287.5162,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -115,8 +115,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -127,7 +127,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

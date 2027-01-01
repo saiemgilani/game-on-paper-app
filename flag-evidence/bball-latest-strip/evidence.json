@@ -1,16 +1,16 @@
 {
  "servedVersions": {
-  "/nba/game/401910227": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+  "/nba/game/401910232": [
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/game/401909088": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-latest-strip",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the last five plays newest first with their WP change, beside a half court drawing the last few located shots with the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.",
  "manifest": {
@@ -21,7 +21,7 @@
    "wbb"
   ],
   "routes": [
-   "/nba/game/401910227",
+   "/nba/game/401910232",
    "/nba/game/401909088"
   ],
   "reads": [],
@@ -48,10 +48,10 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
-     "route": "/nba/game/401910227",
+     "route": "/nba/game/401910232",
      "device": "mobile",
      "http": 200,
      "errors": [],
@@ -59,7 +59,7 @@
      "problems": []
     },
     {
-     "route": "/nba/game/401910227",
+     "route": "/nba/game/401910232",
      "device": "desktop",
      "http": 200,
      "errors": [],
@@ -79,12 +79,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     }
@@ -92,12 +86,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401910227: CLS 0.008, LCP 2626 ms; /nba/game/401909088: CLS 0.000, LCP 3130 ms",
+   "reason": "/nba/game/401910232: CLS 0.000, LCP 2686 ms; /nba/game/401909088: CLS 0.000, LCP 3194 ms",
    "routes": [
     {
-     "route": "/nba/game/401910227",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2625.8492499999993,
+     "route": "/nba/game/401910232",
+     "cls": 0,
+     "lcp_ms": 2685.87875,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -107,8 +101,8 @@
     },
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 3130.0199999999995,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3193.9702500000008,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -134,8 +128,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -149,35 +143,35 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
    "complete": true,
    "shots": [
     {
-     "route": "/nba/game/401910227",
+     "route": "/nba/game/401910232",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/nba-game-401910227/preview-mobile.jpg"
+     "path": "shots/nba-game-401910232/preview-mobile.jpg"
     },
     {
-     "route": "/nba/game/401910227",
+     "route": "/nba/game/401910232",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/nba-game-401910227/preview-desktop.jpg"
+     "path": "shots/nba-game-401910232/preview-desktop.jpg"
     },
     {
-     "route": "/nba/game/401910227",
+     "route": "/nba/game/401910232",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/nba-game-401910227/public-mobile.jpg"
+     "path": "shots/nba-game-401910232/public-mobile.jpg"
     },
     {
-     "route": "/nba/game/401910227",
+     "route": "/nba/game/401910232",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/nba-game-401910227/public-desktop.jpg"
+     "path": "shots/nba-game-401910232/public-desktop.jpg"
     },
     {
      "route": "/nba/game/401909088",

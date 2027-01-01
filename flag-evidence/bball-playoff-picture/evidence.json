@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/standings": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/wnba/standings": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -138,23 +138,23 @@
     {
      "route": "/nba/standings",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2330.7335999999996,
+     "lcp_ms": 2318.6683999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/wnba/standings",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2351.4790000000003,
+     "lcp_ms": 2387.4701250000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -182,8 +182,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -197,7 +197,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

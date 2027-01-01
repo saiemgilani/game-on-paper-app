@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/roles": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/roles?view=targets": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-role-changes",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Role changes (/roles): the players whose share of their team's carries or targets moved most over its last three games (utils/roleChanges.ts). Off: a 404. Once Plus opens, the first five stay free, and the rest are Plus's.",
  "manifest": {
@@ -109,8 +109,8 @@
    "routes": [
     {
      "route": "/roles",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2252.58285,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2390.5219500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,13 +120,13 @@
     },
     {
      "route": "/roles?view=targets",
-     "cls": 0,
-     "lcp_ms": 2239.6589,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2311.1000999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -155,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

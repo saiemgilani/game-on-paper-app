@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-career-chart",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "The career chart (ACC-2026-0518) under the player comparison (inside 'bball-compare'): one stat (?career=) over every season of the compared players, by season, age or year in the league (?by=), drawn on the server with its numbers in a table (player_stats_advanced and the stat's own table, by player; college's player_season_box_rates, player_value and shot_season_players). The pros also line up by career game or by date: a rolling average of player_game_logs, or Current impact (current_impact), over the games each one missed (team_game_logs, the WNBA's shot_quality_game), and ?near= lists the careers closest to one player's, by BPM and minutes (player_impact, player_stats_advanced). Plus-only once 'gop-plus' launches (BBALL_PLUS_FLAGS): a reader without it gets the Plus card. Off: no read and the page is byte for byte what it was.",
  "manifest": {
@@ -318,23 +318,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season: CLS 0.008, LCP 2688 ms",
+   "reason": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game: CLS 0.008, LCP 2800 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2323.7961999999998,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2799.6755000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
-     "status": "pass"
+     "cls_observed": 0.006791326916849669,
+     "status": "warn"
     },
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age",
-     "cls": 0,
-     "lcp_ms": 2317.9557999999997,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2482.9155,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -344,14 +344,14 @@
     },
     {
      "route": "/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2688.2774999999992,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2320.9304,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
@@ -369,8 +369,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -382,7 +382,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

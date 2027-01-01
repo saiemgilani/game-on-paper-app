@@ -1,18 +1,18 @@
 {
  "servedVersions": {
   "/nfl/players/3139477?season=2025": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/players/16800?season=2024": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "nfl-player-war",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
- "summary": "ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no sections.war key, and the page is today's.",
+ "summary": "ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no sections.war key, and the page is today's. A Plus section once 'gop-plus' is on, like the college block below (owner 2026-12-31), so it stays 'preview' until then too (test/nflPlayerWar.render.test.ts holds this).",
  "manifest": {
   "leagues": [
    "nfl"
@@ -24,13 +24,17 @@
   "reads": [
    "nfl/player_war"
   ],
+  "requires": [
+   "gop-plus"
+  ],
   "gates": [
    "owner-decision"
   ],
   "prs": [
-   854
+   854,
+   1285
   ],
-  "selector": "[data-flag=\"nfl-player-war\"] #player-value-war td:first-of-type:not(:empty)",
+  "selector": "[data-flag=\"nfl-player-war\"] :is(#player-value-war td:first-of-type:not(:empty), #player-value-plus)",
   "samples": [
    {
     "read": "nfl/player_war",
@@ -57,7 +61,7 @@
     ]
    }
   ],
-  "todo": "Compare the displayed totals and intervals for Mahomes and Adams against their GSIS rows before approval."
+  "todo": "A Plus section (owner 2026-12-31): promote with or after 'gop-plus', never before, then run purge-game-cache with tags=player. First compare the totals and intervals shown to a Plus reader for Mahomes and Adams against their GSIS rows."
  },
  "checks": {
   "E1": {
@@ -131,59 +135,62 @@
    "routes": [
     {
      "route": "/nfl/players/3139477?season=2025",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2484.72465,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2484.7941499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nfl/players/16800?season=2024",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2465.2568,
+     "lcp_ms": 2451.274083483887,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "3 tests turn it on",
+   "reason": "4 tests turn it on",
    "covering": [
     "astro/test/cfbPlayerWar.render.test.ts",
     "astro/test/nflPlayerWar.render.test.ts",
-    "astro/test/plus.test.ts"
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "naming": [
     "astro/test/cfbPlayerWar.render.test.ts",
     "astro/test/evidenceSamples.test.ts",
     "astro/test/nflPlayerWar.render.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/splitVotes.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     854,
-    921
+    921,
+    1285
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -241,5 +248,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "9ba41d866ff37c5271aa1890ea8cf9d05847c43a823263f0e41009f170730904"
+ "verdict_digest": "c14283d5202cb3bed6b77f33ae935d55027f0ba293c9dba4c3cb7a13815f8794"
 }

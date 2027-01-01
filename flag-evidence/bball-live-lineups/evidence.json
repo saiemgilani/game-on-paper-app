@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/mbb/game/401920536": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-live-lineups",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Live college lineups (ACC-2026-0293), on a live men's or women's college game's page: who is on the floor now with each player's stint and margin (in the Latest strip, so it needs 'bball-latest-strip'), and the shift chart so far, both worked out from the substitutions in ESPN's play-by-play. A finished game's chart is 'bball-shift-chart'. Off: the page is today's, byte for byte.",
  "manifest": {
@@ -45,7 +45,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "2 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/mbb/game/401920536",
@@ -60,12 +60,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     }
@@ -73,17 +67,17 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/game/401920536: CLS 0.008, LCP 3072 ms",
+   "reason": "/mbb/game/401920536: CLS 0.008, LCP 3076 ms",
    "routes": [
     {
      "route": "/mbb/game/401920536",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3071.9204999999997,
+     "lcp_ms": 3076.1752000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -99,8 +93,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -111,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/transfers?team=61": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/transfers?season=2025&team=84": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-transfer-players",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.",
  "manifest": {
@@ -136,8 +136,8 @@
    "routes": [
     {
      "route": "/transfers?team=61",
-     "cls": 0,
-     "lcp_ms": 2274.4214,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2326.8903,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -147,8 +147,8 @@
     },
     {
      "route": "/transfers?season=2025&team=84",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2093.6955000000003,
+     "cls": 0,
+     "lcp_ms": 2325.4649999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -171,8 +171,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

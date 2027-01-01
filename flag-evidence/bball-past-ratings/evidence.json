@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players/ratings": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/players/ratings?season=2024&date=2024-01-02": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/wnba/players/ratings": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-past-ratings",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Ratings by date (ACC-2026-0426), /<nba|wnba>/players/ratings?season=&date=: every player's daily rating as it stood on a past rating date, ranked among those with enough possessions by then, beside where the player is now (current_impact, player_impact). The ratings follow 'bball-current-impact' / 'wnba-current-impact': once Plus launches a viewer without it gets the Plus card. The Leaderboards menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -135,13 +135,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/nba/players/ratings: CLS 0.008, LCP 2650 ms",
    "routes": [
     {
      "route": "/nba/players/ratings",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2649.9065000000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
      "cls": 0,
-     "lcp_ms": 2449.7288000000003,
+     "lcp_ms": 2313.4166999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -150,20 +161,9 @@
      "status": "pass"
     },
     {
-     "route": "/nba/players/ratings?season=2024&date=2024-01-02",
-     "cls": 0,
-     "lcp_ms": 2203.476,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "pass"
-    },
-    {
      "route": "/wnba/players/ratings",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2187.0388000000003,
+     "lcp_ms": 2447.6283999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -194,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -288,5 +288,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "2c40d1d1049565ae3f28bef6f26dc33fd4e921f65d48df04781220a99b3e25c4"
+ "verdict_digest": "c38c5a9bb86fb99cdc4c5e42f73c11bba230dfe33319e5cf625ddf28611ef901"
 }

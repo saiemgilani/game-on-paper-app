@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba?follow=25": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/mbb?follow=150": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
  "manifest": {
@@ -96,7 +96,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:03:33.721856+00:00",
+     "ingested_at": "2026-12-31T22:30:15.405717+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -112,7 +112,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:08:08.383059+00:00",
+     "ingested_at": "2026-12-31T22:31:17.071182+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -211,19 +211,19 @@
    "routes": [
     {
      "route": "/nba?follow=25",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2165.38155,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2185.2869999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb?follow=150",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2329.1502,
+     "lcp_ms": 2360.9112,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -248,8 +248,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -261,7 +261,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "season-finder-v2",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Season Finder (ACC-2026-0373): a new page for football's /search/seasons and the /nfl twin that finds every player season matching up to six stats, each at least or at most a value, by season range, team, conference and position, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on, as Season Search is. Off: Season Search at the same address. Rows from sdv-db's GraphQL API (features/seasonFinder/data.ts); 'stat-search' still gates the path.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T21:02:07.230411+00:00",
+     "ingested_at": "2027-01-01T02:01:36.162935+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "nfl/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T21:02:09.120280+00:00",
+     "ingested_at": "2027-01-01T02:01:37.358342+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -107,24 +107,24 @@
    "routes": [
     {
      "route": "/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2242.1409750000003,
+     "cls": 0.007507604165545341,
+     "lcp_ms": 2248.23755,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006357420474542697,
+     "cls_observed": 0.006354850382295823,
      "status": "pass"
     },
     {
      "route": "/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2369.4654999999993,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2210.82735,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.006354850382295823,
      "status": "pass"
     }
    ]
@@ -151,8 +151,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/report-error": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/teams": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "data-error-report",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0614: a footer line on every page and the form it opens, /report-error: which page, which number, what it should be, where to check. It files a `data` post in the feedback forum, marked as a public, unverified report, and asks for no name, address or browser. Limits: 5 posts a minute per IP (DATA_REPORT_RATE), Turnstile, 40 a day for the site. Needs DISCORD_INBOX_WEBHOOK_URL. On promotion: the footer is on every cached page, so it appears as each one turns over; purge-game-cache with tags=league-flip to not wait, and tags=game-completed for finals. Off: no footer line, /report-error is the 404, and every page is byte-for-byte today's.",
  "manifest": {
@@ -46,7 +46,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (2 loads reported Cloudflare Turnstile console probe x8; ResizeObserver loop completed with undelivered notifications. x1, not counted)",
+   "reason": "4 loads clean (2 loads reported Cloudflare Turnstile console probe x8, not counted)",
    "loads": [
     {
      "route": "/report-error",
@@ -68,10 +68,6 @@
      "http": 200,
      "errors": [],
      "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      },
       {
        "text": "Cloudflare Turnstile console probe",
        "count": 4
@@ -105,7 +101,7 @@
     {
      "route": "/report-error",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2458.26585,
+     "lcp_ms": 2304.8188999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,12 +112,12 @@
     {
      "route": "/teams",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2229.2515,
+     "lcp_ms": 2223.36615,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.07159977931852528,
+     "cls_observed": 0.06514276754444315,
      "status": "pass"
     }
    ]
@@ -195,8 +191,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -208,7 +204,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

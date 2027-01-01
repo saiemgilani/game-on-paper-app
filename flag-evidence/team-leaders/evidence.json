@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/leaders/teams": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/leaders/teams?view=programs&sort=EPAplay_def": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "team-leaders",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs), from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag is public; in preview it is reached by URL. Off: both pages are the site's 404. All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).",
  "manifest": {
@@ -60,7 +60,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T02:00:23.349043+00:00",
+     "ingested_at": "2027-01-01T01:30:38.226861+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -138,24 +138,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/leaders/teams: CLS 0.008, LCP 2502 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/leaders/teams",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2501.684,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2167.528,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2215.9098,
+     "lcp_ms": 2224.3948499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -166,23 +166,23 @@
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2347.9815000000003,
+     "lcp_ms": 2376.6899999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2354.23115,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2482.929,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -218,8 +218,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -341,5 +341,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "a9893021a567a43cd9411d1b47bf52a257411b2a666d8a26007dd39af0338ffc"
+ "verdict_digest": "0d497dd6b2a0222e04530e1913c9ba44f517435ba70cdbb8746e965676f6e700"
 }

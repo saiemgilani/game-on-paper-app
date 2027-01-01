@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/mbb/leaderboards?season=2026&board=teams&conference=sec": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/wbb/leaderboards?season=2026&board=teams&conference=sec": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/mbb/leaderboards?season=2026&conference=sec": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-leaderboards-conference",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0389, inside 'bball-leaderboards-v2': a conference select on the college boards (/mbb/leaderboards and /wbb/leaderboards, every board), the scatter's conference list (basketball/dashboards.ts). `?conference=<slug>` keeps that conference's teams' rows: the ESPN team id the Teams, WAR, Shot Making and Lineups rows carry, and for the Impact board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads up to 10,000 rows (CLASS_CAP) instead of the 500 most used, and the caption names the cap; ranks, percentiles and shading stay the producer's among every D-I row, and the page says so. Off: no read and the boards are today's, byte for byte.",
  "manifest": {
@@ -158,29 +158,29 @@
     {
      "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2213.7291999999998,
+     "lcp_ms": 2454.2906500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.000006565613807140277,
+     "cls_observed": 0.006230083584871214,
      "status": "pass"
     },
     {
      "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2350.635,
+     "lcp_ms": 2321.91015,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.000006565613807140277,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2026&conference=sec",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2462.12145,
+     "lcp_ms": 2325.3879,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -203,8 +203,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -215,7 +215,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

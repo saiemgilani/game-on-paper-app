@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/players/1629029?season=2027": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/game/401811022": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-poe",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
  "manifest": {
@@ -197,39 +197,39 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 3043 ms; /nba/players/1629029?season=2027: CLS 0.008, LCP 2866 ms; /nba/game/401811022: CLS 0.000, LCP 3231 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.008, LCP 3026 ms; /nba/players/1629029?season=2027: CLS 0.008, LCP 3099 ms; /nba/game/401811022: CLS 0.008, LCP 3516 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 3042.591199999999,
+     "cls": 0.007551205522629171,
+     "lcp_ms": 3026.054471645661,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0070878159890622044,
+     "cls_observed": 0.00007599050059349692,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2866.3716,
+     "lcp_ms": 3099.405999999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     },
     {
      "route": "/nba/game/401811022",
-     "cls": 0,
-     "lcp_ms": 3231.1795999999995,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 3516.289,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.006457011774082124,
      "status": "warn"
     }
    ]
@@ -284,8 +284,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -304,7 +304,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

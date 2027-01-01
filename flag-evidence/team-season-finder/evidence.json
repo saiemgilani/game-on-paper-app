@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/search/team-seasons?stat1=off_success&val1=48": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "team-season-finder",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Team Season Finder (ACC-2026-0373): /search/team-seasons and the /nfl twin find every college or NFL team season matching up to six efficiency stats, each at least or at most a value, by season range, team and conference, sorted by any stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on (utils/plus.ts isTeamSeasonFinderPage). Off: the route is the site's 404 and the Tools menu leaves it out.",
  "manifest": {
@@ -55,7 +55,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T02:00:23.349043+00:00",
+     "ingested_at": "2027-01-01T01:30:38.226861+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -106,19 +106,19 @@
    "routes": [
     {
      "route": "/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0",
-     "cls": 0.007507604165545341,
-     "lcp_ms": 2242.58335,
+     "cls": 0.007503992033270261,
+     "lcp_ms": 2230.0613999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006354850382295823,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/nfl/search/team-seasons?stat1=off_success&val1=48",
      "cls": 0.007503992033270261,
-     "lcp_ms": 2214.6492750000007,
+     "lcp_ms": 2215.3275,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -150,8 +150,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

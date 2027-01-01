@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/teams/compare?team=12&season=2024&team=21&season=2024": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "team-compare",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0546: /teams/compare and the /nfl twin, up to four team-seasons in columns: efficiency with national ranks, the record and, in college, the roster numbers above. The picks are the URL (utils/teamCompare.ts). Listed in the menu and the sitemap only once public. Off: the site's 404. Once Plus opens, two teams stay free, and more teams and the transfer rows are Plus's.",
  "manifest": {
@@ -55,7 +55,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T02:00:23.349043+00:00",
+     "ingested_at": "2027-01-01T01:30:38.226861+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -71,7 +71,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T21:01:53.131036+00:00",
+     "ingested_at": "2027-01-01T02:01:23.240590+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -147,23 +147,23 @@
     {
      "route": "/teams/compare?team=61&season=2025&team=194&season=2025&team=333&season=2020",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2240.9973,
+     "lcp_ms": 2250.8893500000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007085245896815331,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2301.7711500000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0,
-     "status": "pass"
-    },
-    {
-     "route": "/nfl/teams/compare?team=12&season=2024&team=21&season=2024",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2239.2733749999998,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -191,7 +191,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

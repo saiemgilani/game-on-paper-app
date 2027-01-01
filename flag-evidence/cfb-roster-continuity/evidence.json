@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/continuity": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/continuity?season=2025&team=61": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-roster-continuity",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0552: how much of each FBS roster came back, as one number since 2015, and what it has been worth (/continuity, utils/rosterContinuity.ts). Off: a 404. Once Plus opens, the first five teams stay free, and the rest is Plus's.",
  "manifest": {
@@ -109,8 +109,8 @@
    "routes": [
     {
      "route": "/continuity",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2317.0164,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2321.7025,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -121,12 +121,12 @@
     {
      "route": "/continuity?season=2025&team=61",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2255.8314,
+     "lcp_ms": 2157.6585000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -145,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -158,7 +158,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

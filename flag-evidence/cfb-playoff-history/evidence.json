@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/playoff/history": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/playoff/history?season=2024": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-playoff-history",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0592: every College Football Playoff bracket since 2014 with its scores, records by seed, school and conference, and the upsets (/playoff/history, utils/cfpHistory.ts), linked from /playoff. Off: a 404 and no link.",
  "manifest": {
@@ -86,29 +86,29 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/playoff/history: CLS 0.008, LCP 2721 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/playoff/history",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2721.1455,
+     "lcp_ms": 2359.6060000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.007085245896815331,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/playoff/history?season=2024",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2321.5543669677736,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2196.034,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -128,8 +128,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -142,7 +142,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -200,5 +200,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "88fb8f7253b9ae260f032df2ac14d815f66986dce32c0f54b5819ddb3c5fa6c9"
+ "verdict_digest": "51412f58c653930e57b67caf2f7a2c30b2b982beab191efafbc62656a78f41fc"
 }

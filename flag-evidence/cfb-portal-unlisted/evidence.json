@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/portal?season=2024": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/portal?season=2026": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-portal-unlisted",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Count committed FBS departures with no listed destination in the selected position.",
  "manifest": {
@@ -92,18 +92,18 @@
     {
      "route": "/portal?season=2024",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2233.00875,
+     "lcp_ms": 2225.5531499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/portal?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2247.3404000000005,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2234.1334500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -124,8 +124,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -136,7 +136,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

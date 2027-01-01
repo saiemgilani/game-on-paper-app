@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/players/1629008": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/mbb/leaderboards?season=2027&board=poe": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-starred-players",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Starred players (ACC-2026-0509) inside each league's flag: a star on every row of /<league>/players and of the leaderboards' player boards whose rows link to a player page, one on the player page, and a \"Starred only\" filter over the table. The list stays in the browser (localStorage). Off: the pages are today's, byte for byte.",
  "manifest": {
@@ -45,7 +45,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (3 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
+   "reason": "6 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
    "loads": [
     {
      "route": "/nba/players",
@@ -104,12 +104,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     }
@@ -117,40 +111,40 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008: CLS 0.008, LCP 2922 ms",
+   "reason": "/nba/players/1629008: CLS 0.008, LCP 2889 ms; /mbb/leaderboards?season=2027&board=poe: CLS 0.008, LCP 2639 ms",
    "routes": [
     {
      "route": "/nba/players",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2292.4412999999995,
+     "lcp_ms": 1819.0401000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/nba/players/1629008",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2921.74385,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "warn"
-    },
-    {
-     "route": "/mbb/leaderboards?season=2027&board=poe",
-     "cls": 0.000009173669270044112,
-     "lcp_ms": 2462.79615,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2889.0859499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2027&board=poe",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2639.113,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.000006565613807140277,
+     "status": "warn"
     }
    ]
   },
@@ -178,8 +172,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -190,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

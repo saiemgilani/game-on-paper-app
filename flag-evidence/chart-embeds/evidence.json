@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/game/401856682": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/embed/game/401856682/win-probability": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl/embed/game/401873094/expected-points": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "chart-embeds",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0608: a football game's win probability and expected points charts on pages of their own, which other sites may show in a frame (/embed/game/<id>/<chart> and the /nfl twin, with our name and a link back), and the code to paste under each chart on the game page (utils/chartEmbed.ts). Free, both leagues. Off: the pages are the site's 404 and the game page is byte-for-byte today's.",
  "manifest": {
@@ -100,12 +100,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 3017 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 3125 ms",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 3017.079,
+     "lcp_ms": 3124.8994999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -116,7 +116,7 @@
     {
      "route": "/embed/game/401856682/win-probability",
      "cls": 0,
-     "lcp_ms": 1698.8813999999998,
+     "lcp_ms": 1710.4231999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -127,7 +127,7 @@
     {
      "route": "/nfl/embed/game/401873094/expected-points",
      "cls": 0,
-     "lcp_ms": 1701.6517,
+     "lcp_ms": 1692.6400000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -148,8 +148,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -160,7 +160,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

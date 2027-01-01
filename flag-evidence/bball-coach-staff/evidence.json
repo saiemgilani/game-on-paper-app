@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/coaches/staff": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/coaches/staff?coach=2166": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-coach-staff",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Coaching staffs (ACC-2026-0540), /{nba,wnba}/coaches/staff: every team's head coach and assistants by season, and ?coach= one coach's jobs over the years (`coaches`, the leagues' own staff lists). The team page links it. Off: the site's 404 and no link.",
  "manifest": {
@@ -56,7 +56,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x1, not counted)",
    "loads": [
     {
      "route": "/nba/coaches/staff",
@@ -71,6 +71,12 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
      "ok": true,
      "problems": []
     },
@@ -98,24 +104,24 @@
    "routes": [
     {
      "route": "/nba/coaches/staff",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2322.2403,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2223.0264,
+     "runs": 3,
+     "failed_runs": 1,
+     "failed_cls": 1,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/coaches/staff?coach=2166",
+     "cls": 0,
+     "lcp_ms": 2231.7960000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/coaches/staff?coach=2166",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2201.383999999999,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -133,20 +139,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     1033,
-    1130
+    1130,
+    1286
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -204,5 +211,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e71650af854cfb249683952bbb886d27b03829c5967aef2c13f4a5476fc995fb"
+ "verdict_digest": "9faee63076389994b9d427a83526eae90753f92ca1ddf39dab790ea1c4f38e55"
 }

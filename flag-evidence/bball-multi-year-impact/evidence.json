@@ -1,0 +1,199 @@
+{
+ "servedVersions": {
+  "/nba/players/multi-year": [
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+  ],
+  "/nba/players/multi-year?window=all&sort=defense&active=1": [
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
+  ]
+ },
+ "flag": "bball-multi-year-impact",
+ "generated_at": "2027-01-01T02:18:53.979Z",
+ "base": "https://gameonpaper.com",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+ "method": "production-preview",
+ "summary": "Multi-year impact, /nba/players/multi-year: each player's regularized plus-minus over the last three or five seasons at once, over all since 1996-97, or with older possessions fading, and its error. The rows ship with the site (static/nba-multi-year.json). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. Off: the site's 404 and no menu entry.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/players/multi-year",
+   "/nba/players/multi-year?window=all&sort=defense&active=1"
+  ],
+  "reads": [],
+  "sources": [
+   "static/nba-multi-year.json, built from the public nba_stats_possessions release"
+  ],
+  "prs": [
+   1287
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static/nba-multi-year.json, built from the public nba_stats_possessions release)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/players/multi-year",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/multi-year",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/multi-year?window=all&sort=defense&active=1",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/multi-year?window=all&sort=defense&active=1",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/players/multi-year",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2461.65405,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.0028173038947624258,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/multi-year?window=all&sort=defense&active=1",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2457.1858500000008,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/multiYear.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/multiYear.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1287
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2027-01-01T02:18:53.979Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/multi-year",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-multi-year/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/multi-year",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-multi-year/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/multi-year",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-multi-year/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/multi-year",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-multi-year/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/multi-year?window=all&sort=defense&active=1",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-multi-year_window_all_sort_defense_active_1/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/multi-year?window=all&sort=defense&active=1",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-multi-year_window_all_sort_defense_active_1/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/multi-year?window=all&sort=defense&active=1",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-multi-year_window_all_sort_defense_active_1/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/multi-year?window=all&sort=defense&active=1",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-multi-year_window_all_sort_defense_active_1/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "b28f3898b51af1fcaec5fcbf2572cc65f7f184b0d1e0486f0ac16d8c740cd040"
+}

@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/head-coaches/recent": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-coach-recent",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0576: every FBS team's head coach by wins against expectation over the last three seasons, with no claim about anyone's job (/head-coaches/recent, utils/headCoaches.ts). Off: a 404. Once Plus opens, the first five teams stay free, and the rest are Plus's.",
  "manifest": {
@@ -98,8 +98,8 @@
    "routes": [
     {
      "route": "/head-coaches/recent",
-     "cls": 0,
-     "lcp_ms": 2181.4638,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2301.5681999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,8 +120,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -132,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

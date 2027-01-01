@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nfl": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/nba/scoreboard": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/wbb/scoreboard": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "task-navigation",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Preview the league directory, five desktop tasks and narrow-screen shortcuts over the gated Header links.",
  "manifest": {
@@ -130,19 +130,19 @@
    "routes": [
     {
      "route": "/",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2031.1966249999998,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2203.8726499999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/nfl",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2159.76,
+     "cls": 0,
+     "lcp_ms": 2028.0839,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -152,8 +152,8 @@
     },
     {
      "route": "/nba/scoreboard",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 1862.7404000000001,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2157.1266000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -163,8 +163,8 @@
     },
     {
      "route": "/wbb/scoreboard",
-     "cls": 0,
-     "lcp_ms": 2146.29165,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 1725.6367999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -204,8 +204,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -220,7 +220,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

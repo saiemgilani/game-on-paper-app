@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/pro/plays?team=61&season=2025": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/pro/plays?league=nfl&team=9&season=2025&down=3": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "play-finder",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Play Finder (/pro/plays, ACC-2026-0373 step 6): every play of one college or NFL team's season, filtered by opponent, down, distance, field position, score, play type, player and result, each with a link to its game. One bounded read of the Data API a search (features/playFinder/data.ts). Any Pro tier, inside 'pro'. Off: the page is the site's 404 and ProNav is as before. Promote after the load test passes on production (docs/play-finder-load-test.md) and the owner's yes.",
  "manifest": {
@@ -59,7 +59,7 @@
      "read": "nfl/espn_pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T02:00:46.581287+00:00",
+     "ingested_at": "2027-01-01T02:00:44.454140+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -99,7 +99,7 @@
      "notices": [
       {
        "text": "Cloudflare Turnstile console probe",
-       "count": 8
+       "count": 4
       }
      ],
      "shot_error": "not taken: this page requires private visual review",
@@ -153,8 +153,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

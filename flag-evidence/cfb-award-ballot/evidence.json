@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/ballot": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/ballot?season=2025": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "cfb-award-ballot",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "ACC-2026-0600: fill in an All-America team from a season's leaders at each position and share it as a link (/ballot, utils/lineup.ts). Off: a 404.",
  "manifest": {
@@ -136,8 +136,8 @@
    "routes": [
     {
      "route": "/ballot",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2029.4512,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2205.9030000000002,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -147,13 +147,13 @@
     },
     {
      "route": "/ballot?season=2025",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2170.7559,
+     "cls": 0.007950073683735773,
+     "lcp_ms": 2182.8012,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
@@ -167,8 +167,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -179,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",

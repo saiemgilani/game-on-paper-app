@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/nba/projections": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-projected-box",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Projected box scores (ACC-2026-0426), /nba/projections: each NBA player's chance of playing, minutes and stats in the next game, kept as they were before tip-off, with how far the season's have been off (projected_box, projected_box_grades). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Season menu links it. Off: the site's 404.",
  "manifest": {
@@ -77,8 +77,8 @@
    "routes": [
     {
      "route": "/nba/projections",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2328.7336,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2158.7318499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -111,19 +111,20 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    1092
+    1092,
+    1286
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -157,5 +158,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "87202f236ea55467961ad1f926ae471bf3c3a8e97b71d44d43f440a49372a459"
+ "verdict_digest": "236da3e7ff1e76f01e2db6f02d14850be89bea5c61f323610445195989116b89"
 }

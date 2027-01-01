@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/mbb/draft?season=2025": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/mbb/draft?view=board": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/mbb/draft?view=seasons&season=2025": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ],
   "/wbb/draft?season=2025": [
-   "f605e41053495e45ffaddabbd57eb67bef6f9426-53026908130"
+   "698f28808b8b7e97d8fcf93d4824eb6eae8745ab-53073148442"
   ]
  },
  "flag": "bball-draft-board",
- "generated_at": "2026-12-31T19:56:48.617Z",
+ "generated_at": "2027-01-01T02:18:53.979Z",
  "base": "https://gameonpaper.com",
- "commit": "f605e41053495e45ffaddabbd57eb67bef6f9426",
+ "commit": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
  "method": "production-preview",
  "summary": "Draft page (ACC-2026-0465) inside each college league's flag: /<mbb|wbb>/draft, a draft class (NBA 2006 on, WNBA 2018 on) with each pick's last college season; ?view=board, the reader's own order of a past class or of the next one, kept in their browser; and ?view=seasons, each pick's college seasons, a Plus page once Plus launches (utils/plus.ts). From nba / wnba draft and mbb / wbb player_value. The college players page links it. Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -151,35 +151,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wbb/draft?season=2025: CLS 0.008, LCP 2554 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/mbb/draft?season=2025",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2327.3151,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
-    },
-    {
-     "route": "/mbb/draft?view=board",
-     "cls": 0.037506885559959416,
-     "lcp_ms": 2449.6683000000003,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.030024767914190884,
-     "status": "pass"
-    },
-    {
-     "route": "/mbb/draft?view=seasons&season=2025",
-     "cls": 0,
-     "lcp_ms": 2499.446499999999,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2463.3959999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -188,15 +166,37 @@
      "status": "pass"
     },
     {
-     "route": "/wbb/draft?season=2025",
+     "route": "/mbb/draft?view=board",
+     "cls": 0.037506885559959416,
+     "lcp_ms": 2322.1538,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.03648177968827301,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/draft?view=seasons&season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2554.3359999999993,
+     "lcp_ms": 2152.97385,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0,
-     "status": "warn"
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/draft?season=2025",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2331.7839999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
@@ -224,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "f605e41053495e45ffaddabbd57eb67bef6f9426",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53026908008"
+    "sha": "698f28808b8b7e97d8fcf93d4824eb6eae8745ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53073148427"
    }
   },
   "E6": {
@@ -237,7 +237,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-31T19:56:48.617Z"
+   "generated_at": "2027-01-01T02:18:53.979Z"
   },
   "E5": {
    "status": "n/a",
@@ -343,5 +343,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "98fb39f0a7f85dc64888ea6dbb7ae7c15a1abf95cec49f90256a24500b5a1ccf"
+ "verdict_digest": "58d9cf2d10d737bbad88003a291ad0f20644ff3615af5b003e7b160044b25109"
 }
