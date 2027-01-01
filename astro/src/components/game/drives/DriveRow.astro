@@ -65,11 +65,13 @@ if (firstPlay.period > 5) {
 const group = driveGroup(drive.result);
 const classText = group === 'turnover' ? " table-danger" : group === 'score' ? " table-success" : "";
 
-// a turnover can be a drive's biggest play: both lines rank by size, gain or loss, as the page's two play lists do
+// the Best column is the largest gain; the Biggest and Most Important lines rank by size, gain or loss, as the page's two play lists do
+const bestEPA = drivePlays.reduce((prev, current) => prev.EPA > current.EPA ? prev : current)
 const maxEPA = largestSwing(drivePlays, (p) => p.EPA)
-let epaDownText = (maxEPA.penalty_assessed_on_kickoff && maxEPA.penalty_assessed_on_kickoff == true) ? "Assessed on Kickoff" : `${formatDistance(maxEPA.period, maxEPA.start.down, maxEPA.type.text, maxEPA.start.distance, maxEPA.start.yardsToEndzone)} at ${ formatYardline(maxEPA.start.yardsToEndzone, cleanAbbreviation(offense), cleanAbbreviation(defense), maxEPA.type.text) }`;
+const downText = (play: (typeof drivePlays)[number]) => (play.penalty_assessed_on_kickoff && play.penalty_assessed_on_kickoff == true) ? "Assessed on Kickoff" : `${formatDistance(play.period, play.start.down, play.type.text, play.start.distance, play.start.yardsToEndzone)} at ${ formatYardline(play.start.yardsToEndzone, cleanAbbreviation(offense), cleanAbbreviation(defense), play.type.text) }`;
+const epaDownText = downText(maxEPA);
 const maxWPA = largestSwing(drivePlays, (p) => p.wpa)
-let wpaDownText = (maxWPA.penalty_assessed_on_kickoff && maxWPA.penalty_assessed_on_kickoff == true) ? "Assessed on Kickoff" : `${formatDistance(maxWPA.period, maxWPA.start.down, maxWPA.type.text, maxWPA.start.distance, maxWPA.start.yardsToEndzone)} at ${ formatYardline(maxWPA.start.yardsToEndzone, cleanAbbreviation(offense), cleanAbbreviation(defense), maxWPA.type.text) }`;
+const wpaDownText = downText(maxWPA);
 
 // Seeded with 0: an unseeded reduce throws outright on a drive with no plays,
 // which is what `drives.current` looks like the moment a live drive opens.
@@ -102,7 +104,7 @@ const filterAttrs = order === undefined ? {} : driveDataAttributes({
         {roundNumber(totalEPA, 2, 2)}
         <span class="text-muted text-small" style="display: block;">{roundNumber(avgEPA, 2, 2)}/play</span>
     </td>
-    <td class="numeral d-none d-xl-table-cell" style="text-align: center;vertical-align:center;" title={`Best play on the drive by EPA: ${epaDownText}`}>{Number.isFinite(maxEPA.EPA) ? roundNumber(maxEPA.EPA, 2, 2) : "-"}</td>
+    <td class="numeral d-none d-xl-table-cell" style="text-align: center;vertical-align:center;" title={`Best play on the drive by EPA: ${downText(bestEPA)}`}>{Number.isFinite(bestEPA.EPA) ? roundNumber(bestEPA.EPA, 2, 2) : "-"}</td>
     <td class="numeral d-none d-xl-table-cell" style="text-align: center;vertical-align:center;">{wpPercent(startWP)}</td>
     <td class="numeral d-none d-xl-table-cell" style="text-align: center;vertical-align:center;">{wpPercent(endWP)}</td>
 </tr>

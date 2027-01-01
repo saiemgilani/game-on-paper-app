@@ -32,8 +32,9 @@ test('a play without a number ranks last, and the first of a tie stays', () => {
     expect([pick(1), pick(2), pick(3), pick(4)]).toEqual([1, 2, 3, 3]);
 });
 
-test('both lines of the drive row use it', () => {
+test('both lines of the drive row use it, and the Best column stays the largest gain', () => {
     const row = readFileSync(new URL('../src/components/game/drives/DriveRow.astro', import.meta.url), 'utf8');
     expect(row).toContain('const maxWPA = largestSwing(drivePlays, (p) => p.wpa)');
     expect(row).toContain('const maxEPA = largestSwing(drivePlays, (p) => p.EPA)');
+    expect(row).toContain('{Number.isFinite(bestEPA.EPA) ? roundNumber(bestEPA.EPA, 2, 2) : "-"}');
 });
