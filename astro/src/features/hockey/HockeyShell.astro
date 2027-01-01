@@ -16,9 +16,9 @@ const breadcrumbs = [{ title: 'Home', url: '/', active: false }, ...(page ? [{ t
 <GenericPage title={`${title} | ${seasonLabel(season)} NHL | Game on Paper`} subtitle={description} slug={page ? `nhl-${page}` : 'nhl'} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical ?? hockeyHref(path, { season: kept(season) })}>
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container my-4" data-flag="nhl">
-        <ul class="nav nav-tabs flex-nowrap overflow-x-auto overflow-y-hidden mb-3" aria-label="NHL pages">
+        <ul class="nav nav-tabs mb-3" aria-label="NHL pages">
             {TABS.map(([slug, label]) => (
-                <li class="nav-item"><a class:list={['nav-link', { active: slug === page }]} aria-current={slug === page ? 'page' : undefined} href={hockeyHref(slug ? `/nhl/${slug}` : '/nhl', { season: kept(season) })}>{label}</a></li>
+                <li class="nav-item"><a class:list={['nav-link px-2 px-sm-3', { active: slug === page }]} aria-current={slug === page ? 'page' : undefined} href={hockeyHref(slug ? `/nhl/${slug}` : '/nhl', { season: kept(season) })}>{label}</a></li>
             ))}
         </ul>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
