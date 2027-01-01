@@ -4,8 +4,9 @@ import { performance } from 'node:perf_hooks';
 import test from 'node:test';
 
 import { reconciliationDelivery } from './reconcile.mjs';
+import { classify, exercise } from './continuity.mjs';
 import propagation from './propagation.mjs';
-import { client } from './database.mjs';
+import { client, sync } from './database.mjs';
 import { bundle, cookies, runtime } from './runtime.mjs';
 import { copyRevocations, freeze, load, prepareReturn, readCopy, restore, stores, writeCopy } from './transfer.mjs';
 
@@ -17,7 +18,7 @@ const actors = [a, b, c, d];
 const key = id() + id();
 const signing = id() + id();
 const script = await bundle();
-const { mintProCookie } = await cookies();
+const { mintProCookie, grantEntitlement, revokeEntitlement } = await cookies();
 const owner = async subject => 'gop_pro=' + await mintProCookie(subject + '@example.invalid', key);
 const legacy = (run = '') => runtime(script, {
     STAGE: 'synthetic', STORE: 'legacy', COOKIE: key, RETURN_RUN: run,
@@ -138,8 +139,10 @@ test('isolated Neon cutover, concurrency, billing, erasure and interrupted rollb
     skip: process.env.GOP_STAGE_MODE !== 'synthetic',
 }, async () => {
     const { GOP_STAGE_HOST: host, GOP_STAGE_OPERATOR: operator, GOP_STAGE_PROJECT: project } = process.env;
+    assert.ok(process.env.GOP_STAGE_BRANCH);
     const admin = client(host, 'gop_migrate11', operator);
     const [{ ok }] = await admin`select current_setting('neon.project_id')=${project}
+        and current_setting('neon.branch_id')=${process.env.GOP_STAGE_BRANCH}
         and to_regnamespace('sdv_access') is null and to_regnamespace('sdv_site') is null
         and not has_table_privilege('gop_worker11','gop_stage.accounts','select')
         and not has_function_privilege('gop_worker11','gop_stage.sync(uuid,text,jsonb)','execute')
@@ -268,8 +271,10 @@ test('a signed reconciliation repairs missing events across the six card plans',
     skip: process.env.GOP_STAGE_MODE !== 'synthetic',
 }, async () => {
     const { GOP_STAGE_HOST: host, GOP_STAGE_OPERATOR: operator, GOP_STAGE_PROJECT: project } = process.env;
+    assert.ok(process.env.GOP_STAGE_BRANCH);
     const admin = client(host, 'gop_migrate11', operator);
     const [{ ok }] = await admin`select current_setting('neon.project_id')=${project}
+        and current_setting('neon.branch_id')=${process.env.GOP_STAGE_BRANCH}
         and current_user='gop_migrate11' and to_regnamespace('sdv_access') is null as ok`;
     assert.equal(ok, true);
     const run = randomUUID();
@@ -283,6 +288,28 @@ test('a signed reconciliation repairs missing events across the six card plans',
     try {
         await admin`insert into gop_stage.runs values(${run},'active')`;
         await admin`insert into gop_stage.accounts(run,subject,day,used) values(${run},${a},current_date,0)`;
+        // Reject unsupported grants in the billing role too. Every rejection
+        // must leave the account and the receipt journal untouched.
+        const binding = { HOST: host, BILLING: process.env.GOP_STAGE_BILLING, RUN: run };
+        const view = { customer: sub.customer, plan: 'gop_pro_monthly', status: 'active' };
+        const views = { [sub.id]: view };
+        const base = { sub: sub.id, tier: 'pro', expires: new Date(Date.now() + 86400000).toISOString() };
+        for (const [entitlement, snapshot] of [
+            [{ ...base, tier: 'program', contract: 'Synthetic Program' }, views],
+            [{ ...base, tier: 'agency', contract: 'Synthetic Agency' }, views],
+            [{ ...base, addons: ['portal', 'dossier'] }, views],
+            [{ ...base, plusSub: 'sub_fixture_other', plusExpires: base.expires }, views],
+            [base, { ...views, sub_fixture_other: view }],
+        ]) {
+            const result = await sync(binding, a, {
+                event: 'evt_fixture_' + id(), issued: 1, version: 0, ended: false, entitlement, views: snapshot,
+            });
+            assert.equal(result.status, 400);
+        }
+        const [unchanged] = await admin`select version, entitlement, views,
+            not exists(select from gop_stage.events where run=${run}) as empty
+            from gop_stage.accounts where run=${run} and subject=${a}`;
+        assert.deepEqual(unchanged, { version: 0, entitlement: null, views: {}, empty: true });
         let observed = Math.floor(Date.now() / 1000) - 40;
         for (const tier of ['plus', 'analyst', 'pro']) {
             for (const cadence of ['monthly', 'annual']) {
@@ -322,4 +349,78 @@ test('managed storage probe rejects lagging, deleted and unavailable markers', a
     const unavailable = await propagation.fetch(request, { RUN });
     assert.equal(unavailable.status, 503);
     assert.equal((await unavailable.json()).approved, false);
+});
+
+
+// Compare the real entitlement reducer with both the legacy Worker and the
+// staging transfer boundary. Never collapse concurrent grants to one expiry.
+test('invoiced seats retain add-ons on renewal, clear scope on transfer and block partial migration', async () => {
+    const worker = legacy();
+    const expires = new Date(Date.now() + 86400000).toISOString();
+    try {
+        const storage = await stores(worker);
+        for (const tier of ['program', 'agency']) {
+            const grant = { tier, expires, contract: 'Synthetic A', team: 'Fixture A', addons: ['portal', 'dossier'] };
+            const seat = grantEntitlement(null, grant);
+            const renewed = grantEntitlement(seat, { tier, expires, contract: 'synthetic a' });
+            await writeCopy(storage, a, { ...seed(3), entitlement: renewed });
+            const { status, data } = await call(worker, a);
+            assert.equal(status, 200);
+            assert.deepEqual(data.access, { tier, expires, team: grant.team, addons: grant.addons });
+            const moved = grantEntitlement(renewed, { tier, expires, contract: 'Synthetic B' });
+            assert.deepEqual(moved, { tier, expires, contract: 'Synthetic B' });
+            const other = tier === 'program' ? 'agency' : 'program';
+            assert.deepEqual(grantEntitlement(renewed, { tier: other, expires, contract: grant.contract }),
+                { tier: other, expires, contract: grant.contract });
+            assert.deepEqual(revokeEntitlement(renewed, 'pro', { sub: 'sub_fixture_other' }), renewed);
+            assert.equal(grantEntitlement(renewed, { tier, expires, addons: [] }).addons, undefined);
+        }
+        const run = randomUUID();
+        await storage.kv.put('fixture:frozen', run);
+        await assert.rejects(load(null, run, [a], storage), /Unsupported legacy snapshot/);
+    } finally {
+        await worker.dispose();
+    }
+});
+
+test('overlapping subscriptions keep their own expiry and cancellation owner', async () => {
+    const expires = new Date(Date.now() + 86400000).toISOString();
+    const plus = { tier: 'plus', sub: 'sub_fixture_plus', expires: new Date(Date.now() + 172800000).toISOString() };
+    const pro = { tier: 'pro', sub: 'sub_fixture_pro', addons: ['portal'], expires };
+    const combined = grantEntitlement(grantEntitlement(null, plus), pro);
+    assert.deepEqual(grantEntitlement(grantEntitlement(null, pro), plus), combined);
+    assert.deepEqual(revokeEntitlement(combined, 'pro', { sub: plus.sub }), combined);
+    assert.deepEqual(revokeEntitlement(combined, 'pro', { sub: pro.sub }), plus);
+    assert.deepEqual(revokeEntitlement(combined, 'plus', { sub: plus.sub }), pro);
+    assert.deepEqual(revokeEntitlement(combined, 'pro', { sub: pro.sub, now: Date.parse(expires) }), plus);
+    const worker = legacy();
+    try {
+        const storage = await stores(worker);
+        const run = randomUUID();
+        const sub = 'sub_' + a.replace('-', '_');
+        const view = { at: Date.now(), status: 'active', plan: 'gop_pro_monthly', customer: 'cus_' + a.replace('-', '_') };
+        await writeCopy(storage, b, seed(0));
+        await storage.kv.put('fixture:frozen', run);
+        for (const entitlement of [{ ...pro, sub }, { ...combined, sub, addons: undefined }]) {
+            await writeCopy(storage, a, { ...seed(0), views: { [sub]: view }, entitlement });
+            await assert.rejects(load(null, run, [b, a], storage), /Unsupported legacy snapshot/);
+        }
+        await writeCopy(storage, a, { ...seed(0), views: { [sub]: view, [plus.sub]: view } });
+        await assert.rejects(load(null, run, [a], storage), /Unsupported legacy snapshot/);
+    } finally {
+        await worker.dispose();
+    }
+});
+
+test('continuity rejects mismatched accounts, partial responses and unscoped targets', async () => {
+    const good = { profile: { name: 'Synthetic A' }, used: 1, access: { tier: 'plus' } };
+    assert.equal(classify(200, good, 'Synthetic A'), 'ok');
+    assert.equal(classify(503, {}, 'Synthetic A'), 'unavailable');
+    assert.throws(() => classify(200, good, 'Synthetic B'));
+    assert.throws(() => classify(200, { ...good, used: 0 }, 'Synthetic A'));
+    assert.throws(() => classify(503, good, 'Synthetic A'));
+    assert.throws(() => classify(503, [], 'Synthetic A'));
+    await assert.rejects(exercise({ GOP_STAGE_MODE: 'synthetic', GOP_STAGE_PROJECT: 'test',
+        GOP_STAGE_BRANCH: 'test', GOP_STAGE_RUN: randomUUID() }, [a, b], 1, 12), /Invalid exercise/);
+    await assert.rejects(exercise({}, [a, b], 1), /Invalid exercise/);
 });

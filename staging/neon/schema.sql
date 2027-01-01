@@ -91,7 +91,10 @@ begin
     if a.ended or issued is null or issued<=a.watermark or ending is null
         or a.version is distinct from (args->>'version')::integer
         then return '{"status":409}'; end if;
-    if args->'views'->sub->>'customer' is distinct from 'cus_'||replace(actor,'-','_')
+    -- A single paid_until cannot safely represent two independent contracts.
+    if jsonb_typeof(args->'views') is distinct from 'object' then return '{"status":400}'; end if;
+    if (args->'views') - sub <> '{}'::jsonb
+        or args->'views'->sub->>'customer' is distinct from 'cus_'||replace(actor,'-','_')
         or plan is null or plan !~ '^gop_(plus|analyst|pro)_(annual|monthly)$'
         or (ending and grant_row is not null)
         or (grant_row is not null and (grant_row->>'sub' is distinct from sub
