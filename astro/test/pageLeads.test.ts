@@ -37,7 +37,7 @@ describe('pageLead', () => {
 
 /** menu pages that write their own (components with Lead.astro), or need none: the scoreboards and the page lists */
 const OWN: Partial<Record<League, string>> = {
-    cfb: '/ /pages /pages#seasons /styles /rivalries /battles /head-coaches /head-coaches/recent /conferences/paths /players/positions/qb /movers /rooms /honors /milestones /rankings/build /bowl-eligibility /playoff/formats /schedule-strength /schedule-swap /lines /against-the-spread /win-totals /yards /transfers /hometowns /high-schools /recruiting /rosters /talent /draft /stadiums /territory /ballot /all-time-roster',
+    cfb: '/ /pages /pages#seasons /styles /rivalries /battles /head-coaches /head-coaches/recent /conferences/paths /players/positions/qb /movers /rooms /honors /milestones /rankings/build /bowl-eligibility /playoff/formats /schedule-strength /schedule-swap /availability /lines /against-the-spread /win-totals /yards /transfers /hometowns /high-schools /recruiting /rosters /talent /draft /stadiums /territory /ballot /all-time-roster',
     nfl: '/ /pages /pages#seasons /coordinators',
 };
 

@@ -1,0 +1,10 @@
+---
+/** College football availability reports: who each team listed before its game, as its conference published it (ACC-2026-0569, 'cfb-availability'). College only; a 404 while its flag is off. */
+import Availability from '../components/teamtools/Availability.astro';
+import { prepareAvailability } from '../routes/availability';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('cfb-availability', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareAvailability(Astro);
+---
+<Availability {...props} />

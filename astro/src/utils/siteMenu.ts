@@ -124,6 +124,7 @@ const FOOTBALL: readonly SiteSection[] = [
         { label: 'Past seasons', tabs: [tab('Champions', '/history/champions', CHAMPIONS_FLAG), tab('Every year', `${PAGES_PATH}#seasons`)] },
     ] },
     { label: 'Rosters', hubs: [
+        page('Availability reports', '/availability', 'cfb-availability', CFB, 'Who is listed out or questionable'),
         { label: 'Transfer portal', tabs: [tab('Totals', '/portal', 'cfb-portal-totals', CFB), tab('Classes', '/transfers', 'cfb-transfer-classes', CFB)] },
         { label: 'Recruiting', tabs: [
             tab('Hometowns', '/hometowns', 'cfb-hometowns', CFB), tab('High schools', '/high-schools', 'cfb-high-schools', CFB),

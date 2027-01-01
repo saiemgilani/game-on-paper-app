@@ -1114,4 +1114,8 @@ export const football = {
     // NM-0559: the NFL game page's passing lines carry an estimated CPOE while the box has none (ESPN gives air yards on completions only),
     // read from the play text by the service (python/play_text_cpoe.py) and marked "(est.)", for 10 or more throws. Off: the lines are unchanged.
     'nfl-live-cpoe': 'preview',
+    // ACC-2026-0569: college football availability reports (/availability, utils/availability.ts): who each team listed before its game, as its
+    // conference published it through HD Intelligence, read from the public report pages and kept in KV. It names college students and the
+    // source gives no license, so making it public is the owner's own decision. Free. Off: a 404 and no read.
+    'cfb-availability': 'preview',
 } as const satisfies Record<string, FeatureState>;
