@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEVICES, launchOptions, loadChromium, newThemedContext, slugger } from './lib/browser.mjs';
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
-import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits, withSwitches } from './lib/visitor-check.mjs';
+import { failedAnswer, leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits, withSwitches } from './lib/visitor-check.mjs';
 
 const { values: opt } = parseArgs({ options: { 'base-astro': { type: 'string' }, base: { type: 'string' }, out: { type: 'string' }, add: { type: 'string', default: '' }, links: { type: 'string', default: '1500' }, count: { type: 'boolean' } } });
 if (!opt['base-astro'] || (!opt.count && (!opt.base || !opt.out))) { console.error('needs --base-astro, --base and --out'); process.exit(2); }
@@ -45,7 +45,7 @@ async function visit(route, wanted, device) {
         try { e = JSON.parse(r.postData() ?? '{}'); } catch {}
         if (e.type === 'js_error' && !String(e.name).startsWith('ResizeObserver loop')) errors.push(`script error: ${String(e.name).slice(0, 200)}`);
     });
-    page.on('response', (r) => { const u = new URL(r.url()); if (u.origin === opt.base && r.status() >= 400) errors.push(`${r.status()} ${u.pathname}${u.search}`); });
+    page.on('response', (r) => { const u = new URL(r.url()); if (u.origin === opt.base && failedAnswer(r.status(), u.pathname)) errors.push(`${r.status()} ${u.pathname}${u.search}`); });
     try {
         const res = await page.goto(opt.base + route, { waitUntil: 'load', timeout: 90_000 });
         const html = await res.text();
