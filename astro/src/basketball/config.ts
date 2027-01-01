@@ -195,6 +195,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
             { label: 'Standings', path: '/standings', leagues: PRO, flags: ['bball-playoff-picture'] },
             { label: 'Teams Tonight', path: '/teams/tonight', leagues: ['nba'], flags: ['bball-team-tonight'] },
             { label: 'Projected Box Scores', path: '/projections', leagues: ['nba'], flags: ['bball-projected-box'] },
+            { label: 'Projected Minutes', path: '/players/minutes', leagues: ['nba'], flags: ['bball-league-minutes'] },
             { label: 'Playoffs', path: '/series', leagues: PRO, flags: ['bball-series'] },
             { label: 'Tournaments', path: '/tournaments', leagues: COLLEGE, flags: ['bball-series'] },
             { label: 'NBA Cup', path: '/cup', leagues: ['nba'], flags: ['bball-nba-cup'], cup: true },

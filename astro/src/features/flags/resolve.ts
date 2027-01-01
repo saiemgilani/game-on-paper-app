@@ -22,7 +22,7 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set<FlagName>([
     'bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
     'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
     'bball-projected-box', 'wnba-play-styles', 'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
-    'bball-career-chart', 'bball-win-profile', 'bball-multi-year-impact',
+    'bball-career-chart', 'bball-win-profile', 'bball-multi-year-impact', 'bball-league-minutes', 'bball-garbage-free',
 ]);
 
 /**

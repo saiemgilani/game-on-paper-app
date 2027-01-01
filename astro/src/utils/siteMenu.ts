@@ -164,6 +164,7 @@ const BASKETBALL: readonly SiteSection[] = [
         page('The Daily', '/daily', 'bball-daily', PROS, 'Last night in one page'),
         page('Teams tonight', '/teams/tonight', ['bball-team-tonight', 'bball-current-impact'], NBA),
         page('Projected box scores', '/projections', 'bball-projected-box', NBA),
+        page('Projected minutes', '/players/minutes', 'bball-league-minutes', NBA),
         page('Best games', '/best-games', 'bball-best-games'),
     ] },
     { label: 'Teams', hubs: [
@@ -173,8 +174,8 @@ const BASKETBALL: readonly SiteSection[] = [
         page('Find a team', '/teams'),
         page('Compare teams', '/teams/compare', 'bball-team-compare'),
         { label: 'Team trends', tabs: [
-            tab('Who plays when', '/teams/rotation', 'bball-rotation-minutes'), tab('Best and worst games', '/teams/range', 'bball-team-range'),
-            tab('Against the spread', '/teams/betting', 'bball-betting-record'), tab('History', '/teams/history', 'bball-team-history'),
+            tab('Who plays when', '/teams/rotation', 'bball-rotation-minutes'), tab('Who sets up whom', '/teams/networks', 'bball-networks'), tab('Best and worst games', '/teams/range', 'bball-team-range'),
+            tab('Against the spread', '/teams/betting', 'bball-betting-record'), tab('History', '/teams/history', 'bball-team-history'), tab('Without garbage time', '/teams/garbage-time', 'bball-garbage-free'),
         ] },
         { label: 'Lineups', tabs: [
             tab('Finder', '/lineups/find', 'bball-lineup-finder'), tab('Builder', '/lineups/build', ['bball-lineup-builder', 'bball-current-impact'], NBA), board('Leaderboard', 'lineups'),

@@ -39,3 +39,5 @@ export async function retrieveProjections(season: number, today: string): Promis
     return { grades, near: day(near) };
 }
 export const retrieveProjectedDay = async (season: number, date: string): Promise<BoxRow[]> => day(await read<BoxRow>('projected_box', season, { game_date: date, select: SELECT }, BOX_LIMIT));
+/** Every player's next game, for the league minutes table ('bball-league-minutes'). */
+export const retrieveNextGames = async (season: number, today: string): Promise<BoxRow[]> => day(await read<BoxRow>('projected_box', season, { game_date__gte: today, select: SELECT }, BOX_LIMIT));

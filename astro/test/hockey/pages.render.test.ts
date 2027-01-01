@@ -49,6 +49,8 @@ describe('the hockey pages', () => {
         expect(html.match(/<h1/g)).toHaveLength(1);
         expect(text(html)).toContain('2026-27');
         expect(text(html)).not.toMatch(/\b(NaN|undefined|null|Infinity)\b/);
+        // the site's Bootstrap (5.2) has no one-axis overflow classes: a row that counts on one runs off a phone's screen
+        expect(await (await answer(Page, path)).text()).not.toMatch(/overflow-[xy]-auto/);
     });
     test('skaters: best WAR first, and a position filter that holds', async () => {
         const top = fix('nhl_skater_war_2027.csv').split('\n')[1].split(',')[1];

@@ -44,7 +44,7 @@ const COLS = 'family,split,games,minutes,poss,opp_poss,pts,opp_pts,plus_minus,of
 
 /** stats.nba.com ids (numbers) for the pros, stats.ncaa.org ids (text) for college */
 export type PlayerSituationalRow = SituationalRow & { player_id: number | string };
-type UnitSituationalRow = SituationalRow & {
+export type UnitSituationalRow = SituationalRow & {
     lineup_id: string;
     player_1: number | string | null;
     player_2: number | string | null;
@@ -85,6 +85,27 @@ const BREAKDOWN_COLS = ['team_id,split,poss,opp_poss,pts,opp_pts', ...COUNT_COLU
 export async function retrieveLeagueBreakdown(league: BasketballLeague, season: number): Promise<BreakdownRow[]> {
     return (await Promise.all(['all', 'play_type', 'chance'].map((family) => retrieveRows<BreakdownRow>(league, 'situational_team',
         { season: String(season), family, select: BREAKDOWN_COLS, limit: LEAGUE_LIMIT }, TTL, true)))).flat();
+}
+
+/** Every team's rows with and without garbage time ('bball-garbage-free'). Strict. */
+export async function retrieveLeagueGarbage(league: BasketballLeague, season: number): Promise<BreakdownRow[]> {
+    return (await Promise.all([['all', 'all'], ['garbage', 'not_garbage_time']].map(([family, split]) => retrieveRows<BreakdownRow>(league, 'situational_team',
+        { season: String(season), family, split, select: BREAKDOWN_COLS, limit: LEAGUE_LIMIT }, TTL, true)))).flat();
+}
+
+/** The most used fives read with garbage time in, to find those of the page's list among them. */
+const EVERY_UNIT_LIMIT = '60';
+export interface GarbageReads { team: SituationalRow[]; players: PlayerSituationalRow[]; everyPlayer: PlayerSituationalRow[]; units: UnitSituationalRow[]; everyUnit: UnitSituationalRow[] }
+/** One team's players and fives without garbage time, and the same rows with it, behind the team page's ?garbage=out. Strict. */
+export async function retrieveTeamGarbage(league: BasketballLeague, season: number, teamId: number): Promise<GarbageReads> {
+    const one = { season: String(season), team_id: String(teamId), order: '-poss' }, all = { ...one, family: 'all', split: 'all' }, out = { ...one, family: 'garbage', split: 'not_garbage_time' };
+    const players = (q: Record<string, string>) => retrieveRows<PlayerSituationalRow>(league, 'situational_player', { ...q, poss__gte: String(PLAYER_MIN_POSS), select: `player_id,${COLS}`, limit: PLAYER_LIMIT }, TTL, true);
+    const units = (q: Record<string, string>, limit: string) => retrieveRows<UnitSituationalRow>(league, 'situational_lineup', { ...q, poss__gte: String(UNIT_MIN_POSS), select: `lineup_id,player_1,player_2,player_3,player_4,player_5,${COLS}`, limit }, TTL, true);
+    const [team, own, everyPlayer, fives, everyUnit] = await Promise.all([
+        retrieveRows<SituationalRow>(league, 'situational_team', { season: one.season, team_id: one.team_id, select: COLS, limit: TEAM_LIMIT }, TTL, true),
+        players(out), players(all), units(out, String(UNIT_LIMIT)), units(all, EVERY_UNIT_LIMIT),
+    ]);
+    return { team, players: own, everyPlayer, units: fives, everyUnit };
 }
 
 /**
