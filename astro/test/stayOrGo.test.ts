@@ -132,7 +132,7 @@ describe('the page', () => {
         const { html, text } = await load();
         const c = compare(scale(), START);
         expect(html).toContain('data-flag="cfb-stay-or-go"');
-        expect(text).toContain(`college would have to pay him ${money(c.even)} .`);
+        expect(text).toContain(`college would have to pay ${money(c.even)} .`);
         expect(text).toContain(`Four seasons' pay ${money(c.goPay)} ${money(c.stayPay)} + offer`);
         expect(text).toContain('1 to 10 20 50% 50% 50% 50%');
         expect(text).toContain('Everyone drafted from 2012 to 2021.');

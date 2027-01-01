@@ -223,14 +223,15 @@ export const football = {
     'nfl-player-war': {
         // Patrick Mahomes (QB) and Davante Adams (WR) season views
         leagues: ['nfl'], routes: ['/nfl/players/3139477?season=2025', '/nfl/players/16800?season=2024'],
-        reads: ['nfl/player_war'], gates: ['owner-decision'], prs: [854],
-        selector: '[data-flag="nfl-player-war"] #player-value-war td:first-of-type:not(:empty)',
+        reads: ['nfl/player_war'], requires: ['gop-plus'], gates: ['owner-decision'], prs: [854, 1285],
+        // the preview surface reads the page as a reader without Plus: the Plus card, which shows only for a rated player
+        selector: '[data-flag="nfl-player-war"] :is(#player-value-war td:first-of-type:not(:empty), #player-value-plus)',
         // The pages take ESPN IDs. The Data API uses the players' GSIS IDs.
         samples: [
             { read: 'nfl/player_war', season: 2025, filter: { player_id: '00-0033873' }, metrics: ['war', 'war_lower', 'war_upper'] },
             { read: 'nfl/player_war', season: 2024, filter: { player_id: '00-0031381' }, metrics: ['war', 'war_lower', 'war_upper'] },
         ],
-        todo: 'Compare the displayed totals and intervals for Mahomes and Adams against their GSIS rows before approval.',
+        todo: "A Plus section (owner 2026-12-31): promote with or after 'gop-plus', never before, then run purge-game-cache with tags=player. First compare the totals and intervals shown to a Plus reader for Mahomes and Adams against their GSIS rows.",
     },
     'cfb-player-war': {
         // Jaron-Keawe Sagapolutele (QB, 2025) and Jeremiah Smith (WR, 2026: air yards and yards after catch apart)

@@ -8,6 +8,7 @@ import RankingsViewPage from '../components/rankings/RankingsViewPage.astro';
 import { retrieveRankings } from '../resources/espn';
 import { pollPicker, prepareRankings } from '../routes/rankings';
 import { SELECT_NAV } from '../utils/adminView';
+import { isFeaturePublic } from '../utils/features';
 import { METRIC_YEAR } from '../utils/constants';
 import { plusMark } from '../utils/plus';
 import { POLL_KEYS, RANKINGS_VIEWS, fbsPolls, movement, othersLine, pickPoll, rankingsHref, type Poll, type RankingsView } from '../utils/rankings';
@@ -74,6 +75,11 @@ const itemList = poll ? {
     })),
 } : null;
 
+// 'easy-read': the committee gives no points and no first-place votes (ESPN sends 0), so its table has no column and no note for them
+const easy = isFeaturePublic('easy-read', Astro.locals);
+const points = !easy || !!poll?.ranks.some((r) => r.points);
+const votes = !easy || !!poll?.ranks.some((r) => r.firstPlaceVotes);
+
 const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
 // the view, season and week selects, only with the flag on
 const views = picker ? Object.keys(RANKINGS_VIEWS) as RankingsView[] : [];
@@ -124,7 +130,7 @@ const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
                                     <th>#</th>
                                     <th>Team</th>
                                     <th class="text-center">Record</th>
-                                    <th class="text-center">Pts</th>
+                                    {points && <th class="text-center">Pts</th>}
                                     <th class="text-center">Move</th>
                                 </tr>
                             </thead>
@@ -139,7 +145,7 @@ const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
                                                 {r.firstPlaceVotes ? <span class="text-muted small"> ({r.firstPlaceVotes})</span> : null}
                                             </td>
                                             <td class="text-center text-muted">{r.recordSummary ?? ""}</td>
-                                            <td class="text-center text-muted">{r.points ?? ""}</td>
+                                            {points && <td class="text-center text-muted">{r.points ?? ""}</td>}
                                             <td class={`text-center small ${mv.dir === "up" ? "text-success" : mv.dir === "new" ? "fw-bold" : mv.dir === "down" ? "" : "text-muted"}`} style={mv.dir === "down" ? "color: var(--bs-purple)" : undefined}>{mv.label}</td>
                                         </tr>
                                     );
@@ -150,7 +156,7 @@ const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
                     {othersLine(poll.others) && (
                         <p class="small text-muted">Others receiving votes: {othersLine(poll.others)}</p>
                     )}
-                    <p class="small text-muted">First-place votes in parentheses. Poll data from ESPN.</p>
+                    <p class="small text-muted">{votes && 'First-place votes in parentheses. '}Poll data from ESPN.</p>
                 </div>
             </div>
         )}

@@ -314,7 +314,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
         </Panel>
 
         {/* 'nfl-player-war', 'cfb-player-war': read only with the league's flag on, a season view (routes/player.ts); off, no war key and no block.
-            The college block is a Plus section once Plus launched (PlayerValue.astro) */}
+            The block is a Plus section once Plus launched (PlayerValue.astro) */}
         {war !== undefined && season !== null && <PlayerValue rows={war} season={season} name={name} />}
         {/* 'cfb-similar-seasons': the pool is read only with the flag on, in a season view at a position it covers (routes/player.ts) */}
         {similar !== undefined && <CfbSimilarSeasons season={season} similar={similar} unavailable={UNAVAILABLE} />}

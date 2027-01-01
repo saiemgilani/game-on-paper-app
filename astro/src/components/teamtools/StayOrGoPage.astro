@@ -17,7 +17,7 @@ const PICKS = [1, 5, 10, 20, 32, 50, 64, 80, 100, 140, 180, 220, 250];
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/stay-or-go" breadcrumbs={breadcrumbs} canonicalPath="/stay-or-go">
     <div class="container" data-flag="cfb-stay-or-go">
         <h1 class="fs-3 m-0">{title}</h1>
-        <p data-intro class="m-0 mb-3 text-muted text-small" id="stay-lead">{locked ? 'What a rookie contract pays at the top of the NFL draft.' : 'Pick where a player would be drafted now and where he might be drafted after one more season. The page works out how much college would have to pay him to make up for waiting.'}</p>
+        <p data-intro class="m-0 mb-3 text-muted text-small" id="stay-lead">{locked ? 'What a rookie contract pays at the top of the NFL draft.' : 'Pick where a player would be drafted now and where they might be drafted after one more season. The page works out how much college would have to pay to make up for waiting.'}</p>
         {board === null && <p class="alert alert-warning" id="stay-failed">Rookie contracts can't be loaded right now. Please try again in a minute.</p>}
         {board === undefined && <p class="text-muted" id="stay-empty">The newest draft class hasn't signed yet.</p>}
         {board && (
@@ -45,9 +45,9 @@ const PICKS = [1, 5, 10, 20, 32, 50, 64, 80, 100, 140, 180, 220, 250];
                 </div>
             </section>}
             {!locked && <div class="text-muted text-small" id="stay-note">
-                <p class="mb-2">Both choices cover the same four seasons: four years of a rookie contract, or one more college season and the first three years of the later one. Next year's picks are priced at this year's scale, which usually rises a little. All pay is before tax, and only the guaranteed part is sure: the rest is paid while he stays on the team.</p>
-                <p class="mb-2">Entering a year later also puts off the second contract by a year. An injury or a bad season could cost a player his better pick, and the page doesn't put a price on that risk.</p>
-                <p class="mb-0">"With a team" counts practice squads and injured lists. A later deal is his best contract after the rookie one, sized to the salary cap of its year: $10 million a year means 3.3% of the cap, and $20 million 6.6%. Contracts are from Over The Cap through nflverse; first-season pay and yearly salaries are worked out from the rules every rookie contract follows.</p>
+                <p class="mb-2">Both choices cover the same four seasons: four years of a rookie contract, or one more college season and the first three years of the later one. Next year's picks are priced at this year's scale, which usually rises a little. All pay is before tax, and only the guaranteed part is sure: the rest is paid while the player stays on the team.</p>
+                <p class="mb-2">Entering a year later also puts off the second contract by a year. An injury or a bad season could cost a player the better pick, and the page doesn't put a price on that risk.</p>
+                <p class="mb-0">"With a team" counts practice squads and injured lists. A later deal is the player's best contract after the rookie one, sized to the salary cap of its year: $10 million a year means 3.3% of the cap, and $20 million 6.6%. Contracts are from Over The Cap through nflverse; first-season pay and yearly salaries are worked out from the rules every rookie contract follows.</p>
             </div>}
             </Fragment>
         )}

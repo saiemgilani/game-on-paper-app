@@ -316,7 +316,7 @@ function isPlusBoardView(path: string, query: URLSearchParams, on: (flag: string
 export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
     [/^\/players\/positions\/[a-z]+\/?$/, ['cfb-player-lists']], // the first rows are free, the rest and the page's filters are Plus
     [/^\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles', 'cfb-player-careers', ...CFB_PLAYER_PLUS_FLAGS]],
-    [/^\/nfl\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles']],
+    [/^\/nfl\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles', 'nfl-player-war']],
     [/^\/team\/\d+\/review\/?$/, ['cfb-season-review']], // Deserved Wins
     [/^\/team\/\d+\/wins\/?$/, ['cfb-win-path']], // Deserved Wins
     [/^(\/nfl)?\/team\/\d+\/history\/?$/, ['team-history']], // the situations and the rest; the record by season is free
@@ -332,8 +332,8 @@ export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
 
 /**
  * A football player page (/players/<id>, /nfl/players/<id>) with a Plus section live: the Passing Direction panel in both
- * leagues ('player-pass-direction', owner 2026-12-12 ~17:55 ET, "Plus with teaser") and the college page's Value block
- * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; the NFL's is not Plus). Once Plus launched, a reader
+ * leagues ('player-pass-direction', owner 2026-12-12 ~17:55 ET, "Plus with teaser") and the Value block
+ * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; 'nfl-player-war', owner 2026-12-31). Once Plus launched, a reader
  * without Plus gets the section's header and the Plus card, a Plus reader its numbers (playerSectionLocked). The middleware
  * reads the entitlement here while a flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the
  * shared copy once one is 'on'. The boards of CFB_BOARD_PLUS_FLAGS and the other pages of FOOTBALL_PLUS_PAGES are read the same way (ACC-2026-0688).
@@ -344,7 +344,7 @@ export function isPlusPlayerPath(path: string, live: (flag: string) => boolean):
     return FOOTBALL_PLUS_PAGES.find(([page]) => page.test(path))?.[1].some(live) ?? false;
 }
 
-/** Whether a Plus section of the free football player page (Passing Direction, the college Value block) shows this viewer its header and the Plus card instead of its numbers. */
+/** Whether a Plus section of the free football player page (Passing Direction, the Value block) shows this viewer its header and the Plus card instead of its numbers. */
 export function playerSectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
     return isPlusLaunched(locals) && !hasPlusView(locals);
 }
@@ -610,6 +610,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('similar-team-seasons') ? ['the longer list of similar seasons on football team pages'] : []),
         ...(enabled('cfb-similar-seasons') ? ['the full list of similar seasons on college football player pages'] : []),
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
+        ...(enabled('nfl-player-war') && enabled('nfl') ? ['wins above replacement on NFL player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
         ...(enabled(RANKINGS_FLAG) && enabled('nfl') ? ['the NFL GoP Power Rankings'] : []),
         new Intl.ListFormat('en').format(['the chart builder\'s advanced efficiency stats', ...(enabled('chart-builder-v2') && enabled('chart-presets') ? ['two of its ready-made charts'] : []), ...(enabled('chart-builder-v2') && enabled('chart-builder-players') ? ['player charts'] : [])]),

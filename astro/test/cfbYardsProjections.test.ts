@@ -126,7 +126,7 @@ describe('the page', () => {
         expect(page).toContain(`href="/players/${name.athlete_id}">${String(name.athlete_name).replace("'", '&#39;')}</a>`);
         expect(props.board!.lines.find((l) => l.player!.id === name.athlete_id)).toMatchObject({ actual: null, played: true });
         expect(page.match(/<td class="text-center numeral">—<\/td>/g)!.length).toBeGreaterThanOrEqual(1);
-        expect(page).toContain('if he plays');
+        expect(page).toContain('if they play');
     });
     test('a range below zero is kept for a runner, and shown from zero for a passer', async () => {
         const runners = await open('/yards?view=runners');

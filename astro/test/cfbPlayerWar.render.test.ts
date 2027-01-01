@@ -164,12 +164,6 @@ describe('a Plus section once Plus launched', () => {
         expect(failed).toContain('id="player-value-unavailable"');
         expect(failed).not.toContain('plus-gated');
     });
-    test("the NFL's block is not a Plus section", async () => {
-        // the lock is the league's, so a college row stands in for an NFL one
-        const html = await as([row('Jeremiah Smith', 2026)], { ...launched, league: 'nfl' });
-        expect(html).toContain('id="player-value-war"');
-        expect(html).not.toContain('plus-gated');
-    });
     test('the page passes the block to a locked reader with one card id each beside Passing Direction', async () => {
         const passPlays = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/pass-plays-cfb-2026-passer-5141629.json.gz', import.meta.url))).toString()).data;
         const { default: Page } = await import('../src/components/player/PlayerPage.astro');

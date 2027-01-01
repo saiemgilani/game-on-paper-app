@@ -5,11 +5,12 @@ import SplitAnswer from '../../components/admin/SplitAnswer.astro';
 import SplitPast from '../../components/admin/SplitPast.astro';
 import SplitPage from '../../components/admin/SplitPage.astro';
 import GenericPage from '../../layouts/GenericPage.astro';
+import { FLAGS, isFlagName } from '../../utils/features';
 import { canVote } from '../../utils/flagVotes';
 import { splitSteps } from '../../utils/splitSteps';
 import { CHART_PRESETS } from '../../utils/chartPresets';
 import { CHART_COSTS, COACH_FOLLOWS, STAT_NAMES, STAT_SCOPES, STAT_STARTS, STATS, type Stat } from '../../utils/splitStats';
-import { CHANGES_MAX, CHART_VOTE, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, PAST_VOTE, pastToday, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitPicture } from '../../utils/splitVotes';
+import { CHANGES_MAX, CHART_VOTE, GENERAL_MAX, GROUP_VOTE, LEVEL_NAME, NOTE_MAX, NOTES_PER_SAVE, OPEN_VOTE, PAST_VOTE, pastToday, SPLITS, STAT_VOTE, TODAY_NAME, type SplitGroup, type SplitItem, type SplitPicture } from '../../utils/splitVotes';
 
 // Votes on what should be Free, Plus or Pro. src/middleware.ts keeps /admin/** to signed-in admins; what is saved
 // here is an opinion and changes nothing on the site (utils/splitVotes.ts).
@@ -23,6 +24,9 @@ const { questions, groups, inLine, statPics } = SPLITS;
 const asked = questions.flatMap((s) => s.items);
 const items = groups.flatMap((g) => g.items);
 const titleOf = new Map([...asked.map((q) => [q.id, q.title] as const), ['stats', 'Stat by stat'] as const]);
+/** Still a preview, and able to go public on its own. */
+const canOpen = (i: SplitItem) => i.open !== undefined && isFlagName(i.id) && FLAGS[i.id] === 'preview';
+const openable = items.filter(canOpen);
 const itemOf = new Map(items.map((i) => [i.id, i]));
 /** A picture's name and clicks: the item's it is of, or its own. */
 const pictured = (p: SplitPicture) => { const i = itemOf.get(p.id); return { pic: p.pic, name: p.name || i!.name, steps: splitSteps(p.go || (i?.go ?? ''), i?.path ?? '') }; };
@@ -41,10 +45,10 @@ const blob = JSON.stringify({
     me: voter?.user ?? null,
     questions: asked.map((q) => ({ id: q.id, title: q.title, rec: q.rec, options: Object.fromEntries(q.options.map((o) => [o.id, o.title])) })),
     groups: groups.map((g) => ({ id: g.id, title: g.title })),
-    items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, find: `${i.name} ${i.what}`.toLowerCase() }))),
+    items: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, level: i.level, group: g.id, name: i.name, open: canOpen(i), yes: canOpen(i) && !i.open, find: `${i.name} ${i.what}`.toLowerCase() }))),
     stats: STAT_SCOPES.flatMap((s) => s.families.flatMap((f) => f.rows.flatMap((r) => r.cells.map(({ k, base, side, cut, today, label }) => ({ k, base, side, cut, today, label, row: r.id, fam: f.id, scope: s.id }))))),
     families: STAT_SCOPES.flatMap((s) => s.families.map((f) => ({ id: f.id, title: f.title }))), names: STAT_NAMES, starts: STAT_STARTS.map(({ id, free }) => ({ id, free })), follows: COACH_FOLLOWS, charts: CHART_PRESETS,
-    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE, PAST_VOTE, CHART_VOTE,
+    CHANGES_MAX, NOTES_PER_SAVE, LEVEL_NAME, TODAY_NAME, GROUP_VOTE, STAT_VOTE, PAST_VOTE, CHART_VOTE, OPEN_VOTE,
 }).replace(/</g, '\\u003c');
 const title = 'Free, Plus and Pro splits';
 ---
@@ -193,9 +197,11 @@ const title = 'Free, Plus and Pro splits';
             <li><b class="F">Free</b>Open to every visitor.</li><li><b class="S">Part Plus</b>Free, with one part held back for Plus.</li>
             <li><b class="P">Plus</b>For Plus. A few sample rows may show.</li><li><b class="R">Pro</b>For Pro plans.</li>
         </ul>
+        {openable.length > 0 && <p class="mb-2">{openable.length} of them are finished and could go public. Each has a second vote: “{OPEN_VOTE.y}” or “{OPEN_VOTE.n}”. A feature that is Plus opens with Plus. Your vote opens nothing: Saiem confirms the list first. <button class="t px-0 py-2" type="button" data-openall aria-pressed="false">Say yes to the {openable.filter((i) => !i.open).length} Claude suggests</button></p>}
         <div class="find my-2" role="search">
             <input class="p-2" type="search" id="find" placeholder="Find a feature" aria-label="Find a feature" />
             <label class="k"><input type="checkbox" id="diff" />Only items someone wants changed</label>
+            {openable.length > 0 && <label class="k"><input type="checkbox" id="ready" />Only the {openable.length} that could go public</label>}
         </div>
         <p id="none" hidden>Nothing matches.</p>
         {groups.map((g) => (
@@ -226,6 +232,13 @@ const title = 'Free, Plus and Pro splits';
                                     {Object.entries(LEVEL_NAME).map(([k, t]) => <button type="button" class={`px-1 py-2 ${k.toUpperCase()}`} data-i={i.id} data-v={k} aria-pressed="false">{t}</button>)}
                                 </div>
                                 <div class="who mt-1" data-wi={i.id}></div>
+                                {canOpen(i) && (
+                                    <div class="btns two mt-2" role="group" aria-label={`Should ${i.name} go public?`}>
+                                        {Object.entries(OPEN_VOTE).map(([k, t]) => <button type="button" class:list={['px-1', 'py-2', k === 'y' ? 'F' : 'R']} data-o={i.id} data-v={k} aria-pressed="false">{t}</button>)}
+                                    </div>
+                                )}
+                                {canOpen(i) && i.open && <p class="dim mb-0">{i.open}</p>}
+                                {canOpen(i) && <div class="who mt-1" data-wo={i.id}></div>}
                                 {i.seasons && <SplitPast of={`f_${i.id}`} name={i.name} parent={`g_${g.id}`} today={pastToday(i)} />}
                                 <ul class="notes list-unstyled mt-2 mb-0" data-n={`f_${i.id}`}></ul>
                                 <button type="button" class="cb px-0 py-2" data-cb={`f_${i.id}`}>Comment</button>
@@ -264,13 +277,13 @@ const title = 'Free, Plus and Pro splits';
 import { blank, chartKey, chartStart, copyOf, draftOf, keptCharts, looseEnds, makeFit, merge, pastWanted, prune, setValue, valueOf, wanted, type Chart, type Draft } from '../../admin/splitState';
 import type { SplitAnswers, SplitChange, SplitRecord } from '../../utils/splitVotes';
 
-type Item = { id: string; level: string; group: string; name: string; find: string };
+type Item = { id: string; level: string; group: string; name: string; open: boolean; yes: boolean; find: string };
 type St = { k: string; base: string; side: string; cut: string; today: 'f' | 'p' | 'm'; label: string; row: string; fam: string; scope: string };
 type Question = { id: string; title: string; rec: string; options: Record<string, string> };
 const D = JSON.parse(document.getElementById('split-data')!.textContent!) as {
     me: string | null; questions: Question[]; groups: { id: string; title: string }[]; items: Item[];
     stats: St[]; families: { id: string; title: string }[]; names: Record<string, string>; starts: { id: string; free: string[] }[]; follows: [string, string][]; charts: Chart[];
-    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; PAST_VOTE: Record<string, string>; CHART_VOTE: Record<string, string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
+    CHANGES_MAX: number; NOTES_PER_SAVE: number; STAT_VOTE: Record<'f' | 'p', string>; PAST_VOTE: Record<string, string>; CHART_VOTE: Record<string, string>; OPEN_VOTE: Record<string, string>; LEVEL_NAME: Record<string, string>; TODAY_NAME: Record<string, string>; GROUP_VOTE: Record<string, string>;
 };
 const URL_ = '/admin/api/split-vote';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -300,7 +313,7 @@ let failures = 0;
 
 const ASKED = new Set([
     ...D.questions.map((q) => `votes/${q.id}`), ...D.groups.map((g) => `groups/${g.id}`), ...D.items.map((i) => `levels/${i.id}`), ...D.stats.map((s) => `stats/${s.k}`),
-    ...all('[data-c]').map((e) => `notes/${e.dataset.c}`), ...all('[data-p]').map((e) => `past/${e.dataset.p}`), ...D.charts.map((c) => `charts/${chartKey(c)}`),
+    ...all('[data-c]').map((e) => `notes/${e.dataset.c}`), ...all('[data-p]').map((e) => `past/${e.dataset.p}`), ...D.charts.map((c) => `charts/${chartKey(c)}`), ...D.items.filter((i) => i.open).map((i) => `open/${i.id}`),
 ]);
 const held = () => new Set([...touched, ...sending]);
 function stored(): Draft | null {
@@ -322,7 +335,8 @@ const singles = () => Object.keys(mine.levels).length;
 const picked = () => Object.keys(mine.stats).length;
 const pasts = () => Object.keys(mine.past).length;
 const charted = () => Object.keys(mine.charts).length;
-const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}${pasts() ? `, ${pasts()} for past seasons` : ''}${charted() ? `, ${charted()} charts` : ''}`;
+const opened = () => Object.keys(mine.open).length;
+const tally = () => `${picked() ? `${picked()} of ${D.stats.length} stats, ` : ''}${answered()} of ${D.questions.length} questions, ${grouped()} of ${D.groups.length} groups${singles() ? `, ${singles()} single item${singles() > 1 ? 's' : ''}` : ''}${pasts() ? `, ${pasts()} for past seasons` : ''}${charted() ? `, ${charted()} charts` : ''}${opened() ? `, ${opened()} to open or hold` : ''}`;
 const OUT = 'You are signed out. Your votes are kept in this browser: sign in again, then open this page.';
 const READ_ONLY = 'This sign-in can’t save votes. Vote anyway and use Copy my answers at the bottom, or sign in as yourself.';
 
@@ -413,7 +427,7 @@ async function load() {
         show();
         if (!D.me) say(READ_ONLY);
         else if (touched.size || lost.size) later(0);
-        else if (first) say(picked() || answered() || grouped() || singles() || pasts() || charted() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
+        else if (first) say(picked() || answered() || grouped() || singles() || pasts() || charted() || opened() ? `You have voted on ${tally()}. Change any when you like.` : `Ready: ${D.stats.length} stats, ${D.questions.length} questions and ${D.groups.length} groups.`);
     } catch {
         if (!loaded) { say('The votes didn’t load. You can vote now; it is kept in this browser and saved once they do.'); setTimeout(load, 5000); }
     }
@@ -437,6 +451,8 @@ function fill() {
     }
     paint();
 }
+const suggested = D.items.filter((i) => i.yes);
+const allYes = () => suggested.every((i) => mine.open[i.id]) && suggested.some((i) => mine.open[i.id] === 'y');
 const others = () => rows.filter((r) => r.user !== D.me);
 function paint() {
     for (const q of D.questions) {
@@ -453,6 +469,8 @@ function paint() {
         b.setAttribute('aria-pressed', String(own === b.dataset.v));
         b.classList.toggle('by', !own && wanted(mine, i) === b.dataset.v);
     }
+    for (const b of all('[data-o]')) b.setAttribute('aria-pressed', String(mine.open[b.dataset.o!] === b.dataset.v));
+    for (const b of all('[data-openall]')) b.setAttribute('aria-pressed', String(allYes()));
     for (const s of all('[data-p]') as unknown as Past[]) {
         const { v, from } = pastWanted(mine, s.dataset.p!, s.dataset.up ?? null);
         const held = pastWanted({ ...mine, past: { ...mine.past, [s.dataset.p!]: '' } }, s.dataset.p!, s.dataset.up ?? null);
@@ -617,6 +635,7 @@ function show() {
             return v && D.LEVEL_NAME[v] && (r.levels[i.id] || v !== i.level) ? [chip(r.name, D.LEVEL_NAME[v])] : [];
         }));
     }
+    for (const w of all('[data-wo]')) w.replaceChildren(...o.flatMap((r) => (r.open[w.dataset.wo!] ? [chip(r.name, D.OPEN_VOTE[r.open[w.dataset.wo!]])] : [])));
     for (const w of all('[data-wc]')) w.replaceChildren(...o.flatMap((r) => (r.charts[w.dataset.wc!] ? [chip(r.name, D.CHART_VOTE[r.charts[w.dataset.wc!]])] : [])));
     for (const w of all('[data-wp]')) w.replaceChildren(...o.flatMap((r) => (r.past[w.dataset.wp!] ? [chip(r.name, D.PAST_VOTE[r.past[w.dataset.wp!]])] : [])));
     for (const w of all('[data-ws]')) {
@@ -643,17 +662,18 @@ function show() {
 function sift() {
     const q = $<HTMLInputElement>('find').value.trim().toLowerCase();
     const d = $<HTMLInputElement>('diff').checked;
+    const ready = !!document.querySelector('#ready:checked');
     let n = 0;
     for (const g of D.groups) {
         const el = $(g.id);
         const head = !!q && g.title.toLowerCase().includes(q);
         let m = 0;
         for (const i of inGroup.get(g.id)!) {
-            const ok = (!q || head || i.find.includes(q)) && (!d || [mine, ...others()].some((r) => { const w = wanted(r, i); return (!!w && w !== i.level) || !!r.past[`f_${i.id}`]; }));
+            const ok = (!q || head || i.find.includes(q)) && (!ready || i.open) && (!d || [mine, ...others()].some((r) => { const w = wanted(r, i); return (!!w && w !== i.level) || !!r.past[`f_${i.id}`]; }));
             $(`f-${i.id}`).hidden = !ok;
             if (ok) m++;
         }
-        const on = !!q || d;
+        const on = !!q || d || ready;
         el.hidden = on && !m;
         const box = el.querySelector('details')!;
         if (on) { box.dataset.was ??= box.open ? '1' : ''; box.open = m > 0; }
@@ -675,12 +695,20 @@ document.addEventListener('input', (e) => {
 document.querySelector('.splits')!.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b || statTap(b.dataset)) return;
-    const { cb, rec, g, i, v, shot } = b.dataset;
+    const { cb, rec, g, i, o, v, shot } = b.dataset;
     if (shot) enlarge(b, shot);
     if (cb) open(cb).focus();
     else if (rec) {
         for (const q of D.questions) if (rec.split(' ').includes(q.id) && !mine.votes[q.id]) changed('votes', q.id, q.rec, 700);
         fill();
+    } else if (o) {
+        changed('open', o, mine.open[o] === v ? undefined : v, 700);
+        paint();
+    } else if (b.dataset.openall !== undefined) {
+        // a second tap takes the yes votes back; a "Not yet" always stays
+        const off = allYes();
+        changedAll('open', suggested.filter((s) => mine.open[s.id] !== 'n').map((s) => [s.id, off ? undefined : 'y']), 700);
+        paint();
     } else if (g || i) {
         const part = g ? 'groups' : 'levels';
         const key = (g ?? i)!;
@@ -704,6 +732,7 @@ $('large').addEventListener('click', (e) => { if (e.target === e.currentTarget) 
 
 $('find').addEventListener('input', sift);
 $('diff').addEventListener('change', sift);
+document.getElementById('ready')?.addEventListener('change', sift);
 
 $('copy').addEventListener('click', async () => {
     const note = (k: string) => (mine.notes[k]?.trim() ? `\n  Comment: ${mine.notes[k].trim()}` : '');
@@ -724,7 +753,8 @@ $('copy').addEventListener('click', async () => {
         for (const i of inGroup.get(g.id)!) {
             const n = past(`f_${i.id}`) + note(`f_${i.id}`);
             const l = mine.levels[i.id];
-            if (l || n) lines.push(`- ${i.name}: ${l ? D.LEVEL_NAME[l] : 'no own vote'} (today ${D.TODAY_NAME[i.level]})${n}`);
+            const w = mine.open[i.id];
+            if (l || w || n) lines.push(`- ${i.name}: ${l ? D.LEVEL_NAME[l] : 'no own vote'} (today ${D.TODAY_NAME[i.level]})${w ? `. ${D.OPEN_VOTE[w]}` : ''}${n}`);
         }
     }
     if (mine.notes.general?.trim()) lines.push('', `Overall: ${mine.notes.general.trim()}`);

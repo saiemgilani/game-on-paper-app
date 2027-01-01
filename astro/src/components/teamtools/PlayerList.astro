@@ -55,7 +55,7 @@ const line = scores && view.sort === 'score' && rows ? rows.findIndex((r, i) => 
 const tackles = list.group === 'DL' || list.group === 'LB' || list.group === 'DB';
 const nouns = `${list.noun}s`.replace(/mans$/, 'men');
 const title = `${season} College Football ${list.title}`;
-const description = `Every FBS ${list.noun} of ${season} with his numbers, by school, conference${hasClass ? ' and class' : ''}.`;
+const description = `Every FBS ${list.noun} of ${season} with season numbers, by school, conference${hasClass ? ' and class' : ''}.`;
 const warn = list.group === 'WR' && !scores && rows !== null ? `No scores or EPA for ${season}: too few incompletions name their target.`
     : tackles && season < 2023 ? "Before 2023 some games name no tacklers, so a player's total can be short." : null;
 const breadcrumbs: PageBreadcrumb[] = [{ title: 'Players', url: '/players', active: false }, { title: list.title, url: `/players/positions/${list.key}`, active: true }];

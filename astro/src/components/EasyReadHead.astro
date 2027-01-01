@@ -28,6 +28,8 @@
         .form-picker :is(.form-select-lg, .btn-lg) { width: 100%; min-height: 2.75rem; font-size: 1rem; }
         #slate-sort > div { flex-wrap: nowrap !important; overflow-x: auto; }
         #slate-sort > div > * { flex: none; }
+        /* the basketball scoreboard: with scripts its pickers submit on their own, and without Go both days and the date share a line */
+        html[data-easy] form[action$="/scoreboard"] > button[type="submit"] { display: none; }
         /* the stats boards and the chart builder: menus two to a line, a row of buttons on one line that slides, the sorting hint under
            its table (the Sort menu above says the same) and the two save buttons after it. A phone prints from its own menu */
         .container.print-export-control { display: none; }

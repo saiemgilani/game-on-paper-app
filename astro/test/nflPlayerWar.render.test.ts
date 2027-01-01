@@ -4,6 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { NflPlayerWarRow } from '../src/resources/playerWar';
+import { FLAGS } from '../src/utils/features';
 import { NO_COHORT } from '../src/utils/players';
 
 // ACC-2026-0364, 'nfl-player-war': the NFL player page's Value block over sdv-db nfl.player_war. The two rows are real:
@@ -118,6 +119,36 @@ describe('PlayerValue', () => {
         expect(failed).toContain('id="player-value-unavailable"');
         expect(failed).not.toContain('player-value-table');
     });
+});
+
+// owner 2026-12-31: Plus, like the college block
+describe('a Plus section once Plus launched', () => {
+    const as = async (rows: NflPlayerWarRow[] | null, locals: Record<string, unknown>) => {
+        const { default: V } = await import('../src/components/player/PlayerValue.astro');
+        return container.renderToString(V, { props: { rows, season: 2015, name: 'Tom Brady' }, locals: { league: 'nfl', ...locals } as any,
+            request: new Request('https://gameonpaper.com/nfl/players/1') });
+    };
+    const launched = { flagOverrides: { 'gop-plus': true } };
+    test('without Plus: the header and the Plus card, never a number', async () => {
+        const free = await as([BRADY_2015], launched);
+        expect(free).toContain('data-flag="nfl-player-war"');
+        expect(free).toContain('id="player-value-method"');
+        expect(free).toContain('See his 2015 wins above replacement with Game on Paper Plus.');
+        for (const paid of ['player-value-table', 'player-value-war', 'player-value-interval', '0.98', '619 passes']) expect(free, paid).not.toContain(paid);
+    });
+    test('with Plus, or before the launch: the numbers; an unrated season and a failed read stay the lines everyone gets', async () => {
+        for (const locals of [{ ...launched, plus: { email: 'fan@example.com', tier: 'plus' } }, { ...launched, adminPlus: true }, { flagOverrides: { 'gop-plus': false } }]) {
+            const html = await as([BRADY_2015], locals);
+            expect(cells(html, 'player-value-war')[1]).toBe('0.98');
+            expect(html).not.toContain('plus-gated');
+        }
+        for (const [rows, id] of [[[], 'player-value-empty'], [null, 'player-value-unavailable']] as const) {
+            const html = await as(rows as NflPlayerWarRow[] | null, launched);
+            expect(html).toContain(`id="${id}"`);
+            expect(html).not.toContain('plus-gated');
+        }
+    });
+    test("the flag is not 'on' until 'gop-plus' is", () => expect(FLAGS['nfl-player-war'] !== 'on' || FLAGS['gop-plus'] === 'on').toBe(true));
 });
 
 describe('the player page', () => {

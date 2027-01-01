@@ -97,7 +97,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         <thead><tr>
                             {dated && <th class="text-center">#</th>}<th class="text-left">Player</th><th class="text-left">Role</th><th class="text-center"><abbr title="Games with a stat here, or starts when that is more">Games</abbr></th><th class="text-center">Starts</th>
                             {columnsOf(g).map((c) => <th class="text-center">{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</th>)}
-                            {dated && <><th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th></>}<th class="text-left">Hometown</th>{transfers && <th class="text-left"><abbr title={`The college team whose ${season - 1} roster lists him`}>Previous Team</abbr></th>}
+                            {dated && <><th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th></>}<th class="text-left">Hometown</th>{transfers && <th class="text-left"><abbr title={`The college team whose ${season - 1} roster lists the player`}>Previous Team</abbr></th>}
                         </tr></thead>
                         <tbody>
                             {g.players.map((p) => (
