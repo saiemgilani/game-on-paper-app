@@ -150,13 +150,13 @@ test.each(audiences)('college players stay open while launch gates the WAR secti
     }
 });
 
-test.each(audiences)('NFL WAR stays available with the feature and Form limits its guest view for %s', tier => {
+test.each(audiences)('launch gates the NFL WAR section and Form limits its guest view for %s', tier => {
     const plan = { ...guest, tier };
     const receiver = sample('/nfl/players/16800?season=2024');
     expect(inspect(receiver, { ...plan, surface: 'public' })).toMatchObject({ access: 'Open', reason: 'NFL WAR disabled' });
     for (const surface of ['preview', 'launch'] as const) {
         const view = { ...plan, surface };
-        expect(inspect(receiver, view)).toMatchObject({ access: 'Open', reason: 'NFL WAR included when populated' });
+        expect(inspect(receiver, view)).toMatchObject({ access: 'Open', reason: surface === 'launch' && tier === 'guest' ? 'NFL WAR requires Plus' : 'NFL WAR included when populated' });
         const expected = tier === 'guest' ? 'Teaser' : 'Open';
         expect(inspect(sample('/nfl/all-time/players/receiving?sort=TEPA'), view).access).toBe(expected);
         for (const prefix of ['', '/nfl']) {
@@ -235,7 +235,8 @@ test('admin-access is owner only even with the flag on', async () => {
     const doc = new JSDOM(await response.text()).window.document;
     const comparison = new JSDOM(await (await render(allowed, '&surface=launch')).text()).window.document;
     const label = (path: string) => comparison.querySelector('[data-route$="' + path + '"] th')?.textContent;
-    expect(label('/nfl/players/16800?season=2024')).toContain('Guest and Plus · NFL WAR included when populated');
+    expect(label('/nfl/players/16800?season=2024')).toContain('Guest · NFL WAR requires Plus');
+    expect(label('/nfl/players/16800?season=2024')).toContain('Plus · NFL WAR included when populated');
     expect(label('/players/5164313?season=2025')).toContain('Guest · College WAR requires Plus');
     expect(label('/players/5164313?season=2025')).toContain('Plus · College WAR included when populated');
     expect(label('/nfl/year/' + METRIC_YEAR + '/form')).toContain('Guest · Default view only, up to ' + PLUS_TEASER_ROWS + ' rows');

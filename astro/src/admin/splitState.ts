@@ -2,12 +2,12 @@ import type { SplitAnswers } from '../utils/splitVotes';
 
 // What the /admin/splits page does with answers in the browser, apart from the page so it can be tested.
 
-const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past', 'charts'] as const;
+const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past', 'charts', 'open'] as const;
 type Part = (typeof PARTS)[number];
 
-export const blank = (): SplitAnswers => ({ votes: {}, notes: {}, levels: {}, groups: {}, stats: {}, past: {}, charts: {} });
+export const blank = (): SplitAnswers => ({ votes: {}, notes: {}, levels: {}, groups: {}, stats: {}, past: {}, charts: {}, open: {} });
 export const copyOf = (a?: Partial<SplitAnswers> | null): SplitAnswers =>
-    ({ votes: { ...a?.votes }, notes: { ...a?.notes }, levels: { ...a?.levels }, groups: { ...a?.groups }, stats: { ...a?.stats }, past: { ...a?.past }, charts: { ...a?.charts } });
+    ({ votes: { ...a?.votes }, notes: { ...a?.notes }, levels: { ...a?.levels }, groups: { ...a?.groups }, stats: { ...a?.stats }, past: { ...a?.past }, charts: { ...a?.charts }, open: { ...a?.open } });
 
 const split = (f: string) => { const cut = f.indexOf('/'); return [f.slice(0, cut) as Part, f.slice(cut + 1)] as const; };
 /** One answer, by its `part/key`. */

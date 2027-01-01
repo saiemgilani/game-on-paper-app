@@ -17,13 +17,16 @@ export interface SplitPicture { pic: string; name: string; go: string; id: strin
 export interface SplitOption { id: string; title: string; note: string }
 export interface SplitQuestion { id: string; title: string; locked: string; free: string; now: string; rec: string; options: SplitOption[]; pics: SplitPicture[] }
 export interface SplitSection { id: string; title: string; lead: string; items: SplitQuestion[] }
-export interface SplitItem { id: string; level: Level | '-'; name: string; what: string; path: string; question: string; go: string; pic: string; nopic: string; seasons: boolean }
+export interface SplitItem { id: string; level: Level | '-'; name: string; what: string; path: string; question: string; go: string; pic: string; nopic: string; seasons: boolean; /** Finished, and can go public on its own: '' when Claude suggests it, else what it waits for. */ open?: string }
 export interface SplitGroup { id: string; title: string; items: SplitItem[] }
 export const SPLITS = data as { asOf: string; questions: SplitSection[]; groups: SplitGroup[]; inLine: string[]; statPics: SplitPicture[] };
 
 export const LEVEL_NAME = { f: 'Free', s: 'Part Plus', p: 'Plus', r: 'Pro' } as const;
 export const TODAY_NAME = { f: 'Free', s: 'Free with a Plus part', p: 'Plus', r: 'Pro', '-': 'Not set yet' } as const;
 export const GROUP_VOTE = { as: 'As set today', f: 'All free', p: 'All Plus', r: 'All Pro' } as const;
+
+/** Whether a finished preview should go public. */
+export const OPEN_VOTE = { y: 'Make it public', n: 'Not yet' } as const;
 
 export const STAT_VOTE = { f: 'Free', p: 'Plus' } as const;
 
@@ -32,7 +35,7 @@ export const CHART_VOTE = { f: 'Keep free', p: 'Plus', x: 'Remove' } as const;
 /** What a page or stat does with past seasons, whatever this season is. */
 export const PAST_VOTE = { f: 'Free', t: 'Top 25 free', l: 'Last season free, older Plus', p: 'Plus' } as const;
 
-export const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past', 'charts'] as const;
+export const PARTS = ['votes', 'notes', 'levels', 'groups', 'stats', 'past', 'charts', 'open'] as const;
 export type SplitAnswers = Record<(typeof PARTS)[number], Record<string, string>>;
 /** `at` holds `part/key`, for a cleared answer too, so an old copy never brings it back. */
 export interface SplitRecord extends SplitAnswers { user: string; name: string; role: AdminUser['role']; ts: number; at: Record<string, number> }
@@ -53,6 +56,7 @@ export const GENERAL_MAX = 4000;
 
 const choices = new Map(SPLITS.questions.flatMap((s) => s.items).map((q) => [q.id, new Set(q.options.map((o) => o.id))]));
 const itemIds = new Set(SPLITS.groups.flatMap((g) => g.items.map((i) => i.id)));
+const openIds = new Set(SPLITS.groups.flatMap((g) => g.items.filter((i) => i.open !== undefined).map((i) => i.id)));
 const groupIds = new Set(SPLITS.groups.map((g) => g.id));
 const chartKeys = new Set(CHART_COSTS.map((c) => c.key));
 const statKeys = new Set(STATS.map((s) => s.k));
@@ -88,13 +92,14 @@ export function cleanAnswers(v: unknown): SplitAnswers | null {
         stats: keep('stats', (k, x) => statKeys.has(k) && Object.hasOwn(STAT_VOTE, x)),
         past: keep('past', (k, x) => pastKeys.has(k) && Object.hasOwn(PAST_VOTE, x)),
         charts: keep('charts', (k, x) => chartKeys.has(k) && Object.hasOwn(CHART_VOTE, x)),
+        open: keep('open', (k, x) => openIds.has(k) && Object.hasOwn(OPEN_VOTE, x)),
     };
 }
 
 const known = (f: string) => {
     const [part, key] = [f.slice(0, f.indexOf('/')), f.slice(f.indexOf('/') + 1)];
     return part === 'votes' ? choices.has(key) : part === 'notes' ? isNoteKey(key) : part === 'levels' ? itemIds.has(key)
-        : part === 'groups' ? groupIds.has(key) : part === 'stats' ? statKeys.has(key) : part === 'past' ? pastKeys.has(key) : part === 'charts' && chartKeys.has(key);
+        : part === 'groups' ? groupIds.has(key) : part === 'stats' ? statKeys.has(key) : part === 'past' ? pastKeys.has(key) : part === 'open' ? openIds.has(key) : part === 'charts' && chartKeys.has(key);
 };
 const time = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
 
@@ -108,7 +113,7 @@ export function readChanges(v: unknown): SplitChange[] | null {
 
 /** `had` with the changes in it. A new answer is stamped `now`; one sent again keeps its time, and loses to a newer one. */
 export function applyChanges(had: SplitRecord | null, changes: SplitChange[], now: number): SplitAnswers & { at: Record<string, number> } {
-    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups }, stats: { ...had?.stats }, past: { ...had?.past }, charts: { ...had?.charts } };
+    const out: SplitAnswers = { votes: { ...had?.votes }, notes: { ...had?.notes }, levels: { ...had?.levels }, groups: { ...had?.groups }, stats: { ...had?.stats }, past: { ...had?.past }, charts: { ...had?.charts }, open: { ...had?.open } };
     const at = { ...had?.at };
     for (const c of changes) {
         const cut = c.f.indexOf('/');

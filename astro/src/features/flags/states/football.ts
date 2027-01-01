@@ -287,7 +287,8 @@ export const football = {
     // ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season
     // WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts
     // retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no
-    // sections.war key, and the page is today's.
+    // sections.war key, and the page is today's. A Plus section once 'gop-plus' is on, like the college block below (owner
+    // 2026-12-31), so it stays 'preview' until then too (test/nflPlayerWar.render.test.ts holds this).
     'nfl-player-war': 'preview',
     // S15 (ACC-2026-0312): the college player page's Value block on a season view, the NFL block's twin (same component): his
     // regular-season WAR, its passing or receiving part and its rushing part from sdv-db cfb.player_war

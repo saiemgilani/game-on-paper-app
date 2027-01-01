@@ -1549,8 +1549,8 @@ describe("a football team's season page and its longer Similar Seasons list (ACC
     });
 });
 
-describe("the college player page's Value block (S15, owner 2026-12-22: a Plus feature)", () => {
-    test("alone on, it opens the entitlement read and the cache skip on college player pages, never the NFL's", async () => {
+describe("the player page's Value block (owner 2026-12-22 for college, 2026-12-31 for the NFL: a Plus feature)", () => {
+    test("alone on, each league's flag opens the entitlement read and the cache skip on its own player pages", async () => {
         const { rendersForPlus } = await import('../src/utils/cacheKey');
         const { plusViewer } = await import('../src/resources/pro');
         const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
@@ -1564,9 +1564,14 @@ describe("the college player page's Value block (S15, owner 2026-12-22: a Plus f
             expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus).toMatchObject({ email: 'fan@example.com' });
             expect((await run('/players/4433971', { email: 'lapsed@example.com' })).locals.plus).toBeFalsy();
             expect((await run('/players/4433971')).res.status, 'the free page, never a redirect').toBe(200);
-            expect((await run('/nfl/players/3139477', { email: 'fan@example.com' })).locals.plus, 'no Plus section there').toBeUndefined();
+            expect((await run('/nfl/players/3139477', { email: 'fan@example.com' })).locals.plus).toMatchObject({ email: 'fan@example.com' });
+            expect((await run('/nfl/players/3139477', { email: 'lapsed@example.com' })).locals.plus).toBeFalsy();
+            expect((await run('/nfl/players/3139477')).res.status, 'the free page, never a redirect').toBe(200);
             expect(await rendersForPlus(await req('/players/4433971'), isPlus)).toBe(true);
             expect(await rendersForPlus(await req('/players/4433971', 'lapsed@example.com'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req('/nfl/players/3139477'), isPlus)).toBe(true);
+            FLAGS['nfl-player-war'] = 'preview';
+            expect((await run('/nfl/players/3139477', { email: 'fan@example.com' })).locals.plus, "the college flag is not the NFL's").toBeUndefined();
             expect(await rendersForPlus(await req('/nfl/players/3139477'), isPlus)).toBe(false);
             FLAGS['cfb-player-war'] = 'preview';
             expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus, 'in preview: no read for the public').toBeUndefined();
