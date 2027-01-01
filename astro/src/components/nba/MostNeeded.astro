@@ -23,9 +23,9 @@ const { ranks } = data;
       <caption class="visually-hidden">{teamName}, {label}: how much worse the team is without each player</caption>
       <thead><tr>
         <th scope="col">Player</th><th scope="col" class="text-end"><abbr title="Minutes a game">MIN</abbr></th>
-        <th scope="col" class="text-end"><abbr title="His rating less that of the teammates who would take his minutes, in points per 100 possessions">Over teammates</abbr></th>
-        <th scope="col" class="text-end"><abbr title="How many points a game worse the team is when he is out">Points lost</abbr></th>
-        {ranks && (<th scope="col" class="text-end"><abbr title={`The team's national rank by adjusted net rating if he played no game; it is ${ordinal(ranks.now)} now`}>Rank without</abbr></th>)}
+        <th scope="col" class="text-end"><abbr title="The player's rating less that of the teammates who would take those minutes, in points per 100 possessions">Over teammates</abbr></th>
+        <th scope="col" class="text-end"><abbr title="How many points a game worse the team is without the player">Points lost</abbr></th>
+        {ranks && (<th scope="col" class="text-end"><abbr title={`The team's national rank by adjusted net rating if the player played no game; it is ${ordinal(ranks.now)} now`}>Rank without</abbr></th>)}
       </tr></thead>
       <tbody>{data.players.map((p, i) => (
         <tr>
@@ -35,5 +35,5 @@ const { ranks } = data;
         </tr>))}</tbody>
     </table>
   </div>
-  <p class="small text-muted mb-0">Points lost: how much worse a game the team is when he is out. Over teammates: his rating less theirs, per 100 possessions. {ranks && `${teamName} rank ${ordinal(ranks.now)} now. `}Through {fmtDate(data.through)}, for players with 15 minutes a game in at least half the games. An estimate from how teams did in 10,263 games a regular missed; a single game can go very differently.</p>
+  <p class="small text-muted mb-0">Points lost: how many points a game worse the team is without the player. Over teammates: the player's rating less theirs, per 100 possessions. {ranks && `${teamName} rank ${ordinal(ranks.now)} now. `}Through {fmtDate(data.through)}, for players with 15 minutes a game in at least half the games. An estimate from how teams did in 10,263 games a regular missed; a single game can go very differently.</p>
 </section>
