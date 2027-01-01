@@ -1,0 +1,8 @@
+{
+  "name":"gop-neon-staging-contract",
+  "private":true,
+  "type":"module",
+  "scripts":{"test":"node --test contract.test.mjs"},
+  "dependencies":{"@neondatabase/serverless":"1.2.2"},
+  "devDependencies":{"esbuild":"0.28.2","miniflare":"5.20261217.1"}
+}
