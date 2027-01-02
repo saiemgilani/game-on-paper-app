@@ -77,7 +77,7 @@ test('recover after incomplete WAL, then check both old and restored Worker acce
     try { await exercise(cluster); } finally { cluster.close(); }
 });
 
-test('automatic standby promotion after primary loss rejects ambiguous evidence and stale writers', {
+test('two successive standby promotions reject ambiguous evidence and stale writers', {
     skip: process.env.GOP_TRIAL_MODE !== 'failover',
 }, async () => {
     const cluster = await recoveryCluster();
@@ -108,7 +108,10 @@ async function exercise(cluster) {
         live.delete(pools);
         await Promise.all(Object.values(pools).map(pool => pool.end()));
     }
-    const origin = { pools: open(cluster?.port ?? Number(process.env.GOP_TRIAL_PORT)) };
+    function connect(port) {
+        return { port, pools: open(port), retired: false };
+    }
+    const origin = connect(cluster?.port ?? Number(process.env.GOP_TRIAL_PORT));
     let admin = origin.pools.gop_migrate11;
     const fleet = [];
     const outage = new Set();
@@ -120,7 +123,7 @@ async function exercise(cluster) {
             try {
                 return await transport(req, site.pools, outage);
             } catch (error) {
-                if (!(cluster?.automatic && site === origin && error.code === '28000')) unexpected ??= error;
+                if (!(site.retired && error.code === '28000')) unexpected ??= error;
                 return new Response(null, { status: 503 });
             }
         });
@@ -137,8 +140,8 @@ async function exercise(cluster) {
         const token = await mintProCookie(actor + '@example.invalid', cookie);
         return send(worker, op === 'POST' ? '/export' : '/me', op, { Cookie: 'gop_pro=' + token });
     }
-    function deliver(worker, { subject, ...grant }) {
-        const body = JSON.stringify({ type: 'fixture.grant', livemode: false, actor: subject, run, grant, payment: 'paid' });
+    function deliver(worker, { subject, ...grant }, batch = run) {
+        const body = JSON.stringify({ type: 'fixture.grant', livemode: false, actor: subject, run: batch, grant, payment: 'paid' });
         const ts = Math.floor(Date.now() / 1000);
         const mac = createHmac('sha256', signing).update(ts + '.' + body).digest('hex');
         return send(worker, '/grant', 'POST', { 'Stripe-Signature': 't=' + ts + ',v1=' + mac }, body);
@@ -150,6 +153,34 @@ async function exercise(cluster) {
     }
     const clean = { missing: 0, unexpected: 0, changed: 0, pending: 0 };
     const freeze = () => admin.query("update gop_stage.runs set phase='frozen' where id=$1 and phase='active'", [run]);
+    async function assertFenced(site) {
+        // A 503 alone could also mean a frozen run on an unfenced host.
+        for (const service of ['gop_worker11', 'gop_billing11']) {
+            await assert.rejects(site.pools[service].query('select 1'), { code: '28000' });
+        }
+    }
+    async function recoverFrozen(site, batch, expected) {
+        if (cluster.automatic) await disconnect(site.pools);
+        const port = await cluster.recover(batch, actors[0]);
+        if (cluster.automatic) {
+            site.retired = true;
+            site.pools = open(site.port);
+            admin = site.pools.gop_migrate11;
+            await assertFenced(site);
+        }
+        const restored = connect(port);
+        for (const table of ['runs', 'accounts', 'events', 'grants', 'billing_queue']) {
+            const manifest = "select to_jsonb(t)::text as entry from gop_stage." + table + " t order by entry";
+            const original = await admin.query(manifest);
+            const copy = await restored.pools.gop_migrate11.query(manifest);
+            assert.deepEqual(copy.rows, original.rows, table + ' restore differs');
+        }
+        admin = restored.pools.gop_migrate11;
+        assert.deepEqual(await compare(batch, expected), clean);
+        const oldSession = spawn(batch, restored);
+        assert.equal((await request(oldSession, actors[0], 'POST')).status, 503);
+        return restored;
+    }
     let initialized = false;
     try {
         const { rows } = await admin.query("select current_database()='gop_worker_trial' and " +
@@ -196,29 +227,7 @@ async function exercise(cluster) {
         await (await stores(left)).kv.put(marker, String(now + 3600));
         await (await stores(right)).kv.put(marker, String(now - 120));
         if (!cluster?.automatic) assert.equal((await freeze()).rowCount, 1);
-        let restored = origin;
-        if (cluster) {
-            if (cluster.automatic) await disconnect(origin.pools);
-            const port = await cluster.recover(run, actors[0]);
-            if (cluster.automatic) {
-                origin.pools = open(cluster.port);
-                admin = origin.pools.gop_migrate11;
-                for (const service of ['gop_worker11', 'gop_billing11']) {
-                    await assert.rejects(origin.pools[service].query('select 1'), { code: '28000' });
-                }
-            }
-            restored = { pools: open(port) };
-            for (const table of ['runs', 'accounts', 'events', 'grants', 'billing_queue']) {
-                const manifest = "select to_jsonb(t)::text as entry from gop_stage." + table + " t order by entry";
-                const original = await admin.query(manifest);
-                const copy = await restored.pools.gop_migrate11.query(manifest);
-                assert.deepEqual(copy.rows, original.rows, table + ' restore differs');
-            }
-            admin = restored.pools.gop_migrate11;
-            assert.deepEqual(await compare(run, canceled), clean);
-            const oldSession = spawn(run, restored);
-            assert.equal((await request(oldSession, actors[0], 'POST')).status, 503);
-        }
+        const restored = cluster ? await recoverFrozen(origin, run, canceled) : origin;
         const target = spawn(next, restored);
         for (const worker of [left, right, restarted]) {
             await copyRevocations(actors, await stores(worker), await stores(target));
@@ -238,9 +247,45 @@ async function exercise(cluster) {
             const account = (await request(target, actors[3])).data;
             assert.equal(account.access.team, 'Synthetic TEAM');
             assert.deepEqual(account.access.addons, []);
+            if (cluster.automatic) {
+                await disconnect(restored.pools);
+                await cluster.snapshot();
+                restored.pools = open(restored.port);
+            }
             assert.equal((await request(target, actors[4], 'DELETE')).status, 200);
             assert.equal((await request(target, actors[4])).status, 404);
             assert.equal((await deliver(left, paid[4])).status, 503);
+        }
+        if (cluster?.automatic) {
+            // The second standby was seeded *before* the deletion. Only replay
+            // from the new writer can carry this committed erasure forward.
+            const remaining = canceled.filter(grant => grant.subject !== actors[4]);
+            const replacement = await recoverFrozen(restored, next, remaining);
+            const finalRun = randomUUID();
+            const finalWorker = spawn(finalRun, replacement);
+            await copyRevocations(actors, await stores(target), await stores(finalWorker));
+            assert.equal((await request(finalWorker, actors[0])).status, 503);
+            await admin.query('select gop_stage.handoff($1,$2,$3)', [next, finalRun, actors]);
+            assert.deepEqual(await compare(finalRun, remaining), clean);
+            assert.equal((await request(finalWorker, actors[2])).status, 401);
+            for (const actor of [actors[4], actors[5]]) {
+                assert.equal((await request(finalWorker, actor)).status, 404);
+            }
+            assert.equal((await deliver(finalWorker, paid[4], finalRun)).status, 404);
+            assert.equal((await request(finalWorker, actors[0], 'POST')).status, 429);
+            assert.deepEqual((await request(finalWorker, actors[3])).data.access.addons, []);
+            for (const [old, batch, site] of [[left, run, origin], [target, next, restored]]) {
+                await assertFenced(site);
+                assert.equal((await request(old, actors[0], 'DELETE')).status, 503);
+                assert.equal((await deliver(old, paid[0], batch)).status, 503);
+                assert.equal((await request(spawn(batch, replacement), actors[0])).status, 503);
+            }
+            assert.equal((await request(finalWorker, actors[0])).data.used, 100);
+            assert.deepEqual(await compare(finalRun, remaining), clean);
+            // Verify the replacement can actually commit a write.
+            assert.equal((await request(finalWorker, actors[1], 'DELETE')).status, 200);
+            assert.equal((await request(finalWorker, actors[1])).status, 404);
+            assert.deepEqual(await compare(finalRun, remaining.filter(g => g.subject !== actors[1])), clean);
         }
         assert.equal(today, day(), 'repeat away from UTC rollover');
     } finally {
