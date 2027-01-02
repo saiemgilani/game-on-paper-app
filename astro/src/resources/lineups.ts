@@ -115,13 +115,14 @@ export async function hasFactorPoints(league: BasketballLeague, season: number):
 
 /**
  * 'bball-lineup-sizes': whether the season's lineup_seasons has four-man units (sportsdataverse-py #2409, after sdv-db's season-products reload).
- * A failed read is false: the size is not offered, and the tab and the board are as they were.
+ * Null when the read failed: the size is not offered, and the caller doesn't let the page be cached without it.
  */
-export async function hasFours(league: BasketballLeague, season: number): Promise<boolean> {
+export async function hasFours(league: BasketballLeague, season: number): Promise<boolean | null> {
     try {
         return (await retrieveRows<Record<string, unknown>>(league, 'lineup_seasons', { season: String(season), n_players: '4', select: 'n_players', limit: '1' }, TTL, true)).length > 0;
-    } catch {
-        return false;
+    } catch (e) {
+        console.error(`ERROR while asking for the ${league} ${season} four-man units: ${e}`);
+        return null;
     }
 }
 

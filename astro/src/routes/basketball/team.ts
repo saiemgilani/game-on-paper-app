@@ -394,7 +394,8 @@ async function readLineups(Astro: AstroGlobal, league: BasketballLeague, season:
     // BB-G58: the points basis only once the producer's columns are in the table, never a "temporarily unavailable" tab; the four-man units the same
     const [points, fours] = await Promise.all([
         isFeatureEnabled('bball-factor-points', Astro.locals) && hasFactorPoints(league, season), isFeatureEnabled('bball-lineup-sizes', Astro.locals) && hasFours(league, season)]);
-    const unit = parseUnit(q.get('unit'), fours);
+    if (fours === null) uncacheable(Astro);
+    const unit = parseUnit(q.get('unit'), fours ?? false);
     const basis = parseBasis(q.get('basis'), league, points);
     const controls = { unit, basis, gate: parseGate(q.get('min'), league), sort: parseLineupSort(q.get('lsort'), basis), dir: parseDir(q.get('ldir')), points, ...(fours ? { fours } : {}) };
     try {

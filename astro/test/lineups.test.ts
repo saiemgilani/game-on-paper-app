@@ -387,10 +387,10 @@ describe("four-man units ('bball-lineup-sizes')", () => {
     const real = async () => (await vi.importActual<typeof import('../src/resources/lineups')>('../src/resources/lineups')).hasFours;
     // Boston's 25 most used fours of 2025-26 (fixtures/README.md: lineup-sizes-2026.json.gz)
     const FOURS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/lineup-sizes-2026.json.gz', import.meta.url))).toString()).nba.fours as LineupRow[];
-    test('offered only once the season has them: one row is asked for, and a failed read is no', async () => {
+    test('offered only once the season has them: one row is asked for, and a failed read is its own answer', async () => {
         const fours = await real();
         sdv.fn.mockResolvedValueOnce([{ n_players: 4 }]).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('503'));
-        expect([await fours('nba', 2026), await fours('nba', 2026), await fours('mbb', 2026)]).toEqual([true, false, false]);
+        expect([await fours('nba', 2026), await fours('nba', 2026), await fours('mbb', 2026)]).toEqual([true, false, null]);
         expect(sdv.fn.mock.calls[0].slice(0, 3)).toEqual(['nba', 'lineup_seasons', { season: '2026', n_players: '4', select: 'n_players', limit: '1' }]);
     });
     test('the tab lists them like the other sizes, and without them the select is as it was', async () => {

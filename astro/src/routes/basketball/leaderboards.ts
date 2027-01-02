@@ -83,7 +83,8 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const bpmOnly = isPlusClosed(Astro.locals);
     const wnbaCurrent = isFeatureEnabled('wnba-current-impact', Astro.locals);
     const fours = sp.get('board') === 'lineups' && isFeatureEnabled('bball-lineup-sizes', Astro.locals) && (await hasFours(league, season));
-    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly, wnbaCurrent, fours);
+    if (fours === null) uncacheable(Astro);
+    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly, wnbaCurrent, fours ?? false);
     // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
     const classOffered = (league === 'mbb' || league === 'wbb') && CLASS_ID_COL[asked.board] !== undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
     const playerClass = classOffered ? parseClass(sp) : undefined;
@@ -149,7 +150,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const all = rows ?? [];
     // a failed read keeps every basis: the page says the board is unavailable, not that a basis is
     const read = pool ?? [];
-    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent, fours);
+    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent, fours ?? false);
     const board = rankedSpec(boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly), controls.board, read), summed = sum && controls.view === 'values';
     const spec = summed ? withSum(board) : board;
     if (summed && sp.get('sort') === SUM_KEY) controls.sort = SUM_KEY;
