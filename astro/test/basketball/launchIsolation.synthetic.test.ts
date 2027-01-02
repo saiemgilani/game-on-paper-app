@@ -32,7 +32,7 @@ const proposed = [
 
 const held = [
     'bball-scatter-conference-medians', 'bball-scatter-full-logos', 'bball-on-off', 'bball-player-on-off',
-    'gop-plus', 'pro', 'pro-odds',
+    'bball-college-impact-scatter', 'bball-impact-scatter', 'gop-plus', 'pro', 'pro-odds',
 ] as const satisfies readonly FlagName[];
 
 vi.mock('../../src/features/flags/registry', async (original) => {
