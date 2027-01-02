@@ -237,3 +237,23 @@ commit position and intact local session stores. It cannot establish
 provider-managed automatic failover, distributed consensus, loss of an
 entire host, remote backup custody or a recovery-time objective. Never
 apply it to a deployed service.
+
+### Disposable PostgreSQL connection test
+
+Run `node --test managed-reconnect.test.mjs` from this directory for offline refusal checks.
+For an integration run use only a fresh, isolated PostgreSQL 17 writer named
+`gop_synthetic_ha`. Install `schema.sql` and `queue.sql` as `gop_migrate11` with the
+restricted roles above. Do not use a shared, customer or application database.
+Check the target against the trial resource ID outside the test and require
+verified TLS for hosted connections. Role and database names alone cannot
+establish isolation.
+
+Import `testPurchaseReconnect` from `./managed-reconnect.mjs`.
+Pass an async function taking a role name and returning a newly connected
+`pg.Client` for that role. Use dedicated logins with no administrative privileges
+or inherited grants. Set finite connection and statement timeouts. Each call
+closes its own connection, including when a transaction is interrupted.
+The test needs separate migration, billing and Worker logins. It checks duplicate
+delivery, rollback during grant and cancellation, access and final reconciliation.
+Discard the test database after the run. A successful reconnect does not
+establish provider failover, replication durability or recovery time.
