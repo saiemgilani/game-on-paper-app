@@ -3199,6 +3199,15 @@ Added 2026-12-25, from the same releases:
 - `oracle`: games missed, rolling averages and closest careers, worked out in polars apart from the page's code.
 - `mbb`: two college players' `player_season_box_rates` and `player_value` rows.
 
+**Used by:** `test/careerChart.test.ts`.
+
+## `nba-bpm-by-age.json.gz`
+Every NBA regular season of 250 minutes or more, 1996-97 to 2025-26, as `{age: [BPM, ...]}`, lowest first: 11,600 or so player-seasons, cut 2027-01-02 from the
+public `nba_stats_player_season_stats` and `nba_player_impact` release files, BPM to two places, nothing else edited. The minutes are the season totals
+table's; `static/nba-age-norms.json`, which it checks, is built from the per-game table (python/tools/build_nba_age_norms.py).
+
+**Used by:** `test/careerChart.test.ts`.
+
 ## `team-history-bos.json`
 Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27, cut 2026-12-24: the season, the id and six numbers with their ranks, no edits.
 
@@ -3245,6 +3254,27 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 San Francisco, the Chargers and Carolina from 2023, Houston's first season, 2002, which has nothing before it, and two units with weeks nobody
 is named for, the 2022 Colts offense and the 2023 Bears defense. The table is rebuilt after each season, so the tests work from the rows and
 pin only names, weeks and shares. Part of the names come from Wikipedia (CC BY-SA).
+
+### `weekly-tendencies-2025.json.gz`
+Every row of the 2025 team game logs: `cfb` (1,912 rows, `cfb.adv_team_gamelog`), `nfl` (570, `nfl.adv_team`), and the NFL's 2014 postseason
+(`nfl2014`), which has a Pro Bowl; cut to the columns `retrieveTendencyGames` selects. `cfbTeams` is `team_id`, `pos_team` and `conference` of 2025's
+136 `team_summaries` rows; `cfbSeason` and `nflSeason` are each team's games, plays and pass rate, both sides, from `team_tendencies`, which is
+counted from the plays and so checks the logs. Decimals to six places, nothing else changed.
+
+**Provenance (2027-01-02):** sportsdataverse/sportsdataverse-data releases `espn_cfb_adv_team_gamelog`, `espn_nfl_adv_team`, `espn_cfb_team_summaries`,
+`espn_cfb_team_tendencies` and `espn_nfl_team_tendencies`.
+
+**Used by:** `test/weeklyTendencies.test.ts`.
+
+### `coach-hot-seat.json.gz`
+Every game of eight FBS teams, 2004 to 2026 (2,333 team-games: Florida, LSU, Louisiana, Mississippi State, Nebraska, Tennessee, Texas and UCF, picked
+because their coaches moved between them), as `coachGames()` returns them from the real `head_coach_stints`, `schedule`, `team_talent` and
+`team_summaries` rows of January 1, 2027: season, date, bowl, coach, interim, team, won and the model's chance. `expected` is
+`python/tools/fit_coach_hot_seat.py games.json --check out.json` on the same games: each coach's five parts, chance and outcome.
+
+**Used by:** `test/coachHotSeat.test.ts`.
+
+**To regenerate:** the script's docstring says how its games file is made; filter it to those teams, run `--check`, and gzip `{columns, games, expected}`.
 
 ### `cfb-head-coaches.json`
 
@@ -3549,7 +3579,7 @@ offensive possessions): sportsdataverse-py's `nba_lineup_seasons(2026, league_id
 release files on 2026-12-25, with the columns of the board's captures and floats rounded to four places. Unlike the November
 captures, the ranks are the ones since sportsdataverse-py's rating gates: no NBA five has one and 11 WNBA fives do.
 
-**Used by:** `test/leaderboardsV2.test.ts`.
+**Used by:** `test/leaderboardsV2.test.ts`, `test/lineupBubbles.test.ts` (the league behind a team's bubbles).
 
 **To regenerate:** rerun the two calls, keep `n_players == 5` and `poss >= 150` (WNBA 75), sort by `poss` descending, and gzip
 `{nba, wnba, source}`.
@@ -3661,3 +3691,15 @@ don't read were dropped from the schedule. The team ratings keep every team on t
 **Used by:** `test/hockey/data.test.ts` and `test/hockey/pages.render.test.ts`.
 
 **To regenerate:** download the same assets and keep the same players, days and games; the tests pin some of them.
+
+## `stripe-prices.json`
+The eight Stripe prices behind Plus, Analyst and Pro, in the shape of Stripe's price list: the six on sale, by lookup key, and the two
+archived Plus prices ($5 and $40).
+
+**Provenance (2027-01-02):** typed, not captured, because this check makes no call to Stripe. The Plus amounts are the owner's decision of
+2026-12-11, recorded as live in Stripe the same day. The Analyst and Pro amounts are the ones the pricing page has always shown; nobody has
+written down what Stripe holds for them, so compare them in the dashboard before sales open. The ids are made up.
+
+**Used by:** `test/checkoutPrices.test.ts`.
+
+**To change a price:** change it in Stripe, here and in `src/components/routes/PricingRoute.astro` together.
