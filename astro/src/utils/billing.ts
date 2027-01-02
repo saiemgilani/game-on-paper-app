@@ -18,20 +18,34 @@ import { entitlementParts, entitlementRow, grantEntitlement, revokeEntitlement, 
 import { normalizeEmail } from './pro';
 
 type Interval = 'monthly' | 'annual';
-export interface Plan { key: string; product: 'plus' | 'pro'; tier: EntitlementTier; interval: Interval; label: string; flag: 'gop-plus' | 'pro' }
+/** `cents`: what one period costs in US dollars. /pricing prints it, and Checkout sells only a Stripe price that matches it (sameTerms). */
+export interface Plan { key: string; product: 'plus' | 'pro'; tier: EntitlementTier; interval: Interval; cents: number; label: string; flag: 'gop-plus' | 'pro' }
 
 /** Self-serve card plans; their Stripe prices carry these lookup keys. Program, Agency and the add-ons are invoiced (/admin). */
 const PLANS: readonly Plan[] = [
-    { key: 'gop_plus_annual', product: 'plus', tier: 'plus', interval: 'annual', label: 'Plus, annual', flag: 'gop-plus' },
-    { key: 'gop_plus_monthly', product: 'plus', tier: 'plus', interval: 'monthly', label: 'Plus, monthly', flag: 'gop-plus' },
-    { key: 'gop_analyst_annual', product: 'pro', tier: 'analyst', interval: 'annual', label: 'Analyst, annual', flag: 'pro' },
-    { key: 'gop_analyst_monthly', product: 'pro', tier: 'analyst', interval: 'monthly', label: 'Analyst, monthly', flag: 'pro' },
-    { key: 'gop_pro_annual', product: 'pro', tier: 'pro', interval: 'annual', label: 'Pro, annual', flag: 'pro' },
-    { key: 'gop_pro_monthly', product: 'pro', tier: 'pro', interval: 'monthly', label: 'Pro, monthly', flag: 'pro' },
+    { key: 'gop_plus_annual', product: 'plus', tier: 'plus', interval: 'annual', cents: 5500, label: 'Plus, annual', flag: 'gop-plus' },
+    { key: 'gop_plus_monthly', product: 'plus', tier: 'plus', interval: 'monthly', cents: 600, label: 'Plus, monthly', flag: 'gop-plus' },
+    { key: 'gop_analyst_annual', product: 'pro', tier: 'analyst', interval: 'annual', cents: 24900, label: 'Analyst, annual', flag: 'pro' },
+    { key: 'gop_analyst_monthly', product: 'pro', tier: 'analyst', interval: 'monthly', cents: 2900, label: 'Analyst, monthly', flag: 'pro' },
+    { key: 'gop_pro_annual', product: 'pro', tier: 'pro', interval: 'annual', cents: 149900, label: 'Pro, annual', flag: 'pro' },
+    { key: 'gop_pro_monthly', product: 'pro', tier: 'pro', interval: 'monthly', cents: 17900, label: 'Pro, monthly', flag: 'pro' },
 ];
 
 export function planByKey(key: unknown): Plan | null {
     return PLANS.find((p) => p.key === key) ?? null;
+}
+
+/** "$55", "$1,499": a plan's price as /pricing prints it. Whole dollars only. */
+export function planPrice(key: string): string {
+    const plan = planByKey(key);
+    if (!plan) throw new Error(`no such plan: ${key}`);
+    return `$${(plan.cents / 100).toLocaleString('en-US')}`;
+}
+
+/** Whether a Stripe price charges what /pricing says for `plan`: the amount, in US dollars, every month or every year. */
+export function sameTerms(plan: Plan, price: any): boolean {
+    return price?.unit_amount === plan.cents && price?.currency === 'usd' && price?.recurring?.interval_count === 1
+        && price?.recurring?.interval === (plan.interval === 'annual' ? 'year' : 'month');
 }
 
 /**

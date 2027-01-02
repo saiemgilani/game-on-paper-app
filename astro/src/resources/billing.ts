@@ -20,7 +20,7 @@ import { recordOrNull } from '../utils/record';
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { webhookUrl } from '../utils/feedback';
-import { holdReason, parseHold, type Hold, type SubscriptionState } from '../utils/billing';
+import { holdReason, parseHold, sameTerms, type Hold, type Plan, type SubscriptionState } from '../utils/billing';
 import { redactAddresses } from './pro';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
@@ -72,11 +72,16 @@ export async function stripe(path: string, params: Record<string, string> = {}, 
     return data;
 }
 
-/** The active price for a lookup key, or null (not created in this mode yet). */
-export async function priceFor(lookupKey: string): Promise<{ id: string } | null> {
-    const found = await stripe('prices', { 'lookup_keys[]': lookupKey, active: 'true', limit: '1' }, 'GET');
+/** The active price for a plan's lookup key, or null: not created in this mode yet, or not what /pricing says it costs. */
+export async function priceFor(plan: Plan): Promise<{ id: string } | null> {
+    const found = await stripe('prices', { 'lookup_keys[]': plan.key, active: 'true', limit: '1' }, 'GET');
     const p = found?.data?.[0];
-    return p?.id ? { id: String(p.id) } : null;
+    if (!p?.id) return null;
+    if (!sameTerms(plan, p)) {
+        console.error(`[billing] ${plan.key} not sold: Stripe's ${p.id} is ${p.unit_amount} ${p.currency} per ${p.recurring?.interval_count} ${p.recurring?.interval}, /pricing says ${plan.cents} usd, ${plan.interval}`);
+        return null;
+    }
+    return { id: String(p.id) };
 }
 
 export async function getSubscription(id: string): Promise<any> {

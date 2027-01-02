@@ -84,7 +84,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     try {
         const customer = signedIn ? await readCustomer(email) : null;
         if (customer && await hasLiveSubscription(customer)) return back(with_('subscribed'));
-        const price = await priceFor(plan.key);
+        const price = await priceFor(plan);
         if (!price) return back(with_('unavailable'));
         if (signedIn) {
             const open = await expireOpenCheckouts(email);
