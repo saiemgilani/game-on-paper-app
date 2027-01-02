@@ -16,6 +16,7 @@ import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseH
 import { TERMS_VERSION } from '../src/utils/legalPages';
 import { applyEvent, POST as webhook } from '../src/pages/billing/webhook';
 import { queues } from './helpers/queues';
+import { STRIPE_PRICES } from './helpers/stripePrices';
 import { POST as checkout } from '../src/pages/billing/checkout';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 
@@ -79,7 +80,7 @@ beforeEach(() => {
         }
         const m = u.match(/api\.stripe\.com\/v1\/subscriptions\/([^?/]+)(?:\?expand%5B%5D=latest_invoice)?$/);
         if (m) return subs[m[1]] ? json(subs[m[1]]) : json({ error: { message: 'No such subscription' } }, 404);
-        if (u.includes('/v1/prices?')) return json({ data: [{ id: 'price_x' }] });
+        if (u.includes('/v1/prices?')) return json({ data: [{ ...STRIPE_PRICES[new URL(u).searchParams.get('lookup_keys[]') ?? ''], id: 'price_x' }] });
         if (u.includes('/v1/subscriptions?')) return json({ data: [], has_more: false });
         if (u.endsWith('/v1/checkout/sessions')) return json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
         if (u.includes('/expire')) return json({});

@@ -6,6 +6,7 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { billingConfigured } from '../../resources/billing';
 import CheckoutTerms from '../../components/CheckoutTerms.astro';
 import Turnstile from '../../components/Turnstile.astro';
+import { planPrice } from '../../utils/billing';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { plusCardItems, plusPrices } from '../../utils/plus';
 import { proOddsItems } from '../../utils/proOdds';
@@ -15,10 +16,10 @@ import { PRICING_EXTRAS, PRICING_INVOICED, PRICING_REQUESTABLE } from '../../uti
 const card = [
     { tier: 'Analyst', who: 'Agents, players and families, media and analysts',
       includes: 'Every player profile, compare, CSV export, 10 PDFs a month, and the player and agent reports (Career and Market, Market History)',
-      monthly: '$29/mo', annual: '$249/yr' },
+      monthly: `${planPrice('gop_analyst_monthly')}/mo`, annual: `${planPrice('gop_analyst_annual')}/yr` },
     { tier: 'Pro', who: 'A coach, GM, collective or AD staffer. The seat is yours and follows you to a new job',
       includes: 'Analyst with no monthly PDF limit, plus the Scout Pack and self-scout, roster, position and market valuation, and the program reports (Program History, Budget and Allocation, Program Benchmark)',
-      monthly: '$179/mo', annual: '$1,499/yr' },
+      monthly: `${planPrice('gop_pro_monthly')}/mo`, annual: `${planPrice('gop_pro_annual')}/yr` },
 ] as const;
 const invoiced = PRICING_INVOICED;
 const extras = PRICING_EXTRAS;
@@ -29,9 +30,10 @@ const plusIncludes = plusCardItems((f) => isFlagLive(f, Astro.locals)).map((i) =
 // the flag alone, not isFeatureEnabled: this page sells the panels to viewers who do not have Pro yet
 const proOdds = proOddsItems((f) => isFlagLive(f, Astro.locals));
 const checkout = billingConfigured();
-// Checkout charges the lookup-key prices (owner, 2026-12-05; $6/mo and $55/yr from 2026-12-11), so this text must match
-// the Stripe prices behind gop_plus_monthly / gop_plus_annual; PLUS_PRICE_* is the text shown while Checkout is closed
-const plusPlan = !plusOn ? null : checkout ? { annual: '$55/yr', monthly: '$6/mo' } : plusPrices(getSecret);
+// Checkout charges the lookup-key prices (owner, 2026-12-05; $6/mo and $55/yr from 2026-12-11). The amounts shown are the
+// plans' own (utils/billing.ts), and Checkout refuses a Stripe price that differs; PLUS_PRICE_* is the text shown while it is closed
+const plusMonthly = planPrice('gop_plus_monthly'), plusAnnual = planPrice('gop_plus_annual');
+const plusPlan = !plusOn ? null : checkout ? { annual: `${plusAnnual}/yr`, monthly: `${plusMonthly}/mo` } : plusPrices(getSecret);
 const billingNote = ({
     unavailable: "Checkout isn't open right now. Try again later, or ask us below.",
     retry: "Stripe didn't answer. Try again in a minute.",
@@ -61,7 +63,7 @@ const { sent = 'no' } = Astro.props as { sent?: 'no' | 'ok' | 'invalid' | 'human
                 <label class="form-label text-small" for="plus-checkout-email">Email for your plan, which you sign in with (signed in already? leave it empty)</label>
                 <input class="form-control form-control-sm mb-2" style="max-width: 22rem" type="email" id="plus-checkout-email" name="email" autocomplete="email" />
                 <CheckoutTerms>
-                    <strong>$6 a month or $55 a year, billed today and then every month or year until you cancel.</strong> Cancel any time from <a href="/account">your account</a>; you keep Plus to the end of the
+                    <strong>{plusMonthly} a month or {plusAnnual} a year, billed today and then every month or year until you cancel.</strong> Cancel any time from <a href="/account">your account</a>; you keep Plus to the end of the
                     period you paid for. If it's your first yearly plan, email <a href="mailto:support@gameonpaper.com">support@gameonpaper.com</a> within 14 days of paying for a full refund. Otherwise there are no
                     refunds or credits for part of a period. Taxes may apply.
                 </CheckoutTerms>
