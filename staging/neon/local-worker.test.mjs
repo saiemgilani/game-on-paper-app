@@ -1,3 +1,5 @@
+import { accountBinding, billingBinding } from './private-store.mjs';
+import { privatePool } from './private-trial.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { accessRoute, withdrawRoute } from './private-access.mjs';
@@ -100,7 +102,11 @@ test('two standby promotions refuse login-only fences and preserve retained-sess
     try { await exercise(cluster); } finally { cluster.close(); }
 });
 
-async function exercise(cluster) {
+test('private Worker bindings use the isolated managed pair through transfer and cancellation', {
+    skip: process.env.GOP_TRIAL_MODE !== 'private-do',
+}, () => exercise(undefined, true));
+
+async function exercise(cluster, managed = false) {
     const script = await bundle();
     const { mintProCookie } = await cookies();
     const run = randomUUID(), next = randomUUID();
@@ -116,7 +122,7 @@ async function exercise(cluster) {
     const live = new Set();
     function open(port) {
         const pools = Object.fromEntries(Object.entries(passwords).map(([user, password]) =>
-            [user, db(user, password, port)]));
+            [user, managed ? privatePool(user, password) : db(user, password, port)]));
         live.add(pools);
         return pools;
     }
@@ -133,6 +139,22 @@ async function exercise(cluster) {
     const outage = new Set();
     let unexpected;
     function spawn(batch, site = origin) {
+        if (managed || process.env.GOP_TRIAL_MODE === 'loopback') {
+            const billing = billingBinding(site.pools.gop_billing11, batch);
+            const instance = localRuntime(script, { STAGE: 'synthetic', STORE: 'private-pg', RUN: batch,
+                COOKIE: cookie, SIGNING: signing }, () => assert.fail('Unexpected outbound fetch'),
+                undefined, undefined, {
+                    account: accountBinding(site.pools.gop_worker11, batch),
+                    billing: async request => {
+                        if (outage.has((await request.clone().json()).args[0])) {
+                            return new Response(null, { status: 503 });
+                        }
+                        return billing(request);
+                    },
+                });
+            fleet.push(instance);
+            return instance;
+        }
         const instance = localRuntime(script, { STAGE: 'synthetic', STORE: 'neon', RUN: batch,
             COOKIE: cookie, SIGNING: signing, HOST: 'ep-fixture.c-17.us-east-1.aws.neon.tech',
             WORKER: id(), BILLING: id() }, async req => {
@@ -262,8 +284,15 @@ async function exercise(cluster) {
     }
     let initialized = false;
     try {
-        const { rows } = await admin.query("select current_database()='gop_worker_trial' and " +
-            "inet_server_addr()='127.0.0.1'::inet and not exists (select from gop_stage.runs) as ready");
+        const destination = managed
+            ? "current_database()='gop_synthetic_ha' and current_user='gop_migrate11' and " +
+              "(select ssl from pg_stat_ssl where pid=pg_backend_pid()) and not pg_is_in_recovery() and " +
+              "to_regclass('gop_stage.private_signouts') is not null and " +
+              "to_regclass('gop_stage.private_lease') is not null and " +
+              "to_regclass('gop_stage.billing_queue') is not null"
+            : "current_database()='gop_worker_trial' and inet_server_addr()='127.0.0.1'::inet";
+        const { rows } = await admin.query('select ' + destination +
+            ' and not exists (select from gop_stage.runs) as ready');
         assert.equal(rows[0].ready, true);
         await admin.query("insert into gop_stage.runs values($1,'active')", [run]);
         initialized = true;
