@@ -166,3 +166,28 @@ and after a fenced handoff. It checks the original writers, session invalidation
 account erasure and counters on the target. These instances share one host.
 A hosted region outage, automatic writer promotion, real issuer delivery and
 provider storage durability remain separate checks.
+
+## Physical PostgreSQL recovery exercise
+
+For a separate local run, use Node 24 with the locked dependencies and trusted
+PostgreSQL 17 binaries. Set `NODE_ENV=test`, `GOP_TRIAL_MODE=recovery` and
+`GOP_TRIAL_BIN` to the absolute path of the directory containing `postgres`,
+`pg_ctl` and `initdb`. Leave `GOP_STAGE_MODE` unset. Run
+`node --test local-worker.test.mjs` as a non-root user. Allow about 500 MB
+of temporary disk space. The fixture creates its own loopback databases, roles,
+passwords and random ports, then shuts down and removes its temporary clusters.
+Use only disposable local test environments without service credentials.
+
+The source stops briefly for a cold copy after the initial six grants. Later
+exports, an interrupted add-on cancellation, erasure and a write freeze must all
+survive recovery. The first restore intentionally omits the later write-ahead
+log (WAL) and must fail to reach the required position. A new restore includes
+the closed WAL segments through the freeze and checks all five tables before
+allowing the new run. The source stays frozen. The Worker test checks stale
+writers, stale sessions, quota enforcement, a new write and surviving grants.
+
+This is a controlled recovery after a clean freeze on a single machine. It
+requires the source WAL and the local session stores for revocation replay.
+It does not prove off-host backup retention, recovery after loss of both stores,
+automatic failover, or a provider recovery time. Do not use this fixture to
+restore any existing database.
