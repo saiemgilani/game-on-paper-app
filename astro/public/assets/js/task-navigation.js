@@ -67,7 +67,7 @@
     const title = directory.querySelector('#task-title');
     // Work only with the links already granted by the Header. Filtering
     // never sends search text or changes the destination order.
-    const normalize = text => text.toLowerCase()
+    const normalize = text => text.toLowerCase().replace(/\+\s*\/\s*-/g, ' plus minus ')
         .replace(/\b(q\.b|r\.b|w\.r|t\.e|h\.b|f\.b)\b/g, code => code.replace('.', ''))
         .replace(/[^a-z0-9]+/g, ' ').trim();
     const entries = groups.map(group => ({

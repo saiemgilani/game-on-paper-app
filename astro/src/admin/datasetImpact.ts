@@ -1,8 +1,9 @@
 import { FLAG_EVIDENCE } from '../utils/flagEvidence';
+import { STORY_TABLES } from '../utils/gameStory';
 import catalog from './datasetSources.json';
 
 type Kind = 'table' | 'release' | 'source';
-type Feature = { name: string; leagues: string[]; routes: string[] };
+type Feature = { name: string; leagues: string[]; routes: string[]; build?: string; visibility?: 'Public' | 'Preview' };
 interface Row { kind: Kind; id: string; features: Feature[]; via: string[] }
 const sources = new Map<string, string[]>(Object.entries(catalog));
 const kinds = new Set(['table', 'release', 'source']);
@@ -32,6 +33,22 @@ function reverseIndex() {
         for (const tag of definition.releases ?? []) add('release', tag);
         for (const label of definition.sources ?? []) add('source', label);
     }
+    // GamePage and routes/basketball/game read the nightly game_story
+    // tables. Their processor fallback is a separate path with unknown freshness.
+    for (const league of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb']) {
+        const prefix = league === 'cfb' ? '' : '/' + league;
+        const feature: Feature = {
+            name: 'Final game story', leagues: [league], routes: [prefix + '/game/{id}'],
+            build: league + ' game_story', visibility: league === 'cfb' || league === 'nfl' ? 'Public' : 'Preview',
+        };
+        for (const table of Object.values(STORY_TABLES)) {
+            const id = league + '/' + table;
+            const key = 'table:' + id;
+            const row = rows.get(key) ?? { kind: 'table', id, features: [] as Feature[], via: sources.get(id) ?? [] };
+            row.features.push(feature);
+            rows.set(key, row);
+        }
+    }
     return [...rows.values()].sort((a, b) => b.features.length - a.features.length || a.id.localeCompare(b.id));
 }
 const inputs = reverseIndex();
@@ -55,7 +72,8 @@ export function impact(params: URLSearchParams) {
         const matches = (row.kind === 'table' && !!tableQuery && row.id.toLowerCase().includes(tableQuery))
             || [row.id, ...row.via].some(s => s.toLowerCase().includes(needle));
         const features = row.features.filter(f => (!league || bySchema || f.leagues.some(l => l === league))
-            && (matches || f.name.toLowerCase().includes(needle)));
+            && (matches || f.name.toLowerCase().includes(needle) || f.build?.includes(needle)
+                || f.routes.some(route => route.toLowerCase().includes(needle))));
         if (features.length) results.push({ ...row, features });
     }
     const total = results.length;

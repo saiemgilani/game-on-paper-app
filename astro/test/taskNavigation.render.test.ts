@@ -640,3 +640,50 @@ test('tools never revive hidden views or follow links outside the directory', as
     }
     expect(toolSearch(doc, 'unsafe')).toEqual([]);
 });
+
+test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('%s footer and tools keep their league and board', async league => {
+    const url = 'https://gameonpaper.com/' + league + '/teams?admin_view=preview';
+    const footer = await container.renderToString(Footer, {
+        request: new Request(url), locals: renderLocals({ league, preview: true }),
+    });
+    const links = [...new JSDOM(footer).window.document.querySelectorAll('a')].map(a => a.getAttribute('href'));
+    for (const path of ['/teams', '/scoreboard']) expect(links).toContain('/' + league + path + '?admin_view=preview');
+    expect(links).not.toContain('/nfl/standings');
+    expect(links).not.toContain('https://collegefootballdata.com');
+    const { doc, enhance, original } = await render(league);
+    enhance();
+    for (const [term, path] of [
+        ['team stats', 'board=teams&group=ratings'], ['pace', 'board=teams&group=flow'],
+        ['strength of schedule', 'board=teams&group=strength'], ['+/-', 'board=impact'],
+    ]) {
+        const hit = toolSearch(doc, term).find(h => h.href.includes(path));
+        expect(hit?.href).toBe('/' + league + '/leaderboards?' + path);
+        expect(original.some(a => a.getAttribute('href') === hit?.href)).toBe(true);
+    }
+    doc.querySelector<HTMLButtonElement>('#task-strip [data-open="Directory"]')!.click();
+    const field = doc.querySelector<HTMLInputElement>('[data-directory-filter] input')!;
+    field.value = 'strength of schedule';
+    field.dispatchEvent(new doc.defaultView!.Event('input', { bubbles: true }));
+    const visible = [...doc.querySelectorAll<HTMLAnchorElement>('#task-sections a')].filter(a => !a.closest('[hidden]'));
+    expect(visible.map(a => a.getAttribute('href'))).toEqual(['/' + league + '/leaderboards?board=teams&group=strength']);
+});
+
+test('basketball aliases never reveal a withheld board or a different league', async () => {
+    const { doc, enhance } = await render('nba', { 'bball-leaderboards-v2': false });
+    enhance();
+    expect(toolSearch(doc, '+/-')).toEqual([]);
+    expect(toolSearch(doc, 'wnba team stats')).toEqual([]);
+    const { rankHits } = await import('../src/utils/search');
+    const players = ['cfb', 'nba', 'wnba', 'nfl'].map(league => ({ league, label: 'Example', id: 101, type: 'player' }));
+    const hits = rankHits(players, { basketball: 'nba', players: true, nfl: true });
+    expect(hits).toHaveLength(1);
+    expect(hits[0].href).toMatch(/^\/nba\//);
+});
+
+test('all pages search keeps the chosen board, query and league', () => {
+    const url = 'https://gameonpaper.com/nba/pages';
+    const path = '/leaderboards?group=flow&board=teams&season=2026';
+    const links = ['nba', 'wnba'].map(l => '<li><a href="/' + l + path + '">Game flow</a></li>');
+    const doc = new JSDOM('<main id="all-pages"><section><h2>Teams</h2><ul>' + links.join('') + '</ul></section></main>', { url }).window.document;
+    expect(toolSearch(doc, 'pace', { doc, league: 'nba' }).map(hit => hit.href)).toEqual(['/nba' + path]);
+});

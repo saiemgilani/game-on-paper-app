@@ -1,7 +1,7 @@
 ---
 import { carryAdminParams } from "../utils/adminView";
 import { getSecret } from "astro:env/server"
-import { LEAGUES } from "../utils/league"
+import { LEAGUES, isBasketball, leaguePath } from "../utils/league"
 import { isFeatureEnabled } from "../utils/features"
 import FeedbackButton from "./FeedbackButton.astro"
 import PwaInstall from "./PwaInstall.astro"
@@ -12,6 +12,9 @@ import { imageFallbackScript } from "../utils/imageFallback"
 import IMAGE_FALLBACK from "../utils/imageFallback.inline.js?raw"
 
 const APP_VERSION = getSecret("APP_VERSION");
+const league = Astro.locals.league ?? 'cfb';
+const hoops = isBasketball(league);
+const local = (path: string) => carryAdminParams(leaguePath(league, path), Astro.url.search);
 const preview = Astro.locals.preview === true;
 // the league's sport, once the glossary holds two (utils/glossaryNav.ts glossaryNavHref)
 // an admin's ?admin_view= / ?flags= ride along to a league's copy, as the Header's links do
@@ -43,12 +46,12 @@ const glossaryHref = carryAdminParams(sitePagePath(Astro.locals.league, glossary
 <div class="container-fluid border-top py-3">
   <div class="row text-center">
     <div class="col-12 text-muted small">
-      <p>Built by <a href="https://github.com/akeaswaran/">Akshay Easwaran</a>, <a href="https://github.com/saiemgilani">Saiem Gilani</a>, and others. Data from <a href={`https://espn.com/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}`}>ESPN.com</a>, <a href="https://www.sportsdataverse.org">Sportsdataverse.org</a>, and <a href="https://collegefootballdata.com">collegefootballdata.com</a>.</p>
+      <p>Built by <a href="https://github.com/akeaswaran/">Akshay Easwaran</a>, <a href="https://github.com/saiemgilani">Saiem Gilani</a>, and others. Data from <a href={`https://espn.com/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}`}>ESPN.com</a>{hoops ? " and " : ", "}<a href="https://www.sportsdataverse.org">Sportsdataverse.org</a>{!hoops && <>, and <a href="https://collegefootballdata.com">collegefootballdata.com</a></>}.</p>
 
       <p>Please note: some box score values may be estimated due to data availability. Learn more about the stats used in our <a href={glossaryHref}>Glossary</a>.</p>
       {isFeatureEnabled('about-page', Astro.locals) && <p>Meet the team on our <a href={carryAdminParams(sitePagePath(Astro.locals.league, "/about", Astro.locals), Astro.url.search)}>About</a> page.</p>}
       {isFeatureEnabled('data-error-report', Astro.locals) && <p data-flag="data-error-report">Found a wrong number? <a href={carryAdminParams("/report-error", Astro.url.search)} rel="nofollow">Report a data error</a>.</p>}{/* 'legal-pages': off, not a byte */}{isFeatureEnabled('legal-pages', Astro.locals) && <p data-flag="legal-pages"><a href={carryAdminParams("/terms", Astro.url.search)}>Terms of Use</a> and <a href={carryAdminParams("/privacy", Astro.url.search)}>Privacy Policy</a></p>}
-      {(Astro.locals.league ?? 'cfb') === 'cfb'
+      {hoops ? (<p>See <a href={local('/scoreboard')}>{LEAGUES[league].shortName} scores</a> and <a href={local('/teams')}>teams</a>.</p>) : league === 'cfb'
         ? (<p>See the current <a href="/rankings">Top 25 rankings</a> and <a href="/standings">conference standings</a>.</p>)
         : (<p>See the current <a href="/nfl/standings">division standings</a>.</p>)}
       <p>Contribute on <a href="https://github.com/saiemgilani/game-on-paper-app">GitHub</a>. Follow the site on <a href="https://bsky.app/profile/gameonpaper.com">Bluesky</a> and <a href="https://x.com/gameonpaper">X</a>. Love the site? Support us on <a href="https://ko-fi.com/G2G0KJ588">Ko-fi</a>!</p>{/* 'pwa': the install line; off, not a byte */}<PwaInstall />

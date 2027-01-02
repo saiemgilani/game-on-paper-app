@@ -8,7 +8,7 @@ import { boardLabel, defaultBoard } from "../utils/leaderboards";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import { championsLabel } from "../utils/champions";
-import { positionKeywords } from "./search/toolSearch";
+import { basketballKeywords, positionKeywords } from "./search/toolSearch";
 import TaskNavigation from "./TaskNavigation.astro";
 import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
@@ -245,13 +245,13 @@ const row = menu && (() => {
                                         {m.sections.map((s) => (
                                             <Fragment>
                                                 {s.heading && (<h6 class="dropdown-header">{s.heading}</h6>)}
-                                                {s.items.map((i) => (<li><a class="dropdown-item" href={lp(i.path)}>{i.label}{pm(i.path)}</a></li>))}
+                                                {s.items.map((i) => (<li><a class="dropdown-item" href={lp(i.path)} data-keywords={taskNavigation ? basketballKeywords(i.path) : undefined}>{i.label}{pm(i.path)}</a></li>))}
                                             </Fragment>
                                         ))}
                                     </PlusLast></ul>
                                 </li>
                             ))}
-                            {bball.rest.map((m) => (<li><a href={lp(m.path)} class="nav-link px-2 link-secondary">{m.label}</a></li>))}
+                            {bball.rest.map((m) => (<li><a href={lp(m.path)} data-keywords={taskNavigation ? basketballKeywords(m.path) : undefined} class="nav-link px-2 link-secondary">{m.label}</a></li>))}
                         </Fragment>
                     )}
                     {!menu && (<li class="nav-item dropdown">
@@ -268,7 +268,7 @@ const row = menu && (() => {
                                 link stays for everyone, like the Plus team boards in the category menu, and a viewer without Plus gets the Plus card */}
                             {isFeatureEnabled("game-finder", viewer) && (<li><a href={lp("/games/find")} class="dropdown-item" id="nav-game-finder">Game Finder{pm("/games/find")}</a></li>)}
                             {/* basketball's tools (BASKETBALL_NAV.tools): compare, shot charts, scatter, bracketology */}
-                            {bball && bball.tools.map((i) => (<li><a href={lp(i.path)} class="dropdown-item">{i.label}{pm(i.path)}</a></li>))}
+                            {bball && bball.tools.map((i) => (<li><a href={lp(i.path)} data-keywords={taskNavigation ? basketballKeywords(i.path) : undefined} class="dropdown-item">{i.label}{pm(i.path)}</a></li>))}
                             {football && isFeatureEnabled("player-compare", viewer) && (<li><a href={lp("/players/compare")} class="dropdown-item" id="nav-player-compare">Player Compare</a></li>)}
                             {league === 'cfb' && isFeaturePublic("cfb-player-lists", viewer) && (<li><a href={carryAdminParams("/players/positions/qb", Astro.url.search)} class="dropdown-item" id="nav-player-lists">Players by Position</a></li>)}
                             {/* 'team-compare' and 'team-series' (ACC-2026-0546, 0547): listed only once each flag is public, so preview renders stay main's bytes */}

@@ -40,8 +40,32 @@ const aliases: Record<string, string> = {
     '#my-teams': 'saved teams favorite teams',
 };
 
+const basketballTerms: Record<string, string> = {
+    '/players': 'find player player directory roster',
+    '/teams': 'team directory find team',
+    '/players/table': 'player stats points assists rebounds blocks steals threes three pointers',
+    '/players/ranks': 'player stats ranks rankings points assists rebounds',
+    '/shots': 'shot chart shooting maps shot locations three pointers threes',
+    '/leaders': 'player stats points assists rebounds leaders leaderboard recent form',
+    'impact': 'player stats player ratings plus minus rapm adjusted plus minus',
+    'teams:ratings': 'team stats team rankings team ratings efficiency offense defense',
+    'teams:factors': 'four factors team factors shooting turnovers rebounds free throws',
+    'teams:strength': 'strength of schedule sos',
+    'teams:flow': 'game flow team pace',
+};
+
+// Both search surfaces use only links already granted to this viewer.
+export function basketballKeywords(path: string): string | undefined {
+    const [route, query] = path.split('?');
+    if (route !== '/leaderboards') return basketballTerms[route];
+    const params = new URLSearchParams(query);
+    const board = params.get('board');
+    const key = board === 'teams' ? 'teams:' + params.get('group') : board ?? '';
+    return Object.hasOwn(basketballTerms, key) ? basketballTerms[key] : undefined;
+}
+
 const positionCode = /^(fb|(?:qb|rb|wr|hb|te)s?)$/;
-const normalize = (text: string) => text.toLowerCase()
+const normalize = (text: string) => text.toLowerCase().replace(/\+\s*\/\s*-/g, ' plus minus ')
     .replace(/\b(q\.b|r\.b|w\.r|t\.e|h\.b|f\.b)\b/g, code => code.replace('.', ''))
     .replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -80,7 +104,7 @@ export function toolSearch(doc: Document, phrase: string, pages?: { doc: Documen
         if (!/^\/[^/\\]/.test(href) && href !== '/') continue;
         if (link.origin !== doc.location.origin) continue;
         const route = /^\/(nfl|nba|wnba|mbb|wbb)(?=\/|$)/.exec(link.pathname);
-        if (!pages && (route?.[1] ?? 'cfb') !== league) continue; // the page list may link a page the leagues share
+        if ((!pages || route) && (route?.[1] ?? 'cfb') !== league) continue; // the page list may link a page the leagues share
         const path = link.pathname.slice(route?.[0].length ?? 0) || '/';
         if (/^\/(admin|account|pro|plus|preview)(\/|$)/.test(path)) continue;
         const label = link.textContent?.trim();
@@ -90,7 +114,8 @@ export function toolSearch(doc: Document, phrase: string, pages?: { doc: Documen
         // Individual basketball boards share a route and differ only by query.
         const key = path === '/leaderboards' ? path + '?board=' + new URLSearchParams(link.search).get('board')
             : path.replace(/^\/year\/\d{4}\//, '/');
-        const extra = aliases[link.hash || key] ?? '';
+        const hoops = /^(nba|wnba|mbb|wbb)$/.test(league);
+        const extra = hoops && !link.hash ? basketballKeywords(path + link.search) ?? aliases[key] ?? '' : aliases[link.hash || key] ?? '';
         // People also type “EPA rushing” or “stats quarterbacks”. Allow
         // reordered whole words, but keep exact phrases ahead of them.
         // "stats te" must not match the start of "stats team".
