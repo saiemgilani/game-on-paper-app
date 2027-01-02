@@ -182,8 +182,13 @@ The source stops briefly for a cold copy after the initial six grants. Later
 exports, an interrupted add-on cancellation, erasure and a write freeze must all
 survive recovery. The first restore intentionally omits the later write-ahead
 log (WAL) and must fail to reach the required position. A new restore includes
-the closed WAL segments through the freeze and checks all five tables before
-allowing the new run. The source stays frozen. The Worker test checks stale
+the closed WAL segments through the freeze. The harness shuts down the source
+before starting the recovered database and verifies that all three roles lose
+connectivity. It compares the five restored tables against a single snapshot
+digest captured before shutdown and reconciles synthetic issuer records before
+handoff. The test process holds this digest, so separate custody remains
+unverified. The live promotion test compares against the fenced source after
+the final acknowledged write. The Worker test checks stale
 writers, stale sessions, quota enforcement, a new write and surviving grants.
 
 This is a controlled recovery after a clean freeze on a single machine. It
