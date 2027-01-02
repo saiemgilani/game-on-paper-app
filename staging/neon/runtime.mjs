@@ -49,12 +49,12 @@ export function runtime(script, bindings, offline = false) {
 }
 
 // Local tests supply a closed transport. There is no network fallback.
-export function localRuntime(script, bindings, outboundService, privateAccess) {
+export function localRuntime(script, bindings, outboundService, privateAccess, withdrawal) {
     if (typeof outboundService !== 'function') throw new Error('Explicit outbound service required');
     return new Miniflare(convertV4MiniflareOptions({
         host: '127.0.0.1', modules: true, script, compatibilityDate: '2026-05-24',
         compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
         kvNamespaces: ['SESSION'], r2Buckets: ['PRO_BUCKET'], bindings, outboundService,
-        ...(privateAccess && { serviceBindings: { PRIVATE_ACCESS: privateAccess } }),
+        ...(privateAccess && { serviceBindings: { PRIVATE_ACCESS: privateAccess, ...(withdrawal && { PRIVATE_WITHDRAW: withdrawal }) } }),
     }));
 }
