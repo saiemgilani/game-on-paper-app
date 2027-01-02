@@ -5,7 +5,7 @@ import { isFeatureEnabled, isFeaturePublic } from '../../utils/features';
 import { plusMark } from '../../utils/plus';
 import { keepPreviewSurface } from '../../utils/preview';
 
-interface Props { view: 'wins' | 'records' | 'compare' | 'recent' | null }
+interface Props { view: 'wins' | 'records' | 'compare' | 'recent' | 'seat' | null }
 const { view } = Astro.props;
 const here = Astro.originPathname ?? Astro.url.pathname;
 const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
@@ -14,6 +14,7 @@ const tabs = ([
     ['records', 'Records', '/head-coaches/records', 'cfb-coach-records'],
     ['compare', 'Compare', '/head-coaches/compare', 'cfb-coach-compare'],
     ['recent', 'Last Three Seasons', '/head-coaches/recent', 'cfb-coach-recent'],
+    ['seat', 'Hot Seat', '/head-coaches/hot-seat', 'cfb-coach-hot-seat'],
 ] as const).filter(([, , , flag]) => isFeatureEnabled(flag, Astro.locals));
 ---
 {/* with 'site-menu' these are the tabs under the Header, once every page here is in that menu, but not on one coach's page */}

@@ -1,0 +1,92 @@
+---
+/**
+ * The college hot seat (/head-coaches/hot-seat, 'cfb-coach-hot-seat'): one season's head coaches by a score from results alone, with the points of
+ * every part beside the total and, once the next season started, what came next. utils/coachSeat.ts scores; routes/headCoaches.ts reads.
+ */
+import Lead from './Lead.astro';
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import HeadCoachName from './HeadCoachName.astro';
+import HeadCoachViews from './HeadCoachViews.astro';
+import TeamLink from './TeamLink.astro';
+import type { CoachSeatProps } from '../../routes/headCoaches';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { SEAT_CHECK, SEAT_PARTS, type SeatPart, type SeatRow } from '../../utils/coachSeat';
+import { freshnessStamp } from '../../utils/freshness';
+import { record, signed } from '../../utils/headCoaches';
+import { formatNumber, generateColorRampValue } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = CoachSeatProps;
+const { season, seasons, rows, interim } = Astro.props;
+const stamp = rows ? freshnessStamp(await sdvIngestStamp('cfb', 'head_coach_stints')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (s: number) => `/head-coaches/hot-seat${s === seasons[0] ? '' : `?season=${s}`}`;
+const PARTS: Record<SeatPart, [label: string, title: string]> = {
+    now: ['This season', 'Points from wins above expected this season'], rate: ['Win rate', "Points from the share of this season's games won"],
+    before: ['Before', 'Points from wins above expected over the two seasons before, at this school'], years: ['Years', 'Points from time on the job: first and second seasons are rarely the last'],
+};
+/** With the next season under way every row can say what came next; until then only a coach who did not finish this one can. */
+const past = rows?.some((r) => r.next !== null) ?? false;
+const NEXT = { stayed: 'Stayed', gone: 'Gone', moved: 'New FBS job' } as const;
+const after = (r: SeatRow) => (r.next ? NEXT[r.next] : r.out ? 'Gone' : '');
+const some = past || (rows?.some((r) => r.out) ?? false);
+const pct = (v: number) => `${formatNumber(v * 100, 0, 0)}%`;
+const total = rows?.length ?? 0;
+const title = `${season} College Football Hot Seat`;
+const description = 'How often a coach with results like these was gone a year later, with every part of the score shown.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coaches', active: false }, { title: 'Hot Seat', url: '/head-coaches/hot-seat', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/head-coaches/hot-seat" breadcrumbs={breadcrumbs} canonicalPath="/head-coaches/hot-seat">
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="cfb-coach-hot-seat">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <Lead text={description}>Four parts added up, in points against an average coach. Results only: no news, contracts or buyouts. Gone means no longer an FBS head coach, for any reason.</Lead>
+        <FreshnessStamp stamp={stamp} />
+        <HeadCoachViews view="seat" />
+        {rows === null && <p class="text-muted" id="coach-seat-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
+        {rows && (
+            <Fragment>
+                <select id="coach-seat-season" class="form-select form-select-sm w-auto mb-2" aria-label="Season" onchange={SELECT_NAV}>
+                    {seasons.map((s) => <option value={url(s)} selected={s === season}>{s}</option>)}
+                </select>
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`Head coaches by hot seat score, ${season}`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="coach-seat-table">
+                        <thead>
+                            <tr><th></th><th></th><th></th><th class="text-center" colspan={SEAT_PARTS.length}>Points from</th><th></th><th></th><th></th><th></th>{some && <th></th>}</tr>
+                            <tr>
+                                <th class="text-left">Team</th>
+                                <th class="text-left">Coach</th>
+                                <th class="text-center"><abbr title="The four parts added up. Seven more points is about twice the odds">Score</abbr></th>
+                                {SEAT_PARTS.map((p) => <th class="text-center"><abbr title={PARTS[p][1]}>{PARTS[p][0]}</abbr></th>)}
+                                <th class="text-center"><abbr title="How often coaches with this score were gone by the next season">Gone</abbr></th>
+                                <th class="text-center">Record</th>
+                                <th class="text-center"><abbr title="Wins less those of an average coach with the same talent and schedule">Above expected</abbr></th>
+                                <th class="text-center"><abbr title="Which season on this job it was">Season</abbr></th>
+                                {some && <th class="text-center">{past ? 'Next season' : 'Now'}</th>}
+                            </tr>
+                        </thead>
+                        <tbody>{rows.map((r, i) => (
+                            <tr>
+                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><TeamLink league="cfb" id={r.team} name={r.name} abbr={teamAbbr('cfb', r.team, r.name)} href={keep(`/year/${season}/team/${r.team}`)} lazy={i > 15} /></td>
+                                <td class="text-left text-nowrap"><HeadCoachName coach={r.coach} slug={r.slug} /></td>
+                                <td class:list={['text-center numeral', generateColorRampValue(i + 1, total)]}>{signed(r.total)}</td>
+                                {SEAT_PARTS.map((p) => <td class="text-center numeral">{signed(r.parts[p])}</td>)}
+                                <td class="text-center numeral">{pct(r.chance)}</td>
+                                <td class="text-center numeral text-nowrap">{record(r.all)}</td>
+                                <td class="text-center numeral">{signed(r.above)}</td>
+                                <td class="text-center numeral">{r.year}</td>
+                                {some && <td class="text-center text-nowrap">{after(r)}</td>}
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>
+                <p class="text-muted text-small" id="coach-seat-note">{`The head coach of each team's first game${interim ? `, without the ${interim === 1 ? 'team' : `${interim} teams`} that opened under an interim` : ''}. From ${SEAT_CHECK.holdout[0]} to ${SEAT_CHECK.holdout[1]}, seasons held out of the fit, ${SEAT_CHECK.topGone} of the ${SEAT_CHECK.topOf} coaches in each season's top ${SEAT_CHECK.top} were gone a year later, against ${pct(SEAT_CHECK.gone)} of all coaches.`}</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

@@ -19,7 +19,7 @@ import type { SortDir } from '../../nba/table';
 import { ROSTER_COLUMNS, parseDir, parseMode, parseSort, rosterRows, sortRosterRows, teamsFromSeasonRows, type Mode, type RosterRow, type RosterSortKey } from '../../nba/tables';
 import type { LineupShotsView } from '../../nba/lineupShots';
 import { readLineupSum } from './lineupSum';
-import { hasFactorPoints, retrieveLineups, retrieveNcaaNames } from '../../resources/lineups';
+import { hasFactorPoints, retrieveLeagueUnits, retrieveLineups, retrieveNcaaNames, type Gate, type UnitSize } from '../../resources/lineups';
 import { retrieveConferenceRows, retrieveLeagueContextRows, retrieveScheduleTeamRows, retrieveSeasonPlayerRows, retrieveTeamShots, type SeasonPlayerRow } from '../../resources/nbaShots';
 import { retrieveBioNames, retrieveOnOff } from '../../resources/onOff';
 import { retrieveTeamPlayStyle } from '../../resources/playStyles';
@@ -55,7 +55,8 @@ import { bballTeamNeighborLists } from '../../utils/bballNeighbors';
 import type { NeighborList } from '../../utils/neighbors';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { setNoindex } from '../../utils/seo';
-import { parseBasis, parseGate, parseLineupSort, parseUnit, playerNames, playerPages, sortUnits, unitLabels, type LineupsTab } from '../../utils/lineups';
+import { DEFAULT_X, DEFAULT_Y, parseAxis, type LineupAxes } from '../../utils/lineupAxes';
+import { axisKeys, parseBasis, parseGate, parseLineupSort, parseUnit, playerNames, playerPages, sortUnits, unitLabels, type LineupsTab } from '../../utils/lineups';
 import { parseWowy, wowyLines, type OnOffTab } from '../../utils/onOff';
 import { GARBAGE_PARAM, garbageOnOff, garbageUnits, type GarbageTab } from '../../utils/garbageFree';
 import { nameRows, parseSituation, situationsFor, type SituationsTab } from '../../utils/situations';
@@ -263,7 +264,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         neededOn ? readMostNeeded(league, season, teamId) : undefined,
     ]);
     // the block and the tabs are decorative: a failed read renders the rest of the page, never cached
-    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook?.rows === null || moves === null || garbage?.reads === null || needed?.ranks === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
+    if (seasonBlock === null || lineups?.units === null || lineups?.sumFailed || lineups?.axes?.league === null || onOff?.players === null || situations?.reads === null || breakdown === null || resume === null || outlook?.rows === null || moves === null || garbage?.reads === null || needed?.ranks === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null || scheduleEffect === null || scheduleEffect === 'pending') uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
     const itg = await itgP;
@@ -395,15 +396,30 @@ async function readLineups(Astro: AstroGlobal, league: BasketballLeague, season:
     const basis = parseBasis(q.get('basis'), league, points);
     const controls = { unit, basis, gate: parseGate(q.get('min'), league), sort: parseLineupSort(q.get('lsort'), basis), dir: parseDir(q.get('ldir')), points };
     try {
-        const [read, sum] = await Promise.all([retrieveLineups(league, season, teamId, unit, controls.gate, basis === 'points'), unit === 5 && basis === 'per100' ? readLineupSum(Astro, league, season) : undefined]);
+        const [read, sum, axes] = await Promise.all([
+            retrieveLineups(league, season, teamId, unit, controls.gate, basis === 'points'), unit === 5 && basis === 'per100' ? readLineupSum(Astro, league, season) : undefined,
+            isFeatureEnabled('bball-lineup-bubbles', Astro.locals) && isFeatureEnabled('bball-lineup-axes', Astro.locals) ? readLineupAxes(q, league, season, teamId, unit, controls.gate) : undefined,
+        ]);
         const college = isNcaaDashboards(league);
         const units = sortUnits(read.units, controls.sort, controls.dir);
         // the season rows are ESPN-keyed in college: they name no unit (stats.ncaa.org ids), they only say which pages exist
         const names = playerNames(college ? [] : rows, read.names);
-        return { ...controls, units, labels: unitLabels(units, names, playerPages(rows, college ? read.pairs ?? [] : undefined)), ...(sum ? { ratings: sum } : {}), ...(sum === null ? { sumFailed: true as const } : {}) };
+        return { ...controls, units, labels: unitLabels(units, names, playerPages(rows, college ? read.pairs ?? [] : undefined)), ...(sum ? { ratings: sum } : {}), ...(sum === null ? { sumFailed: true as const } : {}), ...(axes ? { axes } : {}) };
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} ${unit}-man lineups for team ${teamId}: ${teamReadError(e)}`);
         return { ...controls, units: null, labels: [] };
+    }
+}
+
+/** 'bball-lineup-axes': ?x= and ?y=, and the league's units at those two stats without this team's; `league` null when the read failed. */
+async function readLineupAxes(q: URLSearchParams, league: BasketballLeague, season: number, teamId: number, unit: UnitSize, gate: Gate): Promise<LineupAxes> {
+    const keys = axisKeys(league), x = parseAxis(q.get('x'), keys, DEFAULT_X), y = parseAxis(q.get('y'), keys, DEFAULT_Y);
+    try {
+        const rows = await retrieveLeagueUnits(league, season, unit, gate, [x, y]);
+        return { x, y, league: rows.flatMap((r): [number, number][] => (Number(r.team_id) === teamId || r[x] == null || r[y] == null ? [] : [[Number(r[x]), Number(r[y])]])) };
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} ${unit}-man units of the league: ${teamReadError(e)}`);
+        return { x, y, league: null };
     }
 }
 

@@ -1,4 +1,5 @@
-// The lineup finder ('bball-lineup-finder', Boston 2025-26, a finished season): two players picked, their shots with and
+// The lineup finder ('bball-lineup-finder' and the players as buttons, 'bball-lineup-grid'; Boston 2025-26, a finished season): a second player
+// tapped on, then off, then on again, the team's shots with that group, back to the finder, their shots with and
 // without each other and the grid of pairs, wins only, close games only, another combination's lineups opened. The evidence build forces every 'preview' flag on.
 export default async (page, base) => {
   await page.goto(base + '/nba/lineups/find?team=1610612738&season=2026&players=1628369', { waitUntil: 'networkidle', timeout: 90_000 });
@@ -11,8 +12,21 @@ export default async (page, base) => {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000);
   };
-  await go(() => page.locator('#finder-add').selectOption({ label: 'Jaylen Brown' }));
+  const brown = page.locator('#finder-grid [data-player="1627759"]'), group = () => page.locator('#finder-group').innerText();
+  const tap = async (state) => {
+    await go(() => brown.click());
+    if ((await brown.getAttribute('data-state')) !== state) throw new Error(`the tap should leave him ${state}`);
+  };
+  await tap('on');
   if ((await combos.count()) < 3) throw new Error('two players should have at least three combinations');
+  await tap('off');
+  if (!/ off (it|the floor)/.test(await group())) throw new Error(`the group should say who is off the floor, not ${await group()}`);
+  await tap('none');
+  await tap('on');
+  const finder = page.url();
+  await go(() => page.locator('#finder-group-shots').click());
+  if (!/[?&]p=1628369&s=on&p=1627759&s=on/.test(page.url())) throw new Error('the shot chart should open on the same group');
+  await page.goto(finder, { waitUntil: 'networkidle', timeout: 90_000 });
   for (const id of ['#finder-shots', '#finder-pairs']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     await page.waitForTimeout(1500);

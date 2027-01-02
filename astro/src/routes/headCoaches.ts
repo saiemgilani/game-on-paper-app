@@ -1,13 +1,15 @@
 /**
  * Page-side steps of the head coach pages: wins above expected (/head-coaches, 'cfb-coach-wins'), records and careers (/head-coaches/records and
- * /head-coaches/<coach>, 'cfb-coach-records'), side by side (/head-coaches/compare, 'cfb-coach-compare') and the last three seasons
- * (/head-coaches/recent, 'cfb-coach-recent'). A failed read answers 503 uncached, with null in the props. Once Plus launched, a reader without it
- * gets this season's first coaches by wins above expected (`locked`); the other three pages are Plus whole (utils/plus.ts isPlusBoardView).
+ * /head-coaches/<coach>, 'cfb-coach-records'), side by side (/head-coaches/compare, 'cfb-coach-compare'), the last three seasons
+ * (/head-coaches/recent, 'cfb-coach-recent') and the hot seat (/head-coaches/hot-seat, 'cfb-coach-hot-seat'). A failed read answers 503 uncached, with null in the props. Once Plus launched, a reader without it
+ * gets this season's first coaches by wins above expected (`locked`); the other pages are Plus whole (utils/plus.ts isPlusBoardView).
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveCoachGames, retrieveCoachStyles, retrieveNflCareer } from '../resources/headCoaches';
 import type { SDVCoachCareer } from '../resources/sdv/tendencies';
 import type { NflTeam } from '../utils/coachNfl';
+import { seatBoard, seatSeasons, type SeatRow } from '../utils/coachSeat';
+import { METRIC_YEAR } from '../utils/constants';
 import {
     COACH_FIRST_SEASON, aboveBoard, career, coachNames, coachSeasons, compareLines, comparePicks, leaderSort, leaders, recentBoard,
     type AboveRow, type AboveSort, type Career, type CoachGame, type CompareBy, type CompareLine, type LeaderFilter, type LeaderRow, type RecentRow,
@@ -96,4 +98,12 @@ export async function prepareCoachRecent(Astro: AstroGlobal): Promise<CoachRecen
     if (!all) return { seasons: [], rows: null, total: 0 };
     const { seasons, rows } = recentBoard(all);
     return { seasons, rows, total: rows.length };
+}
+
+export interface CoachSeatProps { season: number; seasons: number[]; rows: SeatRow[] | null; /** teams that opened the season under an interim */ interim: number }
+export async function prepareCoachSeat(Astro: AstroGlobal): Promise<CoachSeatProps> {
+    const all = await games(Astro);
+    if (!all) return { season: METRIC_YEAR, seasons: [], rows: null, interim: 0 };
+    const seasons = seatSeasons(all), season = known(Astro.url.searchParams.get('season'), seasons) ?? seasons[0];
+    return { season, seasons, ...seatBoard(all, season) };
 }

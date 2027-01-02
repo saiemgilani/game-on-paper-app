@@ -297,9 +297,9 @@ export const PLUS_BOARD_VIEWS: Record<string, { flag: string; params: string[] }
     '/stadiums': { flag: 'cfb-stadiums', params: ['conference'] },
     '/territory': { flag: 'cfb-territory', params: ['week'] },
 };
-/** The head coach pages that are Plus whole: records, two to four side by side, the last three seasons, and a coach's career. */
+/** The head coach pages that are Plus whole: records, two to four side by side, the last three seasons, the hot seat, and a coach's career. */
 const COACH_PAGE = /^\/head-coaches\/([^/]+)\/?$/;
-const COACH_PAGE_FLAGS: Record<string, string> = { compare: 'cfb-coach-compare', recent: 'cfb-coach-recent' };
+const COACH_PAGE_FLAGS: Record<string, string> = { compare: 'cfb-coach-compare', recent: 'cfb-coach-recent', 'hot-seat': 'cfb-coach-hot-seat' };
 /** A view of PLUS_BOARD_VIEWS, or one of the coach pages, with its page live. */
 function isPlusBoardView(path: string, query: URLSearchParams, on: (flag: string) => boolean): boolean {
     const coach = COACH_PAGE.exec(path)?.[1];
@@ -543,7 +543,7 @@ export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, ne
     ],
     'college football coaches: ': [
         ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-records', "every coach's career and record"],
-        ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'up to four coaches compared'],
+        ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'up to four coaches compared'], ['cfb-coach-hot-seat', 'the hot seat'],
     ],
     'college football recruiting and the draft: ': [
         ['cfb-draft-pipeline', "every program's draft picks"], ['cfb-high-schools', 'every high school'], ['cfb-freshman-classes', 'every freshman class'],
