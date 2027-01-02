@@ -16,6 +16,7 @@ than the schedule's: the page checks each game's final again and leaves out one 
 import argparse
 import importlib
 import json
+import urllib.request
 from pathlib import Path
 
 import polars as pl
@@ -40,7 +41,11 @@ COLUMNS = [
 
 
 def read(folder: Path | None, tag: str, name: str) -> pl.DataFrame:
-    return pl.read_parquet(folder / name if folder else f"{RELEASES}/{tag}/{name}")
+    if folder:
+        return pl.read_parquet(folder / name)
+    # whole, not by ranges: GitHub's download host refuses the range polars asks for first
+    with urllib.request.urlopen(f"{RELEASES}/{tag}/{name}") as file:
+        return pl.read_parquet(file.read())
 
 
 def main() -> None:
