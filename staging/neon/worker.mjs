@@ -65,7 +65,7 @@ async function subscription(request, env, independent) {
 async function handle(request, env) {
     const url = new URL(request.url);
     if (url.origin !== 'https://fixture.invalid' || env.STAGE !== 'synthetic' ||
-        !['legacy', 'neon'].includes(env.STORE) || url.search) return respond(404);
+        !['legacy', 'neon', 'private-read'].includes(env.STORE) || url.search) return respond(404);
     const route = request.method + ' ' + url.pathname;
     if (env.STORE === 'neon' && ['POST /grant', 'POST /subscription'].includes(route)) {
         return subscription(request, env, route === 'POST /grant');
@@ -78,6 +78,23 @@ async function handle(request, env) {
     const email = session?.email;
     const actor = email?.split('@')[0];
     if (!actor || !fixture.test(actor) || email !== actor + '@example.invalid') return respond(401);
+
+    // A private fixture is bound to exactly one account. Recheck the
+    // signed session and its revocation above on every read.
+    if (env.STORE === 'private-read') {
+        if (route !== 'GET /access') return respond(404);
+        if (actor !== env.PRIVATE_ACTOR) return respond(403);
+        if (typeof env.PRIVATE_KEY !== 'string' || !/^[a-f0-9]{64}$/.test(env.PRIVATE_KEY)) return respond(503);
+        const res = await env.PRIVATE_ACCESS.fetch('https://private.invalid/v1/gop/access', {
+            headers: { Authorization: 'Bearer ' + env.PRIVATE_KEY,
+                'x-trial-actor': actor, 'x-trial-run': env.RUN }, redirect: 'manual',
+            signal: AbortSignal.timeout(3000),
+        });
+        if (res.status !== 200) return respond(res.status === 404 ? 404 : 503);
+        const { tier } = await res.json();
+        if (![null, 'plus', 'pro', 'analyst', 'program', 'agency'].includes(tier)) return respond(503);
+        return respond(200, { tier });
+    }
 
     if (env.STORE === 'legacy') {
         if (await env.SESSION.get('fixture:erased:' + actor)) return respond(404);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { accessRoute } from './private-access.mjs';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { recoveryCluster } from './recovery-cluster.mjs';
@@ -73,7 +74,7 @@ test('two local Workers reconcile grants and recover a pending cancellation befo
 // Small synthetic fixtures only. Read all tables in one snapshot. Keep only a
 // digest outside the source, including the table labels and duplicate rows.
 async function checkpoint(pool) {
-    const query = ['runs', 'accounts', 'events', 'grants', 'billing_queue'].map(table =>
+    const query = ['runs', 'accounts', 'events', 'grants', 'billing_queue', 'private_lease'].map(table =>
         "select '" + table + "' as relation, to_jsonb(t)::text as entry from gop_stage." + table + " t"
     ).join(' union all ');
     const { rows } = await pool.query('select * from (' + query +
@@ -144,6 +145,22 @@ async function exercise(cluster) {
         fleet.push(instance);
         return instance;
     }
+    function privateWorker(site, batch, actor) {
+        const key = id() + id();
+        const gateway = accessRoute(site.pools.gop_route_reader, {
+            key, run: batch, actor, expires: Date.now() + 120000,
+        });
+        const worker = localRuntime(script, {
+            STAGE: 'synthetic', STORE: 'private-read', PRIVATE_KEY: key,
+            PRIVATE_ACTOR: actor, COOKIE: cookie, RUN: batch,
+        }, () => assert.fail('Unexpected outbound fetch'), gateway);
+        fleet.push(worker);
+        return worker;
+    }
+    async function access(worker, actor) {
+        const token = await mintProCookie(actor + '@example.invalid', cookie);
+        return send(worker, '/access', 'GET', { Cookie: 'gop_pro=' + token });
+    }
     async function send(worker, path, method, headers, body) {
         const response = await worker.dispatchFetch('https://fixture.invalid' + path, { method, headers, body });
         if (unexpected) throw unexpected;
@@ -169,7 +186,7 @@ async function exercise(cluster) {
     const freeze = () => admin.query("update gop_stage.runs set phase='frozen' where id=$1 and phase='active'", [run]);
     async function assertFenced(site) {
         // A 503 alone could also mean a frozen run on an unfenced host.
-        for (const service of ['gop_worker11', 'gop_billing11']) {
+        for (const service of ['gop_worker11', 'gop_billing11', 'gop_route_reader']) {
             await assert.rejects(site.pools[service].query('select 1'), { code: '28000' });
         }
     }
@@ -248,11 +265,27 @@ async function exercise(cluster) {
             assert.deepEqual(attempts.map(r => r.status).sort(), [200, 429]);
         }
         assert.equal((await request(right, actors[5], 'POST')).status, 403);
+        const privateReader = cluster && privateWorker(origin, run, actors[3]);
+        if (privateReader) {
+            assert.equal((await access(privateReader, actors[3])).status, 503);
+            await admin.query("insert into gop_stage.private_lease(batch,actor) values ($1,$2)", [run, actors[3]]);
+            const other = await origin.pools.gop_route_reader.query(
+                "select gop_stage.private_access($1,$2) as result", [run, actors[1]]);
+            assert.equal(other.rows[0].result.status, 403);
+            for (const sql of ["select * from gop_stage.accounts", "delete from gop_stage.private_lease",
+                "select gop_stage.request(null,null,'export','{}')"]) {
+                await assert.rejects(origin.pools.gop_route_reader.query(sql), { code: '42501' });
+            }
+            assert.equal((await send(privateReader, '/access', 'GET', {})).status, 401);
+            assert.equal((await access(privateReader, actors[1])).status, 403);
+            assert.deepEqual(await access(privateReader, actors[3]), { status: 200, data: { tier: 'program' } });
+        }
         // Simulate a transport failure between admission and dispatch.
         outage.add('dispatch');
         assert.equal((await deliver(left, canceled[5])).status, 503);
         assert.equal((await request(right, actors[3])).status, 503);
         assert.deepEqual(await compare(run, canceled), { ...clean, changed: 1, pending: 1 });
+        if (privateReader) assert.equal((await access(privateReader, actors[3])).status, 503);
         await assert.rejects(freeze(), /drain billing/);
         outage.clear();
         const restarted = spawn(run);
@@ -268,13 +301,32 @@ async function exercise(cluster) {
         await (await stores(right)).kv.put(marker, String(now - 120));
         assert.equal((await replay(left)).status, 401);
         if (!cluster?.automatic) assert.equal((await freeze()).rowCount, 1);
-        const snapshot = await sealRevocations(actors, await Promise.all([left, right, restarted].map(stores)), next);
+        const sources = [left, right, restarted];
+        if (privateReader) sources.push(privateReader);
+        const snapshot = await sealRevocations(actors, await Promise.all(sources.map(stores)), next);
         const restored = cluster ? await recoverFrozen(origin, run, canceled) : origin;
         const target = spawn(next, restored);
         await restoreRevocations(actors, await stores(target), next, snapshot.archive, snapshot.digest);
         assert.equal((await request(target, actors[0])).status, 503);
         await admin.query('select gop_stage.handoff($1,$2,$3)', [run, next, actors]);
         assert.deepEqual(await compare(next, canceled), clean);
+        if (privateReader) {
+            assert.equal((await access(privateReader, actors[3])).status, 503);
+            const reader = privateWorker(restored, next, actors[3]);
+            await restoreRevocations(actors, await stores(reader), next, snapshot.archive, snapshot.digest);
+            const revoked = privateWorker(restored, next, actors[2]);
+            await restoreRevocations(actors, await stores(revoked), next, snapshot.archive, snapshot.digest);
+            assert.equal((await access(revoked, actors[2])).status, 401);
+            assert.equal((await access(reader, actors[3])).status, 503);
+            await admin.query("update gop_stage.private_lease set batch=$1", [next]);
+            // A matching identity alone cannot reactivate the copied lease.
+            assert.equal((await access(reader, actors[3])).status, 503);
+            await admin.query("delete from gop_stage.private_lease");
+            await admin.query("insert into gop_stage.private_lease(batch,actor) values ($1,$2)", [next, actors[3]]);
+            assert.deepEqual(await access(reader, actors[3]), { status: 200, data: { tier: 'program' } });
+            await (await stores(reader)).kv.put('pro:since:' + actors[3] + '@example.invalid', String(now + 3600));
+            assert.equal((await access(reader, actors[3])).status, 401);
+        }
         if (cluster?.automatic) assert.equal((await request(target, actors[0])).data.profile.name, 'Synthetic B');
         assert.equal((await replay(target)).status, 401);
         assert.equal((await request(target, actors[5])).status, 404);

@@ -38,7 +38,7 @@ export async function recoveryCluster() {
     }
     assert.match(execute('postgres', '--version'), /PostgreSQL\) 17\./);
     const port = await freePort();
-    const passwords = { gop_migrate11: secret(), gop_worker11: secret(), gop_billing11: secret() };
+    const passwords = { gop_migrate11: secret(), gop_worker11: secret(), gop_billing11: secret(), gop_route_reader: secret() };
     const password = secret();
     const root = mkdtempSync(join(tmpdir(), 'gop-wal-'));
     const source = join(root, 'source'), backup = join(root, 'backup');
@@ -93,7 +93,7 @@ export async function recoveryCluster() {
         await admin(port, database, async db => {
             await db.query('create schema gop_stage authorization gop_migrate11');
             await db.query('set role gop_migrate11');
-            for (const file of ['schema.sql', 'queue.sql']) {
+            for (const file of ['schema.sql', 'queue.sql', 'private-access.sql']) {
                 await db.query(readFileSync(new URL(file, import.meta.url), 'utf8'));
             }
         });
@@ -215,7 +215,7 @@ export async function recoveryCluster() {
     });
     // Verify the admission fence independently of application status codes.
     async function verifyFence(listen) {
-        for (const user of ['gop_worker11', 'gop_billing11']) {
+        for (const user of ['gop_worker11', 'gop_billing11', 'gop_route_reader']) {
             const client = new Client({ host, port: listen, database, user, password: passwords[user],
                 ssl: false, connectionTimeoutMillis: 3000 });
             try { await assert.rejects(client.connect(), { code: '28000' }); }

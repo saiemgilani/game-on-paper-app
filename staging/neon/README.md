@@ -374,3 +374,26 @@ handoff ID before opening access. Keep sign-in writes stopped from capture
 through verification. Discard an incomplete target or retry while offline.
 The harness retains the receipt in memory. It cannot attest to the completeness
 of a real fleet or replace external custody of the copy and trusted receipt.
+
+### Private access rehearsal
+
+The synthetic Worker mode `private-read` handles only `GET /access`. It
+rechecks the signed session and sign-out state, requires the bound actor
+and calls a service binding with no public fallback. Issue one secret per
+fixture. The private handler checks the actor and run before querying the
+restricted tier projection. The Worker receives neither database
+credentials nor raw account records through this binding.
+
+Apply `private-access.sql` after the billing queue in a fresh isolated
+trial. Use a dedicated, unprivileged `gop_route_reader` with no inherited
+roles or access to other databases. Supply a bounded private pool.
+The owner grants one 15-minute lease tied to the current server process,
+run and actor. Deleting it blocks later reads. Drain existing reads and
+rotate the service secret on withdrawal. After recovery, verify the
+target and restore sign-outs before issuing a fresh lease and secret.
+
+Run `node --test private-access.test.mjs` for the offline rejection checks.
+The local recovery and failover suites exercise the service binding,
+pending cancellations, restart restrictions and revoked cookies. The
+binding remains a fixture-only rehearsal. A live service would also
+require independent identity, transport and recovery verification.
