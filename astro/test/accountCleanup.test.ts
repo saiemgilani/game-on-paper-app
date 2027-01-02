@@ -106,6 +106,18 @@ describe('the switch', () => {
 });
 
 describe('deleting', () => {
+    test.each(['new_state', 'canceled ', 'ACTIVE'])('hold unknown subscription status %s before counting or deleting', async status => {
+        const email = 'unknown@example.com';
+        await seed(email, 800);
+        await kv.put('bill:subs:' + email, JSON.stringify({ sub_gone: { status, at: NOW - 800 * DAY } }));
+        const before = left(email);
+        for (const mode of ['count', '1']) {
+            expect(await run(mode)).toMatchObject({ due: 0, deleted: 0 });
+            expect(left(email)).toEqual(before);
+            expect(calls).toEqual([]);
+        }
+    });
+
     test('a newer subscription view on the direct read keeps the account in both modes', async () => {
         const email = 'view@example.com';
         await seed(email, 800);

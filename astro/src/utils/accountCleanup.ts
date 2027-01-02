@@ -17,6 +17,9 @@ export const cleanupMode = (v: unknown): CleanupMode => (v === '1' ? 'delete' : 
 export type PlanEnd = { state: 'live' } | { state: 'ended'; at: number } | { state: 'none' } | { state: 'unreadable' };
 
 const ENDED = new Set(['canceled', 'incomplete_expired']);
+// A new provider state needs an explicit retention decision before its timestamp
+// can start a deletion clock. Grant and renewal handling are independent.
+const KNOWN_STATUSES = new Set([...ENDED, 'active', 'trialing', 'past_due', 'incomplete', 'unpaid', 'paused']);
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
 
 // Display and renewals accept historic Date.parse formats. Deletion needs a
@@ -44,7 +47,7 @@ export function planEnd(ent: unknown, views: unknown, now: number): PlanEnd {
     if (views != null) {
         if (!isRecord(views)) return { state: 'unreadable' };
         for (const v of Object.values(views)) {
-            if (!isRecord(v) || typeof v.status !== 'string' || !v.status.trim() || !isTime(v.at)) return { state: 'unreadable' };
+            if (!isRecord(v) || typeof v.status !== 'string' || !KNOWN_STATUSES.has(v.status) || !isTime(v.at)) return { state: 'unreadable' };
             ends.push(v.at);   // an ended one: about when it ended (views are rewritten only when they change)
             if (ENDED.has(v.status)) continue;
             for (const seconds of [v.periodEnd, v.cancelAt]) {
