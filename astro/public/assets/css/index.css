@@ -457,8 +457,10 @@
 }
 
 /* At the Bootstrap large breakpoint, keep View on the same row while
-   the web font loads. Allow the selects to shrink, never the button. */
-@media (min-width: 992px) {
+   the web font loads. Allow the selects to shrink, never the button, and the
+   week last: its label ("Bowls (Dec 13-Jan 27)") is the one that gets cut off.
+   The em bound lets the row wrap for a reader whose text is too large for it. */
+@media (min-width: 992px) and (min-width: 50em) {
   .form-picker > .row {
     flex-wrap: nowrap;
   }
@@ -467,11 +469,16 @@
     min-width: 0;
     flex-shrink: 1;
   }
+
+  .form-picker > .row > :has(> #weekSelect) {
+    flex-shrink: 0;
+  }
 }
 
+/* in rem, so the row grows with the reader's text size (900px at 16px) */
 .form-picker {
   width: 100%;
-  max-width: 900px;
+  max-width: 56.25rem;
   padding: 15px;
   margin: auto;
 }

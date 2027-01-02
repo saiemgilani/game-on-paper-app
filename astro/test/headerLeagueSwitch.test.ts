@@ -70,6 +70,22 @@ describe('the Header lists a league only when its flag is on', () => {
         expect(none).not.toContain('league-switch');
     });
 
+    // Above lg everything is in one row, and the brand used to give way first: "Game on / Paper" from 1200 to 1399px.
+    test('from lg the brand stays on one line and a menu too wide for the row wraps', () => {
+        const css = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+        const block = css.match(/@media \(min-width: 992px\) \{([^]*?)\n    \}/)?.[1] ?? '';
+        expect(block).toMatch(/\.navbar > \.container, #navOptions \{ flex-wrap: wrap; \}/);
+        expect(block).toMatch(/\.blog-header-logo \{ white-space: nowrap; \}/);
+    });
+
+    // the week is the longest label on the scoreboard's picker ("Bowls (Dec 13-Jan 27)"), so it gives way last
+    test('the scoreboard picker never shrinks its week menu', () => {
+        for (const file of ['index.css', 'schedule-lean.css']) {
+            const css = readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8');
+            expect(css, file).toMatch(/\.form-picker > \.row > :has\(> #weekSelect\) \{\s*flex-shrink: 0;/);
+        }
+    });
+
     // A phone's collapsed navbar makes the switch's .dropdown span the row, so the menu's dropdown-menu-end put it
     // against the far edge of the screen, away from its button. Both stylesheets that pages with a Header load
     // (GenericPage's nav-header.css, SchedulePage's index.css) open it under the button instead, below sm only.
