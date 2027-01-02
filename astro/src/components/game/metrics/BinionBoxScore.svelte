@@ -60,7 +60,7 @@ const percentileSeason = $derived(ladder.length == 0 ? season : ladder[0].season
 
 <div class="table-responsive" data-ptab={phoneTab}>
     <table class="table table-sm table-responsive">
-        <caption class="text-muted small">Concept from Robert Binion (<a href="https://twitter.com/robert_binion">@robert_binion</a>). Data from GameOnPaper.com by Akshay Easwaran (<a href="https://bsky.app/profile/akeaswaran.me">@akeaswaran.me</a>) and Saiem Gilani (<a href="https://bsky.app/profile/saiemgilani.bsky.social">@saiemgilani</a>) with kneel downs removed.
+        <caption class="text-muted small">Concept from Robert Binion (<a href="https://twitter.com/robert_binion">@robert_binion</a>). Data from GameOnPaper.com by Akshay Easwaran (<a href="https://bsky.app/profile/akeaswaran.me">@akeaswaran.me</a>) and Saiem Gilani (<a href="https://bsky.app/profile/saiemgilani.com">@saiemgilani</a>) with kneel downs removed.
         {#if ladder.length > 0}
             <span> Cell colors reflect the percentile of a team's performance against all single-game {percentilePool} performances in that stat in {percentileSeason}.</span>
         {/if}
