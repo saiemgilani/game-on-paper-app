@@ -110,7 +110,7 @@ const R = 4;
         const find = <T extends Element>(q: string) => root.querySelector<T>(q);
         const pack = JSON.parse(find('[data-minutes-pack]')?.textContent ?? 'null') as MinutesPack | null;
         const scores = JSON.parse(find('[data-stretch-scores]')?.textContent ?? '[]') as StretchScore[];
-        const from = find<HTMLSelectElement>('#minutes-from'), to = find<HTMLSelectElement>('#minutes-to'), chart = find<SVGSVGElement>('[data-stretch-chart]');
+        const from = root.querySelector<HTMLElement>('#minutes-from') as HTMLSelectElement | null, to = root.querySelector<HTMLElement>('#minutes-to') as HTMLSelectElement | null, chart = find<SVGSVGElement>('[data-stretch-chart]');
         if (!pack || !from || !to || !chart) continue;
         const last = pack.minutes.length - 1;
         const on = find('[data-stretch-on]')!;
