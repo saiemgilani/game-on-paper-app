@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
+import { recoveryCluster } from './recovery-cluster.mjs';
 import { bundle, cookies, localRuntime } from './runtime.mjs';
 import { checkedJournal } from './journal.mjs';
 import { copyRevocations, stores } from './transfer.mjs';
@@ -10,8 +11,7 @@ const id = () => randomBytes(16).toString('hex');
 const day = () => new Date().toISOString().slice(0, 10);
 const role = { request: 'gop_worker11', enqueue: 'gop_billing11', dispatch: 'gop_billing11' };
 
-function db(user, password) {
-    const port = Number(process.env.GOP_TRIAL_PORT);
+function db(user, password, port) {
     if (process.env.NODE_ENV !== 'test' || process.env.GOP_STAGE_MODE ||
         !Number.isInteger(port) || port < 1024 || port > 65535 || !password) {
         throw new Error('Disposable local database required');
@@ -68,7 +68,16 @@ function issuer(actors, cutoff) {
 
 test('two local Workers reconcile grants and recover a pending cancellation before handoff', {
     skip: process.env.GOP_TRIAL_MODE !== 'loopback',
+}, () => exercise());
+
+test('recover after incomplete WAL, then check both old and restored Worker access', {
+    skip: process.env.GOP_TRIAL_MODE !== 'recovery',
 }, async () => {
+    const cluster = await recoveryCluster();
+    try { await exercise(cluster); } finally { cluster.close(); }
+});
+
+async function exercise(cluster) {
     const script = await bundle();
     const { mintProCookie } = await cookies();
     const run = randomUUID(), next = randomUUID();
@@ -76,20 +85,33 @@ test('two local Workers reconcile grants and recover a pending cancellation befo
     const now = Math.floor(Date.now() / 1000), today = day();
     const actors = Array.from({ length: 6 }, () => 'fixture-' + id());
     const { paid, canceled } = issuer(actors, now);
-    const admin = db('gop_migrate11', process.env.GOP_TRIAL_OWNER);
-    const connections = {
-        gop_worker11: db('gop_worker11', process.env.GOP_TRIAL_WORKER),
-        gop_billing11: db('gop_billing11', process.env.GOP_TRIAL_BILLING),
+    const passwords = cluster?.passwords ?? {
+        gop_migrate11: process.env.GOP_TRIAL_OWNER,
+        gop_worker11: process.env.GOP_TRIAL_WORKER,
+        gop_billing11: process.env.GOP_TRIAL_BILLING,
     };
+    const live = new Set();
+    function open(port) {
+        const pools = Object.fromEntries(Object.entries(passwords).map(([user, password]) =>
+            [user, db(user, password, port)]));
+        live.add(pools);
+        return pools;
+    }
+    async function disconnect(pools) {
+        live.delete(pools);
+        await Promise.all(Object.values(pools).map(pool => pool.end()));
+    }
+    const origin = { pools: open(cluster?.port ?? Number(process.env.GOP_TRIAL_PORT)) };
+    let admin = origin.pools.gop_migrate11;
     const fleet = [];
     const outage = new Set();
     let unexpected;
-    function spawn(batch) {
+    function spawn(batch, site = origin) {
         const instance = localRuntime(script, { STAGE: 'synthetic', STORE: 'neon', RUN: batch,
             COOKIE: cookie, SIGNING: signing, HOST: 'ep-fixture.c-17.us-east-1.aws.neon.tech',
             WORKER: id(), BILLING: id() }, async req => {
             try {
-                return await transport(req, connections, outage);
+                return await transport(req, site.pools, outage);
             } catch (error) {
                 unexpected ??= error;
                 return new Response(null, { status: 503 });
@@ -135,6 +157,12 @@ test('two local Workers reconcile grants and recover a pending cancellation befo
         const left = spawn(run), right = spawn(run);
         for (const row of paid) assert.equal((await deliver(left, row)).status, 201);
         assert.deepEqual(await compare(run, paid), clean);
+        if (cluster) {
+            await disconnect(origin.pools);
+            cluster.snapshot();
+            origin.pools = open(cluster.port);
+            admin = origin.pools.gop_migrate11;
+        }
         for (const [i, tier] of ['plus', 'pro', 'analyst', 'program', 'agency'].entries()) {
             const actor = actors[i];
             const account = await request(right, actor);
@@ -160,8 +188,23 @@ test('two local Workers reconcile grants and recover a pending cancellation befo
         const marker = 'pro:since:' + actors[2] + '@example.invalid';
         await (await stores(left)).kv.put(marker, String(now + 3600));
         await (await stores(right)).kv.put(marker, String(now - 120));
-        await freeze();
-        const target = spawn(next);
+        assert.equal((await freeze()).rowCount, 1);
+        let restored = origin;
+        if (cluster) {
+            const port = await cluster.recover(run);
+            restored = { pools: open(port) };
+            for (const table of ['runs', 'accounts', 'events', 'grants', 'billing_queue']) {
+                const manifest = "select to_jsonb(t)::text as entry from gop_stage." + table + " t order by entry";
+                const original = await admin.query(manifest);
+                const copy = await restored.pools.gop_migrate11.query(manifest);
+                assert.deepEqual(copy.rows, original.rows, table + ' restore differs');
+            }
+            admin = restored.pools.gop_migrate11;
+            assert.deepEqual(await compare(run, canceled), clean);
+            const oldSession = spawn(run, restored);
+            assert.equal((await request(oldSession, actors[0], 'POST')).status, 503);
+        }
+        const target = spawn(next, restored);
         for (const worker of [left, right, restarted]) {
             await copyRevocations(actors, await stores(worker), await stores(target));
         }
@@ -175,13 +218,22 @@ test('two local Workers reconcile grants and recover a pending cancellation befo
             assert.equal((await request(target, actor, 'POST')).status, 429);
         }
         for (const old of [left, right, restarted]) assert.equal((await request(old, actors[0], 'POST')).status, 503);
+        if (cluster) {
+            assert.equal((await request(spawn(run, restored), actors[0], 'POST')).status, 503);
+            const account = (await request(target, actors[3])).data;
+            assert.equal(account.access.team, 'Synthetic TEAM');
+            assert.deepEqual(account.access.addons, []);
+            assert.equal((await request(target, actors[4], 'DELETE')).status, 200);
+            assert.equal((await request(target, actors[4])).status, 404);
+            assert.equal((await deliver(left, paid[4])).status, 503);
+        }
         assert.equal(today, day(), 'repeat away from UTC rollover');
     } finally {
         await Promise.allSettled(fleet.map(w => w.dispose()));
         try {
-            if (initialized) await admin.query('delete from gop_stage.runs where id=$1 or id=$2', [run, next]);
+            if (initialized && !cluster) await admin.query('delete from gop_stage.runs where id=$1 or id=$2', [run, next]);
         } finally {
-            await Promise.all([admin, ...Object.values(connections)].map(pool => pool.end()));
+            await Promise.all([...live].map(disconnect));
         }
     }
-});
+}
