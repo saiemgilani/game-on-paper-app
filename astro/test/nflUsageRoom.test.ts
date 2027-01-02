@@ -46,17 +46,16 @@ describe('NFL usage room staging contract', () => {
         expect(res.headers.get('cache-control')).toBe('no-store');
         expect(source).toHaveBeenCalledExactlyOnceWith(2026, '51', 'nfl', true);
         const body = await res.json();
-        expect(body.first).toMatchObject({
+        expect(body).toMatchObject({ first: {
             teamTargets: 20, unassignedTargets: 1,
             players: [
                 { id: '12', gamesWithRows: 1, targets: 14, targetShare: 0.7, targetEpa: null },
                 { id: '11', gamesWithRows: 2, targets: 5, targetShare: 0.25, targetEpa: -0.5 },
             ],
-        });
-        expect(body.second).toMatchObject({
+        }, second: {
             teamTargets: 6, unassignedTargets: 0,
             players: [{ id: '11', targetShare: 0.5, targetEpa: null }, { id: '12', targetShare: 0.5, targetEpa: 1 }],
-        });
+        } });
         expect(JSON.stringify(body)).not.toContain(viewer.email);
     });
 
