@@ -20,6 +20,9 @@ import { SHOT_COLS } from '../../utils/teammateShots';
 import { placeholderNote } from '../../nba/data/placeholder';
 import { snapshotDay } from '../../utils/bracketology';
 import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
+import LineupGrid from './LineupGrid.astro';
+import { groupWith, readGroup } from '../../utils/lineupGroup';
+import { isFeatureEnabled } from '../../utils/features';
 
 interface Props { /** null: the page is Plus's */ data: LineupFinderParams | null; league: BasketballLeague }
 const { data, league } = Astro.props;
@@ -67,6 +70,9 @@ const pct = (v: number | null | undefined) => (v == null ? dash : fmtPct(v));
 const picked = new Intl.ListFormat('en').format(picks.map((id) => nameOf.get(id) ?? id));
 const windowNote = !window ? null : window.from > window.to ? `${picked} were never on the team at the same time in ${label}.`
     : `Only games from ${fmtDate(window.from)} to ${fmtDate(window.to)} count, when ${picked} ${picks.length === 1 ? 'was' : 'were'} on the team.`;
+// 'bball-lineup-grid': the group the address asks for, which may never have played
+const group = isFeatureEnabled('bball-lineup-grid', Astro.locals) ? readGroup(picks, Astro.url.searchParams.get('with')) : null;
+const never = group !== null && !!board && picks.length > 0 && !board.combos.some((c) => c.key === group.bits);
 const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_, i) => key[i] === '1').map(surname).join(', ').replace(/, ([^,]*)$/, ' and $1')}` : 'With none of them');
 ---
 <GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
@@ -94,7 +100,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
     {!team && (<p class="text-muted" id="finder-empty">Pick a team to start.</p>)}
     {team && !board && (<p class="text-muted" id="finder-none">No lineups for {cleanName(team)} in {label}.</p>)}
     {board && (<Fragment>
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="finder-picks">
+      {group ? (<LineupGrid league={league} season={season} team={team!.team_id} roster={roster} short={short} group={group} href={(g) => url({ players: g.players.join(','), with: groupWith(g) })} carry={(href) => carryAdminParams(href, Astro.url.search)} never={never} shots={isFeatureEnabled('bball-lineup-shotchart', Astro.locals)} />) : (<div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="finder-picks">
         {picks.map((id) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{nameOf.get(id)} <a class="btn-close btn-close-white" style="font-size: .6em" href={url({ players: picks.filter((p) => p !== id).join(',') })} aria-label={`Remove ${nameOf.get(id)}`} title="Remove"></a></span>))}
         {picks.length < MAX_PICKS && (<Fragment>
           <label class="visually-hidden" for="finder-add">Add a player</label>
@@ -103,7 +109,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
             {roster.filter((p) => !picks.includes(p.id)).map((p) => (<option value={url({ players: [...picks, p.id].join(',') })}>{p.name}</option>))}
           </select>
         </Fragment>)}
-      </div>
+      </div>)}
       <p class="text-muted small" id="finder-games">{fmtInt(board.games)} {board.games === 1 ? 'game' : 'games'}{filtered ? ' match' : ''}{filtered && board.games === 1 ? 'es' : ''}.{windowNote && ` ${windowNote}`}</p>
       {inGame && board.combos.length === 0 && (<p class="text-muted" id="finder-no-log">No possessions match these filters.</p>)}
       {board.combos.length > 0 && (
@@ -118,7 +124,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
               </tr></thead>
               <tbody>
                 {board.combos.map((c) => (
-                  <tr data-combo={c.key || 'all'} class:list={[picks.length > 0 && c.key === board.open && 'table-active']}>
+                  <tr data-combo={c.key || 'all'} class:list={[picks.length > 0 && !never && c.key === board.open && 'table-active']}>
                     {picks.length ? [...c.key].map((bit) => (<td class:list={['text-center', bit === '0' && 'text-muted']}>{bit === '1' ? 'On' : 'Off'}</td>)) : (<th scope="row" class="fw-normal">All</th>)}
                     {cells(c).map((v) => (<td class="text-center numeral">{v}</td>))}
                     {picks.length > 0 && (<td><a href={`${url({ with: c.key })}#finder-fives`}>Lineups</a></td>)}
@@ -171,7 +177,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           <p class="small text-muted">{`The bold figures are each player's own. Pairs under ${fmtInt(GRID_POSS)} possessions have no color.`}</p>
         </section>
       )}
-      {board.fives.length > 0 && (
+      {board.fives.length > 0 && !never && (
         <section id="finder-fives">
           <h2 class="fs-5">{picks.length ? `${comboLabel(board.open)}: lineups` : 'Lineups'}</h2>
           <div class="table-responsive">

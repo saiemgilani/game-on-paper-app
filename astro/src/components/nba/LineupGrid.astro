@@ -1,0 +1,38 @@
+---
+// src/components/nba/LineupGrid.astro
+// ACC-2026-0463, behind 'bball-lineup-grid' on the lineup finder: the team's players as buttons. A tap keeps one on the floor, a second keeps the
+// player off it, a third lets go. Each is a link to that group's own address (utils/lineupGroup.ts), so a group is shared by its link.
+import { groupText, shotGroupHref, tapPlayer, type LineupGroup } from '../../utils/lineupGroup';
+import type { BasketballLeague } from '../../utils/league';
+
+interface Props {
+    league: BasketballLeague; season: number; team: number; /** most time on the floor first */ roster: { id: string; name: string }[]; short: ReadonlyMap<string, string>; group: LineupGroup;
+    /** the page's address with this group, its other filters kept */ href: (group: LineupGroup) => string; carry: (href: string) => string;
+    /** the group never played together in the games counted */ never: boolean; /** the team page's lineup shot chart is on */ shots: boolean;
+}
+const { league, season, team, roster, short, group, href, carry, never, shots } = Astro.props;
+/** About a rotation and a half: the rest are one tap away, unless one of them is in the group. */
+const SHOWN = 16;
+const first = roster.filter((p, i) => i < SHOWN || group.players.includes(p.id)), rest = roster.filter((p) => !first.includes(p));
+const STATE = { on: ['On', 'on the floor. Keep off it', 'btn-primary'], off: ['Off', 'off the floor. Let go', 'btn-secondary'], none: ['', 'Keep on the floor', 'btn-outline-secondary'] } as const;
+const tile = (p: { id: string; name: string }) => {
+    const i = group.players.indexOf(p.id), state = i < 0 ? 'none' : group.bits[i] === '1' ? 'on' : 'off', next = tapPlayer(group, p.id), [mark, said, look] = STATE[state];
+    return { ...p, state, mark, look, said: state === 'none' ? `${p.name}. ${said}` : `${p.name}, ${said}`, to: next && href(next) };
+};
+const words = group.players.length ? groupText(group, (id) => short.get(id) ?? id) : '';
+const shotHref = shots && group.players.length ? shotGroupHref(league, team, season, group) : null;
+const parts = [first, rest].map((part) => part.map(tile));
+---
+<div class="mb-3" id="finder-grid" data-flag="bball-lineup-grid">
+  <p class="small text-muted mb-2" id="finder-grid-how">Tap a player to keep them on the floor, again to keep them off it, and once more to let go. Up to five.</p>
+  {parts.map((tiles, more) => {
+    const grid = (<div class="row row-cols-2 row-cols-sm-3 row-cols-lg-4 g-2" role="group" aria-label={more ? 'More players' : 'Players'}>
+      {tiles.map((t) => (<div class="col">{t.to
+        ? (<a class={`btn btn-sm w-100 d-flex justify-content-between ${t.look}`} href={`${t.to}#finder-grid`} rel="nofollow" data-player={t.id} data-state={t.state} aria-label={t.said}><span class="text-truncate">{t.name}</span>{t.mark && (<span class="fw-bold ms-2">{t.mark}</span>)}</a>)
+        : (<span class={`btn btn-sm w-100 text-start text-truncate disabled ${t.look}`} data-player={t.id} data-state={t.state}>{t.name}</span>)}</div>))}
+    </div>);
+    return tiles.length === 0 ? null : more ? (<details class="mt-2"><summary class="small mb-2">{`${tiles.length} more ${tiles.length === 1 ? 'player' : 'players'}`}</summary>{grid}</details>) : grid;
+  })}
+  {words && (<p class="mt-3 mb-0" id="finder-group"><span class="fw-bold">{words}.</span>{never && ' That never happened in the games counted.'}
+    <span class="d-block small"><a href={href({ players: [], bits: '' })}>Clear players</a>{shotHref && (<a class="ms-3" id="finder-group-shots" href={carry(shotHref)}>{`The team's shots with this group`}</a>)}</span></p>)}
+</div>

@@ -115,6 +115,16 @@ export async function hasFactorPoints(league: BasketballLeague, season: number):
     }
 }
 
+/** Most of the league's units behind a team's bubbles ('bball-lineup-axes'), by possessions. */
+export const LEAGUE_UNIT_LIMIT = 600;
+
+/** The league's most used units of one size over the same gate, two stats each ('bball-lineup-axes'): one read for all its teams. Strict. */
+export async function retrieveLeagueUnits(league: BasketballLeague, season: number, size: UnitSize, gate: Gate, stats: readonly string[]): Promise<LeagueUnit[]> {
+    const select = [...new Set(['team_id', 'poss', ...[...stats].sort()])].join(',');
+    return retrieveRows<LeagueUnit>(league, 'lineup_seasons', { season: String(season), n_players: String(size), ...gateQuery(gate), order: '-poss', select, limit: String(LEAGUE_UNIT_LIMIT) }, TTL, true);
+}
+export type LeagueUnit = { team_id: number | string } & Record<string, number | string | null>;
+
 /** One unit size of one team-season, most possessions first, over the gate; college adds its players' names and ESPN ids. */
 export async function retrieveLineups(league: BasketballLeague, season: number, teamId: number, size: UnitSize, gate: Gate = DEFAULT_GATE[league], points = false): Promise<LineupReads> {
     const s = String(season);

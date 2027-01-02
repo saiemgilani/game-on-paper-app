@@ -2,16 +2,20 @@
 // src/components/nba/LineupBubbles.astro
 // ACC-2026-0520, behind 'bball-lineup-bubbles' inside the team page's Lineups tab: the table's units as bubbles, possessions across, net rating
 // up, minutes as the size, with one player's units picked out (?lplayer=). Drawn on the server from the rows the table shows.
+// 'bball-lineup-axes' puts any of the table's stats on either axis (?x=, ?y=) and the rest of the league's units behind, in grey.
 import { fmtInt } from '../../nba/format';
-import type { LineupRow } from '../../resources/lineups';
+import { LEAGUE_UNIT_LIMIT, type LineupRow } from '../../resources/lineups';
 import { SELECT_NAV } from '../../utils/adminView';
 import { careerPlot } from '../../utils/careerChart';
+import { axesPlot, dotsPath, lowerIsBetter, type LineupAxes, type LineupAxis } from '../../utils/lineupAxes';
 import type { UnitLabel } from '../../utils/lineups';
 import { generateMarginalString } from '../../utils/misc';
 
 /** `href`: the tab's URL with this player picked out ('' for none) */
-interface Props { units: LineupRow[]; labels: UnitLabel[]; picked: string | null; href: (player: string) => string; teamName: string }
-const { units, labels, picked, href, teamName } = Astro.props;
+interface Props { units: LineupRow[]; labels: UnitLabel[]; picked: string | null; href: (player: string) => string; teamName: string;
+    /** 'bball-lineup-axes': the two stats, the columns offered, the URL with another stat, and which units are drawn */
+    axes?: LineupAxes & { cols: readonly LineupAxis[]; href: (over: { x?: string; y?: string }) => string; scope: string } }
+const { units, labels, picked, href, teamName, axes } = Astro.props;
 const rows = units.flatMap((u, i) => (u.net_rtg == null ? [] : [{ u, label: labels[i], ids: [u.player_1, u.player_2, u.player_3, u.player_4, u.player_5].filter((p) => p != null).map(String) }]));
 const names = new Map(rows.flatMap((r) => r.ids.map((id, j) => [id, r.label.players[j].name] as const)));
 const player = picked !== null && names.has(picked) ? picked : null;
@@ -20,8 +24,38 @@ const most = Math.max(...rows.map((r) => r.u.minutes ?? 0), 1);
 const radius = (m: number | null) => 3 + 10 * Math.sqrt((m ?? 0) / most);
 // the biggest first, so a small one is never hidden under it; the player's on top of the rest
 const drawn = [...rows].sort((a, b) => Number(player !== null && a.ids.includes(player)) - Number(player !== null && b.ids.includes(player)) || (b.u.minutes ?? 0) - (a.u.minutes ?? 0));
+
+const at = (u: LineupRow, key: string) => (u as Record<string, unknown>)[key] as number | null | undefined;
+const placed = axes ? drawn.flatMap((r) => { const x = at(r.u, axes.x), y = at(r.u, axes.y); return x == null || y == null ? [] : [{ ...r, x, y }]; }) : [];
+const grey = axes?.league ?? [];
+const frame = axes ? axesPlot([...grey, ...placed.map((r) => [r.x, r.y] as const)], axes.x, axes.y) : null;
+const colOf = (key: string) => axes!.cols.find((c) => c.key === key)!;
+const axisLabel = (key: string) => `${colOf(key).label}${lowerIsBetter(key) ? ' (lower is better)' : ''}`;
 ---
-{plot && rows.length > 2 && (
+{axes && placed.length > 0 && frame && (
+<div class="mb-3" id="lineup-bubbles" data-flag="bball-lineup-axes">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <label class="visually-hidden" for="lineup-bubbles-player">Pick out a player</label>
+    <select id="lineup-bubbles-player" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
+      <option value={href('')} selected={player === null}>Every player</option>
+      {[...names].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => (<option value={href(id)} selected={id === player}>{name}</option>))}
+    </select>
+    {([['y', 'Up', axes.y], ['x', 'Across', axes.x]] as const).map(([axis, word, now]) => (<span class="d-inline-flex align-items-center gap-2"><label class="small text-muted" for={`lineup-bubbles-${axis}`}>{word}</label>
+    <select id={`lineup-bubbles-${axis}`} class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>{axes.cols.map((c) => (<option value={axes.href({ [axis]: c.key })} selected={c.key === now}>{c.label}</option>))}</select></span>))}
+  </div>
+  <div class="overflow-auto">
+    <svg viewBox={`0 0 ${frame.width} ${frame.height}`} role="img" aria-label={`${teamName} units against the league's: ${axisLabel(axes.x)} across, ${axisLabel(axes.y)} up${player === null ? '' : `, ${names.get(player)}'s picked out`}`} class="d-block w-100" style="min-width: 32rem; max-width: 56rem">
+      {frame.y.ticks.map((v) => (<g><line x1={frame.box.left} x2={frame.box.right} y1={frame.y.at(v).toFixed(1)} y2={frame.y.at(v).toFixed(1)} stroke="currentColor" stroke-opacity={v === 0 ? 0.45 : 0.12} /><text x={frame.box.left - 6} y={frame.y.at(v).toFixed(1)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{colOf(axes.y).fmt(v)}</text></g>))}
+      {frame.x.ticks.map((v) => (<text x={frame.x.at(v).toFixed(1)} y={frame.box.bottom + 18} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{colOf(axes.x).fmt(v)}</text>))}
+      <text x={(frame.box.left + frame.box.right) / 2} y={frame.height - 8} text-anchor="middle" font-size="13" fill="currentColor">{axisLabel(axes.x)}</text>
+      <text transform={`translate(14 ${(frame.box.top + frame.box.bottom) / 2}) rotate(-90)`} text-anchor="middle" font-size="13" fill="currentColor">{axisLabel(axes.y)}</text>
+      {grey.length > 0 && (<path id="lineup-bubbles-league" d={dotsPath(frame, grey)} stroke="currentColor" stroke-opacity="0.22" stroke-width="7" stroke-linecap="round" fill="none" />)}
+      {placed.map((r) => (<circle data-unit={r.u.lineup_id} cx={frame.x.at(r.x).toFixed(1)} cy={frame.y.at(r.y).toFixed(1)} r={radius(r.u.minutes).toFixed(1)} fill="var(--bs-blue)" fill-opacity={player === null || r.ids.includes(player) ? 0.7 : 0.2} stroke="var(--bs-body-bg)" stroke-width="1"><title>{`${r.label.full}: ${colOf(axes.y).label} ${colOf(axes.y).fmt(r.y)}, ${colOf(axes.x).label} ${colOf(axes.x).fmt(r.x)}, ${fmtInt(r.u.poss)} possessions`}</title></circle>))}
+    </svg>
+  </div>
+  <p class="small text-muted mb-0">{teamName} in blue, sized by minutes. {axes.league === null ? "The rest of the league's units are temporarily unavailable." : `Grey: ${grey.length >= LEAGUE_UNIT_LIMIT * 0.9 ? "the league's most used" : "the rest of the league's"} ${axes.scope}.`} The fewer the possessions, the wilder the numbers.</p>
+</div>)}
+{!axes && plot && rows.length > 2 && (
 <div class="mb-3" id="lineup-bubbles" data-flag="bball-lineup-bubbles">
   <label class="visually-hidden" for="lineup-bubbles-player">Pick out a player</label>
   <select id="lineup-bubbles-player" class="form-select form-select-sm w-auto mb-2" onchange={SELECT_NAV}>

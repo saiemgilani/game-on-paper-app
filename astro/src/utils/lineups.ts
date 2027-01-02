@@ -8,6 +8,7 @@ import type { SeasonPlayerRow } from '../resources/nbaShots';
 import { dotLabels } from '../nba/scatterMetrics';
 import type { SortDir } from '../nba/table';
 import type { BasketballLeague } from './league';
+import type { LineupAxes } from './lineupAxes';
 import type { FiveRatings } from './lineupSum';
 
 const BASES = ['per100', 'totals', 'zones', 'points'] as const;
@@ -48,6 +49,9 @@ const SORT_KEYS: Record<Basis, readonly string[]> = {
 export const DEFAULT_SORT = 'poss';
 export const sortKeysFor = (basis: Basis): readonly string[] => ['minutes', 'poss', ...SORT_KEYS[basis]];
 
+/** The bubbles' axes ('bball-lineup-axes'): the rate columns, and college's shot zones. */
+export const axisKeys = (league: BasketballLeague): readonly string[] => ['minutes', 'poss', ...RATED, ...(basesFor(league).includes('zones') ? ZONES : [])];
+
 /** ?lsort=: a column of the basis shown; anything else is possessions (the read's own order). */
 export function parseLineupSort(v: string | null, basis: Basis): string {
     return v !== null && sortKeysFor(basis).includes(v) ? v : DEFAULT_SORT;
@@ -79,6 +83,8 @@ export interface LineupsTab {
     /** 'bball-lineup-sum', fives per 100 possessions only: the league's daily ratings. `sumFailed`: they could not be read, so the page is not kept */
     ratings?: FiveRatings;
     sumFailed?: true;
+    /** 'bball-lineup-axes': the bubbles' two stats and the league's units behind the team's */
+    axes?: LineupAxes;
 }
 
 /** Player id -> name: the pros' from the page's season rows (stats ids), college's from ncaa_player_box (stats.ncaa.org ids). */
