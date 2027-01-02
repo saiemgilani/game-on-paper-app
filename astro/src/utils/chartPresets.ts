@@ -17,7 +17,7 @@ export const CHART_PRESETS: readonly ChartPreset[] = [
     { label: 'Pass rate and results', x: 'passrate_off', y: 'EPAplay_off_pass' },
     { label: 'Pace and efficiency', x: 'playsgame_off', y: 'EPAplay_off', plus: true },
     { label: 'Third downs', x: 'third_down_distance_off', y: 'third_down_success_off' },
-    { label: 'Red zone, both sides', x: 'red_zone_success_off', y: 'red_zone_success_def' },
+    { label: 'Late downs, both sides', x: 'late_down_success_off', y: 'late_down_success_def' },
     { label: 'Moving the ball and finishing', x: 'yardsdrive_off', y: 'pts_per_opp_off', plus: true },
     { label: 'Field position', x: 'start_position_off', y: 'start_position_def' },
 ];

@@ -102,7 +102,7 @@ describe('the stats, one by one', () => {
     });
     it('fills whole answers with the numbers it names', () => {
         expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, s.free.length]))).toEqual({ main: 12, some: 26, fits: 39, charts: 19, more: 135, now: 162 });
-        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, answerGaps(new Set(s.free)).length]))).toEqual({ main: 1, some: 4, fits: 0, charts: 12, more: 5, now: 1 });
+        expect(Object.fromEntries(STAT_STARTS.map((s) => [s.id, answerGaps(new Set(s.free)).length]))).toEqual({ main: 1, some: 4, fits: 0, charts: 12, more: 4, now: 1 }); // more: no ready-made chart reads the red zone
         // it takes nothing Plus holds today
         expect(STAT_STARTS.find((s) => s.id === 'fits')!.free.filter((k) => today(k) === 'p')).toEqual([]);
     });
