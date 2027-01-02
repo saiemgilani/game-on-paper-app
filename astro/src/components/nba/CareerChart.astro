@@ -4,13 +4,14 @@
 // by season, age or year, and in the NBA and WNBA by career game or date with the games missed under the lines (?by=). Drawn on the server, with a
 // key above it and the numbers in the table under it. ?near= lists the careers closest to one player's. `data` null: a failed read;
 // 'locked': a reader without Plus gets the Plus card. The numbers are
-// utils/careerChart.ts, careerGames.ts and closestCareers.ts.
+// utils/careerChart.ts, careerGames.ts and closestCareers.ts. 'bball-career-arcs' (`norms`) adds what the rating normally is at each age.
 import type { CareerData } from '../../routes/basketball/compare';
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { isNcaaDashboards } from '../../basketball/dashboards';
 import { fmtDec, fmtPct } from '../../nba/format';
 import { SELECT_NAV } from '../../utils/adminView';
 import { alignLabel, byGame, CAREER_FLOOR, careerPlot, type CareerPoint } from '../../utils/careerChart';
+import { aboveNormal, hasArc } from '../../utils/ageNorms';
 import { byGameNumber, segments, TABLE_EVERY, WINDOW, yearOf } from '../../utils/careerGames';
 import type { BasketballLeague } from '../../utils/league';
 import { generateMarginalString } from '../../utils/misc';
@@ -43,7 +44,9 @@ const series = byGame(align)
 const BAND = 14, HEAD = 18, missedAny = games.some((g) => g.missed > 0);
 const below = missedAny ? HEAD + BAND * games.length : 0;
 const span = (a: { from: string; to: string; after: number }) => (align === 'date' ? [yearOf(a.from), yearOf(a.to)] : [a.after, a.after]);
-const plot = careerPlot(series, 320 + below, below, games.flatMap((g) => g.absences.flatMap(span)));
+// 'bball-career-arcs': the middle half of the league at each age, behind the lines
+const norms = data?.norms?.ages.length ? data.norms : null, normal = norms?.ages ?? [];
+const plot = careerPlot([...series, { points: normal.flatMap((a) => [{ x: a.age, value: a.low }, { x: a.age, value: a.high }]) }], 320 + below, below, games.flatMap((g) => g.absences.flatMap(span)));
 const most = Math.max(1, ...games.flatMap((g) => g.absences.map((a) => a.games)));
 const missedText = (n: number) => `${n} ${n === 1 ? 'game' : 'games'} missed`;
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
@@ -60,6 +63,9 @@ const note = !perGame ? `Regular seasons of ${CAREER_FLOOR} minutes or more${sho
     : `${current ? '' : `Average of the last ${WINDOW} regular-season games. `}Games missed are those the player's team played without them.`;
 const early = !college && league === 'nba' && ((align === 'year' && lines.some((l) => l.points[0]?.season === 1997)) || (align === 'game' && games.some((g) => g.points[0]?.season === 1997)));
 const near = data?.near;
+const path = (points: [number, number][]) => points.map(([x, v]) => `${plot!.x(x).toFixed(1)},${plot!.y(v).toFixed(1)}`).join(' ');
+const band = plot && normal.length > 0 ? path([...normal.map((a): [number, number] => [a.age, a.high]), ...normal.toReversed().map((a): [number, number] => [a.age, a.low])]) : '';
+const arcs = data?.norms !== undefined, toAge = arcs && align !== 'age' && !!metric && (perGame ? 'bpm' : hasArc(metric.key) && metric.key);
 ---
 <section id="career-chart" class="mb-4" data-flag="bball-career-chart">
   <h2 class="h5">Careers</h2>
@@ -76,12 +82,13 @@ const near = data?.near;
     </div>
     {!plot ? (<p class="text-muted">{perGame ? `No run of ${WINDOW} games has this stat.` : `No season of ${CAREER_FLOOR} minutes or more has this stat.`}</p>) : (<Fragment>
       <ul class="list-inline small mb-1" id="career-legend">
-        {series.map((l, i) => (<li class="list-inline-item"><svg width="28" height="10" class="align-middle" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" stroke={INK[i]} stroke-width="2" stroke-dasharray={DASH[i]} />{!perGame && <circle cx="14" cy="5" r="4" fill={INK[i]} />}</svg> {names.get(l.id)}</li>))}
+        {series.map((l, i) => (<li class="list-inline-item"><svg width="28" height="10" class="align-middle" aria-hidden="true"><line x1="0" x2="28" y1="5" y2="5" stroke={INK[i]} stroke-width="2" stroke-dasharray={DASH[i]} />{!perGame && <circle cx="14" cy="5" r="4" fill={INK[i]} />}</svg> {names.get(l.id)}</li>))}{norms && (<li class="list-inline-item" data-flag="bball-career-arcs"><svg width="28" height="10" class="align-middle" aria-hidden="true"><rect width="28" height="10" fill="currentColor" fill-opacity="0.12" /><line x1="0" x2="28" y1="5" y2="5" stroke="currentColor" stroke-opacity="0.5" /></svg> Normal at that age</li>)}
       </ul>
       <div class="overflow-auto">
         <svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="img" aria-label={`${data.metric.label} by ${label.toLowerCase()}: ${series.map((l) => names.get(l.id)).join(', ')}`} class="d-block w-100" style="min-width: 32rem; max-width: 56rem">
           {plot.yTicks.map((v) => (<g><line x1={plot.box.left} x2={plot.box.right} y1={plot.y(v)} y2={plot.y(v)} stroke="currentColor" stroke-opacity={v === 0 ? 0.45 : 0.12} /><text x={plot.box.left - 6} y={plot.y(v)} dy="0.32em" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.75">{tick(v)}</text></g>))}
           {plot.xTicks.map((v) => (<text x={plot.x(v)} y={plot.box.bottom + below + 20} text-anchor="middle" font-size="12" fill="currentColor" fill-opacity="0.75">{xLabel(v)}</text>))}
+          {norms && (<g id="career-normal"><polygon points={band} fill="currentColor" fill-opacity="0.12" /><polyline points={path(normal.map((a) => [a.age, a.mid]))} fill="none" stroke="currentColor" stroke-opacity="0.5" /></g>)}
           {series.map((l, i) => l.points.length > 0 && (<g data-career={l.id}>
             {l.parts.map((part) => (<polyline points={part.map((p) => `${plot.x(p.x).toFixed(1)},${plot.y(p.value).toFixed(1)}`).join(' ')} fill="none" stroke={INK[i]} stroke-width="2" stroke-linejoin="round" stroke-dasharray={DASH[i]} />))}
             {!perGame && lines[i].points.map((p) => (<circle cx={plot.x(p.x).toFixed(1)} cy={plot.y(p.value).toFixed(1)} r="4" fill={INK[i]}><title>{`${names.get(l.id)}, ${seasonLabelFor(league, p.season)}${p.age === null ? '' : `, age ${p.age}`}: ${fmt(p.value)}`}</title></circle>))}
@@ -97,9 +104,9 @@ const near = data?.near;
       <details class="mb-2"><summary>The numbers</summary>
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0 w-auto">
-            <thead><tr><th scope="col">{align === 'date' ? 'End of season' : label}</th>{series.map((l) => (<th scope="col" class="text-center">{surname(l.id)}</th>))}</tr></thead>
+            <thead><tr><th scope="col">{align === 'date' ? 'End of season' : label}</th>{series.map((l) => (<th scope="col" class="text-center">{surname(l.id)}</th>))}{norms && (<th scope="col" class="text-center"><abbr title="Half of the league's players that age were below this">Normal</abbr></th>)}</tr></thead>
             <tbody>
-              {xs.map((x) => (<tr><th scope="row" class="fw-normal">{align === 'date' ? seasonLabelFor(league, x) : xLabel(x)}</th>{series.map((_, i) => { const v = cell(i, x); return (<td class="text-center numeral">{v === undefined ? '—' : fmt(v)}</td>); })}</tr>))}
+              {xs.map((x) => (<tr><th scope="row" class="fw-normal">{align === 'date' ? seasonLabelFor(league, x) : xLabel(x)}</th>{series.map((_, i) => { const v = cell(i, x); return (<td class="text-center numeral">{v === undefined ? '—' : fmt(v)}</td>); })}{norms && (<td class="text-center numeral text-muted" data-normal={x}>{((a) => (a ? fmt(a.mid) : '—'))(normal.find((a) => a.age === x))}</td>)}</tr>))}
               {align === 'game' && (<tr><th scope="row" class="fw-normal">Latest</th>{games.map((g) => { const p = g.points.at(-1); return (<td class="text-center numeral">{p ? fmt(p.value) : '—'}</td>); })}</tr>)}
               {perGame && (<tr><th scope="row" class="fw-normal">Games played</th>{games.map((g) => (<td class="text-center numeral">{g.games}</td>))}</tr>)}
               {perGame && (<tr><th scope="row" class="fw-normal">Games missed</th>{games.map((g) => (<td class="text-center numeral">{g.missed}</td>))}</tr>)}
@@ -109,6 +116,11 @@ const near = data?.near;
       </details>
     </Fragment>)}
     <p class="small text-muted mb-2">{data.metric.hover}. {note}{early ? ' The data starts in 1996-97, so a career that began before it is counted from there.' : ''}</p>
+    {norms && (<div id="career-arcs" data-flag="bball-career-arcs">
+      <ul class="list-unstyled small mb-2">{lines.filter((l) => l.points.length > 0).map((l) => { const { above, of } = aboveNormal(l, normal); return (<li data-above={l.id}>{names.get(l.id)}: {above} of {of} {of === 1 ? 'season' : 'seasons'} above normal</li>); })}</ul>
+      <p class="small text-muted mb-2">Normal is the middle half of NBA seasons of {CAREER_FLOOR} minutes or more at that age, 1996-97 to {seasonLabelFor(league, norms.last)}; the line is the median. Only players still good enough to play count, so it falls less with age than one player does.</p>
+    </div>)}
+    {toAge && (<p class="small mb-2" data-flag="bball-career-arcs"><a href={url(toAge, 'age')} id="career-to-age">{names.size > 1 ? 'Their' : `${[...names.values()][0]}'s`} {toAge === 'bpm' ? 'BPM' : metric!.label} against what is normal at each age</a></p>)}
     {!college && (<div id="career-closest">
       <h3 class="h6">Closest careers so far</h3>
       <div class="d-flex flex-wrap gap-2 mb-2">

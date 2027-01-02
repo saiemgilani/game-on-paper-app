@@ -43,7 +43,7 @@ const FOOTBALL_PART_PAGES: Record<string, string[]> = {
     'cfb-portal-totals': ['/portal'], 'cfb-transfer-classes': ['/transfers'], 'cfb-roster-continuity': ['/continuity'], 'cfb-roster-board': ['/rosters'], 'cfb-team-pulse': ['/team/61'],
     'cfb-coach-wins': ['/head-coaches'],
     // Plus whole (utils/plus.ts isPlusBoardView)
-    'cfb-coach-records': ['/head-coaches/records', '/head-coaches/kirby-smart'], 'cfb-coach-recent': ['/head-coaches/recent'], 'cfb-coach-compare': ['/head-coaches/compare'],
+    'cfb-coach-records': ['/head-coaches/records', '/head-coaches/kirby-smart'], 'cfb-coach-recent': ['/head-coaches/recent'], 'cfb-coach-hot-seat': ['/head-coaches/hot-seat'], 'cfb-coach-compare': ['/head-coaches/compare'],
     'cfb-draft-pipeline': ['/draft'], 'cfb-high-schools': ['/high-schools'], 'cfb-freshman-classes': ['/recruiting'],
     'player-pass-direction': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-careers': ['/players/4433971'], 'player-profile-tiles': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-schedule-adjustment': ['/players/4433971'],
     // a section of the transfer classes page, so that page's own flag holds it

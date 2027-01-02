@@ -188,6 +188,10 @@ export const basketball = {
         leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759', '/mbb/lineups/find?team=150&season=2026', '/nba/lineups/find?team=1610612738&season=2026&left=5&score=close'],
         reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'possessions', 'shot_lineups', 'player_on_off'], PRO), ...stats(['ncaa_player_box', 'ncaa_possessions'], COLLEGE)], prs: [1029, 1074, 1092],
     },
+    'bball-lineup-grid': {
+        leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759&with=10', '/mbb/lineups/find?team=150&season=2026', '/nba/team/1610612738?season=2026&p=1628369&s=on&p=1627759&s=off#lineup-shots'],
+        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'player_on_off', 'shot_lineups'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], requires: ['bball-lineup-finder', 'bball-lineup-shotchart'], prs: [1314],
+    },
     'bball-player-table': {
         leagues: ['nba', 'wnba'], routes: ['/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000', '/wnba/players/table?seasons=2026'],
         reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones', 'player_bio'], PRO), ...stats(['player_play_styles'], ['nba']), ...games(['player_impact'], PRO)], prs: [1029],
@@ -211,6 +215,11 @@ export const basketball = {
     'bball-save-image': {
         leagues: BB, routes: ['/nba/teams/compare?ids=1610612751,1610612738&season=2026', '/mbb/teams/compare?ids=150,153&season=2026', '/nba/game/401909088'],
         reads: [], sources: ['the page it is on, redrawn in the browser'], prs: [1029, 1071],
+    },
+    'bball-career-arcs': {
+        leagues: ['nba'], routes: ['/nba/players/compare?ids=2544&career=bpm&by=age', '/nba/players/compare?ids=201939,203999&career=rapm&by=age', '/nba/players/2544'],
+        reads: [...stats(['player_stats_advanced'], ['nba']), ...games(['player_impact'], ['nba'])], sources: ['static/nba-age-norms.json, from our published season stats and ratings'],
+        requires: ['bball-career-chart'], prs: [1314],
     },
     'bball-career-chart': {
         leagues: BB, routes: ['/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game', '/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age', '/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season'],
@@ -274,6 +283,10 @@ export const basketball = {
     'bball-lineup-bubbles': {
         leagues: BB, routes: ['/nba/team/1610612738?season=2026', '/mbb/team/150?season=2026'],
         reads: stats(['lineup_seasons']), requires: ['bball-lineups'], prs: [1031],
+    },
+    'bball-lineup-axes': {
+        leagues: BB, routes: ['/nba/team/1610612738?season=2026&x=off_rtg&y=def_rtg', '/mbb/team/150?season=2026&x=rim_rate&y=off_rtg'],
+        reads: stats(['lineup_seasons']), requires: ['bball-lineup-bubbles'], prs: [1314],
     },
     'bball-player-ranks': {
         leagues: PRO, routes: ['/nba/players/203999?season=2026', '/wnba/players/1628932?season=2026'], reads: stats(['player_stats_base'], PRO), prs: [1034],

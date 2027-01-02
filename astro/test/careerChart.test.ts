@@ -10,6 +10,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import(
 import { retrieveCareer, retrieveCareerGames, retrieveLeagueCareers } from '../src/resources/careerChart';
 import { alignsFor, careerLine, careerPlot, careerStats, parseAlign, parseStat, seasonStats, ticks, type Align } from '../src/utils/careerChart';
 import { absences, byGameNumber, type GameLine, gameLine, gameStats, type LogGame, parseGameStat, segments, stints, yearOf } from '../src/utils/careerGames';
+import { aboveNormal, ageNorms } from '../src/utils/ageNorms';
 import { closestCareers } from '../src/utils/closestCareers';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -173,5 +174,50 @@ describe('the drawing', () => {
         const locked = await container.renderToString(CareerChart, { props: { ...props, data: 'locked' } as any });
         expect(locked).toContain('id="career-chart-plus"');
         expect(locked).not.toMatch(/temporarily unavailable|<select|<polyline/);
+    });
+});
+
+describe('career arcs: the normal value at each age (bball-career-arcs)', () => {
+    /** quartiles worked out here from the league's rows, as numpy's default does */
+    const quantile = (v: number[], q: number) => { const s = [...v].sort((a, b) => a - b), at = (s.length - 1) * q, low = Math.floor(at); return s[low] + (s[Math.min(low + 1, s.length - 1)] - s[low]) * (at - low); };
+    const draw = async (over: Record<string, unknown>) => {
+        const { default: CareerChart } = await import('../src/components/nba/CareerChart.astro');
+        return (await AstroContainer.create()).renderToString(CareerChart, { props: {
+            names: new Map([[LEBRON, 'LeBron James'], [CURRY, 'Stephen Curry'], [JOKIC, 'Nikola Jokić']]), league: 'nba', href: '/nba/players/compare?ids=1', add: null,
+            data: { aligns: alignsFor(false), games: [], metric: parseStat('bpm', true), align: 'age', stats: careerStats(true), lines: await lines('bpm', 'age'), ...over } } as any });
+    };
+    test('the file is the league\'s own seasons: counts, quartiles and medians of BPM at every age', async () => {
+        // every season of 250 minutes or more by the season TOTALS table, not the per-game one the file is built from (fixtures/README.md)
+        const byAge = new Map(Object.entries(JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/nba-bpm-by-age.json.gz', import.meta.url))).toString()) as Record<string, number[]>).map(([age, v]) => [Number(age), v]));
+        const { ages, least } = (await ageNorms('bpm', [{ id: 'x', short: 0, points: [18, 45].map((x) => ({ x, value: 0, season: 2000, age: x, minutes: 1000 })) }]))!;
+        expect(ages.map((a) => a.age)).toEqual([...byAge].filter(([, v]) => v.length >= least).map(([a]) => a).sort((a, b) => a - b));
+        for (const a of ages) {
+            const v = byAge.get(a.age)!;
+            expect(Math.abs(a.n - v.length), `age ${a.age}`).toBeLessThanOrEqual(2);
+            // rounding at the 250-minute line moves a season or two; the largest quartile difference seen was 0.063
+            for (const [k, q] of [['low', 0.25], ['mid', 0.5], ['high', 0.75]] as const) expect(Math.abs(a[k] - quantile(v, q)), `age ${a.age} ${k}`).toBeLessThan(0.07);
+        }
+    });
+    test('the band spans the ages drawn, stops where too few play on, and counts the seasons above it', async () => {
+        const all = await lines('bpm', 'age'), norms = (await ageNorms('bpm', all))!;
+        expect(norms.ages[0].age).toBe(19);
+        expect(norms.ages.at(-1)!.age).toBe(39);
+        const html = await draw({ norms });
+        expect(html).toContain('id="career-normal"');
+        // LeBron's seasons at 40 and 41 are drawn, with no normal value beside them
+        expect(all[0].points.at(-1)!.x).toBeGreaterThan(39);
+        expect(html).toMatch(/data-normal="40"[^>]*>—</);
+        const lebron = aboveNormal(all[0], norms.ages);
+        expect(lebron.of).toBe(all[0].points.filter((p) => p.x <= 39).length);
+        expect(lebron.above).toBe(all[0].points.filter((p) => p.x <= 39 && p.value > norms.ages.find((a) => a.age === p.x)!.mid).length);
+        expect(html).toContain(`LeBron James: ${lebron.above} of ${lebron.of} seasons above normal`);
+        expect(withoutRoot(html)).not.toMatch(/NaN|undefined/);
+    });
+    test('by season it links to the same chart by age; without the flag there is no trace', async () => {
+        const season = await draw({ align: 'season', lines: await lines('bpm', 'season'), norms: null });
+        expect(season).toContain('career=bpm&amp;by=age#career-chart" id="career-to-age"');
+        expect(season).not.toContain('career-normal');
+        expect(await ageNorms('ts', await lines('ts', 'age'))).toBeNull();
+        expect(await draw({})).not.toMatch(/career-arcs|career-normal|data-normal|career-to-age/);
     });
 });
