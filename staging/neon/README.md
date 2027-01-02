@@ -420,5 +420,25 @@ denial before any reissue. A stale retry cannot cancel the replacement.
 
 The recovery tests hold the first read open, withdraw via another local
 Worker, and check denial with stale session storage. Withdrawal after the
-last database check can still race delivery. Hosted propagation, the real
-sign-out flow and cross-region latency require separate evidence.
+last database check can still race delivery.
+
+### Account-wide sign-out rehearsal
+
+The isolated Worker accepts the same-origin profile form with only the
+signout-all action. It validates the synthetic session and account,
+withdraws that enrollment through the writer and passes the canonical
+form to the Astro profile handler. A local environment adapter supplies
+the fixture cookie key. No Astro routes or deployed settings change.
+Browser logout only clears the cookie.
+
+A recent user can receive a replacement browser cookie, which cannot
+reopen the withdrawn grant. If the acknowledgement is lost, the same
+enrollment and cookie issue time can finish local sign-out for up to
+15 minutes. The retry clears the cookie and never renews a session.
+Re-enrollment clears the receipt. A different server rejects the old
+receipt. Verify withdrawal and the session cutoff before reissuing access.
+
+Exercise recovery and failover on separate disposable clusters. Check
+the local session cutoff and denial on a second Worker with stale
+session storage. One enrollment per synthetic service is intentional.
+This does not establish propagation across production locations.

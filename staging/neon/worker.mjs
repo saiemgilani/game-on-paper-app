@@ -1,5 +1,7 @@
-// Standalone staging entrypoint. No Astro handler, scheduled events or production bindings.
-import { proSession } from '../../astro/src/resources/pro';
+// Standalone staging entrypoint. No scheduled events or production bindings.
+import { POST as profilePost } from '../../astro/src/pages/account/profile';
+import { POST as logoutPost } from '../../astro/src/pages/pro/logout';
+import { proSession, readSignInForm, signOutEverywhere } from '../../astro/src/resources/pro';
 import { activeStoredEntitlement } from '../../astro/src/utils/pro';
 import { mergeViews, parseAccount, subscriptionView } from '../../astro/src/utils/account';
 import { applySubscriptions, planByKey, subscriptionState, verifyStripeSignature } from '../../astro/src/utils/billing';
@@ -62,6 +64,23 @@ async function subscription(request, env, independent) {
     return respond(result.status, result);
 }
 
+// The private fixture never forwards an arbitrary profile mutation. Only the
+// canonical sign-out form reaches the account handler, after durable withdrawal.
+async function profileSignout(request, session, result) {
+    if (result === 'replayed') {
+        // A lost acknowledgement is not fresh proof of sign-in. Invalidate
+        // the old session locally and clear this browser without renewing it.
+        await signOutEverywhere(session.email);
+        return logoutPost({ request });
+    }
+    if (result !== 'ended') return respond(503);
+    const form = new Request(request.url, {
+        method: 'POST', body: new URLSearchParams({ action: 'signout-all' }),
+        headers: { Cookie: request.headers.get('Cookie'), Origin: 'https://fixture.invalid' },
+    });
+    return profilePost({ request: form, locals: { flagOverrides: { pro: true } } });
+}
+
 async function handle(request, env) {
     const url = new URL(request.url);
     if (url.origin !== 'https://fixture.invalid' || env.STAGE !== 'synthetic' ||
@@ -83,20 +102,31 @@ async function handle(request, env) {
     // signed session and its revocation above on every read.
     if (env.STORE === 'private-read') {
         const withdraw = route === 'POST /withdraw';
-        if (route !== 'GET /access' && !withdraw) return respond(404);
+        const profile = route === 'POST /account/profile';
+        const logout = route === 'POST /pro/logout';
+        if (route !== 'GET /access' && !withdraw && !profile && !logout) return respond(404);
         if (actor !== env.PRIVATE_ACTOR) return respond(403);
         if (typeof env.PRIVATE_KEY !== 'string' || !/^[a-f0-9]{64}$/.test(env.PRIVATE_KEY)) return respond(503);
-        if (withdraw) {
-            if (request.headers.get('Origin') !== url.origin || request.headers.get('X-Confirm') !== 'withdraw' ||
+        if (withdraw || profile || logout) {
+            if (request.headers.get('Origin') !== url.origin) return respond(403);
+            if (logout) return logoutPost({ request });
+            if (profile) {
+                const form = await readSignInForm(request);
+                if (!form || form === 'too-large' || [...form].length !== 1 ||
+                    form.get('action') !== 'signout-all') return respond(403);
+            } else if (request.headers.get('X-Confirm') !== 'withdraw' ||
                 (request.body && request.headers.get('content-length') !== '0')) return respond(403);
             const key = env.PRIVATE_WITHDRAW_KEY;
             if (typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key) || key === env.PRIVATE_KEY) return respond(503);
-            const response = await env.PRIVATE_WITHDRAW.fetch('https://private.invalid/v1/gop/withdraw', {
+            const endpoint = profile ? '/v1/gop/signout' : '/v1/gop/withdraw';
+            const response = await env.PRIVATE_WITHDRAW.fetch('https://private.invalid' + endpoint, {
                 method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(3000),
                 headers: { Authorization: 'Bearer ' + key, 'x-trial-actor': actor,
                     'x-trial-run': env.RUN, 'x-trial-issued': String(session.issuedS) },
             });
-            return respond(response.status === 200 ? 200 : 503);
+            if (response.status !== 200) return respond(503);
+            if (profile) return profileSignout(request, session, (await response.json()).result);
+            return respond(200);
         }
         const deadline = AbortSignal.timeout(3000);
         const read = () => env.PRIVATE_ACCESS.fetch('https://private.invalid/v1/gop/access', {

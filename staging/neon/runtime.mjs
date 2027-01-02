@@ -13,7 +13,18 @@ const common = {
         setup(b) {
             b.onLoad({ filter: /CACHE_GENERATION$/ }, async ({ path }) =>
                 ({ contents: await readFile(path, 'utf8'), loader: 'text' }));
-            b.onResolve({ filter: /^astro:env\/server$/ }, () => ({ path: 'none', namespace: 'stub' }));
+            b.onResolve({ filter: /^astro:env\/server$/ }, ({ importer }) => ({
+                path: /[\\/]pages[\\/]account[\\/]profile\.ts$/.test(importer) ? 'profile' : 'none',
+                namespace: 'stub',
+            }));
+            // The profile route can only see the synthetic signing key in the isolated Worker.
+            b.onLoad({ filter: /^profile$/, namespace: 'stub' }, () => ({
+                contents: `import { env } from 'cloudflare:workers';
+                    export function getSecret(name) {
+                        if (name === 'PRO_COOKIE_SECRET' && env.STAGE === 'synthetic'
+                            && env.STORE === 'private-read') return env.COOKIE;
+                    }`,
+            }));
             b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
                 contents: 'export function getSecret(){return undefined}',
             }));
