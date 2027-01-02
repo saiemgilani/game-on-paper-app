@@ -4,7 +4,8 @@
  * NFL) averaged over their seasons. The pure parts; resources/teamLeaders.ts reads and routes/teamLeaders.ts prepares.
  */
 import { resolveMetric } from '../resources/metricRegistry';
-import { builderTeamAxis, builderUrl, isPlusTeamMetric, lowerIsBetter, metricRail, type RailFamily } from './chartBuilder';
+import { builderTeamAxis, builderUrl, isPlusBuilderMetric, isPlusTeamMetric, lowerIsBetter, metricRail, type RailFamily } from './chartBuilder';
+import { isPlusPreset } from './chartPresets';
 import { hasPlusView, isFeatureEnabled } from './features';
 import { LEAGUES, leaguePath } from './league';
 import { formatNumberForMetric, roundNumber } from './misc';
@@ -39,7 +40,7 @@ export function seasonChartCompanions([x, ...rest]: string[]): string[] {
     // share against its exact complement would draw the same line every year.
     const opposite = x.replace(/^(rush|pass)(?=rate_(off|def)$)/, phase => phase === 'pass' ? 'rush' : 'pass');
     const axes = rest.filter(key => key !== x && key !== opposite && builderTeamAxis(key, '')
-        && (isPlusTeamMetric(x) || !isPlusTeamMetric(key)));
+        && (isPlusBuilderMetric(x, true) || !(isPlusBuilderMetric(key, true) || isPlusPreset(x, key))));
     // A margin already includes the two unit values. Prefer a second
     // margin for the same split before offering its components.
     if (x.includes('_margin')) {

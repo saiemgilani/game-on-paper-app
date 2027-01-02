@@ -228,8 +228,7 @@ function isPlusBuilderChart(path: string, query: URLSearchParams, enabled: (flag
     if (!/^(\/nfl)?\/charts\/builder\/?$/.test(path)) return false;
     if (query.get('entity') === 'player' && enabled('chart-builder-v2') && enabled('chart-builder-players')) return true;
     if (enabled('chart-builder-v2') && enabled('chart-presets') && isPlusPreset(query.get('x'), query.get('y'))) return true;
-    const paid = enabled('team-leaders') ? isPlusTeamMetric : isPlusBuilderMetric;
-    return [query.get('x'), query.get('y')].some((m) => !!m && paid(m));
+    return [query.get('x'), query.get('y')].some((m) => !!m && isPlusBuilderMetric(m, enabled('team-leaders')));
 }
 
 /** A basketball league's page (/nba, /wnba, /mbb, /wbb and below): where the depth layer's sections render (features.ts BBALL_PLUS_FLAGS). */

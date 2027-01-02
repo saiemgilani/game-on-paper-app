@@ -9,7 +9,7 @@
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
     import { draftAxes, plotUrl } from '../../utils/chartDraft';
-    import { chartFilterCaption, compareAxis, chartSummary, chartTitle, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric, isPlusTeamMetric } from '../../utils/chartBuilder';
+    import { chartFilterCaption, compareAxis, chartSummary, chartTitle, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
     import { CHART_TEXT, chartLabelLayout, dotColor, LABEL_PX, labelOrder, placeLabels, plottedMedians } from '../../utils/chartLayout';
     import { cleanField, cleanTextForTeam } from '../../utils/teamDisplay';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
@@ -23,7 +23,7 @@
     // `group` ('football-count-grouping', ACC-2026-0382): player mode's counts (Pass Yds, Dropbacks, ...) grouped by thousands
     const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false, sharedMetrics = false, plusPairs = false, group = false } = $props();
     // player mode: every title, format and flip below reads the category's columns instead of the team ones
-    const isPaidMetric = $derived(sharedMetrics ? isPlusTeamMetric : isPlusBuilderMetric);
+    const isPaidMetric = (key: string) => isPlusBuilderMetric(key, sharedMetrics);
     const cat = $derived(player?.category);
     const teamTitle = (m: string) => metricTitle(m, registry);
     // 'metric-registry': titles and the lower-is-better list from the metric registry; off, today's

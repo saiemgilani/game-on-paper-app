@@ -33,7 +33,7 @@ next request, with no deploy.
 | `ADMIN_SESSION_SECRET` | `utils/adminSession.ts`, `utils/adminAuth.ts` | signs the admin session |
 | `ADMIN_ACCOUNTS` | `utils/adminAuth.ts`, `utils/adminAccounts.ts`, `worker.ts` | named admin accounts (beside the `GOP_ADMIN` KV list) |
 | `RESEND_API_KEY` | `resources/pro.ts` | sends Pro/Plus sign-in and digest email |
-| `GOP_ORIGIN_KEY` | `utils/telemetry.ts` `apiHeaders`, `middleware.ts`, `pages/admin/api/*` | sent as `X-GOP-Origin` on the Worker's calls to the API. The API host's nginx checks the same value, so rotate both together: a Worker-only change fails every Worker-to-API call |
+| `GOP_ORIGIN_KEY` | `utils/telemetry.ts` `apiHeaders`, `middleware.ts`, `pages/admin/api/*` | sent as `X-GOP-Origin` on the Worker's calls to the API. The API host's nginx checks the same value, and so does the Cloudflare rule *GOP Worker subrequests to the API*, so rotate all three together: a Worker-only change fails every Worker-to-API call, and a rule left on the old value gets queue jobs challenged |
 | `JOURNEY_KEY` | `pages/api/journey-token.ts` | journey/flag-evidence runs (also an Actions secret, see below) |
 | `SDV_ADMIN_TOKEN` | `utils/feedbackTracker.ts`, `pages/admin/api/feedback*.ts` | Data API admin calls for the feedback tracker |
 | `DISCORD_ALERT_WEBHOOK_URL` | `resources/uptime.ts`, `resources/dailyDigest.ts` | the uptime alerts and the 13:00 UTC daily digest (Discord); unset, both only log |

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
-import { isPlusTeamMetric } from '../src/utils/chartBuilder';
+import { isPlusBuilderMetric, isPlusTeamMetric } from '../src/utils/chartBuilder';
 import { rendersForPlus, skipsCache } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
 import { isPlusGatedPage } from '../src/utils/plus';
@@ -18,16 +18,19 @@ test.each(['nfl', 'cfb'] as const)('%s season menu, query, rankings and charts s
     const all = menu(true);
     expect(free).toHaveLength(162);
     expect(all).toHaveLength(187);
+    // 27 of the free Team Leaders stats are Plus in the chart builder (ACC-2026-0712)
+    expect(free.filter(k => !isPlusBuilderMetric(k, true))).toHaveLength(135);
     const gate = (path: string, params: URLSearchParams) => isPlusGatedPage(prefix + path, { preview: true }, params);
     for (const metric of all) {
         const paid = !free.includes(metric);
+        const paidChart = paid || isPlusBuilderMetric(metric, true);
         for (const key of [metric, metric + '_rank']) {
             expect(isPlusTeamMetric(key), key).toBe(paid);
             const url = new URLSearchParams({ season: '2025', sort: key });
             expect(parseTeamLeaders(url, league, true).metric).toBe(metric);
             expect(parseTeamLeaders(url, league, false).metric).toBe(paid ? TEAM_LEADERS_DEFAULT : metric);
-            expect(gate('/charts/builder', new URLSearchParams({ x: key })), key).toBe(paid);
-            expect(gate('/charts/builder', new URLSearchParams({ y: key })), key).toBe(paid);
+            expect(gate('/charts/builder', new URLSearchParams({ x: key })), key).toBe(paidChart);
+            expect(gate('/charts/builder', new URLSearchParams({ y: key })), key).toBe(paidChart);
             expect(gate('/leaders/teams', new URLSearchParams({ season: '2025', sort: key })), key).toBe(paid);
         }
         for (const advanced of [false, true]) {
@@ -42,7 +45,8 @@ test.each(['nfl', 'cfb'] as const)('%s season menu, query, rankings and charts s
             expect(chart.searchParams.get('season')).toBe('2025');
             expect(chart.searchParams.get('x')).toBe(primary);
             expect(display.slice(1)).toContain(chart.searchParams.get('y'));
-            expect(gate('/charts/builder', chart.searchParams)).toBe(paid && advanced);
+            // a free stat that is Plus in the builder links to a Plus chart, which the page marks (plusMark)
+            expect(gate('/charts/builder', chart.searchParams)).toBe(isPlusBuilderMetric(primary, true));
             const query = teamLeadersQuery(league, metric, season, advanced);
             expect(query.get('order')?.replace(/^-/, '')).toBe(primary);
             const select = query.get('select')!.split(',');

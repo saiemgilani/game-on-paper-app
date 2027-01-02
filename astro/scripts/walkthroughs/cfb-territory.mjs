@@ -10,7 +10,7 @@ export default async (page, base) => {
     await page.locator('#territory-captures-heading').scrollIntoViewIfNeeded();
     await page.waitForTimeout(1500);
     await page.goto(`${base}/charts/builder`);
-    await page.getByRole('link', { name: 'Red zone, both sides' }).click();
+    await page.getByRole('link', { name: 'Late downs, both sides' }).click();
     await page.waitForLoadState('load');
     await page.waitForTimeout(2000);
     await page.locator('#compact-view button').click();

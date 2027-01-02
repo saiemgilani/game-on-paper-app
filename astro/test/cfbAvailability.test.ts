@@ -230,6 +230,37 @@ describe('the page', () => {
         expect(text).not.toMatch(/undefined|null|NaN|\[object/);
         expect(html).not.toContain('id="availability-past"');
     });
+    test('a team whose posted report is ahead of the archive shows the posted status, and its filter finds it', async () => {
+        // the archive still holds only the first report, where this player is doubtful
+        const change = (type: string, status: string) => (code: string, route: string, body: unknown) => {
+            if (code !== 'CFP' || route !== 'get-publish-public') return body;
+            const copy = structuredClone(body) as Record<string, any>;
+            copy['10004072'].ReportType = type;
+            copy['10004072'].games[0].rows.find((r: Row) => r.name === 'TE #34 Player 20').status = status;
+            return copy;
+        };
+        answer = change('Update 1', 'Out');
+        const { text, props } = await show('/availability');
+        expect(text).toMatch(/Playoff update 1 posted Dec 29, 2026, \d+:\d\d PM EST/);
+        expect(text).toContain('#34 Player 20 TE Out was doubtful');
+        expect(rowsOf(props.shown[0].games).filter(({ p }) => p.player === 'Player 20').map(({ p }) => [p.first, p.latest])).toEqual([['Doubtful', 'Out']]);
+        expect((await show('/availability?status=out')).text).toContain('#34 Player 20 TE Out');
+        expect((await show('/availability?status=doubtful')).text).not.toContain('Player 20 ');
+        // cleared to play since: listed as available, and as doubtful before
+        kv.now = memKV(); answer = change('Game Day', 'Available');
+        expect((await show('/availability')).text).toContain('#34 Player 20 TE Available was doubtful');
+    });
+    test('an archive already past the posted report names its own report, without the old posting time', async () => {
+        answer = (code, route, body) => {
+            if (code !== 'CFP' || route !== 'get-archive-public') return body;
+            const copy = structuredClone(body) as { data: Row[] };
+            for (const r of copy.data) if (r.Week === 'Fri, 01 Jan 2027 00:00:00 GMT' && ['BYU', 'Georgia'].includes(r.TeamDisplay)) r['Update 1'] = r.Player === 'Player 20' ? 'Out' : r.Initial;
+            return copy;
+        };
+        const { text, props } = await show('/availability'), g = props.shown[0].games.find((x) => x.away.name === 'BYU' || x.home.name === 'BYU')!;
+        expect([g.stage, g.postedAt]).toEqual(['Update 1', null]);
+        expect(text).toContain('#34 Player 20 TE Out was doubtful');
+    });
     test('a past week says it is past, and a team without a report is left out', async () => {
         const { props, html, text } = await show('/availability?week=week-10&conference=SEC');
         expect([props.week, props.code]).toEqual(['week-10', 'SEC']);
