@@ -69,7 +69,7 @@ def rows_wrong(season: str, teams: dict[str, Any]) -> list[str]:
 def compare(new: Season, old: Season) -> tuple[float, float, float]:
     """Average and largest move in points a game of the players in both, and the share of the old ones still shown."""
     a, b = ({(team, r[1]): r[6] for team, t in s["teams"].items() for r in t["rows"]} for s in (new, old))
-    moves = [abs(a[k] - b[k]) for k in a.keys() & b.keys()]
+    moves = [round(abs(a[k] - b[k]), 1) for k in a.keys() & b.keys()]
     return (sum(moves) / len(moves), max(moves), len(moves) / len(b)) if moves else (0.0, 0.0, 0.0)
 
 
@@ -78,7 +78,8 @@ def check(new: dict[str, Any], previous: list[dict[str, Any]], today: date, acce
 
     Args:
         new: The file to check.
-        previous: The files that can serve now; each season is compared with the one that runs through the latest day.
+        previous: The files that can serve now; each season is compared with the one that runs through the latest day,
+            the first of them on a tie. The page prefers the release's file then, so that one goes first.
         today: The day of the run.
         accept_changes: Skip the two comparisons with the serving numbers.
 
@@ -93,9 +94,10 @@ def check(new: dict[str, Any], previous: list[dict[str, Any]], today: date, acce
         through, playing = date.fromisoformat(s["through"]), int(season) == current
         wrong += rows_wrong(season, s["teams"])
         old = max((p["seasons"][season] for p in previous if season in p["seasons"]), key=lambda o: o["through"], default=None)
-        least = max(TEAMS, len(old["teams"]) if old else 0)
-        if len(s["teams"]) < least:
-            wrong.append(f"{season}: {len(s['teams'])} teams, not {least}")
+        if len(s["teams"]) < TEAMS:
+            wrong.append(f"{season}: {len(s['teams'])} teams, and there should be {TEAMS} or more")
+        if lost := sorted(set(old["teams"] if old else ()) - set(s["teams"])):
+            wrong.append(f"{season}: {len(lost)} teams of the file that serves are gone: {lost[:10]}")
         if through > today or season_of(through) != int(season):
             wrong.append(f"{season}: runs through {through}")
         if playing and today.month in (12, 1, 2, 3) and through < today - timedelta(days=STALE_DAYS):

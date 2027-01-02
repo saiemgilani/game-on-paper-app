@@ -50,7 +50,9 @@ def first_row(seasons):
     ("change", "says"),
     [
         (lambda s: s.pop(PAST), "should hold"),
-        (lambda s: [s[NOW]["teams"].pop(t) for t in list(s[NOW]["teams"])[:1]], "364 teams, not 365"),
+        (lambda s: [s[NOW]["teams"].popitem() for _ in range(30)], "there should be 350 or more"),
+        (lambda s: s[NOW]["teams"].popitem(), "1 teams of the file that serves are gone"),
+        (lambda s: s[PAST]["teams"].update({"999999999": s[PAST]["teams"].popitem()[1]}), "1 teams of the file that serves are gone"),
         (lambda s: s[NOW].update(through=f"{int(NOW) - 1}-12-31"), "the file that serves through"),
         (lambda s: s[NOW].update(through=f"{NOW}-03-30"), "runs through"),
         (lambda s: first_row(s).__setitem__(1, None), "can't be right"),
@@ -75,7 +77,7 @@ def test_stopped_sources_fail_in_season_and_not_after_it():
 
 def test_accepting_changes_skips_the_comparisons_only():
     assert problems(scaled(PAST, 1.1), accept_changes=True) == ""
-    assert "364 teams" in problems(lambda s: s[NOW]["teams"].popitem(), accept_changes=True)
+    assert "are gone" in problems(lambda s: s[NOW]["teams"].popitem(), accept_changes=True)
 
 
 def test_the_latest_of_the_serving_files_counts():
@@ -84,6 +86,23 @@ def test_the_latest_of_the_serving_files_counts():
     scaled(NOW, 3)(older["seasons"])
     assert check(SAVED, [older, SAVED], TODAY)[1] == []
     assert compare(SAVED["seasons"][NOW], SAVED["seasons"][NOW]) == (0, 0, 1)
+
+
+def test_on_a_tie_the_first_file_counts():
+    """An accepted correction of a finished season serves beside the build's older numbers, through the same day."""
+    corrected = copy.deepcopy(SAVED)
+    scaled(PAST, 1.1)(corrected["seasons"])
+    assert check(corrected, [corrected, SAVED], TODAY)[1] == []
+    assert check(corrected, [SAVED, corrected], TODAY)[1] == [f"{PAST}: a finished season changed"]
+
+
+@pytest.mark.parametrize(("points", "stopped"), [(0.2, False), (0.3, True)])
+def test_a_finished_season_may_move_two_tenths(points, stopped):
+    def change(seasons):
+        for team in seasons[PAST]["teams"].values():
+            team["rows"][0][6] = round(team["rows"][0][6] + points, 1)
+
+    assert ("a finished season changed" in problems(change)) == stopped
 
 
 def test_a_new_season_has_nothing_to_compare_with_yet():

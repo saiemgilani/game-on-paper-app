@@ -91,7 +91,7 @@ jobs:
           # a release without the file (the first run) is fine; any other failure to read it is not
           if [ "$(gh api "repos/$REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\") | .assets[] | select(.name == \"$FILE\")] | length")" != 0 ]; then
             gh release download "$TAG" -R "$REPO" -p "$FILE" -D serving
-            previous+=("serving/$FILE")
+            previous=("serving/$FILE" "${previous[@]}")  # first: on a tie the pages take the release's
           fi
           args=(--previous "${previous[@]}" --today "$(date -u +%F)")
           if [ "$ACCEPT" = true ]; then args+=(--accept-changes); fi
