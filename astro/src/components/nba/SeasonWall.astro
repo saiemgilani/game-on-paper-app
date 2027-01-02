@@ -1,0 +1,144 @@
+---
+// src/components/nba/SeasonWall.astro
+// /<league>/teams/wall (ACC-2026-0715, behind 'bball-season-wall'): a team's season as the score margin at the end of every minute, a row a game and a
+// cell a minute, green ahead and purple behind; without ?team=, every pro team's season at once. ?players=&with= ('bball-wall-group', ACC-2026-0716, Plus)
+// marks when one group of its players was on the floor. The numbers are utils/seasonWall.ts; the strength of a color is its opacity, so level is the page.
+import { DateTime } from 'luxon';
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { SeasonWallParams } from '../../routes/basketball/seasonWall';
+import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
+import { fmtDate, fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { gameHref, teamHref, withParams } from '../../nba/links';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
+import { LEAGUES, leaguePath, PRO_LEAGUES } from '../../utils/league';
+import { MAX_PICKS } from '../../utils/lineupFinder';
+import { cleanName, generateMarginalString } from '../../utils/misc';
+import { AVERAGE_STEPS, periodEnds, STEPS, wallPaths, type WallGame } from '../../utils/seasonWall';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+
+interface Props { data: SeasonWallParams }
+const { league, seasons, season, current, teams, team, clock, games, average, all, ready, group } = Astro.props.data;
+const path = leaguePath(league, '/teams/wall'), label = seasonLabelFor(league, season), pro = PRO_LEAGUES.includes(league);
+const picked = group && group !== 'locked' ? group : null, wall = picked?.wall ?? null;
+const state = { team: team ? String(team.team_id) : '', season: String(season), players: picked?.players.join(',') ?? '', with: picked && picked.on.includes(false) ? picked.on.map(Number).join('') : '' };
+const defaults = { team: '', season: String(current), players: '', with: '' };
+const url = (over: Partial<Record<keyof typeof state, string>>) => carryAdminParams(withParams(path, { ...state, ...over }, defaults).replaceAll('%2C', ','), Astro.url.search);
+const groupUrl = (players: string[], on: boolean[]) => url({ players: players.join(','), with: on.includes(false) && on.includes(true) ? on.map(Number).join('') : '' });
+const title = team ? `${cleanName(team)}, minute by minute` : 'Season Wall';
+const description = team ? `Every minute of every ${cleanName(team)} game, ${label}, colored by how far ahead or behind they were.` : `Every minute of every ${LEAGUES[league].name} team's season, colored by how far ahead or behind it was.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Season wall', url: path, active: !team }, ...(team ? [{ title: cleanName(team), active: true }] : [])];
+const day = (iso: string) => fmtDate(DateTime.fromISO(iso, { zone: 'utc' }).setZone(BASKETBALL[league].scoreboardTimeZone).toISODate() ?? iso.slice(0, 10));
+const at = (g: WallGame) => `${g.venue === 'away' ? 'at ' : g.venue === 'neutral' ? 'vs. ' : ''}${g.opponent}`;
+const score = (g: WallGame) => `${g.us > g.them ? 'W' : 'L'} ${g.us}-${g.them}`;
+const lead = (v: number | undefined, digits = 0) => (v === undefined ? '—' : Number(v.toFixed(digits)) === 0 ? (0).toFixed(digits) : generateMarginalString(v, 1, digits));
+
+const regulation = clock.periods * clock.periodMinutes, width = Math.max(regulation, ...games.map((g) => (g.cells?.length ?? 0)));
+const ends = periodEnds(width, clock), period = (i: number) => (i >= clock.periods ? (i === clock.periods ? 'OT' : '') : clock.periods === 2 ? `H${i + 1}` : `Q${i + 1}`);
+const starts = [0, ...ends.slice(0, -1)];
+/** the site's green and purple; how strong is how far */
+const ink = (shade: number) => ({ stroke: shade > 4 ? 'var(--gop-ramp-9)' : 'var(--gop-ramp-0)', 'stroke-opacity': (shade > 4 ? shade - 5 : 4 - shade) / 4 });
+const rules = starts.slice(1).map((x) => `M${x} -0.5v1`).join('');
+/** the key, left to right: 4 is level */
+const KEYS = [0, 1, 2, 3, 4, 6, 7, 8, 9];
+const stepText = `1 to ${STEPS[1] - 1} points, ${STEPS[1]} to ${STEPS[2] - 1}, ${STEPS[2]} to ${STEPS[3] - 1}, and ${STEPS[3]} or more`;
+const drawn = games.filter((g) => g.cells), undrawn = games.length - drawn.length, off = games.filter((g) => g.off).length;
+const nameOf = new Map(picked?.roster.map((p) => [p.id, p.name]) ?? []);
+const wins = games.filter((g) => g.us > g.them).length;
+const finder = team && picked?.players.length && isFeatureEnabled('bball-lineup-finder', Astro.locals) ? carryAdminParams(withParams(leaguePath(league, '/lineups/find'), { ...state }, defaults).replaceAll('%2C', ','), Astro.url.search) : null;
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="season-wall" data-flag="bball-season-wall">
+    <h1 class="fs-3">{title}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <label class="visually-hidden" for="wall-team">Team</label>
+      <select id="wall-team" class="form-select w-auto mw-100" onchange={SELECT_NAV}>
+        {(pro || !team) && (<option value={url({ team: '', players: '', with: '' })} selected={!team}>{pro ? 'Every team' : 'Pick a team'}</option>)}
+        {teams.map((t) => (<option value={url({ team: String(t.team_id), players: '', with: '' })} selected={t.team_id === team?.team_id}>{cleanName(t)}</option>))}
+      </select>
+      <label class="visually-hidden" for="wall-season">Season</label>
+      <select id="wall-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s), players: '', with: '' })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
+      {team && (<a href={carryAdminParams(teamHref(team.team_id, season === current ? '' : `?season=${season}`, league), Astro.url.search)}>Team page &rarr;</a>)}
+    </div>
+    {!team && !all ? (<p class="text-muted" id="wall-pick">Pick a team to start.</p>) : !ready ? (<p class="text-muted" id="wall-none">There are no minute-by-minute scores for {team ? cleanName(team) : label} {team && `in ${label} `}yet.</p>) : (<Fragment>
+      <p class="small text-muted d-flex flex-wrap align-items-center gap-2 mb-2" id="wall-key"><span>Behind</span><svg width={KEYS.length * 14} height="14" viewBox={`0 -0.5 ${KEYS.length} 1`} aria-hidden="true">{KEYS.map((k, i) => (k === 4 ? null : <path d={`M${i} 0h1`} {...ink(k)} />))}</svg><span>Ahead</span><span>A cell is the score at the end of one minute: {stepText}. Blank is a tie.</span></p>
+      {all ? (
+        <div class="row row-cols-3 row-cols-md-4 row-cols-lg-6 g-3" id="wall-league">
+          {all.map((t) => (
+            <div class="col" data-team={t.team.team_id}>
+              <a class="d-block text-decoration-none" href={url({ team: String(t.team.team_id) })}>
+                <span class="d-flex justify-content-between small"><strong>{t.team.tricode}</strong><span class="numeral text-muted">{t.wins}-{t.losses}</span></span>
+                <svg width="100%" viewBox={`0 -0.5 ${regulation} ${t.games.length}`} role="img" aria-label={`${cleanName(t.team)}, ${t.wins} wins and ${t.losses} losses, every minute`} class="d-block border" shape-rendering="crispEdges">
+                  {wallPaths(t.games.map((g) => g.cells && g.cells.slice(0, regulation))).map((p) => (<path d={p.d} {...ink(p.shade)} />))}
+                </svg>
+              </a>
+            </div>))}
+        </div>) : (<Fragment>
+        {group === 'locked' ? (<div data-flag="bball-wall-group"><PlusTeaser inPanel id="wall-group-plus" rest="when any group of up to five players was on the floor, and how those minutes went," /></div>) : group === null ? (<p class="text-muted" id="wall-group-unavailable" data-flag="bball-wall-group">The lineups are temporarily unavailable.</p>) : picked && (
+          <section id="wall-group" aria-label="Players on the floor" class="mb-2" data-flag="bball-wall-group">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              {picked.players.map((id, i) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{nameOf.get(id)}{picked.players.length > 1 && (<a class="text-white" href={groupUrl(picked.players, picked.on.map((o, j) => (j === i ? !o : o)))} title={picked.on[i] ? 'Ask for the minutes without them' : 'Ask for the minutes with them'}>{picked.on[i] ? 'on' : 'off'}</a>)}<a class="btn-close btn-close-white" style="font-size: .6em" href={groupUrl(picked.players.filter((p) => p !== id), picked.on.filter((_, j) => j !== i))} aria-label={`Remove ${nameOf.get(id)}`} title="Remove"></a></span>))}
+              {picked.players.length < MAX_PICKS && (<Fragment>
+                <label class="visually-hidden" for="wall-add">Add a player</label>
+                <select id="wall-add" class="form-select w-auto" onchange={SELECT_NAV}>
+                  <option value={url({})} selected>{picked.players.length ? 'Add another player' : 'Mark when a player was on'}</option>
+                  {picked.roster.filter((p) => !picked.players.includes(p.id)).map((p) => (<option value={groupUrl([...picked.players, p.id], [...picked.on, true])}>{p.name}</option>))}
+                </select>
+              </Fragment>)}
+              {finder && (<a href={finder}>Lineup Finder &rarr;</a>)}
+            </div>
+            {wall && (wall.games.size === 0 ? (<p class="mb-2" id="wall-group-none">They were never on the floor that way in {label}.</p>) : (<p class="mb-2" id="wall-group-line"><strong class="numeral">{fmtInt(wall.minutes)}</strong> minutes in {fmtInt(wall.games.size)} {wall.games.size === 1 ? 'game' : 'games'}, <strong class="numeral">{lead(wall.plusMinus)}</strong> points{wall.ahead !== null && (<Fragment>, ahead for <strong class="numeral">{fmtPct(wall.ahead, 0)}</strong> of that time</Fragment>)}. The bar under a game is when.{wall.minutes < 100 && ' Under 100 minutes, a few shots move this a lot.'}</p>))}
+          </section>)}
+        <p class="position-sticky top-0 bg-body py-1 mb-1 small" style="z-index: 2" id="wall-read" aria-live="polite">Tap a game for the score at that minute.</p>
+        <div class="table-responsive">
+          <table class="table table-sm table-borderless align-middle small mb-2" id="season-wall-board" data-periods={clock.periods} data-minutes={clock.periodMinutes}>
+            <thead><tr>
+              <th scope="col">Game</th><th scope="col">Result</th>
+              <th scope="col" class="w-100" style="min-width: 11rem"><svg width="100%" height="14" aria-hidden="true" class="d-block">{starts.map((s, i) => (<text x={`${((100 * s) / width).toFixed(2)}%`} y="11" font-size="12" fill="currentColor">{period(i)}</text>))}</svg></th>
+              <th scope="col" class="text-end"><abbr title="Minutes ahead">Ahead</abbr></th>
+              {wall && (<Fragment><th scope="col" class="text-end"><abbr title="The group's minutes">Min.</abbr></th><th scope="col" class="text-end"><abbr title="Points scored less points allowed in those minutes">+/−</abbr></th></Fragment>)}
+            </tr></thead>
+            <tbody>
+              {games.map((g) => { const own = wall?.games.get(g.id); return (
+                <tr data-game={g.id}>
+                  <th scope="row" class="fw-normal text-nowrap py-0">{day(g.date)} {at(g)}</th>
+                  <td class="text-nowrap py-0"><a class="numeral" href={carryAdminParams(gameHref(league, g.id), Astro.url.search)}>{score(g)}</a></td>
+                  <td class="py-0">{g.cells ? (<Fragment><svg width="100%" height="16" viewBox={`0 -0.5 ${width} 1`} preserveAspectRatio="none" aria-hidden="true" class="d-block" shape-rendering="crispEdges" data-cells={g.cells.join(',')} data-width={width} data-game={`${day(g.date)} ${at(g)}, ${score(g)}`}>
+                    <path d={`M0 0h${g.cells.length}`} stroke="currentColor" stroke-opacity="0.04" />
+                    {wallPaths([g.cells]).map((p) => (<path d={p.d} {...ink(p.shade)} />))}<path d={rules} stroke="currentColor" stroke-opacity="0.35" vector-effect="non-scaling-stroke" />
+                  </svg>{wall && (<svg width="100%" height="4" viewBox={`0 0 ${width * 60} 1`} preserveAspectRatio="none" aria-hidden="true" class="d-block mb-1" data-bars={own?.bars.length ?? 0}>{own && own.bars.length > 0 && (<path d={own.bars.map((b) => `M${Math.round(b.from)} 0h${Math.round(b.to - b.from)}v1h${-Math.round(b.to - b.from)}z`).join('')} fill="currentColor" />)}</svg>)}</Fragment>) : (<span class="text-muted">No minute-by-minute score</span>)}</td>
+                  <td class="text-end numeral py-0">{g.ahead === null ? '—' : fmtDec(g.ahead / 60)}</td>
+                  {wall && (<Fragment><td class="text-end numeral py-0">{own ? fmtDec(own.minutes) : '—'}</td><td class="text-end numeral py-0">{own ? lead(own.plusMinus) : '—'}</td></Fragment>)}
+                </tr>); })}
+            </tbody>
+            {average && (<tfoot><tr id="wall-average">
+              <th scope="row" class="fw-normal text-nowrap">Average</th><td class="text-nowrap numeral">{wins}-{games.length - wins}</td>
+              <td><svg width="100%" height="24" viewBox={`0 -0.5 ${width} 1`} preserveAspectRatio="none" aria-hidden="true" class="d-block" shape-rendering="crispEdges" data-cells={average.map((v) => v.toFixed(1)).join(',')} data-width={width} data-digits="1" data-game="Average">
+                {wallPaths([average], AVERAGE_STEPS).map((p) => (<path d={p.d} {...ink(p.shade)} />))}<path d={starts.slice(1, clock.periods).map((x) => `M${x} -0.5v1`).join('')} stroke="currentColor" stroke-opacity="0.35" vector-effect="non-scaling-stroke" />
+              </svg></td>
+              <td class="text-end numeral">{fmtDec(drawn.reduce((n, g) => n + g.ahead!, 0) / 60 / drawn.length)}</td>
+              {wall && (<Fragment><td class="text-end numeral">{wall.games.size ? fmtDec(wall.minutes / wall.games.size) : '—'}</td><td class="text-end numeral">{wall.games.size ? lead(wall.plusMinus / wall.games.size, 1) : '—'}</td></Fragment>)}
+            </tr></tfoot>)}
+          </table>
+        </div>
+        <details class="mb-2" id="wall-numbers"><summary>The numbers</summary>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle table-fix-first-col small mb-0">
+              <caption class="text-muted">The lead at the end of each period.</caption>
+              <thead><tr><th scope="col">Game</th>{ends.map((_, i) => (<th scope="col" class="text-end">{i > clock.periods ? `OT${i - clock.periods + 1}` : period(i)}</th>))}<th scope="col" class="text-end"><abbr title="Biggest lead at the end of a minute">Best</abbr></th><th scope="col" class="text-end"><abbr title="Biggest deficit at the end of a minute">Worst</abbr></th></tr></thead>
+              <tbody>{average && (<tr><th scope="row" class="fw-normal">Average</th>{ends.map((m) => (<td class="text-end numeral">{lead(average[m - 1], 1)}</td>))}<td></td><td></td></tr>)}{drawn.map((g) => (<tr><th scope="row" class="fw-normal text-nowrap">{day(g.date)} {at(g)}</th>{ends.map((m) => (<td class="text-end numeral">{lead(g.cells![m - 1])}</td>))}<td class="text-end numeral">{lead(Math.max(...g.cells!))}</td><td class="text-end numeral">{lead(Math.min(...g.cells!))}</td></tr>))}</tbody>
+            </table>
+          </div>
+        </details>
+        <p class="small text-muted mb-0">{fmtInt(games.length)} {games.length === 1 ? 'game' : 'games'}{pro && ' of the regular season, a cup final included'}, first at the top. Overtime is on the right.{average && ` The average row is over regulation and has its own steps: ${AVERAGE_STEPS[0]}, ${AVERAGE_STEPS[1]}, ${AVERAGE_STEPS[2]} and ${AVERAGE_STEPS[3]} points.`}{undrawn > 0 && ` ${undrawn} without a full play-by-play ${undrawn === 1 ? 'is' : 'are'} not drawn.`}{off > 0 && ` In ${off}, the plays end a point or so from the final score.`}</p>
+      </Fragment>)}
+      {all && (<p class="small text-muted mt-3 mb-0">Best record first. A row is a game of the regular season, a cup final included, the first at the top; overtime is left out. Pick a team to see its games.</p>)}
+    </Fragment>)}
+  </div>
+  <script>
+    import { initSeasonWall } from '../../utils/seasonWallRead';
+    initSeasonWall(document);
+  </script>
+</GenericPage>

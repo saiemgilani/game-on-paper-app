@@ -295,6 +295,13 @@ describe('/<league>/lineups/find', () => {
         expect(two).toMatch(/games match\./);
         expect(withoutRoot(two)).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
     });
+    test('each combination with someone on the floor links to the season wall, behind its flags', async () => {
+        const q = `?team=${BOS}&season=2026&players=1627759,1628401`;
+        const html = await (await page('nba', q, bballOnly('bball-lineup-finder', 'bball-season-wall', 'bball-wall-group'))).text();
+        const links = [...html.matchAll(/href="([^"]+)" data-flag="bball-wall-group"/g)].map((m) => m[1].replaceAll('&amp;', '&'));
+        expect(links.sort()).toEqual(['', '&with=01', '&with=10'].map((w) => `/nba/teams/wall${q}${w}`)); // both off the floor is no group
+        expect(await (await page('nba', q, bballOnly('bball-lineup-finder', 'bball-season-wall'))).text()).not.toContain('/teams/wall?');
+    });
     test('two players bring the shot table, with one read, and only when no filter is inside a game', async () => {
         const asked = () => sdv.rows.mock.calls.filter((c) => c[1] === 'shot_lineups').length;
         const two = await (await page('nba', `?team=${BOS}&season=2026&players=1627759,1628401`)).text();

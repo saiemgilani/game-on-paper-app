@@ -1,0 +1,179 @@
+---
+// ACC-2026-0717, behind 'bball-game-stretch': pick a stretch of a final on its lead chart (tap two minutes or drag; the selects do the same by
+// keyboard) and read the score, the player lines, the shots and the lineups of that stretch alone. It wraps 'bball-minutes-box', whose two selects
+// hold the stretch: the chart writes to them and everything here follows their change. No request: the page carries the packed game.
+import type { NbaGame } from '../../../resources/nbaGame';
+import type { MinutesPack } from '../../../utils/minutesLines';
+import type { StretchPack } from '../../../utils/gameStretchPack';
+import { minuteClock } from '../../../utils/minutesLines';
+import { stretchLine, stretchTotals, stretchUnits, totalCells, unitCells, UNIT_ROWS } from '../../../utils/gameStretch';
+import { leadSeries } from '../../../utils/gameFlow';
+import { basketball, courtFor, pickRegulation } from '../../../basketball/config';
+import { periodShort } from '../../../basketball/periods';
+import { courtLines, toSvg } from '../../../nba/data/court';
+import { courtViewport } from '../../../nba/charts/court';
+import { cleanAbbreviation, pickBasketballGameColors } from '../../../utils/misc';
+import NbaMinutesBox from './NbaMinutesBox.astro';
+
+interface Props { game: NbaGame; pack: MinutesPack; stretch: StretchPack }
+const { game, pack, stretch } = Astro.props;
+const cfg = basketball(Astro.locals.league);
+const last = pack.minutes.length - 1;
+// the minutes box opens on the last five minutes of regulation to the end of the game
+const from = pack.minutes.findIndex((m) => m.period === Math.min(game.regulation, game.periods) && m.from <= 300);
+const abbr = { away: cleanAbbreviation(game.away.team), home: cleanAbbreviation(game.home.team) };
+const SIDES = ['away', 'home'] as const;
+const totals = stretchTotals(pack, from, last);
+const units = stretchUnits(pack, stretch.scores, from, last);
+const label = (i: number, clock: number) => `${periodShort(pack.minutes[i].period, game.regulation, game.periodKind)} ${minuteClock(clock)}`;
+const line = stretchLine(label(from, pack.minutes[from].from), label(last, 0), false, [abbr.away, totals.away.pts], [abbr.home, totals.home.pts]);
+
+// the chart: x in minutes, y the home margin upside down; no text inside, so it can stretch to any width
+const series = leadSeries(game.plays, game.regulation, pickRegulation(cfg.regulation, game.season, game.regulation).periodMinutes * 60);
+const width = pack.minutes.length;
+const top = Math.max(5, ...series.map((p) => Math.abs(p.margin)));
+const r2 = (v: number) => Math.round(v * 100) / 100;
+let path = 'M0 0';
+for (const p of series.slice(1)) path += `H${r2(p.t / 60)}V${-p.margin}`;
+path += `H${width}`;
+const periods = Array.from({ length: game.periods }, (_, i) => ({ label: periodShort(i + 1, game.regulation, game.periodKind), n: pack.minutes.filter((m) => m.period === i + 1).length, at: pack.minutes.findIndex((m) => m.period === i + 1) }));
+const colors = pickBasketballGameColors(game.home.team, game.away.team);
+const cid = `stretch-${game.id}`;
+
+const court = courtFor(cfg.league, game.season);
+const v = courtViewport(360);
+const lines = courtLines(v, court);
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const shots = stretch.shots.map((s) => ({ ...s, at: toSvg({ x: s.x, y: s.y }, v) }));
+const R = 4;
+---
+<style set:html={`#${cid}{--stretch-home:${colors.light.home};--stretch-away:${colors.light.away}}@media (prefers-color-scheme: dark){#${cid}{--stretch-home:${colors.dark.home};--stretch-away:${colors.dark.away}}}`}></style>
+<div id={cid} data-game-stretch data-flag="bball-game-stretch" data-away={abbr.away} data-home={abbr.home}>
+  <div class="position-relative">
+    <svg viewBox={`0 ${-top} ${width} ${2 * top}`} preserveAspectRatio="none" role="img" aria-label={`Lead chart, ${abbr.home} ahead above the line and ${abbr.away} below. Pick a stretch with the From and to menus.`} class="w-100 d-block" style="height: 9rem; touch-action: pan-y; cursor: crosshair" data-stretch-chart>
+      <defs><clipPath id={`${cid}-up`}><rect x="0" y={-top} width={width} height={top} /></clipPath><clipPath id={`${cid}-down`}><rect x="0" y="0" width={width} height={top} /></clipPath></defs>
+      <path d={`${path}V0Z`} fill="var(--stretch-home)" fill-opacity="0.6" clip-path={`url(#${cid}-up)`} />
+      <path d={`${path}V0Z`} fill="var(--stretch-away)" fill-opacity="0.6" clip-path={`url(#${cid}-down)`} />
+      <path d={path} fill="none" stroke="currentColor" stroke-width="1.25" vector-effect="non-scaling-stroke" />
+      <line x1="0" x2={width} y1="0" y2="0" stroke="currentColor" stroke-opacity="0.6" vector-effect="non-scaling-stroke" />
+      {periods.slice(1).map((p) => <line x1={p.at} x2={p.at} y1={-top} y2={top} stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />)}
+      <rect data-stretch-on x={from} y={-top} width={last + 1 - from} height={2 * top} fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
+    </svg>
+    <span class="position-absolute top-0 start-0 small px-1 pe-none numeral">{`${abbr.home} +${top}`}</span>
+    <span class="position-absolute bottom-0 start-0 small px-1 pe-none numeral">{`${abbr.away} +${top}`}</span>
+  </div>
+  <div class="d-flex small text-muted mb-1">{periods.map((p) => <span class="text-center" style={`width: ${r2((100 * p.n) / width)}%`}>{p.label}</span>)}</div>
+  <p class="small text-muted mb-2" aria-live="polite" data-stretch-hint>Tap two minutes on the chart, or drag across it.</p>
+  <NbaMinutesBox game={game} pack={pack}>
+    <button type="button" slot="controls" class="btn btn-sm btn-outline-secondary" data-stretch-whole>Whole game</button>
+    <p class="fw-bold mb-1 numeral" aria-live="polite" data-stretch-line>{line}</p>
+    <div class="table-responsive"><table class="table table-sm numeral" aria-label="The score in the stretch picked">
+      <thead><tr><th scope="col" class="text-start">Team</th><th scope="col" class="text-end">Before</th><th scope="col" class="text-end">PTS</th><th scope="col" class="text-end">After</th><th scope="col" class="text-end">FG</th><th scope="col" class="text-end">3PT</th><th scope="col" class="text-end">FT</th></tr></thead>
+      <tbody>{SIDES.map((s) => <tr data-stretch-total={s}><th scope="row" class="text-start fw-normal">{abbr[s]}</th>{totalCells(totals[s]).map((c) => <td class="text-end">{c}</td>)}</tr>)}</tbody>
+    </table></div>
+  </NbaMinutesBox>
+  <div class="row mt-3">
+    {SIDES.map((s) => (
+      <div class="col-12 col-md-6">
+        <h3 class="h6">{abbr[s]} shots</h3>
+        <svg viewBox={`0 0 ${v.width} ${r1(v.height)}`} role="img" aria-label={`${abbr[s]} shots in the stretch picked: circles made, crosses missed`} class="w-100 h-auto d-block mx-auto" style="max-width: 26rem">
+          <g fill="none" stroke="currentColor" stroke-opacity="0.35">{lines.map((l) => <path d={l.d} stroke-dasharray={l.dashed ? '4 4' : undefined} />)}</g>
+          {shots.filter((x) => x.side === s).map(({ at, minute, made, label: text }) => {
+            const [x, y] = [r1(at.x), r1(at.y)], out = minute < from ? 'none' : undefined;
+            return made
+              ? <circle data-minute={minute} display={out} cx={x} cy={y} r={R} fill={`var(--stretch-${s})`} fill-opacity="0.8"><title>{text}</title></circle>
+              : <path data-minute={minute} display={out} d={`M${r1(x - R)} ${r1(y - R)}l${2 * R} ${2 * R}m0 ${-2 * R}l${-2 * R} ${2 * R}`} fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5"><title>{text}</title></path>;
+          })}
+        </svg>
+      </div>
+    ))}
+  </div>
+  <div class="row mt-3">
+    {SIDES.map((s) => {
+      const mine = units.filter((u) => u.side === s).slice(0, UNIT_ROWS).map((u) => unitCells(pack, u));
+      return (
+        <div class="col-12 col-xl-6"><table class="table table-sm numeral" aria-label={`${abbr[s]} lineups in the stretch picked`}>
+          <thead><tr><th scope="col" class="text-start">{abbr[s]} lineup</th><th scope="col" class="text-end">MIN</th><th scope="col" class="text-end">Score</th><th scope="col" class="text-end">+/-</th></tr></thead>
+          <tbody data-stretch-units={s}>{Array.from({ length: UNIT_ROWS }, (_, i) => <tr hidden={!mine[i]}><th scope="row" class="text-start fw-normal">{mine[i]?.[0] ?? ''}</th>{[1, 2, 3].map((k) => <td class="text-end text-nowrap">{mine[i]?.[k] ?? ''}</td>)}</tr>)}</tbody>
+        </table></div>);
+    })}
+  </div>
+  <p class="small text-muted mb-0">Circles are makes, crosses misses; a heave from beyond the drawn court isn't shown. Up to {UNIT_ROWS} lineups a team, most time first.</p>
+  <script type="application/json" data-stretch-scores set:html={JSON.stringify(stretch.scores)}></script>
+</div>
+
+<script>
+    import type { MinutesPack } from '../../../utils/minutesLines';
+    import { stretchLine, stretchTotals, stretchUnits, totalCells, unitCells, type StretchScore } from '../../../utils/gameStretch';
+    const HINT = 'Tap two minutes on the chart, or drag across it.';
+    for (const root of document.querySelectorAll<HTMLElement>('[data-game-stretch]')) {
+        const find = <T extends Element>(q: string) => root.querySelector<T>(q);
+        const pack = JSON.parse(find('[data-minutes-pack]')?.textContent ?? 'null') as MinutesPack | null;
+        const scores = JSON.parse(find('[data-stretch-scores]')?.textContent ?? '[]') as StretchScore[];
+        const from = find<HTMLSelectElement>('#minutes-from'), to = find<HTMLSelectElement>('#minutes-to'), chart = find<SVGSVGElement>('[data-stretch-chart]');
+        if (!pack || !from || !to || !chart) continue;
+        const last = pack.minutes.length - 1;
+        const on = find('[data-stretch-on]')!;
+        const hint = find('[data-stretch-hint]')!;
+        const fill = (row: Element, cells: string[]) => row.querySelectorAll('th,td').forEach((cell, k) => { cell.textContent = cells[k]; });
+        const mark = (a: number, b: number) => {
+            on.setAttribute('x', String(a));
+            on.setAttribute('width', String(b + 1 - a));
+        };
+        const draw = () => {
+            const a = Number(from.value), b = Number(to.value), totals = stretchTotals(pack, a, b), units = stretchUnits(pack, scores, a, b);
+            mark(a, b);
+            find('[data-stretch-line]')!.textContent = stretchLine(from.selectedOptions[0].text, to.selectedOptions[0].text, a === 0 && b === last, [root.dataset.away!, totals.away.pts], [root.dataset.home!, totals.home.pts]);
+            for (const side of ['away', 'home'] as const) {
+                const row = find(`[data-stretch-total="${side}"]`)!;
+                fill(row, [row.querySelector('th')!.textContent, ...totalCells(totals[side])]);
+                const mine = units.filter((u) => u.side === side);
+                find(`[data-stretch-units="${side}"]`)!.querySelectorAll('tr').forEach((tr, i) => {
+                    tr.hidden = !mine[i];
+                    if (mine[i]) fill(tr, unitCells(pack, mine[i]));
+                });
+            }
+            for (const shot of root.querySelectorAll<SVGElement>('[data-minute]')) {
+                const m = Number(shot.dataset.minute);
+                if (m >= a && m <= b) shot.removeAttribute('display'); else shot.setAttribute('display', 'none');
+            }
+        };
+        // the minutes box's own listeners sit on the selects and run first, so the two always agree here
+        root.addEventListener('change', (e) => { if (e.target === from || e.target === to) draw(); });
+        const pick = (a: number, b: number) => {
+            from.value = String(Math.min(a, b));
+            to.value = String(Math.max(a, b));
+            from.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        const minuteAt = (e: PointerEvent) => {
+            const box = chart.getBoundingClientRect();
+            return Math.min(last, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * (last + 1))));
+        };
+        let down: number | null = null, dragged = false, first: number | null = null;
+        const say = () => { hint.textContent = first == null ? HINT : 'Now tap the other end of the stretch.'; };
+        chart.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            down = minuteAt(e);
+            dragged = false;
+            chart.setPointerCapture(e.pointerId);
+        });
+        chart.addEventListener('pointermove', (e) => {
+            if (down == null) return;
+            const m = minuteAt(e);
+            if (m !== down) dragged = true;
+            if (dragged) mark(Math.min(down, m), Math.max(down, m));
+        });
+        chart.addEventListener('pointerup', (e) => {
+            if (down == null) return;
+            const m = minuteAt(e);
+            if (dragged) { pick(down, m); first = null; }
+            else if (first == null) { pick(m, m); first = m; }
+            else { pick(first, m); first = null; }
+            down = null;
+            say();
+        });
+        // the reader scrolled the page instead
+        chart.addEventListener('pointercancel', () => { down = null; draw(); });
+        find('[data-stretch-whole]')?.addEventListener('click', () => { first = null; say(); pick(0, last); });
+    }
+</script>

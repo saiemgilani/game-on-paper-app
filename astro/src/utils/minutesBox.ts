@@ -29,7 +29,7 @@ function officialCounts(row: NbaPlayerRow): Omit<Counts, 'pts' | 'pf'> {
 }
 
 /** A missed three ESPN's text does not call one is read from its place on the court. */
-function isThree(p: NbaPlay, court: Court): boolean {
+export function isThree(p: NbaPlay, court: Court): boolean {
     if (p.scoringPlay) return p.scoreValue === 3;
     if (/three point/i.test(p.text)) return true;
     if (/two point/i.test(p.text) || p.xLegacy == null || p.yLegacy == null) return false;
@@ -64,12 +64,8 @@ export function playCounts(p: NbaPlay, court: Court, teamHeaves: boolean): [id: 
     return out;
 }
 
-/**
- * Null when the plays cannot be counted: a play with no clock, a player whose points do not come to the official box, or
- * other counts too far from it (MOST_OFF).
- */
-export function packMinutes(game: NbaGame, reads: ShiftReads, court: Court, periodMinutes: number, league: string): MinutesPack | null {
-    if (!reads.stints.length || !game.plays.length) return null;
+/** The game's minutes, where each period starts (seconds since the tip), and the minute a play counts in (null: no clock that fits its period). */
+export function gameMinutes(game: Pick<NbaGame, 'regulation' | 'periods'>, periodMinutes: number) {
     const length = (period: number) => (period <= game.regulation ? periodMinutes * 60 : OVERTIME);
     const minutes: MinuteSlot[] = [], first: number[] = [], tip: number[] = [];
     let seconds = 0;
@@ -79,6 +75,21 @@ export function packMinutes(game: NbaGame, reads: ShiftReads, court: Court, peri
         for (let left = length(period); left > 0; left -= 60) minutes.push({ period, from: left, to: left - 60 });
         seconds += length(period);
     }
+    const minuteOf = (p: Pick<NbaPlay, 'period' | 'clock'>): number | null => {
+        const clock = clockSeconds(p.clock);
+        if (clock == null || first[p.period] == null || clock > length(p.period)) return null;
+        return first[p.period] + Math.min(Math.floor((length(p.period) - clock) / 60), length(p.period) / 60 - 1);
+    };
+    return { minutes, tip, length, minuteOf };
+}
+
+/**
+ * Null when the plays cannot be counted: a play with no clock, a player whose points do not come to the official box, or
+ * other counts too far from it (MOST_OFF).
+ */
+export function packMinutes(game: NbaGame, reads: ShiftReads, court: Court, periodMinutes: number, league: string): MinutesPack | null {
+    if (!reads.stints.length || !game.plays.length) return null;
+    const { minutes, tip, length, minuteOf } = gameMinutes(game, periodMinutes);
     const rows = (['away', 'home'] as const).flatMap((side) => {
         const { starters, bench, dnp } = orderPlayers(game[side].players);
         return [...starters, ...bench, ...dnp].map((row) => ({ row, side }));
@@ -92,9 +103,8 @@ export function packMinutes(game: NbaGame, reads: ShiftReads, court: Court, peri
         const stolen = second != null && isTurnover(p.typeText ?? '') && p.text.startsWith(rows[second].row.name);
         const counts = playCounts(stolen ? { ...p, athleteId: p.athleteId2, athleteId2: p.athleteId } : p, court, teamHeaves);
         if (!counts.length) continue;
-        const clock = clockSeconds(p.clock);
-        if (clock == null || first[p.period] == null || clock > length(p.period)) return null;
-        const minute = first[p.period] + Math.min(Math.floor((length(p.period) - clock) / 60), length(p.period) / 60 - 1);
+        const minute = minuteOf(p);
+        if (minute == null) return null;
         for (const [id, stat, n] of counts) {
             const player = at.get(id);
             if (player == null) continue;

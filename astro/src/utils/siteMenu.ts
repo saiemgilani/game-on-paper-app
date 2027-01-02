@@ -175,7 +175,7 @@ const BASKETBALL: readonly SiteSection[] = [
         page('Find a team', '/teams'),
         page('Compare teams', '/teams/compare', 'bball-team-compare'),
         { label: 'Team trends', tabs: [
-            tab('Who plays when', '/teams/rotation', 'bball-rotation-minutes'), tab('Who sets up whom', '/teams/networks', 'bball-networks'), tab('Best and worst games', '/teams/range', 'bball-team-range'),
+            tab('Season wall', '/teams/wall', 'bball-season-wall'), tab('Who plays when', '/teams/rotation', 'bball-rotation-minutes'), tab('Who sets up whom', '/teams/networks', 'bball-networks'), tab('Best and worst games', '/teams/range', 'bball-team-range'),
             tab('Against the spread', '/teams/betting', 'bball-betting-record'), tab('History', '/teams/history', 'bball-team-history'), tab('Without garbage time', '/teams/garbage-time', 'bball-garbage-free'),
         ] },
         { label: 'Lineups', tabs: [
