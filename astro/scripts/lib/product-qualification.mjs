@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
-    collegeFinalQuery, reviewCollegeFinals, isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
+    calibrationSummary, collegeFinalQuery, reviewCollegeFinals, isLeakFree, isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
 import { collegePriors, reversalSources, reviewFinal, reviewHeld, sameTeams } from './settlement-review.mjs';
 import { footballSeason } from '../../src/utils/season.ts';
@@ -50,26 +50,7 @@ function validate(keys, league, season) {
     });
 }
 
-// A margin pick can disagree with the probability favorite. Keep such picks
-// distinct from ties and even projections, without changing tracker scoring.
-export function calibrationSummary(score) {
-    const bins = score.calibration.filter(bin => bin.n > 0);
-    const n = bins.reduce((sum, bin) => sum + bin.n, 0);
-    const gap = bins.reduce((sum, bin) => sum + bin.n * Math.abs(bin.observed - bin.predicted), 0);
-    return {
-        decisions: score.decided, noDecision: score.scored - score.decided,
-        binned: n, unbinned: score.decided - n, weightedAbsoluteGap: n ? gap / n : null,
-        bins: bins.map(({ label, n, predicted, observed }) => {
-            // Wilson 95% interval for the observed win rate of favorites.
-            const z = 1.959963984540054;
-            const denom = 1 + z * z / n;
-            const center = (observed + z * z / (2 * n)) / denom;
-            const half = z * Math.sqrt(observed * (1 - observed) / n + z * z / (4 * n * n)) / denom;
-            return { label, n, predicted, observed,
-                interval: [Math.max(0, center - half), Math.min(1, center + half)] };
-        }),
-    };
-}
+export { calibrationSummary };
 
 // Minimums are advisory. A trusted empty sample has a known shortfall.
 // Missing or unstable evidence cannot establish even that denominator.
