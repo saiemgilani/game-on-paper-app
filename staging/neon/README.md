@@ -456,3 +456,18 @@ Run both local recovery and failover modes on fresh clusters with the updated
 schema. The checks include an aborted erase, an unrelated import and a second
 promotion. Keep detached former writers and older archives fenced. They need
 separate erasure replay and verification before reuse.
+
+### Compare account reads without spending an export
+
+Run the disposable recovery and failover modes and `node --test compare-decision.test.mjs`.
+The operator compares two local Workers using the same synthetic cookie. Only
+`GET /me` is requested. The comparison returns a category and drops the profile,
+scope, expiry dates and counters. A simultaneous denial is distinct from a
+matching authenticated read. A stop, a pending cancellation, a service failure
+or a UTC date change holds the comparison. An in-flight read can still finish
+after cancellation. Its result cannot become a match.
+
+The fixture checks all paid tiers, the separate Plus expiry behind Pro, an
+add-on cancellation, the final daily export, account deletion and stale sign-out
+state. Ordinary export attempts and synthetic billing updates are separate
+from the comparison. Nothing is attached to deployed requests.
