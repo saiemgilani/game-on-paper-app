@@ -13,7 +13,20 @@ export function client(host, role, password) {
     return neon(url, { fetchOptions: { redirect: 'manual', signal: AbortSignal.timeout(12000) } });
 }
 
+async function invoke(env, binding, args) {
+    if (env.STAGE !== 'synthetic' || env.HOST || env.WORKER || env.BILLING || !binding) {
+        throw new Error('Isolated binding required');
+    }
+    const response = await binding.fetch('https://store.invalid/execute', {
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ run: env.RUN, args }),
+    });
+    if (response.status !== 200) throw new Error('Private store unavailable');
+    return response.json();
+}
+
 export async function account(env, actor, operation, args = {}) {
+    if (env.STORE === 'private-pg') return invoke(env, env.ACCOUNTS, [actor, operation, args]);
     const sql = client(env.HOST, 'gop_worker11', env.WORKER);
     const [row] = await sql`select gop_stage.request(
         ${env.RUN}, ${actor}, ${operation}, ${JSON.stringify(args)}::jsonb) as result`;
@@ -29,19 +42,28 @@ export async function observe(env, actor, grant) {
 }
 
 async function submit(env, actor, independent, payload) {
-    const sql = client(env.HOST, 'gop_billing11', env.BILLING);
-    const [row] = await sql`select gop_stage.enqueue(
-        ${env.RUN}, ${actor}, ${independent}, ${JSON.stringify(payload)}::jsonb) as result`;
-    if (!row.result.job) return row.result;
+    const queued = env.STORE === 'private-pg'
+        ? await invoke(env, env.PURCHASES, ['enqueue', actor, independent, payload])
+        : (await client(env.HOST, 'gop_billing11', env.BILLING)`select gop_stage.enqueue(
+            ${env.RUN}, ${actor}, ${independent}, ${JSON.stringify(payload)}::jsonb) as result`)[0].result;
+    if (!queued.job) return queued;
     // The admission transaction is committed even if the next call never starts.
     for (const delay of [0, 50, 150]) {
         if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-        const [delivery] = await sql`select gop_stage.dispatch(${env.RUN}, ${row.result.job}) as result`;
+        const delivery = await dispatch(env, queued.job);
         // Only explicit contention is retried. A transport failure escapes to
         // the caller and leaves recovery to the durable job and its receipt.
-        if (delivery.result.status !== 503) return delivery.result;
+        if (delivery.status !== 503) return delivery;
     }
     return { status: 503 };
+}
+
+async function dispatch(env, job) {
+    if (env.STORE === 'private-pg') return invoke(env, env.PURCHASES, ['dispatch', job]);
+    const sql = client(env.HOST, 'gop_billing11', env.BILLING);
+    const [row] = job === null ? await sql`select gop_stage.dispatch(${env.RUN}) as result`
+        : await sql`select gop_stage.dispatch(${env.RUN}, ${job}) as result`;
+    return row.result;
 }
 
 // Trusted staging runner only. A new process needs no in-memory delivery state.
@@ -49,10 +71,9 @@ export async function drainBilling(env, limit = 32) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('Invalid batch');
     const results = [];
     while (results.length < limit) {
-        const sql = client(env.HOST, 'gop_billing11', env.BILLING);
-        const [row] = await sql`select gop_stage.dispatch(${env.RUN}) as result`;
-        if (!row.result || row.result.status === 503) break;
-        results.push(row.result.status);
+        const result = await dispatch(env, null);
+        if (!result || result.status === 503) break;
+        results.push(result.status);
     }
     return results;
 }

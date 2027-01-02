@@ -471,3 +471,9 @@ The fixture checks all paid tiers, the separate Plus expiry behind Pro, an
 add-on cancellation, the final daily export, account deletion and stale sign-out
 state. Ordinary export attempts and synthetic billing updates are separate
 from the comparison. Nothing is attached to deployed requests.
+
+## Private managed PostgreSQL
+
+The private-pg fixture uses two internal service bindings. Only the account binding can request account operations. Only the billing binding can admit and dispatch a purchase after Worker signature validation. Each binding closes over a fixed run and database role. Never expose either as an HTTP route. The Worker receives no database passwords and sends no SQL.
+
+Run node --test private-store.test.mjs for offline checks. The loopback integration exercises the same bindings. For a disposable private pair only, create the unprivileged gop_route_reader role for the lease schema and install schema.sql, queue.sql and private-access.sql in order as gop_migrate11 in gop_synthetic_ha. The reader does not need a login for this trial. Grant database connect only to the owner and the two service roles. Use a fresh database with no existing runs. In the isolated runner set NODE_ENV=test, GOP_TRIAL_MODE=private-do, GOP_DO_STAGE_HOST to private trial DNS and GOP_DO_CA to its PEM certificate. Supply GOP_TRIAL_OWNER, GOP_TRIAL_WORKER and GOP_TRIAL_BILLING through a private process environment. Run node --test local-worker.test.mjs from the private network. Stop the runner before removing the temporary database. No application deployment is required.

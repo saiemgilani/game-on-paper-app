@@ -84,9 +84,9 @@ async function profileSignout(request, session, result) {
 async function handle(request, env) {
     const url = new URL(request.url);
     if (url.origin !== 'https://fixture.invalid' || env.STAGE !== 'synthetic' ||
-        !['legacy', 'neon', 'private-read'].includes(env.STORE) || url.search) return respond(404);
+        !['legacy', 'neon', 'private-read', 'private-pg'].includes(env.STORE) || url.search) return respond(404);
     const route = request.method + ' ' + url.pathname;
-    if (env.STORE === 'neon' && ['POST /grant', 'POST /subscription'].includes(route)) {
+    if (['neon', 'private-pg'].includes(env.STORE) && ['POST /grant', 'POST /subscription'].includes(route)) {
         return subscription(request, env, route === 'POST /grant');
     }
     // A fresh rollback target must remain unavailable until the last parity check.
