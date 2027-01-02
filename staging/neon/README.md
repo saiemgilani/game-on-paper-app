@@ -191,3 +191,32 @@ requires the source WAL and the local session stores for revocation replay.
 It does not prove off-host backup retention, recovery after loss of both stores,
 automatic failover, or a provider recovery time. Do not use this fixture to
 restore any existing database.
+
+## Automatic standby exercise
+
+Use the same locked local setup as the physical recovery exercise. Set
+`GOP_TRIAL_MODE=failover` and run `node --test local-worker.test.mjs`. The
+fixture creates a PostgreSQL 17 primary and a synchronous loopback standby.
+Both data directories and all credentials are temporary. The test never
+accepts an existing database URL or uses a remote Worker.
+
+After confirmed synchronous replication, local Workers change grants,
+quotas and sign-out state. The fixture interrupts PostgreSQL during an
+uncommitted erasure. A local monitor requires confirmed process death,
+the matching database system and run, replay through the last observed
+flush position, and no unresolved billing deliveries. It refuses a live
+primary and a deliberately unreachable log position. Two concurrent
+promotion attempts must produce exactly one exclusive local claim.
+
+The old database restarts with login denied to both app roles. Both runs
+must freeze before the replacement admits application connections. The
+exercise verifies five tables, reconciles purchases, carries over session
+revocations and opens the replacement run only after validation. Stale
+Workers and billing attempts must still be refused.
+
+This is a one-host controller with exclusive ownership of both processes.
+It depends on the source directory remaining accessible, a known last
+commit position and intact local session stores. It cannot establish
+provider-managed automatic failover, distributed consensus, loss of an
+entire host, remote backup custody or a recovery-time objective. Never
+apply it to a deployed service.

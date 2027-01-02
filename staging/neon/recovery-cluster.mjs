@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync,
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
     readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -26,7 +26,7 @@ async function freePort() {
 export async function recoveryCluster() {
     const bin = process.env.GOP_TRIAL_BIN;
     if (process.env.NODE_ENV !== 'test' || process.env.GOP_STAGE_MODE ||
-        process.env.GOP_TRIAL_MODE !== 'recovery' || !bin || !isAbsolute(bin)) {
+        !['recovery', 'failover'].includes(process.env.GOP_TRIAL_MODE) || !bin || !isAbsolute(bin)) {
         throw new Error('Expected isolated recovery test and absolute PostgreSQL bin path');
     }
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) =>
@@ -43,17 +43,19 @@ export async function recoveryCluster() {
     const root = mkdtempSync(join(tmpdir(), 'gop-wal-'));
     const source = join(root, 'source'), backup = join(root, 'backup');
     const broken = join(root, 'interrupted'), target = join(root, 'target');
+    const peer = join(root, 'standby');
     const log = dir => dir + '.log';
     function start(dir, listen) {
         execute('pg_ctl', '-D', dir, '-l', log(dir), '-w', '-t', '30', '-o',
-            '-h 127.0.0.1 -p ' + listen + ' -c hot_standby=off -c wal_keep_size=64MB', 'start');
+            '-h 127.0.0.1 -p ' + listen + ' -c hot_standby=' + (dir === peer ? 'on' : 'off') +
+            ' -c wal_keep_size=64MB', 'start');
     }
     function stop(dir) {
         if (existsSync(join(dir, 'postmaster.pid'))) execute('pg_ctl', '-D', dir, '-w', '-m', 'fast', 'stop');
     }
     function close() {
         const errors = [];
-        for (const dir of [broken, target, source]) {
+        for (const dir of [broken, target, peer, source]) {
             try { stop(dir); } catch (err) { errors.push(err); }
         }
         if (errors.length) throw new AggregateError(errors, 'Check disposable PostgreSQL shutdown');
@@ -146,5 +148,171 @@ export async function recoveryCluster() {
         assert.equal(check.rows[0]?.replayed, true);
         return listen;
     }
-    return { port, passwords, snapshot, recover, close };
+
+    // Only this disposable test controller can restart these data directories.
+    // An unreachable socket is never evidence of death. Use the managed process,
+    // an exclusive promotion claim and durable app admission fences on both copies.
+    const lockedHba = 'host all trial 127.0.0.1/32 scram-sha-256\nhost all all 127.0.0.1/32 reject\n';
+    let receiver;
+    async function waitFor(check, reason) {
+        for (let i = 0; i < 100; i++) {
+            if (await check()) return;
+            await sleep(100);
+        }
+        throw new Error(reason);
+    }
+    async function replicate() {
+        receiver = await freePort();
+        assert.notEqual(receiver, port);
+        const relay = secret();
+        await admin(port, database, c => c.query(
+            "create role trial_relay login replication password '" + relay + "'"));
+        stop(source);
+        cpSync(source, peer, { recursive: true });
+        writeFileSync(join(peer, 'pg_hba.conf'), lockedHba);
+        writeFileSync(join(peer, 'standby.signal'), '');
+        appendFileSync(join(peer, 'postgresql.conf'), "\nprimary_conninfo='host=127.0.0.1 port=" +
+            port + " user=trial_relay password=" + relay + " application_name=trial_peer sslmode=disable'\n");
+        start(source, port);
+        start(peer, receiver);
+        await admin(port, database, async c => {
+            await waitFor(async () => (await c.query("select from pg_stat_replication " +
+                "where application_name='trial_peer' and state='streaming'")).rowCount === 1,
+            'Standby did not join');
+            appendFileSync(join(source, 'postgresql.conf'),
+                "\nsynchronous_standby_names='trial_peer'\nsynchronous_commit='remote_apply'\n");
+            await c.query('select pg_reload_conf()');
+            await waitFor(async () => (await c.query("select from pg_stat_replication where " +
+                "sync_state='sync' and application_name='trial_peer' and " +
+                "current_setting('synchronous_commit')='remote_apply'")).rowCount === 1,
+            'Synchronous replay unavailable');
+        });
+    }
+    function stopped() {
+        try { execute('pg_ctl', 'status', '-D', source); }
+        catch (error) {
+            if (error.status !== 3) throw error;
+            return !existsSync(join(source, 'postmaster.pid'));
+        }
+        return false;
+    }
+    const freeze = async (listen, run) => admin(listen, database, async c => {
+        const result = await c.query("update gop_stage.runs set phase='frozen' where id=$1 " +
+            "and phase='active' and (select count(*) from gop_stage.runs)=1", [run]);
+        assert.equal(result.rowCount, 1);
+    });
+    // Verify the admission fence independently of application status codes.
+    async function verifyFence(listen) {
+        for (const user of ['gop_worker11', 'gop_billing11']) {
+            const client = new Client({ host, port: listen, database, user, password: passwords[user],
+                ssl: false, connectionTimeoutMillis: 3000 });
+            try { await assert.rejects(client.connect(), { code: '28000' }); }
+            finally { await client.end(); }
+        }
+    }
+    async function failover(run, actor) {
+        const originalHba = readFileSync(join(source, 'pg_hba.conf'));
+        await verifyFence(receiver);
+        const { rows: [mark] } = await admin(port, database, c => c.query(
+            "select pg_current_wal_flush_lsn() as cutoff, system_identifier from pg_control_system() " +
+            "where exists (select from gop_stage.runs where id=$1 and phase='active') " +
+            "and exists (select from pg_stat_replication where application_name='trial_peer' " +
+            "and state='streaming' and sync_state='sync')", [run]));
+        assert.ok(mark);
+        async function caughtUp(cutoff) {
+            return admin(receiver, database, async c => {
+                const { rows } = await c.query(
+                    "select from pg_control_system() where system_identifier=$1 and pg_is_in_recovery() " +
+                    "and pg_last_wal_replay_lsn()>=$2::pg_lsn and not pg_is_wal_replay_paused() " +
+                    "and exists (select from gop_stage.runs where id=$3 and phase='active') " +
+                    "and not exists (select from gop_stage.billing_queue where result is null)",
+                    [mark.system_identifier, cutoff, run]);
+                return rows.length === 1;
+            });
+        }
+        async function eligible(cutoff) {
+            if (!stopped()) throw new Error('Unconfirmed primary stop');
+            if (!await caughtUp(cutoff)) throw new Error('Incomplete replay');
+        }
+        async function promote() {
+            // Both controllers finish probing before the blocking pg_ctl call.
+            // Claim before any process change. Leave the claim on failure.
+            writeFileSync(join(root, 'claim'), run, { flag: 'wx' });
+            await Promise.resolve();
+            if (!stopped()) throw new Error('Primary restarted before fencing');
+            writeFileSync(join(source, 'pg_hba.conf'),
+                'host all gop_migrate11 127.0.0.1/32 scram-sha-256\n' + lockedHba);
+            appendFileSync(join(source, 'postgresql.conf'), "\nsynchronous_standby_names=''\n");
+            start(source, port);
+            await freeze(port, run);
+            await verifyFence(port);
+            await admin(receiver, database, async c => {
+                assert.equal((await c.query('select pg_promote(true, 15) as ok')).rows[0].ok, true);
+            });
+            await freeze(receiver, run);
+            // Both SQL phases are now frozen. Only the target admits app roles.
+            writeFileSync(join(peer, 'pg_hba.conf'), originalHba);
+            await admin(receiver, database, async c => {
+                const { rows: [row] } = await c.query(
+                    'select pg_conf_load_time()::text as loaded, pg_reload_conf() as requested');
+                assert.equal(row.requested, true);
+                await waitFor(async () => (await c.query(
+                    'select pg_conf_load_time()>$1 as ready', [row.loaded])).rows[0].ready,
+                'Target admission rules did not reload');
+            });
+            return receiver;
+        }
+        await assert.rejects(eligible(mark.cutoff), /Unconfirmed primary stop/);
+        await waitFor(() => caughtUp(mark.cutoff), 'Replay behind the observed flush position');
+        async function monitor() {
+            await waitFor(stopped, 'Primary loss not confirmed');
+            await assert.rejects(eligible('FFFFFFFF/FFFFFFFF'), /Incomplete replay/);
+            await Promise.all([eligible(mark.cutoff), eligible(mark.cutoff)]);
+            const results = await Promise.allSettled([promote(), promote()]);
+            for (const attempt of results) {
+                if (attempt.status === 'rejected' && attempt.reason.code !== 'EEXIST') throw attempt.reason;
+            }
+            const winners = results.filter(r => r.status === 'fulfilled');
+            assert.equal(winners.length, 1);
+            assert.equal(results.find(r => r.status === 'rejected').reason.code, 'EEXIST');
+            return winners[0].value;
+        }
+        // Inject an abrupt PostgreSQL stop with the run still active, without
+        // informing the monitor that the primary has stopped.
+        const user = 'gop_worker11';
+        const pending = new Client({ host, port, database, user, password: passwords[user],
+            ssl: false, connectionTimeoutMillis: 3000 });
+        await pending.connect();
+        try {
+            await pending.query('begin');
+            const { rows } = await pending.query(
+                "select gop_stage.request($1,$2,'erase','{}') as attempt", [run, actor]);
+            assert.equal(rows[0].attempt.status, 200);
+            // The acknowledged earlier cancellation must survive. This uncommitted
+            // erasure must be rolled back on both the standby and the old primary.
+            // PostgreSQL can send an administrative shutdown before the socket
+            // closes. pg may signal both events for this interrupted transaction.
+            const failures = [];
+            let ended = false;
+            pending.on('error', error => failures.push(error));
+            pending.once('end', () => { ended = true; });
+            const observed = monitor();
+            try { execute('pg_ctl', '-D', source, '-w', '-m', 'immediate', 'stop'); }
+            catch (error) {
+                await observed.catch(() => {});
+                throw error;
+            }
+            const winner = await observed;
+            await waitFor(() => ended, 'The old session is still open');
+            assert.ok(failures.length > 0);
+            for (const error of failures) {
+                assert.ok(['57P01', 'ECONNRESET'].includes(error.code) ||
+                    error.message === 'Connection terminated unexpectedly', error);
+            }
+            return winner;
+        } finally { await pending.end(); }
+    }
+    const automatic = process.env.GOP_TRIAL_MODE === 'failover';
+    return { port, passwords, snapshot: automatic ? replicate : snapshot,
+        recover: automatic ? failover : recover, automatic, close };
 }

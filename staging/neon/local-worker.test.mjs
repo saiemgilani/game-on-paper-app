@@ -77,6 +77,13 @@ test('recover after incomplete WAL, then check both old and restored Worker acce
     try { await exercise(cluster); } finally { cluster.close(); }
 });
 
+test('automatic standby promotion after primary loss rejects ambiguous evidence and stale writers', {
+    skip: process.env.GOP_TRIAL_MODE !== 'failover',
+}, async () => {
+    const cluster = await recoveryCluster();
+    try { await exercise(cluster); } finally { cluster.close(); }
+});
+
 async function exercise(cluster) {
     const script = await bundle();
     const { mintProCookie } = await cookies();
@@ -113,7 +120,7 @@ async function exercise(cluster) {
             try {
                 return await transport(req, site.pools, outage);
             } catch (error) {
-                unexpected ??= error;
+                if (!(cluster?.automatic && site === origin && error.code === '28000')) unexpected ??= error;
                 return new Response(null, { status: 503 });
             }
         });
@@ -159,7 +166,7 @@ async function exercise(cluster) {
         assert.deepEqual(await compare(run, paid), clean);
         if (cluster) {
             await disconnect(origin.pools);
-            cluster.snapshot();
+            await cluster.snapshot();
             origin.pools = open(cluster.port);
             admin = origin.pools.gop_migrate11;
         }
@@ -188,10 +195,18 @@ async function exercise(cluster) {
         const marker = 'pro:since:' + actors[2] + '@example.invalid';
         await (await stores(left)).kv.put(marker, String(now + 3600));
         await (await stores(right)).kv.put(marker, String(now - 120));
-        assert.equal((await freeze()).rowCount, 1);
+        if (!cluster?.automatic) assert.equal((await freeze()).rowCount, 1);
         let restored = origin;
         if (cluster) {
-            const port = await cluster.recover(run);
+            if (cluster.automatic) await disconnect(origin.pools);
+            const port = await cluster.recover(run, actors[0]);
+            if (cluster.automatic) {
+                origin.pools = open(cluster.port);
+                admin = origin.pools.gop_migrate11;
+                for (const service of ['gop_worker11', 'gop_billing11']) {
+                    await assert.rejects(origin.pools[service].query('select 1'), { code: '28000' });
+                }
+            }
             restored = { pools: open(port) };
             for (const table of ['runs', 'accounts', 'events', 'grants', 'billing_queue']) {
                 const manifest = "select to_jsonb(t)::text as entry from gop_stage." + table + " t order by entry";
