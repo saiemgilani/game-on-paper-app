@@ -233,3 +233,24 @@ export function scorePredictions(records: readonly PredictionRecord[]): Predicti
             .map(({ brierSum: s, key: _k, ...w }) => ({ ...w, brier: s / w.scored })),
     };
 }
+
+// A margin pick can disagree with the probability favorite. Keep such picks
+// distinct from ties and even projections, without changing tracker scoring.
+export function calibrationSummary(score: PredictionScore) {
+    const bins = score.calibration.filter((bin): bin is CalibrationBin & { observed: number; predicted: number } => bin.n > 0 && bin.observed !== null && bin.predicted !== null);
+    const n = bins.reduce((sum, bin) => sum + bin.n, 0);
+    const gap = bins.reduce((sum, bin) => sum + bin.n * Math.abs(bin.observed - bin.predicted), 0);
+    return {
+        decisions: score.decided, noDecision: score.scored - score.decided,
+        binned: n, unbinned: score.decided - n, weightedAbsoluteGap: n ? gap / n : null,
+        bins: bins.map(({ label, n, predicted, observed }) => {
+            // Wilson 95% interval for the observed win rate of favorites.
+            const z = 1.959963984540054;
+            const denom = 1 + z * z / n;
+            const center = (observed + z * z / (2 * n)) / denom;
+            const half = z * Math.sqrt(observed * (1 - observed) / n + z * z / (4 * n * n)) / denom;
+            return { label, n, predicted, observed,
+                interval: [Math.max(0, center - half), Math.min(1, center + half)] };
+        }),
+    };
+}

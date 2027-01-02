@@ -1,0 +1,17 @@
+---
+import { calibrationSummary, type PredictionScore } from '../../utils/predictionScores';
+
+interface Props { score: PredictionScore }
+const { score } = Astro.props;
+const { binned, weightedAbsoluteGap, noDecision, unbinned } = calibrationSummary(score);
+const gap = weightedAbsoluteGap === null ? null : (100 * weightedAbsoluteGap).toFixed(1);
+---
+<p class="text-muted text-small" id="calibration-sample">
+    {gap === null
+        ? 'No games qualify for calibration yet.'
+        : <>This chart covers {binned} of {score.scored} scored {score.scored === 1 ? 'game' : 'games'}.
+            Projected and actual win rates differed by <strong>{gap} percentage {gap === '1.0' ? 'point' : 'points'}</strong> on average,
+            weighting each range by its game count. An exact match falls on the diagonal.</>}
+    {noDecision > 0 && <span> The chart excludes {noDecision} {noDecision === 1 ? 'tie or even projection' : 'ties or even projections'}.</span>}
+    {unbinned > 0 && <span> It excludes {unbinned} {unbinned === 1 ? 'pick' : 'picks'} with a win chance below 50%.</span>}
+</p>
