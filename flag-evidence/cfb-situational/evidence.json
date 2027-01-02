@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/year/2025/teams/situational": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/year/2012/teams/situational": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "cfb-situational",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "The college twins of two NFL boards (parity Q4, owner 2026-12-10 \"All four now\"). 'cfb-situational': /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them, with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs': /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and the category menu does not offer them, as today. 'cfb-fourth-downs' on (owner 2026-12-22, with Akshay's agreement): free, like the NFL's board; Plus keeps the decision search (/plus/fourth-downs).",
  "manifest": {
@@ -93,7 +93,7 @@
     {
      "route": "/year/2025/teams/situational",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2342.8369999999995,
+     "lcp_ms": 2236.8999999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -103,8 +103,8 @@
     },
     {
      "route": "/year/2012/teams/situational",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2194.532,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2457.7086,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -125,8 +125,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -137,7 +137,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

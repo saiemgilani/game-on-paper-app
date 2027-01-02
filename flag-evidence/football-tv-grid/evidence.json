@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/tv": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nfl/tv": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "football-tv-grid",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked games in bold.",
  "manifest": {
@@ -84,8 +84,8 @@
    "routes": [
     {
      "route": "/tv",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2153.4775500000005,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2166.9095,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -96,12 +96,12 @@
     {
      "route": "/nfl/tv",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2168.4480000000003,
+     "lcp_ms": 2004.29175,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.007085245896815331,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -113,8 +113,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -126,7 +126,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,0 +1,297 @@
+{
+ "servedVersions": {
+  "/nba/players/compare?ids=2544&career=bpm&by=age": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/nba/players/compare?ids=201939,203999&career=rapm&by=age": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/nba/players/2544": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ]
+ },
+ "flag": "bball-career-arcs",
+ "generated_at": "2027-01-02T16:33:51.339Z",
+ "base": "https://gameonpaper.com",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+ "method": "production-preview",
+ "summary": "Career arcs (ACC-2026-0471), the NBA, inside 'bball-career-chart' (so Plus's with it): lined up by age, a rating's chart also shows the middle half of the league at each age, its median, and how many of a player's seasons beat it (static/nba-age-norms.json, no read; an age with too few seasons shows nothing). The player page's Career section links it. Off: the page is byte for byte what it was.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/players/compare?ids=2544&career=bpm&by=age",
+   "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+   "/nba/players/2544"
+  ],
+  "reads": [
+   "nba_stats/player_stats_advanced",
+   "nba/player_impact"
+  ],
+  "sources": [
+   "static/nba-age-norms.json, from our published season stats and ratings"
+  ],
+  "requires": [
+   "bball-career-chart"
+  ],
+  "prs": [
+   1314
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/player_stats_advanced",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-01T22:25:46.950615+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-01T22:09:49.303455+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "loads": [
+    {
+     "route": "/nba/players/compare?ids=2544&career=bpm&by=age",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/compare?ids=2544&career=bpm&by=age",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/2544",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/players/2544",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/players/compare?ids=201939,203999&career=rapm&by=age: CLS 0.008, LCP 2619 ms; /nba/players/2544: CLS 0.008, LCP 2780 ms",
+   "routes": [
+    {
+     "route": "/nba/players/compare?ids=2544&career=bpm&by=age",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2315.7916,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2618.8856,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/players/2544",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2779.57875,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007085245896815331,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1314
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2027-01-02T16:33:51.339Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/compare?ids=2544&career=bpm&by=age",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-compare_ids_2544_career_bpm_by_age/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=2544&career=bpm&by=age",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-compare_ids_2544_career_bpm_by_age/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=2544&career=bpm&by=age",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-compare_ids_2544_career_bpm_by_age/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=2544&career=bpm&by=age",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-compare_ids_2544_career_bpm_by_age/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-compare_ids_201939_203999_career_rapm_by_age/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-compare_ids_201939_203999_career_rapm_by_age/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-compare_ids_201939_203999_career_rapm_by_age/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/compare?ids=201939,203999&career=rapm&by=age",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-compare_ids_201939_203999_career_rapm_by_age/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/2544",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-2544/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/2544",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-2544/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/2544",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-2544/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/2544",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-2544/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "85ab79e8969fdfae981a46d78412040d445d4368c611b88f95b54c509ea5e81b"
+}

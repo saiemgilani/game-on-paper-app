@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nfl/year/2025/teams/position-defense": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nfl/year/2012/teams/position-defense": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "nfl-defense-vs-position",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 \"All three + Drive Efficiency\"), Plus pages while 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team, postseason included). 'nfl-deserved-wins': /nfl/year/<y>/teams/deserved-wins from nfl.team_summaries' Paper Index columns, 2008 on (wins are deserved_wins + luck_wins; resources/sdv.ts retrieveDeservedWins). 'nfl-drive-efficiency': /nfl/year/<y>/teams/drive-efficiency, points per drive (nfl.team_tendencies) and drives and strength faced (nfl.team_summaries), without the opponent-adjusted drive rating the NFL does not publish yet. 'nfl-disagreed-results': the NFL week page's \"Where the numbers disagreed\" (components/schedule/DisagreedResults.astro) from nfl.paper_index_games, 2008 on; free on the week page as the college section is.",
  "manifest": {
@@ -92,8 +92,8 @@
    "routes": [
     {
      "route": "/nfl/year/2025/teams/position-defense",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2456.2839000000004,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2419.2001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -103,13 +103,13 @@
     },
     {
      "route": "/nfl/year/2012/teams/position-defense",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2325.6666,
+     "cls": 0.007632172224581973,
+     "lcp_ms": 2418.05065,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -127,8 +127,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -139,7 +139,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

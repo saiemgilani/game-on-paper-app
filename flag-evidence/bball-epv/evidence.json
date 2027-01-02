@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/mbb/game/401920536": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "bball-epv",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "BB-G26's EPV box: on /<league>/game/[id] for a final from 2021-22 on, each side's EPV added with the ball and allowed and each player's EPV added on their own events and on-court EPV +/- (sdv-db's epv_player_games / epv_team_games, BB-D24), then the ten biggest plays (epv_plays). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.",
  "manifest": {
@@ -64,7 +64,7 @@
      "read": "nba_stats/epv_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:01:14.198286+00:00",
+     "ingested_at": "2027-01-02T16:01:48.669005+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -72,7 +72,7 @@
      "read": "nba_stats/epv_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:01:14.569120+00:00",
+     "ingested_at": "2027-01-02T16:01:49.090132+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -80,7 +80,7 @@
      "read": "nba_stats/epv_plays",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:01:14.008209+00:00",
+     "ingested_at": "2027-01-02T16:01:48.462603+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -128,7 +128,7 @@
      "read": "mbb/epv_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:02:24.755872+00:00",
+     "ingested_at": "2027-01-02T17:04:11.168534+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -136,7 +136,7 @@
      "read": "mbb/epv_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:02:25.732701+00:00",
+     "ingested_at": "2027-01-02T17:04:12.301361+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -144,7 +144,7 @@
      "read": "mbb/epv_plays",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:02:24.189987+00:00",
+     "ingested_at": "2027-01-02T17:04:10.540574+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -160,7 +160,7 @@
      "read": "wbb/epv_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:04:31.850373+00:00",
+     "ingested_at": "2027-01-02T17:07:05.844405+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -168,7 +168,7 @@
      "read": "wbb/epv_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:04:32.834420+00:00",
+     "ingested_at": "2027-01-02T17:07:06.939487+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -176,7 +176,7 @@
      "read": "wbb/epv_plays",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:04:31.276767+00:00",
+     "ingested_at": "2027-01-02T17:07:05.179133+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -184,7 +184,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-02T03:09:40.630771+00:00",
+     "ingested_at": "2027-01-02T07:37:45.469888+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -257,7 +257,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -272,12 +272,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -294,12 +288,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ],
      "ok": true,
      "problems": []
     }
@@ -307,28 +295,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3208 ms; /mbb/game/401920536: CLS 0.008, LCP 3134 ms",
+   "reason": "/nba/game/401909088: CLS 0.008, LCP 3378 ms; /mbb/game/401920536: CLS 0.008, LCP 3129 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 3207.6321000000007,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3377.7797499999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0.007610212753766805,
-     "lcp_ms": 3134.442,
+     "lcp_ms": 3129.1542500000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.007085245896815331,
      "status": "warn"
     }
    ]
@@ -350,8 +338,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -362,12 +350,13 @@
     1105,
     1138,
     1149,
-    1223
+    1223,
+    1316
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
@@ -425,5 +414,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "9570f8ee526f51bc72e35633d68cb85dc6e1333e8699f2f1bbf20a733d0fab63"
+ "verdict_digest": "b0e50947ae6dc5838fbe43fec27a2bbfc8f53514c996941e11eae9d5815372cc"
 }

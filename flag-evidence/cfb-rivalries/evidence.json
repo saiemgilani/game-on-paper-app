@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/rivalries": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/rivalries?sort=close": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "cfb-rivalries",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "ACC-2026-0616: College rivalries (/rivalries): the named and trophy games, who won last, the current run and the record since 2001, each opening the series page.",
  "manifest": {
@@ -86,24 +86,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/rivalries: CLS 0.008, LCP 2569 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/rivalries",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2568.7001249999994,
+     "lcp_ms": 2300.73625,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
     },
     {
      "route": "/rivalries?sort=close",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2404.5681749999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2373.6348000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -120,8 +120,8 @@
    "naming": [],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -132,7 +132,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
@@ -190,5 +190,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "0b047aafbd27cf58b609be1b1d626d625e75e21c062dfe25f3f784a089ba620e"
+ "verdict_digest": "42701140fe8b816f5a970fc625c59932c1b3f25f9cde54c6f8f93dad121d6e8f"
 }

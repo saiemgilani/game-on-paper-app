@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/honors": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/honors?award=all-america": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "cfb-honors",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "ACC-2026-0605: the national awards' winners and the consensus All-America teams by year and by school, from the NCAA record book (/honors, utils/honors.ts, static/cfb-honors.json). Off: a 404.",
  "manifest": {
@@ -78,30 +78,30 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/honors?award=all-america: CLS 0.008, LCP 2508 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/honors",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2234.788675,
+     "lcp_ms": 2314.2203999999997,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/honors?award=all-america",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2453.3999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
      "status": "pass"
-    },
-    {
-     "route": "/honors?award=all-america",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2508.174500000001,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
     }
    ]
   },
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
@@ -187,5 +187,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "7e73b488de16492fdd996448c1de05cbb3424c2cc9ba6af76d1663abb1f80a3f"
+ "verdict_digest": "4127a5e265860e4074ff13f46c80117e993f7113242262d1b9dbf5fa3b73fb92"
 }

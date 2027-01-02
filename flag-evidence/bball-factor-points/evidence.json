@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/team/1610612751?season=2027": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nba/team/1610612750?season=2026&basis=points#lineups": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "bball-factor-points",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
  "manifest": {
@@ -54,7 +54,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:00:07.954604+00:00",
+     "ingested_at": "2027-01-02T16:00:18.875867+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:00:33.449877+00:00",
+     "ingested_at": "2027-01-02T16:00:50.332689+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:02:40.587826+00:00",
+     "ingested_at": "2027-01-02T16:03:47.707330+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -94,7 +94,7 @@
      "read": "mbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:03:52.042722+00:00",
+     "ingested_at": "2027-01-02T16:05:21.855843+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +102,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:07:55.810809+00:00",
+     "ingested_at": "2027-01-02T16:10:14.463438+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "wbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:08:57.269992+00:00",
+     "ingested_at": "2027-01-02T16:11:43.277847+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -181,12 +181,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.008, LCP 3045 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.008, LCP 3485 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.062, LCP 3174 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.008, LCP 3486 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 3045.1269999999995,
+     "cls": 0.06228822004416777,
+     "lcp_ms": 3174.1042999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -196,13 +196,13 @@
     },
     {
      "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 3485.1555999999996,
+     "cls": 0.007551205522629171,
+     "lcp_ms": 3485.6364000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -218,8 +218,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -228,12 +228,13 @@
     500,
     503,
     596,
-    613
+    613,
+    1324
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
@@ -291,5 +292,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "02657781c99925283bc0569256e2d3bacecdc4bc89b5ea31df673352fe3310b5"
+ "verdict_digest": "9fa1cef873227643c7477e63ebb05bc27b745c31303c4606a91af57dfb92b117"
 }

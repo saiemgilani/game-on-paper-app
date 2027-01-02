@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/leaders/teams": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/leaders/teams?view=programs&sort=EPAplay_def": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "team-leaders",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs), from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag is public; in preview it is reached by URL. Off: both pages are the site's 404. All-time and programs are Plus once 'gop-plus' is on. A season stays free with the selected Plus metrics and companion columns reserved for subscribers (utils/chartBuilder.ts isPlusTeamMetric).",
  "manifest": {
@@ -138,51 +138,51 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/leaders/teams?season=2025&sort=play_stuffed_off_rush: CLS 0.008, LCP 2559 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
    "routes": [
     {
      "route": "/leaders/teams",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2371.89575,
+     "lcp_ms": 2307.5656,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006791326916849669,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?view=programs&sort=EPAplay_def",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2269.5356,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2339.2880000000005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2558.83725,
+     "lcp_ms": 2337.8702,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/leaders/teams?season=2025&sort=play_stuffed_off_rush",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2329.6888999999996,
+     "lcp_ms": 2186.8379999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
@@ -218,8 +218,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
@@ -341,5 +341,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "a9893021a567a43cd9411d1b47bf52a257411b2a666d8a26007dd39af0338ffc"
+ "verdict_digest": "0d497dd6b2a0222e04530e1913c9ba44f517435ba70cdbb8746e965676f6e700"
 }

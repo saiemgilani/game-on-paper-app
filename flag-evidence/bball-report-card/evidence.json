@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nba/players/1629008?season=2026": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "bball-report-card",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "The basketball player pages' report card: a letter grade for each skill the page already ranks the player on (finishing, shooting, play types, impact), read from the panels under it (components/nba/PlayerReportCard.astro, utils/reportCard.ts; ACC-2026-0501). Off: the page is unchanged.",
  "manifest": {
@@ -107,12 +107,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2761 ms; /nba/players/1629008?season=2026: CLS 0.008, LCP 2821 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2753 ms; /nba/players/1629008?season=2026: CLS 0.008, LCP 2804 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2760.6056,
+     "lcp_ms": 2753.0819999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -122,8 +122,8 @@
     },
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2821.1999999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2803.551,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -147,8 +147,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

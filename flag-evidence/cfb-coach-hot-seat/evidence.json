@@ -1,0 +1,225 @@
+{
+ "servedVersions": {
+  "/head-coaches/hot-seat": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/head-coaches/hot-seat?season=2025": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ]
+ },
+ "flag": "cfb-coach-hot-seat",
+ "generated_at": "2027-01-02T16:33:51.339Z",
+ "base": "https://gameonpaper.com",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+ "method": "production-preview",
+ "summary": "ACC-2026-0725: the college hot seat (/head-coaches/hot-seat): how often a coach with these results was gone a year later, with the points each part of the score adds and, for a past season, who was (utils/coachSeat.ts, static/coach-hot-seat.json). Results only, no news. Off: a 404. Once Plus opens, the page is Plus's whole, as the coach pages beside it are.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/head-coaches/hot-seat",
+   "/head-coaches/hot-seat?season=2025"
+  ],
+  "reads": [
+   "cfb/head_coach_stints",
+   "cfb/schedule",
+   "cfb/team_talent",
+   "cfb/team_summaries"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1314
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/head_coach_stints",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-02T07:00:56.782133+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-01T15:03:15.625695+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_talent",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-01T15:03:22.373456+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-01T15:03:20.095033+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/head-coaches/hot-seat",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/head-coaches/hot-seat",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/head-coaches/hot-seat?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/head-coaches/hot-seat?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/head-coaches/hot-seat?season=2025: CLS 0.008, LCP 2616 ms",
+   "routes": [
+    {
+     "route": "/head-coaches/hot-seat",
+     "cls": 0,
+     "lcp_ms": 2415.6225000000004,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/head-coaches/hot-seat?season=2025",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2615.5119999999993,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1314
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2027-01-02T16:33:51.339Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/head-coaches/hot-seat",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/head-coaches-hot-seat/preview-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/hot-seat",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/head-coaches-hot-seat/preview-desktop.jpg"
+    },
+    {
+     "route": "/head-coaches/hot-seat",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/head-coaches-hot-seat/public-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/hot-seat",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/head-coaches-hot-seat/public-desktop.jpg"
+    },
+    {
+     "route": "/head-coaches/hot-seat?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/head-coaches-hot-seat_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/hot-seat?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/head-coaches-hot-seat_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/head-coaches/hot-seat?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/head-coaches-hot-seat_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/head-coaches/hot-seat?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/head-coaches-hot-seat_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "d05314184645fc47fbd96d79adb14b9de807175385e68bd328576acaf55a306e"
+}

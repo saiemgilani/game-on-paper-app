@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/players/5197065?season=2025": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nfl/players/3117251?season=2025": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "player-profile-tiles",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro): his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's. Once Plus opens, the panel is Plus's.",
  "manifest": {
@@ -132,29 +132,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/players/5197065?season=2025: CLS 0.008, LCP 2719 ms; /nfl/players/3117251?season=2025: CLS 0.008, LCP 2717 ms",
+   "reason": "/players/5197065?season=2025: CLS 0.008, LCP 2576 ms",
    "routes": [
     {
      "route": "/players/5197065?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2718.7036,
+     "lcp_ms": 2575.8790499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.000766341035259074,
      "status": "warn"
     },
     {
      "route": "/nfl/players/3117251?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2716.51425,
+     "lcp_ms": 2460.5965669677735,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -172,8 +172,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -185,7 +185,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

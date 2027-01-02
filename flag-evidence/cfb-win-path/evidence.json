@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/team/61/wins": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/team/84/wins?season=2025": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "cfb-win-path",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "ACC-2026-0553: a college team's wins through a season against its preseason and pregame chances, and its deserved wins (Plus) (/team/<id>/wins, utils/winPath.ts), linked from the team page and the season review. Off: a 404 and no link.",
  "manifest": {
@@ -118,19 +118,19 @@
    "routes": [
     {
      "route": "/team/61/wins",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2386.3621999999996,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2006.0669500000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/team/84/wins?season=2025",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2312.6949999999997,
+     "lcp_ms": 2328.8594000000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -154,8 +154,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

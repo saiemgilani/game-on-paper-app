@@ -1,0 +1,323 @@
+{
+ "servedVersions": {
+  "/tendencies": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/tendencies?season=2025&team=251": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/nfl/tendencies": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/nfl/tendencies?season=2025&view=defense&stat=pass": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ]
+ },
+ "flag": "football-weekly-tendencies",
+ "generated_at": "2027-01-02T16:33:51.339Z",
+ "base": "https://gameonpaper.com",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+ "method": "production-preview",
+ "summary": "ACC-2026-0725: weekly tendencies (/tendencies and /nfl/tendencies): a stat for every team in every week, offense or defense, with the season, the last three games and the change between them, and one team's games with every stat (utils/weeklyTendencies.ts). Off: a 404 and no menu entry.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/tendencies",
+   "/tendencies?season=2025&team=251",
+   "/nfl/tendencies",
+   "/nfl/tendencies?season=2025&view=defense&stat=pass"
+  ],
+  "reads": [
+   "cfb/adv_team_gamelog",
+   "cfb/team_summaries",
+   "nfl/adv_team"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   1314
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/adv_team_gamelog",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-01T15:01:16.234597+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-01T15:03:20.095033+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/adv_team",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-02T04:30:24.733419+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/tendencies",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/tendencies",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/tendencies?season=2025&team=251",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/tendencies?season=2025&team=251",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/tendencies",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/tendencies",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/tendencies?season=2025&view=defense&stat=pass",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nfl/tendencies?season=2025&view=defense&stat=pass",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/tendencies?season=2025&view=defense&stat=pass: CLS 0.008, LCP 2627 ms",
+   "routes": [
+    {
+     "route": "/tendencies",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2330.3184999999994,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    },
+    {
+     "route": "/tendencies?season=2025&team=251",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2357.7184999999995,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/tendencies",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2446.199,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/tendencies?season=2025&view=defense&stat=pass",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2627.4881,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006774581159553631,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "warn",
+   "reason": "no test names it",
+   "covering": [],
+   "naming": [],
+   "main": {
+    "conclusion": "success",
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1314
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2027-01-02T16:33:51.339Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/tendencies",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/tendencies/preview-mobile.jpg"
+    },
+    {
+     "route": "/tendencies",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/tendencies/preview-desktop.jpg"
+    },
+    {
+     "route": "/tendencies",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/tendencies/public-mobile.jpg"
+    },
+    {
+     "route": "/tendencies",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/tendencies/public-desktop.jpg"
+    },
+    {
+     "route": "/tendencies?season=2025&team=251",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/tendencies_season_2025_team_251/preview-mobile.jpg"
+    },
+    {
+     "route": "/tendencies?season=2025&team=251",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/tendencies_season_2025_team_251/preview-desktop.jpg"
+    },
+    {
+     "route": "/tendencies?season=2025&team=251",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/tendencies_season_2025_team_251/public-mobile.jpg"
+    },
+    {
+     "route": "/tendencies?season=2025&team=251",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/tendencies_season_2025_team_251/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/tendencies",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-tendencies/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/tendencies",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-tendencies/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/tendencies",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-tendencies/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/tendencies",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-tendencies/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/tendencies?season=2025&view=defense&stat=pass",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-tendencies_season_2025_view_defense_stat_pass/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/tendencies?season=2025&view=defense&stat=pass",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-tendencies_season_2025_view_defense_stat_pass/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/tendencies?season=2025&view=defense&stat=pass",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-tendencies_season_2025_view_defense_stat_pass/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/tendencies?season=2025&view=defense&stat=pass",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-tendencies_season_2025_view_defense_stat_pass/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "fa57afb9174c8b0a1c9d439d7e87b06b488bd79d793ad7f9d101905ae4cfe43b"
+}

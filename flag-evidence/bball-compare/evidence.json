@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/compare?ids=1629008,1641730&season=2026": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nba/players/1629029?season=2027": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "bball-compare",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "Basketball player compare (BB-G13) inside each league's flag: /<league>/players/compare?ids=a,b&season=N, football's compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is today's, byte for byte.",
  "manifest": {
@@ -144,23 +144,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2761 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2753 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2457.7008,
+     "lcp_ms": 2368.0119999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2760.6056,
+     "lcp_ms": 2753.0819999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -193,8 +193,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -206,12 +206,13 @@
     596,
     613,
     796,
-    1019
+    1019,
+    1314
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
@@ -269,5 +270,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "70ebb3a991a206783154d61434dbd8fb46b6fae6f880b0edb6a8e6eb67f0ed40"
+ "verdict_digest": "b5e5a063bfea2b13c56113a1c888e3eb543bc4ad1c9e98bb5c6d2ac7378373b2"
 }

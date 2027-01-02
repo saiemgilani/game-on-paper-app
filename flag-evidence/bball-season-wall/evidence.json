@@ -1,0 +1,287 @@
+{
+ "servedVersions": {
+  "/nba/teams/wall?season=2026": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/nba/teams/wall?team=1610612760&season=2026": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/wnba/teams/wall?season=2026": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ]
+ },
+ "flag": "bball-season-wall",
+ "generated_at": "2027-01-02T16:33:51.339Z",
+ "base": "https://gameonpaper.com",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+ "method": "production-preview",
+ "summary": "The season wall (ACC-2026-0715), /<league>/teams/wall?team=: every game of a team's season as a row and every minute as a cell, colored by how far ahead or behind the team was (sdv-db game_margins; until it is loaded, one saved season of each pro league), with an average row; without ?team=, every NBA or WNBA team's season, small. The team page and the menu link it. Off: the site's 404 and no link.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/teams/wall?season=2026",
+   "/nba/teams/wall?team=1610612760&season=2026",
+   "/wnba/teams/wall?season=2026"
+  ],
+  "reads": [
+   "nba/schedule",
+   "wnba/schedule",
+   "mbb/schedule",
+   "wbb/schedule"
+  ],
+  "sources": [
+   "static/nba-season-wall.json and static/wnba-season-wall.json, built from the public espn_nba_pbp and espn_wnba_pbp releases"
+  ],
+  "prs": [
+   1316
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-01T15:10:07.441826+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-02T00:16:49.084088+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-01T15:08:56.008794+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-01T15:30:45.653790+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nba/teams/wall?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/wall?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/wall?team=1610612760&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/teams/wall?team=1610612760&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/teams/wall?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/wnba/teams/wall?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/teams/wall?season=2026: CLS 0.008, LCP 2902 ms",
+   "routes": [
+    {
+     "route": "/nba/teams/wall?season=2026",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2901.615,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/teams/wall?team=1610612760&season=2026",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2327.0329999999994,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/teams/wall?season=2026",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2447.35125,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/lineupFinder.test.ts",
+    "astro/test/seasonWall.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/lineupFinder.test.ts",
+    "astro/test/seasonWall.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1316
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2027-01-02T16:33:51.339Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/teams/wall?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-wall_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/wall?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-wall_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/wall?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-wall_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/wall?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-wall_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/wall?team=1610612760&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-teams-wall_team_1610612760_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/wall?team=1610612760&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-teams-wall_team_1610612760_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/teams/wall?team=1610612760&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-teams-wall_team_1610612760_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/teams/wall?team=1610612760&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-teams-wall_team_1610612760_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/teams/wall?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-teams-wall_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/teams/wall?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-teams-wall_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/teams/wall?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-teams-wall_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/teams/wall?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-teams-wall_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "89a0fadd25a65a952b976f2d22f92e7835e3def3465f88002d24cd625127b02a"
+}

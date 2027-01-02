@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nba/teams": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "nba",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -197,31 +197,31 @@
    "routes": [
     {
      "route": "/nba",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2153.1315,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/teams",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2175.6982,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 1888.3570499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
      "status": "pass"
+    },
+    {
+     "route": "/nba/teams",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2188.46,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "160 tests turn it on",
+   "reason": "162 tests turn it on",
    "covering": [
     "astro/test/adjustedBreakdowns.test.ts",
     "astro/test/adminAccess.test.ts",
@@ -261,6 +261,7 @@
     "astro/test/gamePageFlagRoots.test.ts",
     "astro/test/gameShooting.test.ts",
     "astro/test/gameSituations.test.ts",
+    "astro/test/gameStretch.test.ts",
     "astro/test/garbageFree.test.ts",
     "astro/test/garbageTime.test.ts",
     "astro/test/glossaryBySport.test.ts",
@@ -331,6 +332,7 @@
     "astro/test/search.test.ts",
     "astro/test/seasonFinder.test.ts",
     "astro/test/seasonFinderAnswer.test.ts",
+    "astro/test/seasonWall.test.ts",
     "astro/test/seriesCard.test.ts",
     "astro/test/settledBeforeEspn.test.ts",
     "astro/test/shiftChart.test.ts",
@@ -439,6 +441,7 @@
     "astro/test/gameShooting.test.ts",
     "astro/test/gameSituations.test.ts",
     "astro/test/gameStoryRead.test.ts",
+    "astro/test/gameStretch.test.ts",
     "astro/test/garbageFree.test.ts",
     "astro/test/garbageTime.test.ts",
     "astro/test/glossaryBySport.test.ts",
@@ -530,6 +533,7 @@
     "astro/test/search.test.ts",
     "astro/test/seasonFinder.test.ts",
     "astro/test/seasonFinderAnswer.test.ts",
+    "astro/test/seasonWall.test.ts",
     "astro/test/seriesCard.test.ts",
     "astro/test/seriesHistory.test.ts",
     "astro/test/settledBeforeEspn.test.ts",
@@ -645,8 +649,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -661,7 +665,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

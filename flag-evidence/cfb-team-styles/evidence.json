@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/styles": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/styles?view=tempo": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/styles?view=style": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "cfb-team-styles",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "Offense styles (/styles): each offense on its opening drives of a half against the rest of them, its pace in close games with the defenses it faced taken out, and its style in five numbers with the closest teams (utils/teamStyles.ts). Off: a 404. Once Plus opens, the first five teams stay free, and the rest are Plus's.",
  "manifest": {
@@ -124,40 +124,40 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/styles: CLS 0.008, LCP 2573 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/styles",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2573.1479500000005,
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2445.0865999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/styles?view=tempo",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2451.2611500000003,
+     "lcp_ms": 2403.7079999999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/styles?view=style",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2388.2484999999997,
+     "lcp_ms": 2318.2284499999996,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     }
    ]
@@ -175,8 +175,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -187,7 +187,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
@@ -269,5 +269,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "cbcf0b4a0fc39487f772cf824d738958fee9a1812dee0465b0146206dcfd681d"
+ "verdict_digest": "e4d3e26968e587c5ebc47a7a88c8b1cdcf0a0561f46af5bd994e926cb979d2c6"
 }

@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/nba": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/wnba": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/mbb": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/wbb": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "bball-hub",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
  "manifest": {
@@ -195,19 +195,8 @@
    "routes": [
     {
      "route": "/nba",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2153.1315,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/wnba",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2201.5484000000006,
+     "lcp_ms": 1888.3570499999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -216,9 +205,20 @@
      "status": "pass"
     },
     {
+     "route": "/wnba",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2171.0244000000002,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.007085245896815331,
+     "status": "pass"
+    },
+    {
      "route": "/mbb",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2324.999,
+     "lcp_ms": 2152.6533,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -229,7 +229,7 @@
     {
      "route": "/wbb",
      "cls": 0.007610212753766805,
-     "lcp_ms": 1974.2,
+     "lcp_ms": 1861.3342499999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -267,8 +267,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -281,7 +281,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",

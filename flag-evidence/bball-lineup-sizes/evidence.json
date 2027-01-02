@@ -1,0 +1,509 @@
+{
+ "servedVersions": {
+  "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/mbb/lineups/find?team=150&season=2026&unit=3": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/nba/team/1610612738?season=2026&unit=4#lineups": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ],
+  "/nba/leaderboards?season=2026&board=lineups&unit=4": [
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
+  ]
+ },
+ "flag": "bball-lineup-sizes",
+ "generated_at": "2027-01-02T16:33:51.339Z",
+ "base": "https://gameonpaper.com",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+ "method": "production-preview",
+ "summary": "Groups of 4, 3 and 2 (ACC-2026-0463). On the lineup finder (inside 'bball-lineup-finder') ?unit= lists the groups inside the open combination's fives, added up on the page under every filter, with no read of its own. On the team page's Lineups tab and the lineups leaderboard it adds the four-man size, offered only for a season whose lineup_seasons has those rows (one more read asks). Off: fives in the finder; 5, 3 and 2 elsewhere.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+   "/mbb/lineups/find?team=150&season=2026&unit=3",
+   "/nba/team/1610612738?season=2026&unit=4#lineups",
+   "/nba/leaderboards?season=2026&board=lineups&unit=4"
+  ],
+  "reads": [
+   "nba_stats/game_lineups_used",
+   "nba_stats/team_strength",
+   "nba_stats/lineup_seasons",
+   "wnba_stats/game_lineups_used",
+   "wnba_stats/team_strength",
+   "wnba_stats/lineup_seasons",
+   "mbb/game_lineups_used",
+   "mbb/team_strength",
+   "mbb/lineup_seasons",
+   "wbb/game_lineups_used",
+   "wbb/team_strength",
+   "wbb/lineup_seasons",
+   "nba_stats/shot_player_games",
+   "nba_stats/shot_season_players",
+   "wnba_stats/shot_player_games",
+   "wnba_stats/shot_season_players",
+   "mbb/ncaa_player_box",
+   "wbb/ncaa_player_box"
+  ],
+  "prs": [
+   1324
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "18 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/game_lineups_used",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:00:45.935664+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:00:20.155864+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:00:50.332689+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/game_lineups_used",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-31T16:02:23.533978+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/team_strength",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-31T16:02:17.238097+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/lineup_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-31T16:02:25.592228+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_lineups_used",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:04:44.404486+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:03:58.291719+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:05:21.855843+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_lineups_used",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:11:07.041387+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:10:25.246236+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/lineup_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T16:11:43.277847+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T07:30:09.524085+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-02T07:26:31.075395+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/shot_player_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-02T07:30:47.023415+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/shot_season_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2027-01-02T07:30:44.719542+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-01T21:27:35.027250+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2027-01-01T23:51:16.738966+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba/team/1610612738?season=2026&unit=4#lineups @ mobile: no [data-flag=\"bball-lineup-sizes\"]; /nba/team/1610612738?season=2026&unit=4#lineups @ desktop: no [data-flag=\"bball-lineup-sizes\"]; /nba/leaderboards?season=2026&board=lineups&unit=4 @ mobile: no [data-flag=\"bball-lineup-sizes\"]; /nba/leaderboards?season=2026&board=lineups&unit=4 @ desktop: no [data-flag=\"bball-lineup-sizes\"]",
+   "loads": [
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/lineups/find?team=150&season=2026&unit=3",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/mbb/lineups/find?team=150&season=2026&unit=3",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "ok": true,
+     "problems": []
+    },
+    {
+     "route": "/nba/team/1610612738?season=2026&unit=4#lineups",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "root_retry": {
+      "missing": [
+       "bball-lineup-sizes"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lineup-sizes\"]"
+     ]
+    },
+    {
+     "route": "/nba/team/1610612738?season=2026&unit=4#lineups",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ],
+     "root_retry": {
+      "missing": [
+       "bball-lineup-sizes"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lineup-sizes\"]"
+     ]
+    },
+    {
+     "route": "/nba/leaderboards?season=2026&board=lineups&unit=4",
+     "device": "mobile",
+     "http": 200,
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-lineup-sizes"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lineup-sizes\"]"
+     ]
+    },
+    {
+     "route": "/nba/leaderboards?season=2026&board=lineups&unit=4",
+     "device": "desktop",
+     "http": 200,
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-lineup-sizes"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lineup-sizes\"]"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/team/1610612738?season=2026&unit=4#lineups: CLS 0.008, LCP 3529 ms",
+   "routes": [
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2433.5579999999995,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/lineups/find?team=150&season=2026&unit=3",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2432.192,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006791326916849669,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2026&unit=4#lineups",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3529.4067575679546,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/leaderboards?season=2026&board=lineups&unit=4",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2336.7232500000005,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006457011774082124,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/lineupFinder.test.ts",
+    "astro/test/lineups.test.ts"
+   ],
+   "naming": [
+    "astro/test/leaderboardsV2.test.ts",
+    "astro/test/lineupFinder.test.ts",
+    "astro/test/lineups.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    1324
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2027-01-02T16:33:51.339Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_players_1628369_unit_4/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_players_1628369_unit_4/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_players_1628369_unit_4/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-lineups-find_team_1610612738_season_2026_players_1628369_unit_4/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/lineups/find?team=150&season=2026&unit=3",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-lineups-find_team_150_season_2026_unit_3/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/lineups/find?team=150&season=2026&unit=3",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-lineups-find_team_150_season_2026_unit_3/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/lineups/find?team=150&season=2026&unit=3",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-lineups-find_team_150_season_2026_unit_3/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/lineups/find?team=150&season=2026&unit=3",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-lineups-find_team_150_season_2026_unit_3/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2026&unit=4#lineups",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612738_season_2026_unit_4_lineups/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2026&unit=4#lineups",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612738_season_2026_unit_4_lineups/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2026&unit=4#lineups",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612738_season_2026_unit_4_lineups/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612738?season=2026&unit=4#lineups",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612738_season_2026_unit_4_lineups/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2026&board=lineups&unit=4",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2026_board_lineups_unit_4/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2026&board=lineups&unit=4",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2026_board_lineups_unit_4/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2026&board=lineups&unit=4",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-leaderboards_season_2026_board_lineups_unit_4/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/leaderboards?season=2026&board=lineups&unit=4",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-leaderboards_season_2026_board_lineups_unit_4/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "171b410b1bbd3b778056834b94411776fc69185e363a1d61a47c8e454f2692cb"
+}

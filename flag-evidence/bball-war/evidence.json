@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/1629029?season=2027": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ],
   "/nba/players/1629008?season=2026": [
-   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
+   "4b58f0560ec19a8ce712d4acf78082d1f6be1b13-53323364434"
   ]
  },
  "flag": "bball-war",
- "generated_at": "2027-01-02T06:30:27.287Z",
+ "generated_at": "2027-01-02T16:33:51.339Z",
  "base": "https://gameonpaper.com",
- "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
+ "commit": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
  "method": "production-preview",
  "summary": "WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90% interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads \"Impact WAR\". Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -77,7 +77,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:01:15.684991+00:00",
+     "ingested_at": "2027-01-02T16:01:50.476490+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -85,7 +85,7 @@
      "read": "nba_stats/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:01:14.664448+00:00",
+     "ingested_at": "2027-01-02T16:01:49.194055+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -109,7 +109,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:05:13.251830+00:00",
+     "ingested_at": "2027-01-02T16:07:04.428844+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -117,7 +117,7 @@
      "read": "mbb/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:02:25.891857+00:00",
+     "ingested_at": "2027-01-02T17:04:12.484421+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -125,7 +125,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T16:10:10.467979+00:00",
+     "ingested_at": "2027-01-02T16:13:46.003463+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -133,7 +133,7 @@
      "read": "wbb/epv_player_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2027-01-01T17:04:32.968093+00:00",
+     "ingested_at": "2027-01-02T17:07:07.082227+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -216,12 +216,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2761 ms; /nba/players/1629008?season=2026: CLS 0.008, LCP 2821 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.008, LCP 2753 ms; /nba/players/1629008?season=2026: CLS 0.008, LCP 2804 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2760.6056,
+     "lcp_ms": 2753.0819999999994,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -231,8 +231,8 @@
     },
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2821.1999999999994,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2803.551,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -277,8 +277,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
+    "sha": "4b58f0560ec19a8ce712d4acf78082d1f6be1b13",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53323364343"
    }
   },
   "E6": {
@@ -292,7 +292,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-02T06:30:27.287Z"
+   "generated_at": "2027-01-02T16:33:51.339Z"
   },
   "E5": {
    "status": "n/a",
