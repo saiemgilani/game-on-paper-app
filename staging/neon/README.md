@@ -114,3 +114,30 @@ Use checkedJournal with the per-source issuer history captured before reading th
 ## Service credential rehearsal
 
 Run the adminAccounts test with the mocked secret store. Check named account sign-in and a distinct session signing key first. Inventory the Worker, deployment and scheduled jobs, pack builder, cache purges, journey and preview checks, and service clients outside the repository. In a separately approved window coordinate all consumers, verify the new service credential, old credential refusal and named-session continuity, then replace preview links and cookies. Keep time-limited access to a recovery procedure with a fresh replacement credential. Do not restore an exposed credential. No live rotation or preview distribution is part of this test.
+
+
+## Aggregate account inventory rehearsal
+
+Run `node --test inventory.test.mjs` here without credentials. The inventory function accepts
+invented, normalized observations in memory. It has no deployed entry point. Follow the example
+in that test for the input contract.
+
+- Capture an independent synthetic account roster, including free accounts and tombstones.
+  Supply the separate issuer history and paginated export described above.
+- Bind the roster, issuer pages, three copies and recovery observations to the same snapshot
+  and cutoff. Use Unix seconds for entitlement expiry and session invalidation (zero if absent).
+  Normalize each profile to its synthetic name, or an empty object for an erased account.
+- Compare legacy, candidate and restored accounts with the roster and each other. Supply each
+  copy's complete normalized grant journal separately from its observed access. Flattened
+  subscriptions alone cannot satisfy this check. Preserve cancellation history, scope,
+  parent linkage, UTC export day and count, and the session invalidation watermark.
+- For each modeled environment use opaque fixture labels for the project, operator, Worker,
+  billing, service and signer identities. Never pass credentials or actual identifiers.
+  Simulate a fenced writer, automatic transfer between distinct writers and zones, an
+  independent restore, client reconnection, verified write and no delivery backlog.
+
+The report contains counts and fixed blocker names. Unexpected paid counts are roster
+members with observed access and no active issuer-backed seat. Missing or extra accounts,
+changed tiers and other mismatches also block. Check counts independently, since a single
+account can contribute to several categories. A synthetic pass never authorizes traffic.
+This cannot verify provider exports, live access bindings or an actual failover.
