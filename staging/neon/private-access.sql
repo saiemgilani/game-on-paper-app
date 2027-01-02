@@ -22,16 +22,14 @@ revoke all on gop_stage.private_lease from public, gop_route_reader;
 
 -- Use the queue-aware read under the same locks. Return no billing records,
 -- customer profile, raw entitlement, account identifier or quota history.
-create function gop_stage.private_access(batch uuid, actor text, enrollment uuid, issued_s bigint)
-returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
-declare
-    result jsonb;
+create function gop_stage.lock_private_session(batch uuid, actor text, enrollment uuid, issued_s bigint)
+returns boolean language plpgsql security definer set search_path=pg_catalog as $$
 begin
     -- Erasure locks the account before retiring its lease. Take locks in
     -- that same order and recheck the lease after any wait.
     if not exists(select from gop_stage.private_lease l
         where l.batch=$1 and l.actor=$2 and l.enrollment=$3)
-        then return '{"status":403}'; end if;
+        then return false; end if;
     perform 1 from gop_stage.runs where id=$1 for share;
     perform 1 from gop_stage.accounts where run=$1 and subject=$2 for update;
     perform 1 from gop_stage.private_lease l
@@ -43,7 +41,17 @@ begin
       and l.started=pg_postmaster_start_time()
       and clock_timestamp() >= l.issued and clock_timestamp() < l.issued+interval '15 minutes'
       for share;
-    if not found then return '{"status":403}'; end if;
+    if not found then return false; end if;
+    return true;
+end $$;
+revoke all on function gop_stage.lock_private_session(uuid,text,uuid,bigint) from public;
+
+create function gop_stage.private_access(batch uuid, actor text, enrollment uuid, issued_s bigint)
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
+declare
+    result jsonb;
+begin
+    if not gop_stage.lock_private_session($1,$2,$3,$4) then return '{"status":403}'; end if;
     result := gop_stage.request(batch,actor,'read','{}');
     if result->>'status' = '200' then
         return jsonb_build_object('status',200,'tier',result->'entitlement'->'tier');

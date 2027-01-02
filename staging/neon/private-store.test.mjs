@@ -58,7 +58,7 @@ test('private pool requires trial DNS, trusted CA and separate roles', async () 
         assert.throws(() => privatePool('gop_worker11', 'fixture', { ...env, ...bad }));
     }
     assert.throws(() => privatePool('admin', 'fixture', env));
-    for (const user of ['gop_worker11', 'gop_billing11']) {
+    for (const user of ['gop_session11', 'gop_worker11', 'gop_billing11']) {
         const pool = privatePool(user, 'fixture', env);
         assert.equal(pool.options.database, 'gop_synthetic_ha');
         assert.equal(pool.options.user, user);
