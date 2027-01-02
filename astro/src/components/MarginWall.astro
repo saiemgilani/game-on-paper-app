@@ -1,0 +1,80 @@
+---
+import MarginBand from './MarginBand.astro';
+import { averages, sampleSeason } from '../utils/marginWall';
+
+interface Props { team: string | null }
+const { team } = Astro.props;
+const season = sampleSeason();
+const games = team ? season.get(team)! : [];
+const means = averages(games);
+const columns = Math.max(...[...season.values()].flat().map(g => g.values.length));
+const signed = (n: number) => (n > 0 ? '+' : '') + Number(n.toFixed(1));
+const record = (rows: typeof games) => {
+    const wins = rows.filter(g => g.points > g.allowed).length;
+    return wins + '–' + (rows.length - wins);
+};
+---
+<section data-flag="bball-margin-wall" aria-labelledby="margin-title" class="container py-3">
+    <strong class="text-uppercase small">Synthetic preview · Eight games per team</strong>
+    <h1 id="margin-title">{team ? team + ' · ' + record(games) : 'Game margins'}</h1>
+    <p>Each row is a game, oldest first. Each square shows the score margin at the end of a minute. Extra squares after minute 48 show overtime.</p>
+    <div class="legend mb-3">
+        <span><i class="me-1 behind"></i> Behind</span>
+        <span><i class="me-1 tied"></i> Tied</span>
+        <span><i class="me-1 ahead"></i> Ahead</span>
+        <span>Stronger shading at 5 and 12 points</span>
+    </div>
+    {team ? (
+        <>
+            <a href="?">All 30 teams</a>
+            <p class="mt-3">Open a game for each minute’s margin. Lead time includes partial minutes and excludes ties.</p>
+            {games.map((game, i) => (
+                <details class="py-2">
+                    <summary>
+                        <strong>Game {i + 1} · vs {game.opponent}</strong>
+                        <span> · {game.points > game.allowed ? 'W' : 'L'} {game.points}–{game.allowed}{game.overtimes ? ' OT' : ''} · Led {(100 * game.leadShare).toFixed(1)}%</span>
+                        <MarginBand columns={columns} rows={[game.values]} />
+                    </summary>
+                    <ol class="minutes mt-3">
+                        {game.values.map((v, j) => <li>{j + 1}′ <strong>{signed(v)}</strong></li>)}
+                    </ol>
+                </details>
+            ))}
+            <details class="py-2">
+                <summary><strong>Average margin</strong> · Games reaching each minute
+                    <MarginBand columns={columns} rows={[means.map(m => m.value)]} />
+                </summary>
+                <ol class="minutes mt-3">
+                    {means.map((m, i) => <li>{i + 1}′ <strong>{signed(m.value)}</strong> ({m.count})</li>)}
+                </ol>
+            </details>
+        </>
+    ) : (
+        <>
+            <p>Select a team for exact margins, results and averages.</p>
+            <div class="league">
+                {[...season].map(([name, rows]) => (
+                    <a href={'?team=' + name} class="p-2">
+                        <strong>{name}</strong> · {record(rows)}
+                        <MarginBand columns={columns} rows={rows.map(g => g.values)} />
+                    </a>
+                ))}
+            </div>
+        </>
+    )}
+</section>
+<style>
+    section { font-variant-numeric: tabular-nums; }
+    .legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+    i { display: inline-block; width: .85rem; height: .85rem;  }
+    .behind { background: var(--gop-ramp-0); }
+    .tied { background: var(--gop-masthead-text); }
+    .ahead { background: var(--gop-ramp-9); }
+    .league, .minutes { display: grid; gap: .75rem; }
+    .league { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+    .minutes { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); list-style: none; }
+    a, summary { line-height: 2; }
+    summary { cursor: pointer; }
+    summary:focus-visible, a:focus-visible { outline: 2px solid currentColor; }
+    details, .league a { border-bottom: 1px solid var(--gop-masthead-text); }
+</style>

@@ -590,6 +590,11 @@ export const basketball = {
     'bball-game-leaders': {
         leagues: BB, routes: [NBA_FINAL_2, MBB_FINAL], reads: games(['player_season_stats']), prs: [470],
     },
+    'bball-margin-wall': {
+        leagues: ['nba'], routes: ['/nba/margin-wall', '/nba/margin-wall?team=Amber'],
+        reads: [], sources: ['Invented scores for thirty example teams'], prs: [1315],
+        todo: 'Replace the sample collection only after final-score and game-flow checks. Keep private pending approval.',
+    },
     'bball-team-grid': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [...stats(['team_season_rates', 'team_game_possessions', 'situational_team_games']), ...games(['schedule_crosswalk'], PRO),
             ...stats(['ncaa_team_box'], COLLEGE)],

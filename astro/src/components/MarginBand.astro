@@ -1,0 +1,18 @@
+---
+interface Props { rows: number[][]; columns: number }
+const { rows, columns } = Astro.props;
+// Group squares by fill so the small multiples don't create thousands of DOM nodes.
+const fills = new Map<string, string[]>();
+rows.forEach((row, y) => row.forEach((value, x) => {
+    const strength = Math.abs(value) >= 12 ? 2 : Math.abs(value) >= 5 ? 1 : 0;
+    const color = value === 0 ? 'var(--gop-masthead-text)' :
+        value > 0 ? 'var(--gop-ramp-' + (7 + strength) + ')' : 'var(--gop-ramp-' + (2 - strength) + ')';
+    const cells = fills.get(color) ?? [];
+    cells.push('M' + (x * 10) + ' ' + (y * 10) + 'h9v9h-9Z');
+    fills.set(color, cells);
+}));
+---
+<svg viewBox={`0 0 ${columns * 10} ${rows.length * 10}`} width="100%" aria-hidden="true">
+    {[...fills].map(([color, cells]) => <path fill={color} d={cells.join('')} />)}
+</svg>
+<style>svg { display: block; }</style>

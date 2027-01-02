@@ -531,6 +531,8 @@ export const basketball = {
     // refetched strip waits that long, and a page opened during the game, or up to 5 hours after tip-off, is covered that
     // long with the score out of the tab's title (basketball/broadcastDelay.ts). Off: the game page is today's, byte for byte.
     'bball-broadcast-delay': 'preview',
+    // NBA minute-by-minute game margins. Synthetic preview only. No API reads.
+    'bball-margin-wall': 'preview',
     // BB-G32's team stats grid on /<league>/game/[id], live or final: the four factors and the team box in one panel, two
     // columns at lg; the better side tinted with the gap printed, sdv-py's counted possessions (BB-D31, the processor
     // only) beside the box estimate, each team's season rates under its game's (sdv-db team_season_rates, split all) and
