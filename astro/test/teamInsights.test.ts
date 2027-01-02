@@ -8,7 +8,7 @@ import { describe, expect, test } from 'vitest';
 import MostNeeded from '../src/components/nba/MostNeeded.astro';
 import NeutralCourt from '../src/components/nba/NeutralCourt.astro';
 import TeamWinProfile from '../src/components/nba/TeamWinProfile.astro';
-import { neededTeam, ranksWithout } from '../src/utils/mostNeeded';
+import { isNeededFile, neededTeam, ranksWithout, savedNeeded } from '../src/utils/mostNeeded';
 import { homeEdge, neutralResults } from '../src/utils/neutralCourt';
 import { scheduleRows } from '../src/utils/teamSeason';
 import { winProfile } from '../src/utils/winProfile';
@@ -92,11 +92,12 @@ describe('most needed', () => {
                 }
             }
         }
-        expect(await neededTeam(2025, TEX)).toBeUndefined();
-        expect(await neededTeam(2026, 999999)).toBeUndefined();
+        expect(isNeededFile(await savedNeeded())).toBe(true);
+        expect(neededTeam(saved, 2025, TEX)).toBeUndefined();
+        expect(neededTeam(saved, 2026, 999999)).toBeUndefined();
     });
     test("the rank without him, on the season's real ratings", async () => {
-        const t = (await neededTeam(2026, TEX))!, ranks = ranksWithout(F.strength, TEX, t)!;
+        const t = neededTeam(await savedNeeded(), 2026, TEX)!, ranks = ranksWithout(F.strength, TEX, t)!;
         expect(ranks.now).toBeGreaterThan(1);
         expect(ranksWithout(F.strength, 150, { ...t, players: [] })!.now).toBe(2); // Duke: adj_net_rtg_rank in the table (fixtures/team-strength-2026.json)
         expect(ranks.without).toHaveLength(t.players.length);

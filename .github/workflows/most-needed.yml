@@ -1,0 +1,131 @@
+# The men's college most needed players (ACC-2026-0724), rebuilt weekly in season on the newest games. The team pages read the file from this
+# repository's `mbb-most-needed` release (astro/src/resources/mostNeeded.ts), so new numbers need no deploy. sportsdataverse-py computes them from
+# its published stats.ncaa.org releases, which are refreshed nightly by about 8 AM ET; nothing is fitted or scraped here.
+# python/tools/check_most_needed.py stops a file that looks wrong, and then last week's stays.
+#
+# By hand: `dry_run` builds and checks only. `accept_changes` publishes a file whose numbers moved more than usual: read the red run's message first.
+# Undo: download an earlier run's `most-needed` artifact (kept 90 days) and upload it to the release; the pages, cached 6 hours, follow the same day.
+# For each season the later of it and the copy in the build (astro/src/static/mbb-most-needed.json) serves, so check that one's dates too.
+name: most-needed
+
+on:
+  schedule:
+    - cron: '40 13 * 12,1-4 2'  # Tuesdays from December to April, 8:40 AM ET (9:40 in summer time)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and check only, publish nothing'
+        type: boolean
+        default: false
+      accept_changes:
+        description: 'Publish although the numbers moved more than usual'
+        type: boolean
+        default: false
+
+concurrency:
+  group: most-needed
+
+permissions:
+  contents: read
+
+env:
+  TAG: mbb-most-needed
+  FILE: mbb-most-needed.json
+
+jobs:
+  build:
+    if: github.repository == 'saiemgilani/game-on-paper-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sportsdataverse/sportsdataverse-py
+          path: py
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --no-dev --python 3.13
+        working-directory: py
+      - name: Choose the seasons
+        run: |
+          # the one being played (November starts one) and the last finished one
+          read -r year month <<< "$(date -u '+%Y %-m')"
+          if (( month >= 11 )); then year=$((year + 1)); fi
+          echo "SEASON=$year" >> "$GITHUB_ENV"
+      - name: Download the published files
+        run: |
+          mkdir -p in/root in/espn
+          base=https://github.com/sportsdataverse/sportsdataverse-data/releases/download
+          # every season since 2012: a player's rating starts from the seasons before it
+          {
+            for season in $(seq 2012 "$SEASON"); do
+              for table in possessions player_box team_rosters schedule; do
+                echo "$base/ncaa_mbb_$table/ncaa_mbb_${table}_$season.parquet in/root/${table}_$season.parquet"
+              done
+            done
+            for season in $((SEASON - 1)) "$SEASON"; do
+              echo "$base/mbb_team_adjustment_ledger/mbb_team_adjustment_ledger_$season.parquet in/espn/ledger_$season.parquet"
+            done
+            echo "$base/mbb_groups/mbb_player_aliases.parquet in/aliases.parquet"
+          } | xargs -P 8 -L 1 sh -c 'curl -sSfL --retry 4 --retry-all-errors -o "$1" "$0"'
+      - name: Compute the losses
+        working-directory: py
+        run: >-
+          uv run --frozen --no-dev python -m tools.models.mbb_team_insights.needed
+          --dir ../in --seasons $((SEASON - 1)) "$SEASON" --out ../needed
+      - name: Build the file
+        run: |
+          mkdir -p out
+          py/.venv/bin/python app/python/tools/build_most_needed.py needed in/aliases.parquet --seasons $((SEASON - 1)) "$SEASON" --out "out/$FILE"
+      - name: Check it against the one that serves
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ACCEPT: ${{ inputs.accept_changes || false }}
+        run: |
+          previous=("app/astro/src/static/$FILE")
+          # a release without the file (the first run) is fine; any other failure to read it is not
+          if [ "$(gh api "repos/$REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\") | .assets[] | select(.name == \"$FILE\")] | length")" != 0 ]; then
+            gh release download "$TAG" -R "$REPO" -p "$FILE" -D serving
+            previous=("serving/$FILE" "${previous[@]}")  # first: on a tie the pages take the release's
+          fi
+          args=(--previous "${previous[@]}" --today "$(date -u +%F)")
+          if [ "$ACCEPT" = true ]; then args+=(--accept-changes); fi
+          py/.venv/bin/python app/python/tools/check_most_needed.py "out/$FILE" "${args[@]}" > report.txt || { cat report.txt; exit 1; }
+          tee -a "$GITHUB_STEP_SUMMARY" < report.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: most-needed
+          path: out
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # this job only: it runs no code but gh, on a file the build job checked
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: most-needed
+          path: out
+      - name: Upload it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "$TAG" -R "$REPO" > /dev/null 2>&1; then
+            # a prerelease, so it never shows as the site's latest release
+            gh release create "$TAG" -R "$REPO" --target main --prerelease --title 'Most needed players, men'\''s college' \
+              --notes 'Rebuilt weekly in season by the most-needed workflow. The men'\''s college team pages read it.'
+          fi
+          gh release upload "$TAG" "out/$FILE" -R "$REPO" --clobber
+          gh release download "$TAG" -R "$REPO" -p "$FILE" -D back
+          cmp "out/$FILE" "back/$FILE"
