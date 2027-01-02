@@ -342,3 +342,19 @@ restoring access. Stop writes and reconcile journals before recovery.
 Restore each archive separately and check every receipt and replay.
 Administration, CPU, disk, maintenance, provider recovery and failover
 remain shared. Split for independent recovery or performance requirements.
+
+### Check the empty destination before enabling any login
+
+Run check-dormant.sql inside a read-only transaction using an independently
+verified TLS connection to this product's empty account database. Confirm
+the provider project, cluster and private network before connecting. Run
+the companion check in the other product as well. Only one result row
+with all five values true passes. Missing evidence, unavailable metadata
+or an error means hold. The query checks the writer, database limits and
+public grants, six disabled role slots, and the absence of application
+relations. It does not create accounts or grant rollout authority.
+
+Use this check only before activation. After the first schema, data or
+login is introduced, require a separate active-state review. Check trusted
+sources, administrator access, backups and actual application bindings
+outside SQL. Never use a production credential in these tests.
