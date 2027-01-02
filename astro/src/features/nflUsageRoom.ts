@@ -5,6 +5,7 @@
  */
 import type { retrieveTeamSeasonUsage } from '../resources/sdv';
 import type { SeasonUsageRow } from '../utils/seasonTargetTree';
+import { isSimulated } from '../utils/viewAs';
 import { isFeatureEnabled } from '../utils/features';
 import { activeStoredEntitlement, hasPlus } from '../utils/pro';
 import { plusOk, plusRefused, plusRequired } from '../utils/plusApi';
@@ -16,7 +17,7 @@ const count = (value: number | null): value is number =>
 function splitIds(raw: string | null): string[] | null {
     if (!raw || raw.length > 416) return null;
     const ids = raw.split(',');
-    return ids.length <= 32 && ids.every(id => gameId.test(id)) ? ids : null;
+    return ids.length <= 32 && ids.every(id => gameId.test(id)) ? ids.sort((a, b) => Number(a) - Number(b)) : null;
 }
 
 interface Receiver {
@@ -48,9 +49,11 @@ function summarize(rows: SeasonUsageRow[], games: string[]) {
             const id = String(row.player_id).trim();
             if (!id || seen.has(id)) return null;
             seen.add(id);
-            const player = players.get(id) ?? {
-                id, name: row.player_name, targets: 0, gamesWithRows: 0, targetEpa: 0,
+            const player: Receiver = players.get(id) ?? {
+                id, name: null, targets: 0, gamesWithRows: 0, targetEpa: 0,
             };
+            // Stable game order makes both name selection and EPA sums independent of query order.
+            player.name ??= row.player_name?.trim() || null;
             player.gamesWithRows++;
             player.targets += row.targets;
             assigned += row.targets;
@@ -75,9 +78,11 @@ function summarize(rows: SeasonUsageRow[], games: string[]) {
 }
 
 export async function nflUsageRoom(
-    locals: App.Locals, query: URLSearchParams, read: typeof retrieveTeamSeasonUsage,
+    locals: Pick<App.Locals, 'preview' | 'viewAs' | 'flagOverrides' | 'plus'>,
+    query: URLSearchParams,
+    read: typeof retrieveTeamSeasonUsage,
 ): Promise<Response> {
-    if (locals.preview !== true || !isFeatureEnabled('gop-plus', locals)) return plusRefused(404, 'not found');
+    if (locals.preview !== true || isSimulated(locals) || !isFeatureEnabled('gop-plus', locals)) return plusRefused(404, 'not found');
     if (typeof locals.plus?.email !== 'string' || !locals.plus.email.trim()
         || !hasPlus(activeStoredEntitlement(locals.plus))) return plusRequired();
     const team = query.get('team');

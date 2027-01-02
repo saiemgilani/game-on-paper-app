@@ -23,6 +23,7 @@ describe('NFL usage room staging contract', () => {
         const source = read();
         for (const [locals, status] of [
             [{ plus: viewer }, 404],
+            [{ ...paid, viewAs: { view: 'plus', menu: 'today', allowed: ['plus'], here: '/', own: false } }, 404],
             [{ ...paid, flagOverrides: { 'gop-plus': false } }, 404],
             [{ preview: true }, 401],
             [{ preview: true, adminPlus: true, adminAuthed: true }, 401],
@@ -81,6 +82,14 @@ describe('NFL usage room staging contract', () => {
             expect(res.status).toBe(422);
             expect(await res.text()).not.toContain('Sample Player');
         }
+    });
+
+    it('keeps the same available name and totals regardless of game order', async () => {
+        const source = async () => season.map(r => r.game_id === 91 ? { ...r, player_name: null } : r);
+        const a = await (await nflUsageRoom(paid, query(), source)).json();
+        const b = await (await nflUsageRoom(paid, query('92,91'), source)).json();
+        expect(a).toEqual(b);
+        expect(a).toMatchObject({ first: { players: [{ name: 'Sample Player' }, { name: 'Sample Player' }] } });
     });
 
     it('keeps zero opportunities and partial EPA unknown', async () => {
