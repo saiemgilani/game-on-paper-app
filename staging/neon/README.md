@@ -214,6 +214,14 @@ exercise verifies five tables, reconciles purchases, carries over session
 revocations and opens the replacement run only after validation. Stale
 Workers and billing attempts must still be refused.
 
+The drill then seeds a fresh standby from the promoted writer, retaining the
+retired database behind its login fence. After the new standby starts, a
+Worker commits an erasure. The second abrupt stop and promotion must retain
+that erasure, reject a purchase replay for the deleted account, and preserve
+the earlier cancellation, quota and sign-out decisions. Both retired
+databases must reject both service logins. The surviving Worker must commit
+a new write and reconcile the remaining purchases.
+
 This is a one-host controller with exclusive ownership of both processes.
 It depends on the source directory remaining accessible, a known last
 commit position and intact local session stores. It cannot establish
