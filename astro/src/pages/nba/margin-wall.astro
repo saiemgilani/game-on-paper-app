@@ -1,0 +1,17 @@
+---
+import GenericPage from '../../layouts/GenericPage.astro';
+import MarginWall from '../../components/MarginWall.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { teams } from '../../utils/marginWall';
+
+Astro.locals.league = 'nba';
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+const team = Astro.url.searchParams.get('team');
+if (!isFeatureEnabled('nba', Astro.locals) || !isFeatureEnabled('bball-margin-wall', Astro.locals)
+    || (team !== null && !teams.includes(team))) return Astro.rewrite('/404');
+const title = team ? team + ' · Game margins' : 'Game margins';
+---
+<GenericPage title={title + ' | Game on Paper'} subtitle="Score margin at the end of every minute" slug="/nba/margin-wall" breadcrumbs={[]}>
+    <MarginWall team={team} />
+</GenericPage>
