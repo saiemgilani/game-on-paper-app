@@ -89,7 +89,7 @@ describe.each(['mbb', 'wbb'] as const)('%s team scatter', league => {
             const prep = await prepareBasketballScatter(request(query, locals), league);
             if ('unavailable' in prep || prep.view?.kind !== 'teams' || prep.view.failed) throw new Error('missing team scatter');
             const html = await container.renderToString(ScatterRoute, {
-                request: new Request(request(query, locals).url), locals: { ...locals, league } as App.Locals,
+                request: new Request(request(query, locals).url), locals: { ...locals, league } as unknown as App.Locals,
                 props: { data: prep },
             });
             expect(html.includes('data-flag="bball-scatter-full-logos"')).toBe(toggle);
