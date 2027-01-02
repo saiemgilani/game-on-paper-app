@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/game/401909088": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/mbb/game/401920536": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-team-grid",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "BB-G32's team stats grid on /<league>/game/[id], live or final: the four factors and the team box in one panel, two columns at lg; the better side tinted with the gap printed, sdv-py's counted possessions (BB-D31, the processor only) beside the box estimate, each team's season rates under its game's (sdv-db team_season_rates, split all) and the four-factor point accounting against that season's league average. Off: no read, the game page is today's, byte for byte. `?garbage=out` keeps BB-G2's split tables.",
  "manifest": {
@@ -58,7 +58,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:00:07.895868+00:00",
+     "ingested_at": "2027-01-01T16:00:07.954604+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "nba_stats/team_game_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:01:34.528722+00:00",
+     "ingested_at": "2027-01-01T16:01:35.000836+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "nba_stats/situational_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:00:52.235339+00:00",
+     "ingested_at": "2027-01-01T16:00:51.319561+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +106,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:03:27.950131+00:00",
+     "ingested_at": "2027-01-01T16:02:40.587826+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -114,7 +114,7 @@
      "read": "mbb/team_game_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:07:11.248689+00:00",
+     "ingested_at": "2027-01-01T16:06:38.368085+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -122,7 +122,7 @@
      "read": "mbb/situational_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T22:31:04.484566+00:00",
+     "ingested_at": "2027-01-01T22:31:26.706858+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -130,7 +130,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:08:02.955626+00:00",
+     "ingested_at": "2027-01-01T16:07:55.810809+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -138,7 +138,7 @@
      "read": "wbb/team_game_possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:11:48.584013+00:00",
+     "ingested_at": "2027-01-01T16:11:29.457812+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -146,7 +146,7 @@
      "read": "wbb/situational_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T22:32:01.073046+00:00",
+     "ingested_at": "2027-01-01T22:32:44.910792+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -154,7 +154,7 @@
      "read": "nba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:09:49.786823+00:00",
+     "ingested_at": "2027-01-01T22:10:35.079988+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -170,7 +170,7 @@
      "read": "mbb/ncaa_team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:06:06.241767+00:00",
+     "ingested_at": "2027-01-01T21:32:41.490822+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -178,7 +178,7 @@
      "read": "wbb/ncaa_team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-30T15:26:31.644990+00:00",
+     "ingested_at": "2027-01-01T23:56:18.611363+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -237,12 +237,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 3261 ms; /mbb/game/401920536: CLS 0.000, LCP 3170 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3208 ms; /mbb/game/401920536: CLS 0.008, LCP 3134 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 3260.857,
+     "lcp_ms": 3207.6321000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -252,13 +252,13 @@
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3170.3369999999995,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3134.442,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -284,8 +284,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -297,7 +297,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

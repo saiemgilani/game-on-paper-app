@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/hometowns": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/hometowns?state=TX": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "cfb-hometowns",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Hometowns (/hometowns): the states FBS players grew up in as a tile map, the teams that recruit a picked state, and how close to home each team recruits (utils/hometowns.ts). Off: a 404.",
  "manifest": {
@@ -35,14 +35,14 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "3 reads current",
+   "status": "fail",
+   "reason": "cfb/team_info: no rows in any season",
    "reads": [
     {
      "read": "cfb/rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:09.315670+00:00",
+     "ingested_at": "2027-01-01T15:03:14.504329+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -51,14 +51,14 @@
      "http": 200,
      "newest_season": null,
      "ingested_at": "2026-12-29T15:04:12.257860+00:00",
-     "status": "pass",
-     "reason": "rows present (no season column)"
+     "status": "fail",
+     "reason": "no rows in any season"
     },
     {
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
+     "ingested_at": "2027-01-01T15:03:20.095033+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -66,68 +66,90 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/hometowns @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns; /hometowns @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns; /hometowns?state=TX @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns; /hometowns?state=TX @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns",
    "loads": [
     {
      "route": "/hometowns",
      "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ]
     },
     {
      "route": "/hometowns",
      "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ]
     },
     {
      "route": "/hometowns?state=TX",
      "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ]
     },
     {
      "route": "/hometowns?state=TX",
      "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/hometowns"
+     ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "fail",
+   "reason": "/hometowns: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /hometowns?state=TX: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
    "routes": [
     {
      "route": "/hometowns",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2263.8680000000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.043018409766040974,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
     },
     {
      "route": "/hometowns?state=TX",
-     "cls": 0,
-     "lcp_ms": 2289.3082999999997,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.043018409766040974,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
     }
    ]
   },
@@ -143,8 +165,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -156,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,6 +235,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "b48e27b8ec25572d7a0568d4192b2433fcbd62595400c74ea785cac80b4101ab"
+ "automated_state": "failing",
+ "verdict_digest": "0364a6d09b6f5961931448b8bfd1fd5439c27be730607ecbd63e87eb70a5ce2e"
 }

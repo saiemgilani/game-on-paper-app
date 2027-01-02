@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/transfers?team=61": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/transfers?season=2025&team=84": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "cfb-transfer-players",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "ACC-2026-0565: one team's transfers by name on /transfers, in and out, with what each did before and after (utils/transferMoves.ts). A Plus section; it needs 'cfb-transfer-classes'. Off: the page without the section, and ?team= ignored.",
  "manifest": {
@@ -38,14 +38,14 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "6 reads current",
+   "status": "fail",
+   "reason": "cfb/team_info: no rows in any season",
    "reads": [
     {
      "read": "cfb/rosters",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:09.315670+00:00",
+     "ingested_at": "2027-01-01T15:03:14.504329+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -53,7 +53,7 @@
      "read": "cfb/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:18.812546+00:00",
+     "ingested_at": "2027-01-01T15:03:24.919391+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -61,7 +61,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:02:14.878427+00:00",
+     "ingested_at": "2027-01-01T15:01:39.022802+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -69,7 +69,7 @@
      "read": "cfb/usage_tackles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:22.354689+00:00",
+     "ingested_at": "2027-01-01T15:03:28.436846+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -77,7 +77,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
+     "ingested_at": "2027-01-01T15:03:20.095033+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -86,8 +86,8 @@
      "http": 200,
      "newest_season": null,
      "ingested_at": "2026-12-29T15:04:12.257860+00:00",
-     "status": "pass",
-     "reason": "rows present (no season column)"
+     "status": "fail",
+     "reason": "no rows in any season"
     }
    ],
    "releases": []
@@ -137,18 +137,18 @@
     {
      "route": "/transfers?team=61",
      "cls": 0,
-     "lcp_ms": 2211.99255,
+     "lcp_ms": 2337.0473999999995,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006774581159553631,
      "status": "pass"
     },
     {
      "route": "/transfers?season=2025&team=84",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2160.5129999999995,
+     "cls": 0,
+     "lcp_ms": 2230.6254750000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -171,8 +171,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -241,6 +241,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "351d2e37dbb9ad5a2d17303798dabbd98c9ea6203928ce648842598a07635dd8"
+ "automated_state": "failing",
+ "verdict_digest": "95648469a034c20f1d390fd279f7c9850cc92886dcb04d46ad9965c5c82c69b6"
 }

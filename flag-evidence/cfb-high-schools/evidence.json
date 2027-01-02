@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/high-schools": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/high-schools?state=TX": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "cfb-high-schools",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "ACC-2026-0567: the high schools with the most players on Division I rosters, by state or name, and one school's players with their colleges and draft picks (/high-schools, utils/highSchools.ts), from 2023. Off: a 404. Once Plus opens, the first five schools stay free, and the rest is Plus's.",
  "manifest": {
@@ -35,8 +35,8 @@
  },
  "checks": {
   "E1": {
-   "status": "warn",
-   "reason": "ncaa_mfb/rosters: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "status": "fail",
+   "reason": "ncaa_mfb/rosters: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); cfb/team_info: no rows in any season",
    "reads": [
     {
      "read": "ncaa_mfb/rosters",
@@ -51,14 +51,14 @@
      "http": 200,
      "newest_season": null,
      "ingested_at": "2026-12-29T15:04:12.257860+00:00",
-     "status": "pass",
-     "reason": "rows present (no season column)"
+     "status": "fail",
+     "reason": "no rows in any season"
     },
     {
      "read": "nfl/players",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-31T15:13:47.500329+00:00",
+     "ingested_at": "2027-01-01T15:16:12.184874+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -66,68 +66,90 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/high-schools @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools; /high-schools @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools; /high-schools?state=TX @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools; /high-schools?state=TX @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools",
    "loads": [
     {
      "route": "/high-schools",
      "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ]
     },
     {
      "route": "/high-schools",
      "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ]
     },
     {
      "route": "/high-schools?state=TX",
      "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ]
     },
     {
      "route": "/high-schools?state=TX",
      "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/high-schools"
+     ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "fail",
+   "reason": "/high-schools: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /high-schools?state=TX: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
    "routes": [
     {
      "route": "/high-schools",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2171.388,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.040857123604591095,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
     },
     {
      "route": "/high-schools?state=TX",
-     "cls": 0,
-     "lcp_ms": 2328.96,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.04731413537867322,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
     }
    ]
   },
@@ -143,8 +165,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -156,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,6 +235,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "94e581fdd188134e3d1f8904980eecb36f63a2a0aad49671123d72adf9b7d32e"
+ "automated_state": "failing",
+ "verdict_digest": "37e79f4c7e59603590edf5980fd6e9e7b627efceb7ec02ef77fd54c2afaba43b"
 }

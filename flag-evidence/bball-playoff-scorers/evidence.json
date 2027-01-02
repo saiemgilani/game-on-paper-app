@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/series/scorers?season=2026": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/nba/series/scorers?view=windows&season=2026": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-playoff-scorers",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Playoff scorers (ACC-2026-0475): /nba/series/scorers, one postseason's scorers (2002 on) with points and true shooting against what each opponent allowed, and ?view=windows, the same over three postseasons with percentiles since 2002, a Plus page once Plus launches (utils/plus.ts). From playoff_series_players and team_season_rates. The playoff series page links it ('bball-series'). Off: the route is the site's 404 and that page has no link.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "nba/player_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:09:37.846812+00:00",
+     "ingested_at": "2027-01-01T22:09:40.264960+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -55,7 +55,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:00:07.895868+00:00",
+     "ingested_at": "2027-01-01T16:00:07.954604+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -101,29 +101,29 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/series/scorers?season=2026: CLS 0.008, LCP 2523 ms",
    "routes": [
     {
      "route": "/nba/series/scorers?season=2026",
+     "cls": 0.007613824886041885,
+     "lcp_ms": 2523.2175,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/series/scorers?view=windows&season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2480.2616,
+     "lcp_ms": 2434.8689999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/series/scorers?view=windows&season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2450.9655999999995,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -147,8 +147,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -217,5 +217,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4d552821fd88920ee95f4211e29d6ee568e79e15da2f69589ccdf00fc237f5f4"
+ "verdict_digest": "87ceb53abc1da3d3437ef536b63be9336591bcff89cdf173cced65defc6bf9c0"
 }

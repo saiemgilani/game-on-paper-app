@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/play": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "cfb-daily-games",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "ACC-2026-0542: college football's daily games (/play), four a day, the same for everyone, dealt from finished seasons: blind résumé, higher or lower, guess the player, pick the committee's top four (utils/cfbDailyGames.ts). ?date= opens one of the last 30 days. Moves stay in the browser. Off: a 404. Once Plus opens, today's games stay free, and the past days are Plus's.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:10.135948+00:00",
+     "ingested_at": "2027-01-01T15:03:15.625695+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
+     "ingested_at": "2027-01-01T15:03:20.095033+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/player_seasons_wide",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2027-01-01T02:01:36.162935+00:00",
+     "ingested_at": "2027-01-02T04:32:08.316668+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -99,12 +99,12 @@
     {
      "route": "/play",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2288.4729,
+     "lcp_ms": 2315.3116,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     }
    ]
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

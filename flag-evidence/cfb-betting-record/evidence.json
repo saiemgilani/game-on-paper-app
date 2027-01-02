@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/against-the-spread": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/against-the-spread?season=2025&by=coach": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/against-the-spread?season=all&by=situation": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "cfb-betting-record",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "ACC-2026-0578: records against the closing spread and on totals since 2015, by team, head coach and situation (/against-the-spread, utils/bettingRecord.ts). Results on a page only, as above. Off: a 404. Once Plus opens, team records stay free, and the coach and situation records are Plus's.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/matchup_line",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:02:07.739579+00:00",
+     "ingested_at": "2027-01-01T20:53:10.606531+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "cfb/betting_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:32:47.271070+00:00",
+     "ingested_at": "2027-01-02T07:23:04.497069+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:10.135948+00:00",
+     "ingested_at": "2027-01-01T15:03:15.625695+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -71,7 +71,7 @@
      "read": "cfb/head_coach_stints",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:02:16.466298+00:00",
+     "ingested_at": "2027-01-02T07:00:56.782133+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -139,29 +139,29 @@
     {
      "route": "/against-the-spread",
      "cls": 0,
-     "lcp_ms": 2344.277,
+     "lcp_ms": 2440.362,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/against-the-spread?season=2025&by=coach",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2388.4260000000004,
+     "lcp_ms": 2431.877525000001,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     },
     {
      "route": "/against-the-spread?season=all&by=situation",
-     "cls": 0,
-     "lcp_ms": 2139.2082,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2315.145,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

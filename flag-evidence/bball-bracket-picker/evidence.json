@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/bracketology/pick": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/wbb/bracketology/pick": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-bracket-picker",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Bracket simulator (ACC-2026-0527), inside 'bball-bracketology': /<mbb|wbb>/bracketology/pick, the projected field to fill in or simulate, with each game's margin and chance from the rated_priors ratings; the picks live in the link. The bracketology page links it. Off: both routes are the site's 404 and that page has no link.",
  "manifest": {
@@ -46,7 +46,7 @@
      "read": "mbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:03:53.916247+00:00",
+     "ingested_at": "2027-01-01T16:03:06.681688+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "mbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:03:53.970471+00:00",
+     "ingested_at": "2027-01-01T16:03:06.741250+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wbb/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:08:25.548171+00:00",
+     "ingested_at": "2027-01-01T16:08:18.959660+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wbb/bracketology",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:08:25.698323+00:00",
+     "ingested_at": "2027-01-01T16:08:19.023379+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -78,7 +78,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:07:15.325015+00:00",
+     "ingested_at": "2027-01-01T16:06:43.131763+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:11:52.476091+00:00",
+     "ingested_at": "2027-01-01T16:11:34.078696+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -138,7 +138,7 @@
     {
      "route": "/mbb/bracketology/pick",
      "cls": 0.007613824886041885,
-     "lcp_ms": 2389.9434,
+     "lcp_ms": 2481.052,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -149,12 +149,12 @@
     {
      "route": "/wbb/bracketology/pick",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2489.352,
+     "lcp_ms": 2479.7286999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -174,8 +174,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -186,7 +186,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

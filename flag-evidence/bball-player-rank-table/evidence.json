@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/players/ranks?season=2026": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/mbb/players/ranks?season=2026": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-player-rank-table",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Player ranks (ACC-2026-0227), /<league>/players/ranks: a season's players with their rank in every box-score number, per game, per 36 minutes and shooting, among those with enough minutes (player_season_ranks). Off: the site's 404, no menu entry and no link on the players page.",
  "manifest": {
@@ -53,7 +53,7 @@
      "read": "nba/player_season_ranks",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:02:09.210461+00:00",
+     "ingested_at": "2027-01-01T16:02:14.686195+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "nba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-31T16:02:09.926457+00:00",
+     "ingested_at": "2027-01-01T16:02:16.033709+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -77,7 +77,7 @@
      "read": "wnba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-31T16:03:18.310869+00:00",
+     "ingested_at": "2027-01-01T16:02:32.392942+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -85,7 +85,7 @@
      "read": "mbb/player_season_ranks",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:07:17.229620+00:00",
+     "ingested_at": "2027-01-01T16:06:45.196157+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "mbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-31T16:07:24.972973+00:00",
+     "ingested_at": "2027-01-01T16:06:54.587563+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -101,7 +101,7 @@
      "read": "wbb/player_season_ranks",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:11:54.515933+00:00",
+     "ingested_at": "2027-01-01T16:11:35.915474+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -109,7 +109,7 @@
      "read": "wbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-31T16:11:58.958166+00:00",
+     "ingested_at": "2027-01-01T16:11:39.987246+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -117,7 +117,7 @@
      "read": "nba/player_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:09:37.846812+00:00",
+     "ingested_at": "2027-01-01T22:09:40.264960+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -125,7 +125,7 @@
      "read": "wnba/player_crosswalk",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:26:41.613290+00:00",
+     "ingested_at": "2027-01-02T00:16:16.510459+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -149,7 +149,7 @@
      "read": "wbb/team_group_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-10-12T15:20:01.499766+00:00",
+     "ingested_at": "2027-01-01T15:30:54.914414+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -208,8 +208,8 @@
    "routes": [
     {
      "route": "/nba/players/ranks?season=2026",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2474.008,
+     "cls": 0,
+     "lcp_ms": 2449.495,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -220,12 +220,12 @@
     {
      "route": "/mbb/players/ranks?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2126.8813,
+     "lcp_ms": 2300.4836999999998,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -251,8 +251,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -263,7 +263,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/conferences/history": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/conferences/history?conference=ACC": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "cfb-conference-history",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "ACC-2026-0596: each conference's members by season since 2004, every change of conference, and the teams' ranks before and after one (/conferences/history, utils/conferenceHistory.ts). Off: a 404.",
  "manifest": {
@@ -40,7 +40,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:14.146382+00:00",
+     "ingested_at": "2027-01-01T15:03:20.095033+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -49,7 +49,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (1 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/conferences/history",
@@ -72,12 +72,6 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
-      }
-     ],
      "ok": true,
      "problems": []
     },
@@ -98,23 +92,23 @@
     {
      "route": "/conferences/history",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2143.2453000000005,
+     "lcp_ms": 2299.3600500000002,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/conferences/history?conference=ACC",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2125.4415,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
-     "status": "pass"
-    },
-    {
-     "route": "/conferences/history?conference=ACC",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2166.88175,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
      "status": "pass"
     }
    ]
@@ -128,8 +122,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -140,7 +134,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/nba/predictions": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/mbb/predictions": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-prediction-log",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "The prediction tracker's log by date (ACC-2026-0460) on /<league>/predictions, inside 'prediction-tracker': each day's record and average miss beside the market line's on the same games: the line saved with the projection before the start, else game_lines. Off: no read and the page is today's, byte for byte.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:32:34.552443+00:00",
+     "ingested_at": "2027-01-02T07:22:55.046371+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -57,7 +57,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:32:36.100443+00:00",
+     "ingested_at": "2027-01-02T07:22:55.783951+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -65,7 +65,7 @@
      "read": "mbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:32:40.754228+00:00",
+     "ingested_at": "2027-01-02T07:22:58.872935+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -73,7 +73,7 @@
      "read": "wbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:32:43.749148+00:00",
+     "ingested_at": "2027-01-02T07:23:01.206666+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -119,30 +119,30 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb/predictions: CLS 0.000, LCP 2563 ms",
    "routes": [
     {
      "route": "/nba/predictions",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2343.4148000000005,
+     "lcp_ms": 2303.1590000000006,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/mbb/predictions",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2481.562,
+     "cls": 0,
+     "lcp_ms": 2563.003399999999,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006454441681835251,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -163,8 +163,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -175,7 +175,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -233,5 +233,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4dac8a17990ac393fd346299d9e642fa9cea842bcd3909d62331d402087f24f9"
+ "verdict_digest": "87651f6281a0eb3f014fc1daa2a32b16e281cb8f1e97fd533786f3f01b3ef5d3"
 }

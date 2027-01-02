@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/pro/plays?team=61&season=2025": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/pro/plays?league=nfl&team=9&season=2025&down=3": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "play-finder",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Play Finder (/pro/plays, ACC-2026-0373 step 6): every play of one college or NFL team's season, filtered by opponent, down, distance, field position, score, play type, player and result, each with a link to its game. One bounded read of the Data API a search (features/playFinder/data.ts). Any Pro tier, inside 'pro'. Off: the page is the site's 404 and ProNav is as before. Promote after the load test passes on production (docs/play-finder-load-test.md) and the owner's yes.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "cfb/pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:02:57.924181+00:00",
+     "ingested_at": "2027-01-01T15:02:15.246041+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +59,7 @@
      "read": "nfl/espn_pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2027-01-01T02:00:44.454140+00:00",
+     "ingested_at": "2027-01-02T04:30:44.092298+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -85,12 +85,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
      "shot_error": "not taken: this page requires private visual review",
      "ok": null,
      "problems": [
@@ -102,6 +96,12 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
+     "notices": [
+      {
+       "text": "Cloudflare Turnstile console probe",
+       "count": 8
+      }
+     ],
      "shot_error": "not taken: this page requires private visual review",
      "ok": null,
      "problems": [
@@ -113,12 +113,6 @@
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "notices": [
-      {
-       "text": "Cloudflare Turnstile console probe",
-       "count": 8
-      }
-     ],
      "shot_error": "not taken: this page requires private visual review",
      "ok": null,
      "problems": [
@@ -159,8 +153,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -172,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

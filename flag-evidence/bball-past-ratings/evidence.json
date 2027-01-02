@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nba/players/ratings": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/nba/players/ratings?season=2024&date=2024-01-02": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/wnba/players/ratings": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-past-ratings",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Ratings by date (ACC-2026-0426), /<nba|wnba>/players/ratings?season=&date=: every player's daily rating as it stood on a past rating date, ranked among those with enough possessions by then, beside where the player is now (current_impact, player_impact). The ratings follow 'bball-current-impact' / 'wnba-current-impact': once Plus launches a viewer without it gets the Plus card. The Leaderboards menu links it. Off: the route is the site's 404 and the menu has no link.",
  "manifest": {
@@ -49,7 +49,7 @@
      "read": "nba/current_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:09:11.673902+00:00",
+     "ingested_at": "2027-01-02T07:03:10.773233+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -57,7 +57,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T15:09:38.450089+00:00",
+     "ingested_at": "2027-01-01T22:09:49.303455+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -65,7 +65,7 @@
      "read": "wnba/current_impact",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-27T15:51:44.206983+00:00",
+     "ingested_at": "2027-01-02T00:13:31.704270+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -73,7 +73,7 @@
      "read": "wnba/player_impact",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:26:42.274744+00:00",
+     "ingested_at": "2027-01-02T00:16:26.290551+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -141,29 +141,29 @@
     {
      "route": "/nba/players/ratings",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2293.554,
+     "lcp_ms": 2445.9645,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/nba/players/ratings?season=2024&date=2024-01-02",
-     "cls": 0.007610212753766805,
-     "lcp_ms": 2254.7159999999994,
+     "cls": 0,
+     "lcp_ms": 2462.1204,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/wnba/players/ratings",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2235.723,
+     "lcp_ms": 2322.634,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -194,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

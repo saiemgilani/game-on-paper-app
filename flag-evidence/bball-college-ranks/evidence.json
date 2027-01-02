@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/mbb/players/5041935?season=2026": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/wbb/players/5239592?season=2026": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-college-ranks",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "The same for college (ACC-2026-0530): every season's place in the top 50 of Division I and the top 5 of the conference in a counting stat, from player_season_total_ranks. Off: no read and not a byte.",
  "manifest": {
@@ -39,7 +39,7 @@
      "read": "mbb/player_season_total_ranks",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:07:50.536384+00:00",
+     "ingested_at": "2027-01-01T16:07:44.086345+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -47,7 +47,7 @@
      "read": "wbb/player_season_total_ranks",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-31T16:12:36.773126+00:00",
+     "ingested_at": "2027-01-01T16:12:08.469970+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -118,28 +118,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/players/5041935?season=2026: CLS 0.000, LCP 3093 ms; /wbb/players/5239592?season=2026: CLS 0.008, LCP 2647 ms",
+   "reason": "/mbb/players/5041935?season=2026: CLS 0.008, LCP 2617 ms; /wbb/players/5239592?season=2026: CLS 0.008, LCP 2608 ms",
    "routes": [
     {
      "route": "/mbb/players/5041935?season=2026",
-     "cls": 0,
-     "lcp_ms": 3092.8595999999993,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
-     "status": "warn"
-    },
-    {
-     "route": "/wbb/players/5239592?season=2026",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2646.94,
+     "lcp_ms": 2616.9407499999993,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
      "cls_observed": 0.006457011774082124,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/players/5239592?season=2026",
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2607.81,
+     "runs": 3,
+     "failed_runs": 0,
+     "failed_cls": 0,
+     "failed_lcp": 0,
+     "cls_observed": 0.006454441681835251,
      "status": "warn"
     }
    ]
@@ -157,8 +157,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -169,7 +169,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

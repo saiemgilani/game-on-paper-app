@@ -1,22 +1,22 @@
 {
  "servedVersions": {
   "/mbb/players/rating": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/mbb/players/rating?season=2026&class=fr": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/wbb/players/rating": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/wbb/leaderboards?board=teams": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-blended-rating",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Blended player rating (ACC-2026-0497), /<mbb|wbb>/players/rating: one rating a player from the box score, last season's rating and on-court results, with its offense and defense, from a saved copy (static/<league>-blended-rating.json) and not a table. The leaderboards' board list links it. Off: both routes are the site's 404 and the list has no entry.",
  "manifest": {
@@ -126,29 +126,29 @@
     {
      "route": "/mbb/players/rating",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2179.254,
+     "lcp_ms": 2332.72005,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.006457011774082124,
      "status": "pass"
     },
     {
      "route": "/mbb/players/rating?season=2026&class=fr",
-     "cls": 0,
-     "lcp_ms": 2417.3136,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2449.2936999999997,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.0070878159890622044,
      "status": "pass"
     },
     {
      "route": "/wbb/players/rating",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2441.40555,
+     "lcp_ms": 2423.4415000000004,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -158,13 +158,13 @@
     },
     {
      "route": "/wbb/leaderboards?board=teams",
-     "cls": 0.00805308462783721,
-     "lcp_ms": 2440.005750000001,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 2452.5624000000007,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.010396468247806136,
      "status": "pass"
     }
    ]
@@ -184,8 +184,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -197,7 +197,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

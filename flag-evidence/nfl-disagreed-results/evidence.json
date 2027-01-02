@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/nfl/year/2025/type/2/week/10": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/nfl/year/2024/type/3/week/3": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/nfl/year/2024/type/3/week/1": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "nfl-disagreed-results",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "nfl/paper_index_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2027-01-01T02:01:01.898913+00:00",
+     "ingested_at": "2027-01-02T04:31:04.410477+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -56,8 +56,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "6 loads clean",
+   "status": "fail",
+   "reason": "/nfl/year/2024/type/3/week/3 @ mobile: no [data-flag=\"nfl-disagreed-results\"] [data-disagreed-game=\"401671887\"]; /nfl/year/2024/type/3/week/3 @ desktop: no [data-flag=\"nfl-disagreed-results\"] [data-disagreed-game=\"401671887\"]",
    "loads": [
     {
      "route": "/nfl/year/2025/type/2/week/10",
@@ -80,16 +80,32 @@
      "device": "mobile",
      "http": 200,
      "errors": [],
-     "ok": true,
-     "problems": []
+     "root_retry": {
+      "missing": [
+       "nfl-disagreed-results"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-disagreed-results\"] [data-disagreed-game=\"401671887\"]"
+     ]
     },
     {
      "route": "/nfl/year/2024/type/3/week/3",
      "device": "desktop",
      "http": 200,
      "errors": [],
-     "ok": true,
-     "problems": []
+     "root_retry": {
+      "missing": [
+       "nfl-disagreed-results"
+      ],
+      "first_errors": 0
+     },
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-disagreed-results\"] [data-disagreed-game=\"401671887\"]"
+     ]
     },
     {
      "route": "/nfl/year/2024/type/3/week/1",
@@ -116,7 +132,7 @@
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2289.4626,
+     "lcp_ms": 2320.44295,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
@@ -127,23 +143,23 @@
     {
      "route": "/nfl/year/2024/type/3/week/3",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2340.5014,
+     "lcp_ms": 2346.25415,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
+     "cls_observed": 0.007085245896815331,
      "status": "pass"
     },
     {
      "route": "/nfl/year/2024/type/3/week/1",
      "cls": 0.007610212753766805,
-     "lcp_ms": 2308.8756000000003,
+     "lcp_ms": 2298.0064500000003,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006457011774082124,
+     "cls_observed": 0.006454441681835251,
      "status": "pass"
     }
    ]
@@ -160,8 +176,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -172,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -253,6 +269,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "b3d3b9dec5cbaba507195cec41fb9bdb320a27a9008bb9c6e9e7a39a4e6afbf5"
+ "automated_state": "failing",
+ "verdict_digest": "0b03cdc188330ea61f9cfbb589951846a5ff3cbc8ff88ae62b35bfbe1c2df4fe"
 }

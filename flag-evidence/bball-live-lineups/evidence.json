@@ -1,13 +1,13 @@
 {
  "servedVersions": {
   "/mbb/game/401920536": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "bball-live-lineups",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "Live college lineups (ACC-2026-0293), on a live men's or women's college game's page: who is on the floor now with each player's stint and margin (in the Latest strip, so it needs 'bball-latest-strip'), and the shift chart so far, both worked out from the substitutions in ESPN's play-by-play. A finished game's chart is 'bball-shift-chart'. Off: the page is today's, byte for byte.",
  "manifest": {
@@ -73,17 +73,17 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/game/401920536: CLS 0.000, LCP 3170 ms",
+   "reason": "/mbb/game/401920536: CLS 0.008, LCP 3134 ms",
    "routes": [
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3170.3369999999995,
+     "cls": 0.007610212753766805,
+     "lcp_ms": 3134.442,
      "runs": 3,
      "failed_runs": 0,
      "failed_cls": 0,
      "failed_lcp": 0,
-     "cls_observed": 0.006454441681835251,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     }
    ]
@@ -99,8 +99,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -111,7 +111,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",

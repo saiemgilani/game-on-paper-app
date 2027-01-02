@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/stadiums": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ],
   "/stadiums?sort=crowd": [
-   "71976a83c2520429f20ff3ec06aa8c5f8815f996-53092927525"
+   "16098afa823d0190e37b3b2fbce440921c636c01-53258806331"
   ]
  },
  "flag": "cfb-stadiums",
- "generated_at": "2027-01-01T11:11:53.220Z",
+ "generated_at": "2027-01-02T06:30:27.287Z",
  "base": "https://gameonpaper.com",
- "commit": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
+ "commit": "16098afa823d0190e37b3b2fbce440921c636c01",
  "method": "production-preview",
  "summary": "ACC-2026-0602: College stadiums (/stadiums): every FBS home field on a map, with capacity, opening year, elevation and this season's crowds. The surface is left out: our table has it wrong for several teams.",
  "manifest": {
@@ -34,22 +34,22 @@
  },
  "checks": {
   "E1": {
-   "status": "pass",
-   "reason": "2 reads current",
+   "status": "fail",
+   "reason": "cfb/team_info: no rows in any season",
    "reads": [
     {
      "read": "cfb/team_info",
      "http": 200,
      "newest_season": null,
      "ingested_at": "2026-12-29T15:04:12.257860+00:00",
-     "status": "pass",
-     "reason": "rows present (no season column)"
+     "status": "fail",
+     "reason": "no rows in any season"
     },
     {
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-31T15:04:10.135948+00:00",
+     "ingested_at": "2027-01-01T15:03:15.625695+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -57,68 +57,90 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/stadiums @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums; /stadiums @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums; /stadiums?sort=crowd @ mobile: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums; /stadiums?sort=crowd @ desktop: HTTP 503, 1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums",
    "loads": [
     {
      "route": "/stadiums",
      "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ]
     },
     {
      "route": "/stadiums",
      "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ]
     },
     {
      "route": "/stadiums?sort=crowd",
      "device": "mobile",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ]
     },
     {
      "route": "/stadiums?sort=crowd",
      "device": "desktop",
-     "http": 200,
-     "errors": [],
-     "ok": true,
-     "problems": []
+     "http": 503,
+     "errors": [
+      "Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ],
+     "ok": false,
+     "problems": [
+      "HTTP 503",
+      "1 console errors: Failed to load resource: the server responded with a status of 503 () https://gameonpaper.com/preview/stadiums"
+     ]
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "fail",
+   "reason": "/stadiums: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503); /stadiums?sort=crowd: Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)",
    "routes": [
     {
      "route": "/stadiums",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2110.4299,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.0070878159890622044,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.006454441681835251,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
     },
     {
      "route": "/stadiums?sort=crowd",
-     "cls": 0.007613824886041885,
-     "lcp_ms": 2290.1733000000004,
-     "runs": 3,
-     "failed_runs": 0,
-     "failed_cls": 0,
-     "failed_lcp": 0,
-     "cls_observed": 0.006791326916849669,
-     "status": "pass"
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "failed_runs": null,
+     "failed_cls": null,
+     "failed_lcp": null,
+     "cls_observed": 0.0488415044853869,
+     "status": "fail",
+     "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 503)"
     }
    ]
   },
@@ -134,8 +156,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "71976a83c2520429f20ff3ec06aa8c5f8815f996",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53092927476"
+    "sha": "16098afa823d0190e37b3b2fbce440921c636c01",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/53258806375"
    }
   },
   "E6": {
@@ -147,7 +169,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2027-01-01T11:11:53.220Z"
+   "generated_at": "2027-01-02T06:30:27.287Z"
   },
   "E5": {
    "status": "n/a",
@@ -204,6 +226,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "93e3468bbd8aacde1636713fb3f1abe46b1603409adbffeff7ed0b82892842e9"
+ "automated_state": "failing",
+ "verdict_digest": "1c33ede9429a57496e6ac6a81687d4ec1911c118728da962822e2c47f16f4af9"
 }
