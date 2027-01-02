@@ -358,6 +358,8 @@ const row = menu && (() => {
         #navOptions > ul > li > .nav-link { padding-inline: .3125rem !important; }
     }
     @media (min-width: 1200px) and (max-width: 1399.98px) {
-        #site-search { width: 12rem; }
+        /* room for its hint ("Teams, players, pages") where the row has it */
+        #site-search { flex: 1 0 11rem; max-width: 15rem; }
+        #site-search-form { flex-grow: 1; }
     }
 </style>
