@@ -118,7 +118,7 @@ const arcs = data?.norms !== undefined, toAge = arcs && align !== 'age' && !!met
     <p class="small text-muted mb-2">{data.metric.hover}. {note}{early ? ' The data starts in 1996-97, so a career that began before it is counted from there.' : ''}</p>
     {norms && (<div id="career-arcs" data-flag="bball-career-arcs">
       <ul class="list-unstyled small mb-2">{lines.filter((l) => l.points.length > 0).map((l) => { const { above, of } = aboveNormal(l, normal); return (<li data-above={l.id}>{names.get(l.id)}: {above} of {of} {of === 1 ? 'season' : 'seasons'} above normal</li>); })}</ul>
-      <p class="small text-muted mb-2">Normal is the middle half of every NBA season of {CAREER_FLOOR} minutes or more at that age, 1996-97 to {seasonLabelFor(league, norms.last)}, with the line at the median. Only players still good enough to play count, so it falls less with age than one player does. No value at an age with fewer than {norms.least} seasons.</p>
+      <p class="small text-muted mb-2">Normal is the middle half of NBA seasons of {CAREER_FLOOR} minutes or more at that age, 1996-97 to {seasonLabelFor(league, norms.last)}; the line is the median. Only players still good enough to play count, so it falls less with age than one player does.</p>
     </div>)}
     {toAge && (<p class="small mb-2" data-flag="bball-career-arcs"><a href={url(toAge, 'age')} id="career-to-age">{names.size > 1 ? 'Their' : `${[...names.values()][0]}'s`} {toAge === 'bpm' ? 'BPM' : metric!.label} against what is normal at each age</a></p>)}
     {!college && (<div id="career-closest">

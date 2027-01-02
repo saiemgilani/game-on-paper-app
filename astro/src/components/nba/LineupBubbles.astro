@@ -53,7 +53,7 @@ const axisLabel = (key: string) => `${colOf(key).label}${lowerIsBetter(key) ? ' 
       {placed.map((r) => (<circle data-unit={r.u.lineup_id} cx={frame.x.at(r.x).toFixed(1)} cy={frame.y.at(r.y).toFixed(1)} r={radius(r.u.minutes).toFixed(1)} fill="var(--bs-blue)" fill-opacity={player === null || r.ids.includes(player) ? 0.7 : 0.2} stroke="var(--bs-body-bg)" stroke-width="1"><title>{`${r.label.full}: ${colOf(axes.y).label} ${colOf(axes.y).fmt(r.y)}, ${colOf(axes.x).label} ${colOf(axes.x).fmt(r.x)}, ${fmtInt(r.u.poss)} possessions`}</title></circle>))}
     </svg>
   </div>
-  <p class="small text-muted mb-0">{teamName} in blue, sized by minutes. {axes.league === null ? "The rest of the league's units are temporarily unavailable." : `Grey: ${grey.length >= LEAGUE_UNIT_LIMIT * 0.9 ? "the league's most used" : "the rest of the league's"} ${axes.scope}.`} The fewer the possessions, the wilder the numbers.</p>
+  <p class="small text-muted mb-0">{teamName} in blue, sized by minutes. {axes.league === null ? "The rest of the league's units are temporarily unavailable." : `Gray: ${grey.length >= LEAGUE_UNIT_LIMIT * 0.9 ? "the league's most used" : "the rest of the league's"} ${axes.scope}.`} The fewer the possessions, the wilder the numbers.</p>
 </div>)}
 {!axes && plot && rows.length > 2 && (
 <div class="mb-3" id="lineup-bubbles" data-flag="bball-lineup-bubbles">

@@ -96,7 +96,7 @@ describe('reading it', () => {
         expect(sorted).toEqual([...sorted].sort((a, b) => a - b));
     });
     test('numbers', () => {
-        expect([tendencyText('pass', 0.553), tendencyText('epa', -0.123), tendencyText('epa', -0.001), tendencyText('epa', 0.05, true), tendencyText('plays', 61.4), tendencyText('epa', null)]).toEqual(['55', '-0.12', '0.00', '+0.05', '61', '']);
+        expect([tendencyText('pass', 0.553), tendencyText('epa', -0.123), tendencyText('epa', -0.001), tendencyText('epa', 0.05, true), tendencyText('plays', 61.4), tendencyText('epa', null)]).toEqual(['55%', '-0.12', '0.00', '+0.05', '61', '']);
     });
 });
 

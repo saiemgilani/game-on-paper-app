@@ -193,8 +193,8 @@ const leagueName = LEAGUES[league].name;
             </div>
 
             {luck.length > 0 && <section data-flag="prediction-expected-wins">
-                <h2 class="fs-4 mt-4" id="prediction-luck">Wins against the stated chances</h2>
-                <p class="text-muted text-small">Expected wins are the favorites' chances added up. If every chance is right, wins land in the range {RANGE_LEVEL * 10} times in 10; a group with few games has a wide one.</p>
+                <h2 class="fs-4 mt-4" id="prediction-luck">Wins against the projected chances</h2>
+                <p class="text-muted text-small">Expected wins are the favorites' chances added up. If the chances are right, wins land from low to high {RANGE_LEVEL * 10} times in 10.</p>
                 <div class="table-responsive">
                     <table class="table table-sm" id="prediction-luck-table">
                         <thead>
@@ -203,7 +203,8 @@ const leagueName = LEAGUES[league].name;
                                 <th class="text-center">Games</th>
                                 <th class="text-center">Wins</th>
                                 <th class="text-center">Expected</th>
-                                <th class="text-center">Range</th>
+                                <th class="text-center">Low</th>
+                                <th class="text-center">High</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -213,7 +214,8 @@ const leagueName = LEAGUES[league].name;
                                     <td class="text-center numeral">{g.games}</td>
                                     <td class="text-center numeral">{g.wins}</td>
                                     <td class="text-center numeral">{roundNumber(g.expected, 1, 1)}</td>
-                                    <td class="text-center numeral text-nowrap">{g.low} to {g.high}</td>
+                                    <td class="text-center numeral">{g.low}</td>
+                                    <td class="text-center numeral">{g.high}</td>
                                 </tr>
                             ))}
                         </tbody>

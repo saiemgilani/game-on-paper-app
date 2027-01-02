@@ -8,6 +8,7 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import FreshnessStamp from '../FreshnessStamp.astro';
 import HeadCoachName from './HeadCoachName.astro';
 import HeadCoachViews from './HeadCoachViews.astro';
+import TeamLink from './TeamLink.astro';
 import type { CoachSeatProps } from '../../routes/headCoaches';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
@@ -15,7 +16,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { SEAT_CHECK, SEAT_PARTS, type SeatPart, type SeatRow } from '../../utils/coachSeat';
 import { freshnessStamp } from '../../utils/freshness';
 import { record, signed } from '../../utils/headCoaches';
-import { cleanTextForTeam, formatNumber, generateColorRampValue } from '../../utils/misc';
+import { formatNumber, generateColorRampValue } from '../../utils/misc';
 import { keepPreviewSurface } from '../../utils/preview';
 import { teamAbbr } from '../../utils/teams';
 
@@ -44,7 +45,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
     <div class="container" data-flag="cfb-coach-hot-seat">
         <h1 class="fs-3 m-0">{title}</h1>
-        <Lead text={description}>The score adds four parts, each in points against an average coach: seven more points is about twice the odds. It knows results only: no news, contracts, buyouts or who has already been hired. Gone means no longer a head coach in FBS, whatever the reason: let go, retired or off to the NFL.</Lead>
+        <Lead text={description}>Four parts added up, in points against an average coach. Results only: no news, contracts or buyouts. Gone means no longer an FBS head coach, for any reason.</Lead>
         <FreshnessStamp stamp={stamp} />
         <HeadCoachViews view="seat" />
         {rows === null && <p class="text-muted" id="coach-seat-unavailable">The coaches are temporarily unavailable. Please try again shortly.</p>}
@@ -60,7 +61,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                             <tr>
                                 <th class="text-left">Team</th>
                                 <th class="text-left">Coach</th>
-                                <th class="text-center"><abbr title="The four parts added up">Score</abbr></th>
+                                <th class="text-center"><abbr title="The four parts added up. Seven more points is about twice the odds">Score</abbr></th>
                                 {SEAT_PARTS.map((p) => <th class="text-center"><abbr title={PARTS[p][1]}>{PARTS[p][0]}</abbr></th>)}
                                 <th class="text-center"><abbr title="How often coaches with this score were gone by the next season">Gone</abbr></th>
                                 <th class="text-center">Record</th>
@@ -71,7 +72,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         </thead>
                         <tbody>{rows.map((r, i) => (
                             <tr>
-                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><a href={keep(`/year/${season}/team/${r.team}`)}><span class="d-md-none">{cleanTextForTeam(teamAbbr('cfb', r.team, r.name), r.team)}</span><span class="d-none d-md-inline">{cleanTextForTeam(r.name, r.team)}</span></a></td>
+                                <td class="text-left text-nowrap"><small class="me-2" style="opacity: 50%">{i + 1}</small><TeamLink league="cfb" id={r.team} name={r.name} abbr={teamAbbr('cfb', r.team, r.name)} href={keep(`/year/${season}/team/${r.team}`)} lazy={i > 15} /></td>
                                 <td class="text-left text-nowrap"><HeadCoachName coach={r.coach} slug={r.slug} /></td>
                                 <td class:list={['text-center numeral', generateColorRampValue(i + 1, total)]}>{signed(r.total)}</td>
                                 {SEAT_PARTS.map((p) => <td class="text-center numeral">{signed(r.parts[p])}</td>)}
@@ -84,7 +85,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Head Coaches', url: '/head-coac
                         ))}</tbody>
                     </table>
                 </div>
-                <p class="text-muted text-small" id="coach-seat-note">{`The head coach of each team's first game${interim ? `, without the ${interim === 1 ? 'team' : `${interim} teams`} that opened under an interim` : ''}. From ${SEAT_CHECK.holdout[0]} to ${SEAT_CHECK.holdout[1]}, seasons the score was not built on, ${SEAT_CHECK.topGone} of the ${SEAT_CHECK.topOf} coaches in each season's top ${SEAT_CHECK.top} were gone a year later, against ${pct(SEAT_CHECK.gone)} of all coaches.`}</p>
+                <p class="text-muted text-small" id="coach-seat-note">{`The head coach of each team's first game${interim ? `, without the ${interim === 1 ? 'team' : `${interim} teams`} that opened under an interim` : ''}. From ${SEAT_CHECK.holdout[0]} to ${SEAT_CHECK.holdout[1]}, seasons held out of the fit, ${SEAT_CHECK.topGone} of the ${SEAT_CHECK.topOf} coaches in each season's top ${SEAT_CHECK.top} were gone a year later, against ${pct(SEAT_CHECK.gone)} of all coaches.`}</p>
             </Fragment>
         )}
     </div>

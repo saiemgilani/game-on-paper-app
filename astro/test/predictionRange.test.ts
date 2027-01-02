@@ -1,4 +1,4 @@
-// ACC-2026-0725: wins against the stated chances, on the prediction tracker ('prediction-expected-wins'). The chances and results are real: every 2024
+// ACC-2026-0725: wins against the projected chances, on the prediction tracker ('prediction-expected-wins'). The chances and results are real: every 2024
 // game of the eight teams in coach-hot-seat.json.gz. No published forecast is scored here; the page scores those itself, from its own records.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -45,6 +45,6 @@ test('the page shows it with the flag on only', async () => {
     });
     const h = await page(true);
     expect(/id="prediction-luck-table"[\s\S]*?<\/table>/.exec(h)![0].match(/<tr/g)).toHaveLength(7);
-    expect(h).toContain('11 to 19');
+    expect(h).toMatch(/<td[^>]*>11<\/td>\s*<td[^>]*>19<\/td>/);
     expect(await page(false)).not.toContain('prediction-luck');
 });

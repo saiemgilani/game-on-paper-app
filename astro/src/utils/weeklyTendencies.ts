@@ -3,7 +3,7 @@
  * season, from the two rows a game the team game logs hold. Every rate is recomputed from summed counts, so the season, the last three
  * games and a week with two games in it (college weeks 0 and 1 share a number, as do its playoff rounds) are all per play. Pure.
  */
-import { generateColorRampValue } from './misc';
+import { generateColorRampValue, roundNumber } from './misc';
 
 /** One team's offense in one game, the same columns from cfb.adv_team_gamelog and nfl.adv_team. */
 export interface TendencyGameRow {
@@ -14,13 +14,13 @@ type Count = Exclude<keyof TendencyGameRow, 'game_id' | 'season_type' | 'week' |
 export const TENDENCY_COUNTS: readonly Count[] = ['passes', 'rushes', 'scrimmage_plays', 'EPA_overall_offense', 'EPA_explosive', 'first_downs_created', 'off_yards', 'rushing_stuff'];
 
 export const TENDENCY_STATS = {
-    epa: { label: 'EPA per Play', short: 'EPA/Play', top: 'EPA_overall_offense', per: 'scrimmage_plays', digits: 2 },
+    epa: { label: 'EPA/Play', short: 'EPA/Play', top: 'EPA_overall_offense', per: 'scrimmage_plays', digits: 2 },
     pass: { label: 'Pass Rate', short: 'Pass%', top: 'passes', per: 'scrimmage_plays', digits: 0, percent: true, style: true },
-    plays: { label: 'Plays per Game', short: 'Plays', top: 'scrimmage_plays', per: 'games', digits: 0, style: true },
-    yards: { label: 'Yards per Play', short: 'Yards/Play', top: 'off_yards', per: 'scrimmage_plays', digits: 1 },
+    plays: { label: 'Plays/Game', short: 'Plays', top: 'scrimmage_plays', per: 'games', digits: 0, style: true },
+    yards: { label: 'Yards/Play', short: 'Yards/Play', top: 'off_yards', per: 'scrimmage_plays', digits: 1 },
     explosive: { label: 'Explosive Play Rate', short: 'Explosive%', top: 'EPA_explosive', per: 'scrimmage_plays', digits: 0, percent: true },
     first: { label: 'First Down Rate', short: '1st Down%', top: 'first_downs_created', per: 'scrimmage_plays', digits: 0, percent: true },
-    stuffed: { label: 'Runs Stuffed Rate', short: 'Stuffed%', top: 'rushing_stuff', per: 'rushes', digits: 0, percent: true, low: true },
+    stuffed: { label: 'Stuffed Run Rate', short: 'Stuffed%', top: 'rushing_stuff', per: 'rushes', digits: 0, percent: true, low: true },
 } as const satisfies Record<string, { label: string; short: string; top: Count; per: Count | 'games'; digits: number; percent?: true; /** neither more nor less is better: never shaded */ style?: true; /** the offense wants less of it */ low?: true }>;
 export type TendencyStat = keyof typeof TENDENCY_STATS;
 export const TENDENCY_KEYS = Object.keys(TENDENCY_STATS) as TendencyStat[];
@@ -109,6 +109,6 @@ export function sortTendencies(rows: readonly TendencyRow[], sort: TendencySort,
 
 export function tendencyText(stat: TendencyStat, v: number | null, plus = false): string {
     if (v === null) return '';
-    const s = spec(stat), text = (Math.abs(v) * (s.percent ? 100 : 1)).toFixed(s.digits), zero = Number(text) === 0;
-    return `${zero ? '' : v < 0 ? '-' : plus ? '+' : ''}${text}`;
+    const s = spec(stat), text = roundNumber(Math.abs(v) * (s.percent ? 100 : 1), s.digits, s.digits), zero = Number(text) === 0;
+    return `${zero ? '' : v < 0 ? '-' : plus ? '+' : ''}${text}${s.percent ? '%' : ''}`;
 }
