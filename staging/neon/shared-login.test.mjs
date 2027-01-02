@@ -7,8 +7,9 @@ const denial = code => async () => { throw Object.assign(new Error('denied'), { 
 const fake = (overrides = {}) => ({
   async query(sql, params) {
     if (params.length === 2) return { rows: [{ allowed: true }] }
+    assert.match(sql, /from pg_namespace n\s+where has_schema_privilege\(current_user, n\.oid, 'create'\)/)
     assert.deepEqual(params, ['sdv_synthetic_ha'])
-    return { rows: [{ slots: 3, ceiling: 7, sibling: false, ddl: false,
+    return { rows: [{ slots: 3, ceiling: 7, sibling: false, ddl: false, schema_create: false,
       inherited: false, tls: true, ...overrides }] }
   },
 })
@@ -24,7 +25,7 @@ test('the expected runtime can reach only its assigned database', async () => {
 })
 
 test('a permissive grant, missing limit or inconclusive probe blocks review', async () => {
-  for (const change of [{ sibling: true }, { ddl: true }, { inherited: true },
+  for (const change of [{ sibling: true }, { ddl: true }, { schema_create: true }, { inherited: true },
     { slots: -1 }, { ceiling: -1 }, { tls: false }, { slots: 4 }]) {
     await assert.rejects(checkSharedLogin(fake(change), role, denial('42501')))
   }

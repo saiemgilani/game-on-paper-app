@@ -11,8 +11,9 @@ export async function checkSharedLogin(client, role, probeSibling) {
   const { rows } = await client.query(
     `select r.rolconnlimit as slots, d.datconnlimit as ceiling,
        has_database_privilege(current_user, $1, 'connect,create,temporary') as sibling,
-       has_database_privilege(current_user, current_database(), 'create,temporary')
-         or has_schema_privilege(current_user, 'public', 'create') as ddl,
+       has_database_privilege(current_user, current_database(), 'create,temporary') as ddl,
+       exists (select from pg_namespace n
+         where has_schema_privilege(current_user, n.oid, 'create')) as schema_create,
        exists (select from pg_roles p where p.rolname <> current_user
          and pg_has_role(current_user, p.oid, 'MEMBER')) as inherited,
        (select ssl from pg_stat_ssl where pid = pg_backend_pid()) as tls
@@ -21,7 +22,7 @@ export async function checkSharedLogin(client, role, probeSibling) {
     ['sdv_synthetic_ha'],
   )
   assert.deepEqual(rows, [{
-    slots: budgets.get(role), ceiling: 7, sibling: false, ddl: false, inherited: false, tls: true,
+    slots: budgets.get(role), ceiling: 7, sibling: false, ddl: false, schema_create: false, inherited: false, tls: true,
   }], 'Unexpected shared writer privileges or limits')
 
   // Only a database ACL denial counts. Authentication failures, connection
