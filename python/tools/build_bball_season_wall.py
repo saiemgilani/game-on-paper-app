@@ -9,8 +9,9 @@ sdv-db's <league>.game_margins holds. Once that table is loaded these files can 
 January 2, 2027 (#2400) or later: when uv.lock has an older one, add
 `--with git+https://github.com/sportsdataverse/sportsdataverse-py`. Under a minute and 2 GB of memory.
 
-Regular season only. The run stops when a game is missing or more than two games in a hundred end on another score
-than the schedule's: the page checks each game's final again and leaves out one that is off.
+Regular season only. The run stops when more than two games in a hundred are missing, or more than two in a hundred end
+on another score than the schedule's. The page checks each game again (wallGames in utils/seasonWall.ts): it draws one
+whose plays end up to three points off with the same winner, says so, and leaves out the rest.
 """
 
 import argparse

@@ -4,19 +4,19 @@ import type { AstroGlobal } from 'astro';
 import { regulationFor } from '../../basketball/config';
 import { teamsThen } from '../../basketball/seasonTeams';
 import type { Team } from '../../nba/data/teams';
-import { retrieveFinder, retrieveTeamStints } from '../../resources/lineupFinder';
+import { retrieveFinder, retrieveSpans, retrieveTeamStints } from '../../resources/lineupFinder';
 import { retrieveMargins, retrieveWallSchedule } from '../../resources/seasonWall';
 import { retrieveGameIds } from '../../resources/teamSeason';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import { PRO_LEAGUES, type BasketballLeague } from '../../utils/league';
-import { fiveOf, parsePicks } from '../../utils/lineupFinder';
+import { fiveOf, parsePicks, together, type Together } from '../../utils/lineupFinder';
 import { averageRow, groupSides, groupWall, wallGames, type Clock, type GroupWall, type WallGame } from '../../utils/seasonWall';
 import { scheduleRows } from '../../utils/teamSeason';
 import { playerCache, seasonCache, setCache, uncacheable } from './cache';
 import { resolveBasketballSeason } from './season';
 
 /** The group asked for, and everyone there is to ask for, most time on the floor first. */
-export interface WallGroup { roster: { id: string; name: string }[]; players: string[]; on: boolean[]; /** null: nobody picked */ wall: GroupWall | null }
+export interface WallGroup { roster: { id: string; name: string }[]; players: string[]; on: boolean[]; /** the days all of them were with the team; null: all season */ window: Together | null; /** null: nobody picked */ wall: GroupWall | null }
 export interface LeagueWallTeam { team: Team; games: WallGame[]; wins: number; losses: number }
 export interface SeasonWallParams {
     league: BasketballLeague; seasons: number[]; season: number; current: number; teams: Team[]; clock: Clock;
@@ -80,15 +80,18 @@ async function readGroup(Astro: AstroGlobal, league: BasketballLeague, season: n
     const q = Astro.url.searchParams;
     try {
         const asked = !!q.get('players');
-        const [{ rows, names }, stints, ids] = await Promise.all([
-            retrieveFinder(league, season, team.team_id), asked ? retrieveTeamStints(league, season, team.team_id) : [], asked ? retrieveGameIds(league, season, espnOf(team)) : new Map<string, string>()]);
+        const [{ rows, games: played, names }, stints, ids, spans] = await Promise.all([
+            retrieveFinder(league, season, team.team_id), asked ? retrieveTeamStints(league, season, team.team_id) : [], asked ? retrieveGameIds(league, season, espnOf(team)) : new Map<string, string>(),
+            asked ? retrieveSpans(league, season, team.team_id) : new Map()]);
         const time = new Map<string, number>();
         for (const r of rows) for (const id of fiveOf(r)) time.set(id, (time.get(id) ?? 0) + (r.seconds ?? 0));
         const roster = [...time].sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, name: names.get(id) ?? `#${id}` }));
         const players = parsePicks(q.get('players'), roster.map((p) => p.id)), dropped = players.length !== (q.get('players') ?? '').split(',').length;
         // `with` is a digit a player in the link's order, so it means nothing once a player was dropped from it
         const on = groupSides(players, dropped ? null : q.get('with'));
-        return { roster, players, on, wall: players.length ? groupWall(stints, rows, games, ids, players, on, clock) : null };
+        // the Lineup Finder's games: a player's time with another team is not time off this floor
+        const window = together(rows, played, players, spans), theirs = window ? rows.filter((r) => !window.out.has(r.game_id)) : rows;
+        return { roster, players, on, window, wall: players.length ? groupWall(stints, theirs, games, ids, players, on, clock) : null };
     } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} group over the wall of team ${team.team_id}: ${e}`);
         uncacheable(Astro);

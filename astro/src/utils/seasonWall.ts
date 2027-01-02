@@ -100,7 +100,8 @@ const OVERTIME = 300;
 
 /**
  * The games of a group: `players`, each on the floor (`with` '1') or off it ('0'). `games` are the wall's, and `espnOf` maps the producer's game ids,
- * which the stretches and the lineups carry, to the schedule's.
+ * which the stretches and the lineups carry, to the schedule's. A game one of them missed counts as time off the floor, as it does in the Lineup Finder:
+ * the caller leaves out of `used` the games outside their days with the team (lineupFinder.ts, `together`).
  */
 export function groupWall(stints: readonly StintRow[], used: readonly UsedRow[], games: readonly WallGame[], espnOf: ReadonlyMap<string, string>, players: readonly string[], on: readonly boolean[], clock: Clock): GroupWall {
     const byGame = new Map<string, Map<string, { from: number; to: number }[]>>();
@@ -123,9 +124,8 @@ export function groupWall(stints: readonly StintRow[], used: readonly UsedRow[],
     let drawn = 0, ahead = 0;
     for (const g of games) {
         const people = byGame.get(g.id), total = totals.get(g.id);
-        // a game someone asked for missed altogether says nothing about the group, on the floor or off it
-        if (!people || !total || !players.every((p) => people.has(p))) continue;
-        const sorted = (p: string) => [...people.get(p)!].sort((a, b) => a.from - b.from);
+        if (!people || !total) continue;
+        const sorted = (p: string) => [...(people.get(p) ?? [])].sort((a, b) => a.from - b.from);
         const end = Math.max(...[...people.values()].flat().map((b) => b.to));
         const cutDown = players.reduce((left, p, i) => cut(left, sorted(p), on[i]), [{ from: 0, to: end }]);
         const bars: { from: number; to: number }[] = [];

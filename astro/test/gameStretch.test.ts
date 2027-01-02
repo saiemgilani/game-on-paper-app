@@ -71,6 +71,12 @@ describe('a stretch of the game', () => {
             expect(stretch.shots.filter((x) => x.minute <= cut && x.made)).toHaveLength(a.away.fgm + a.home.fgm);
         }
     });
+    test('a free throw before the tip counts for the starters', () => {
+        const { pack, stretch, last } = packs('wnba', '401736289');
+        const early = stretch.scores.map((s, i) => (i ? s : [0, 0, s[2], s[3]] as typeof s));
+        const points = (scores: typeof stretch.scores) => stretchUnits(pack, scores, 0, last).reduce((t, u) => t + u.pts, 0);
+        expect(points(early)).toBe(points(stretch.scores));
+    });
     test('a game whose scores do not come to the final score has no stretch', () => {
         const { game, pack, court, minutes } = packs('nba', '401909281');
         expect(packStretch({ ...game, home: { ...game.home, score: game.home.score! + 1 } }, pack, court, minutes)).toBeNull();

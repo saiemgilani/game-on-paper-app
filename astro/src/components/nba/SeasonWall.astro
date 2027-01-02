@@ -13,8 +13,9 @@ import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath, PRO_LEAGUES } from '../../utils/league';
-import { MAX_PICKS } from '../../utils/lineupFinder';
+import { MAX_PICKS, togetherNote } from '../../utils/lineupFinder';
 import { cleanName, generateMarginalString } from '../../utils/misc';
+import { roundNumber } from '../../utils/numberDisplay';
 import { AVERAGE_STEPS, periodEnds, STEPS, wallPaths, type WallGame } from '../../utils/seasonWall';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 
@@ -32,7 +33,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: 
 const day = (iso: string) => fmtDate(DateTime.fromISO(iso, { zone: 'utc' }).setZone(BASKETBALL[league].scoreboardTimeZone).toISODate() ?? iso.slice(0, 10));
 const at = (g: WallGame) => `${g.venue === 'away' ? 'at ' : g.venue === 'neutral' ? 'vs. ' : ''}${g.opponent}`;
 const score = (g: WallGame) => `${g.us > g.them ? 'W' : 'L'} ${g.us}-${g.them}`;
-const lead = (v: number | undefined, digits = 0) => (v === undefined ? '—' : Number(v.toFixed(digits)) === 0 ? (0).toFixed(digits) : generateMarginalString(v, 1, digits));
+const lead = (v: number | undefined, digits = 0) => (v === undefined ? '—' : Number(roundNumber(v, digits, digits)) === 0 ? (0).toFixed(digits) : generateMarginalString(v, 1, digits));
 
 const regulation = clock.periods * clock.periodMinutes, width = Math.max(regulation, ...games.map((g) => (g.cells?.length ?? 0)));
 const ends = periodEnds(width, clock), period = (i: number) => (i >= clock.periods ? (i === clock.periods ? 'OT' : '') : clock.periods === 2 ? `H${i + 1}` : `Q${i + 1}`);
@@ -45,6 +46,9 @@ const KEYS = [0, 1, 2, 3, 4, 6, 7, 8, 9];
 const stepText = `1 to ${STEPS[1] - 1} points, ${STEPS[1]} to ${STEPS[2] - 1}, ${STEPS[2]} to ${STEPS[3] - 1}, and ${STEPS[3]} or more`;
 const drawn = games.filter((g) => g.cells), undrawn = games.length - drawn.length, off = games.filter((g) => g.off).length;
 const nameOf = new Map(picked?.roster.map((p) => [p.id, p.name]) ?? []);
+/** whether the group still has someone on the floor without player `i`: with nobody on there is no group, and the page would read it as everyone on */
+const othersOn = (i: number) => picked!.on.some((o, j) => o && j !== i);
+const ONE_ON = 'One of them has to be on the floor';
 const wins = games.filter((g) => g.us > g.them).length;
 const finder = team && picked?.players.length && isFeatureEnabled('bball-lineup-finder', Astro.locals) ? carryAdminParams(withParams(leaguePath(league, '/lineups/find'), { ...state }, defaults).replaceAll('%2C', ','), Astro.url.search) : null;
 ---
@@ -79,7 +83,7 @@ const finder = team && picked?.players.length && isFeatureEnabled('bball-lineup-
         {group === 'locked' ? (<div data-flag="bball-wall-group"><PlusTeaser inPanel id="wall-group-plus" rest="when any group of up to five players was on the floor, and how those minutes went," /></div>) : group === null ? (<p class="text-muted" id="wall-group-unavailable" data-flag="bball-wall-group">The lineups are temporarily unavailable.</p>) : picked && (
           <section id="wall-group" aria-label="Players on the floor" class="mb-2" data-flag="bball-wall-group">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-              {picked.players.map((id, i) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{nameOf.get(id)}{picked.players.length > 1 && (<a class="text-white" href={groupUrl(picked.players, picked.on.map((o, j) => (j === i ? !o : o)))} title={picked.on[i] ? 'Ask for the minutes without them' : 'Ask for the minutes with them'}>{picked.on[i] ? 'on' : 'off'}</a>)}<a class="btn-close btn-close-white" style="font-size: .6em" href={groupUrl(picked.players.filter((p) => p !== id), picked.on.filter((_, j) => j !== i))} aria-label={`Remove ${nameOf.get(id)}`} title="Remove"></a></span>))}
+              {picked.players.map((id, i) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{nameOf.get(id)}{picked.players.length > 1 && (picked.on[i] && !othersOn(i) ? (<span title={ONE_ON}>on</span>) : (<a class="text-white" href={groupUrl(picked.players, picked.on.map((o, j) => (j === i ? !o : o)))} title={picked.on[i] ? 'Ask for the minutes without them' : 'Ask for the minutes with them'}>{picked.on[i] ? 'on' : 'off'}</a>))}{(picked.players.length === 1 || othersOn(i)) && (<a class="btn-close btn-close-white" style="font-size: .6em" href={groupUrl(picked.players.filter((p) => p !== id), picked.on.filter((_, j) => j !== i))} aria-label={`Remove ${nameOf.get(id)}`} title="Remove"></a>)}</span>))}
               {picked.players.length < MAX_PICKS && (<Fragment>
                 <label class="visually-hidden" for="wall-add">Add a player</label>
                 <select id="wall-add" class="form-select w-auto" onchange={SELECT_NAV}>
@@ -89,9 +93,17 @@ const finder = team && picked?.players.length && isFeatureEnabled('bball-lineup-
               </Fragment>)}
               {finder && (<a href={finder}>Lineup Finder &rarr;</a>)}
             </div>
-            {wall && (wall.games.size === 0 ? (<p class="mb-2" id="wall-group-none">They were never on the floor that way in {label}.</p>) : (<p class="mb-2" id="wall-group-line"><strong class="numeral">{fmtInt(wall.minutes)}</strong> minutes in {fmtInt(wall.games.size)} {wall.games.size === 1 ? 'game' : 'games'}, <strong class="numeral">{lead(wall.plusMinus)}</strong> points{wall.ahead !== null && (<Fragment>, ahead for <strong class="numeral">{fmtPct(wall.ahead, 0)}</strong> of that time</Fragment>)}. The bar under a game is when.{wall.minutes < 100 && ' Under 100 minutes, a few shots move this a lot.'}</p>))}
+            {wall && (wall.games.size === 0 ? (<p class="mb-2" id="wall-group-none">They were never on the floor that way in {label}.{picked.window && ` ${togetherNote(picked.window, picked.players.map((id) => nameOf.get(id) ?? id), label)}`}</p>) : (<p class="mb-2" id="wall-group-line"><strong class="numeral">{fmtInt(wall.minutes)}</strong> minutes in {fmtInt(wall.games.size)} {wall.games.size === 1 ? 'game' : 'games'}, <strong class="numeral">{lead(wall.plusMinus)}</strong> points{wall.ahead !== null && (<Fragment>, ahead for <strong class="numeral">{fmtPct(wall.ahead, 0)}</strong> of that time</Fragment>)}. The bar under a game is when.{wall.minutes < 100 && ' Under 100 minutes, a few shots move this a lot.'}{picked.window && ` ${togetherNote(picked.window, picked.players.map((id) => nameOf.get(id) ?? id), label)}`}</p>))}
           </section>)}
-        <p class="position-sticky top-0 bg-body py-1 mb-1 small" style="z-index: 2" id="wall-read" aria-live="polite">Tap a game for the score at that minute.</p>
+        {drawn.length > 0 && (<div class="position-sticky top-0 bg-body py-1 mb-1 small" style="z-index: 2">
+          <p class="mb-1" id="wall-read" aria-live="polite">Tap a game for the score at that minute, or pick one here.</p>
+          <div class="d-flex align-items-center gap-2">
+            <label class="visually-hidden" for="wall-game">Game</label>
+            <select id="wall-game" class="form-select form-select-sm w-auto" style="max-width: 50%" autocomplete="off">{drawn.map((g, i) => (<option value={i}>{day(g.date)} {at(g)}</option>))}{average && (<option value={drawn.length}>Average</option>)}</select>
+            <label for="wall-minute">Minute</label>
+            <input type="range" class="form-range" id="wall-minute" min="1" max={drawn[0].cells!.length} value="1" autocomplete="off" />
+          </div>
+        </div>)}
         <div class="table-responsive">
           <table class="table table-sm table-borderless align-middle small mb-2" id="season-wall-board" data-periods={clock.periods} data-minutes={clock.periodMinutes}>
             <thead><tr>
@@ -115,7 +127,7 @@ const finder = team && picked?.players.length && isFeatureEnabled('bball-lineup-
             </tbody>
             {average && (<tfoot><tr id="wall-average">
               <th scope="row" class="fw-normal text-nowrap">Average</th><td class="text-nowrap numeral">{wins}-{games.length - wins}</td>
-              <td><svg width="100%" height="24" viewBox={`0 -0.5 ${width} 1`} preserveAspectRatio="none" aria-hidden="true" class="d-block" shape-rendering="crispEdges" data-cells={average.map((v) => v.toFixed(1)).join(',')} data-width={width} data-digits="1" data-game="Average">
+              <td><svg width="100%" height="24" viewBox={`0 -0.5 ${width} 1`} preserveAspectRatio="none" aria-hidden="true" class="d-block" shape-rendering="crispEdges" data-cells={average.map((v) => roundNumber(v, 1, 1)).join(',')} data-width={width} data-digits="1" data-game="Average">
                 {wallPaths([average], AVERAGE_STEPS).map((p) => (<path d={p.d} {...ink(p.shade)} />))}<path d={starts.slice(1, clock.periods).map((x) => `M${x} -0.5v1`).join('')} stroke="currentColor" stroke-opacity="0.35" vector-effect="non-scaling-stroke" />
               </svg></td>
               <td class="text-end numeral">{fmtDec(drawn.reduce((n, g) => n + g.ahead!, 0) / 60 / drawn.length)}</td>

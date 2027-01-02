@@ -35,7 +35,7 @@ export function stretchSpan(pack: MinutesPack, from: number, to: number): [numbe
 
 /**
  * The five-man units of the stretch, most time first. A score at the second of a substitution goes to the five who were on the floor before
- * it: free throws after a foul are shot with the clock stopped. Seconds without five known players on a side are left out.
+ * it: free throws after a foul are shot with the clock stopped. One before the tip goes to the starters. Seconds without five known players on a side are left out.
  */
 export function stretchUnits(pack: MinutesPack, scores: readonly StretchScore[], from: number, to: number): StretchUnit[] {
     const [start, end] = stretchSpan(pack, from, to);
@@ -47,7 +47,7 @@ export function stretchUnits(pack: MinutesPack, scores: readonly StretchScore[],
         for (let c = 1; c < cuts.length; c++) {
             const [a, b] = [cuts[c - 1], cuts[c]];
             const seconds = Math.max(0, Math.min(b, end) - Math.max(a, start));
-            const inside = picked.filter(([, t]) => t > a && t <= b);
+            const inside = picked.filter(([, t]) => (t > a || (a === 0 && t === 0)) && t <= b);
             if (!seconds && !inside.length) continue;
             const players = mine.filter((p) => p.floor.some(([on, off]) => on <= a && off >= b)).map((p) => p.i);
             if (players.length !== 5) continue;

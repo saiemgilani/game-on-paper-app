@@ -9,13 +9,15 @@ import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 
 const gz = (f: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))).toString());
 const WALL = gz('season-wall-2026.json.gz'), STINTS = gz('rotation-stints-2026.json.gz').nba, FINDER = gz('lineup-finder.json.gz').nba;
+const SPANS = JSON.parse(readFileSync(new URL('./fixtures/lineup-finder-spans.json', import.meta.url)).toString());
 const sdv = vi.hoisted(() => ({ rows: vi.fn(), players: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.players(...a) }));
 import { retrieveMargins } from '../src/resources/seasonWall';
 import { SDVRequestError } from '../src/resources/sdv';
 import { averageRow, groupSides, groupWall, groupWallHref, periodEnds, shade, wallGames, wallPaths } from '../src/utils/seasonWall';
-import { readCell } from '../src/utils/seasonWallRead';
+import { finderBoard, gamesLeft, NO_FILTERS } from '../src/utils/lineupFinder';
+import { initSeasonWall, readCell } from '../src/utils/seasonWallRead';
 import { scheduleRows } from '../src/utils/teamSeason';
 import LineupsTab from '../src/components/nba/LineupsTab.astro';
 import { playerNames, unitLabels } from '../src/utils/lineups';
@@ -36,6 +38,7 @@ const answer = async (_src: unknown, table: string, query: Record<string, string
     if (table === 'game_lineups_used') return FINDER.rows;
     if (table === 'team_strength') return FINDER.strength;
     if (table === 'shot_player_games') return FINDER.games;
+    if (table === 'player_on_off') return SPANS;
     throw new SDVRequestError(404, table, 'no such table');
 };
 let container: AstroContainer;
@@ -110,6 +113,21 @@ test('a group\'s stretches on the floor add up to its minutes in the lineups use
     expect(w.minutes).toBeCloseTo(unit.minutes, 0);
     expect(w.plusMinus).toBe(unit.pts - unit.opp_pts);
 });
+test('a group is the Lineup Finder\'s, in every combination: a game one of them missed is time off the floor', async () => {
+    const games = await boston(), picks = [BROWN, WHITE], left = gamesLeft(used, FINDER.games, [], NO_FILTERS);
+    const combos = finderBoard(used, picks, left, [], null).combos.filter((c) => c.key.includes('1'));
+    expect(combos.map((c) => c.key).sort()).toEqual(['01', '10', '11']);
+    for (const c of combos) {
+        const w = groupWall(stints, used, games, espnOf, picks, [...c.key].map((b) => b === '1'), NBA);
+        expect(w.minutes, c.key).toBeCloseTo(c.minutes, 6);
+        expect(w.plusMinus, c.key).toBe(c.pts - c.oppPts);
+    }
+    // White missed this one: all of Brown's minutes count
+    const missed = groupWall(stints, used, games, espnOf, picks, [true, false], NBA).games.get(espnOf.get('401810157') ?? '401810157')!;
+    expect(missed.plusMinus).toBe(16);
+    expect(missed.minutes).toBeCloseTo(37.67, 1);
+    expect(missed.bars.reduce((n, b) => n + b.to - b.from, 0) / 60).toBeCloseTo(missed.minutes, 1);
+});
 test('the digits of a group link, and a player who never played leaves no games', async () => {
     expect(groupSides(['1', '2'], '10')).toEqual([true, false]);
     for (const bad of [null, '', '1', '100', '00', '1x']) expect(groupSides(['1', '2'], bad)).toEqual([true, true]);
@@ -124,6 +142,23 @@ test('a tap reads the clock and the lead', () => {
     expect(readCell([0.04, 2.26], 1, 2, 20, 1)).toBe('1st half, 18:00 left: up 2.3');
     expect(readCell(cells, 53, 4, 12)).toBeNull();
 });
+test('the menu and the slider read the same cells as a tap, and a shorter game is read at its end', () => {
+    class Control extends EventTarget { value = ''; max = ''; textContent = ''; }
+    const out = new Control(), game = Object.assign(new Control(), { value: '0' }), slider = new Control();
+    const row = (name: string, n: number) => ({ dataset: { cells: Array.from({ length: n }, (_, i) => i - 20).join(), width: '53', game: name }, getBoundingClientRect: () => ({ left: 0, width: 530 }), closest() { return this; } });
+    const rows = [row('A', 53), row('B', 48)], board = Object.assign(new EventTarget(), { dataset: { periods: '4', minutes: '12' }, querySelectorAll: () => rows });
+    initSeasonWall({ getElementById: (id: string) => ({ 'wall-read': out, 'season-wall-board': board })[id], querySelector: (q: string) => ({ '#wall-game': game, '#wall-minute': slider })[q] } as any);
+    slider.value = '50';
+    slider.dispatchEvent(new Event('input'));
+    expect(out.textContent).toBe('A. OT, 3:00 left: up 29.');
+    game.value = '1';
+    game.dispatchEvent(new Event('change'));
+    expect([out.textContent, slider.value, slider.max]).toEqual(['B. Q4, the end: up 27.', '48', '48']);
+    const tap = Object.assign(new Event('click'), { clientX: 5 });
+    Object.defineProperty(tap, 'target', { value: rows[0] });
+    board.dispatchEvent(tap);
+    expect([out.textContent, game.value, slider.value]).toEqual(['A. Q1, 11:00 left: down 20.', '0', '1']);
+});
 test('a season whose table is not there yet is empty, and any other failure is not', async () => {
     expect(await retrieveMargins('nba', 2025, BOS)).toEqual([]);
     sdv.rows.mockRejectedValue(new SDVRequestError(500, 'game_margins', 'down'));
@@ -135,6 +170,11 @@ test('the pages: Boston\'s games, every team, a college picker, and a season wit
     expect(html).toContain('82 games of the regular season');
     expect(html).toContain('id="wall-average"');
     expect(html).toContain('id="wall-add"');
+    // the menu has a line for each drawn row and one for the average, in the table's order
+    expect(html.split('id="wall-game"')[1].split('</select>')[0].match(/<option/g)).toHaveLength(html.match(/data-cells="/g)!.length);
+    // the average's read-out is the number the table prints
+    const cells = html.split('id="wall-average"')[1].match(/data-cells="([^"]+)"/)![1].split(','), printed = [...html.split('id="wall-numbers"')[1].split('Average</th>')[1].split('</tr>')[0].matchAll(/numeral[^>]*>([^<]+)</g)].map((m) => Number(m[1]));
+    expect([11, 23, 35, 47].map((m) => Number(cells[m]))).toEqual(printed.slice(0, 4));
     expect(withoutRoot(html)).not.toMatch(/NaN|undefined|Infinity/);
     const all = await (await page('nba', '?season=2026')).text();
     expect(all.match(/data-team="/g)).toHaveLength(30);
@@ -151,6 +191,14 @@ test('a group over the wall, its link, and the Plus card in its place', async ()
     expect(html.match(/data-bars="[1-9]/g)!.length).toBeGreaterThan(50);
     expect(html).toContain(`/nba/lineups/find?team=1610612738&amp;season=2026&amp;players=${BROWN},${WHITE}&amp;with=10`);
     expect(withoutRoot(html)).not.toMatch(/NaN|undefined|Infinity/);
+    // the one player left on can be neither turned off nor removed: either would read as everyone on
+    const badges = html.split('id="wall-group"')[1].split('id="wall-add"')[0];
+    expect(badges).not.toContain('Ask for the minutes without them');
+    expect(badges.match(/class="btn-close/g)).toHaveLength(1);
+    expect(badges).toContain(`players=${BROWN}"`);
+    // Vucevic came in February: the same days as in the Lineup Finder, and the page says so
+    const window = await (await page('nba', `?team=1610612738&season=2026&players=${TATUM},202696&with=10`)).text();
+    expect(window).toContain('Only games from Feb 4 to Apr 12 count, when Jayson Tatum and');
     sdv.rows.mockClear();
     const locked = await (await page('nba', `?team=1610612738&season=2026&players=${TATUM}`, { ...bballOnly('bball-season-wall', 'bball-wall-group'), 'gop-plus': true })).text();
     expect(locked).toContain('id="wall-group-plus"');
