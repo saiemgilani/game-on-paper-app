@@ -297,3 +297,22 @@ delivery. Independently verify one revision increment, the canceled grant
 and zero pending jobs. Dispose of the test databases. Queue receipts describe
 delivery only. Always use a fresh writer read to authorize access. A lost
 reply is simulated on the client and does not exercise a server crash.
+
+### Recovery acceptance checks
+
+Run `node --test continuity-check.test.mjs` from this directory.
+These offline checks take no credentials and cannot authorize a release.
+
+Use reconcileCancellations on a fresh run and one independent synthetic actor.
+Pass the original journal of activation and cancellation pairs, all queue
+outcomes in ascending job order, and every final grant for that actor. Use
+numeric revisions, expiry seconds and status codes. An accepted pair must
+have two recorded changes and one canceled grant.
+
+For each independent client path, pass ordered observations from a single
+clock to recoveryWindow. Report successful latency and failed attempts
+separately. Require an observed interruption followed by recovery, a maximum
+gap of 900 seconds and zero missing acknowledged changes. The maximum gap
+includes sampling delays. A planned replacement does not prove crash recovery.
+Also measure the full handoff including fencing, archive retrieval, replay
+and verification by an independent operator.
