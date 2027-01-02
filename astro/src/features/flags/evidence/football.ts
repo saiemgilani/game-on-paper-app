@@ -280,7 +280,7 @@ export const football = {
     },
     'prediction-expected-wins': {
         leagues: ['cfb', 'nfl', ...BB], routes: ['/predictions', '/nfl/predictions', '/mbb/predictions'],
-        reads: [], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'], requires: ['prediction-tracker'], gates: ['owner-decision'], prs: [1311],
+        reads: [], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'], requires: ['prediction-tracker'], gates: ['owner-decision'], prs: [1314],
     },
     'prediction-tracker': {
         // The dependent bball-prediction-log already measures /nba/predictions.
@@ -441,7 +441,7 @@ export const football = {
     'cfb-game-records': { leagues: ['cfb'], routes: ['/records', '/records?type=bowls'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1039] },
     'cfb-rivalries': { leagues: ['cfb'], routes: ['/rivalries', '/rivalries?sort=close'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1039] },
     'cfb-milestones': { leagues: ['cfb'], routes: ['/milestones', '/milestones?season=2025'], reads: ['cfb/player_box', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1039] },
-    'football-weekly-tendencies': { leagues: ['cfb', 'nfl'], routes: ['/tendencies', '/tendencies?season=2025&team=251', '/nfl/tendencies', '/nfl/tendencies?season=2025&view=defense&stat=pass'], reads: ['cfb/adv_team_gamelog', 'cfb/team_summaries', 'nfl/adv_team'], gates: ['owner-decision'], prs: [1311] },
+    'football-weekly-tendencies': { leagues: ['cfb', 'nfl'], routes: ['/tendencies', '/tendencies?season=2025&team=251', '/nfl/tendencies', '/nfl/tendencies?season=2025&view=defense&stat=pass'], reads: ['cfb/adv_team_gamelog', 'cfb/team_summaries', 'nfl/adv_team'], gates: ['owner-decision'], prs: [1314] },
     'football-tv-grid': { leagues: ['cfb', 'nfl'], routes: ['/tv', '/nfl/tv'], reads: [], sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)"], gates: ['owner-decision'], prs: [1039] },
     'cfb-draft-pipeline': { leagues: ['cfb'], routes: ['/draft', '/draft?draft=all&school=333'], reads: ['nfl/players', 'cfb/team_info', 'cfb/rosters'], gates: ['owner-decision'], prs: [1072] },
     'cfb-freshman-classes': { leagues: ['cfb'], routes: ['/recruiting', '/recruiting?group=QB&team=251'], reads: ['ncaa_mfb/rosters', 'cfb/rosters', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1154] },
@@ -457,7 +457,7 @@ export const football = {
     'cfb-coach-records': { leagues: ['cfb'], routes: ['/head-coaches/records', '/head-coaches/nick-saban'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries', 'nfl/head_coach_stints'], gates: ['owner-decision'], prs: [1082] },
     'cfb-coach-compare': { leagues: ['cfb'], routes: ['/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries', 'cfb/coach_careers'], gates: ['owner-decision'], prs: [1082] },
     'cfb-coach-recent': { leagues: ['cfb'], routes: ['/head-coaches/recent'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
-    'cfb-coach-hot-seat': { leagues: ['cfb'], routes: ['/head-coaches/hot-seat', '/head-coaches/hot-seat?season=2025'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1311] },
+    'cfb-coach-hot-seat': { leagues: ['cfb'], routes: ['/head-coaches/hot-seat', '/head-coaches/hot-seat?season=2025'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1314] },
     'cfb-travel': { leagues: ['cfb'], routes: ['/travel', '/travel?season=2025&team=62'], reads: ['cfb/game_locations', 'cfb/schedule', 'cfb/team_info'], gates: ['owner-decision'], prs: [1082], todo: 'before promotion: cfb.game_locations has to be loaded into the database; until then the page answers 503' },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly', 'cfb/matchup_line'], gates: ['owner-decision'], prs: [1036, 1132] },
     'cfb-portal-team': {
