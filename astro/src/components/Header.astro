@@ -327,13 +327,13 @@ const row = menu && (() => {
 
         /* Place the controls independently of Bootstrap's flex order and auto margins. */
         #navOptions { display: contents !important; }
-        #navOptions > form { grid-area: 1 / 2; margin: 0 !important; }
+        #navOptions > :is(form, ul) { margin: 0 !important; }
+        #navOptions > form { grid-area: 1 / 2; }
         #site-search { grid-area: 1 / 3; }
         #navOptions > ul {
             grid-column: 1 / -1;
             grid-row: 2;
             flex-wrap: wrap;
-            margin: 0 !important;
         }
 
         /* Tools may wrap onto a line of its own. Keep it at the right edge so
@@ -345,5 +345,19 @@ const row = menu && (() => {
             left: auto;
             right: 0;
         }
+    }
+
+    /* From lg the menu is one row. The brand never breaks over two lines: the links sit closer
+       while the row is tight, and a menu that still doesn't fit (a reader's larger text) goes
+       to a second row instead of running past the container. */
+    @media (min-width: 992px) {
+        header .navbar > .container, #navOptions { flex-wrap: wrap; }
+        header .blog-header-logo { white-space: nowrap; }
+    }
+    @media (min-width: 992px) and (max-width: 1399.98px) {
+        #navOptions > ul > li > .nav-link { padding-inline: .3125rem !important; }
+    }
+    @media (min-width: 1200px) and (max-width: 1399.98px) {
+        #site-search { width: 12rem; }
     }
 </style>

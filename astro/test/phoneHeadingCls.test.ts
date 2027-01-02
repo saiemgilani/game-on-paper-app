@@ -109,7 +109,7 @@ describe('Chivo Fallback', () => {
             expect(block(file).replace(/\/\*[^]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '').trim(), file).toBe('');
         }
         // the scoreboard's date form sat between the faces and .blog-header in index.css (a regeneration once ate it)
-        expect(raw('index.css')).toMatch(/\.form-picker \{\s*width: 100%;\s*max-width: 900px;\s*padding: 15px;\s*margin: auto;\s*\}/);
+        expect(raw('index.css')).toMatch(/\.form-picker \{\s*width: 100%;\s*max-width: 56\.25rem;\s*padding: 15px;\s*margin: auto;\s*\}/);
     });
 });
 
