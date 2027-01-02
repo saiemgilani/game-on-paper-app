@@ -71,6 +71,12 @@ const SOLD_KEYS = /(?:"|&quot;)(adj_rapm|[od]?_?rapm|[od]?spm|boban|war(?:_lo|_h
 /** Plus's numbers in a visitor's HTML, printed or not. */
 export const soldData = (route, html, states) => (states['gop-plus'] === 'on' || SOLD_ALLOWED.test(route) ? [] : [...new Set([...html.matchAll(SOLD_KEYS)].map((m) => m[1]))]);
 
+/**
+ * An answer that means the page is broken. Not a 429 from the browser reports' own address: it takes 60 a minute from one address
+ * (pages/api/client-log.ts), and this check opens more pages a minute than a reader does. A script error is read from the report as it is sent.
+ */
+export const failedAnswer = (status, path) => status >= 400 && !(status === 429 && path === '/api/client-log');
+
 /** One link of each shape (ids and years as N, the query's names and word values kept), so a site of 20,000 pages is a few hundred. */
 export function linkSamples(hrefs, seen = new Set()) {
     const out = [];

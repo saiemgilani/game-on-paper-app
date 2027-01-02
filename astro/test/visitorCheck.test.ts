@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits, withSwitches } from '../scripts/lib/visitor-check.mjs';
+import { failedAnswer, leaked, linkSamples, opened, soldColumns, soldData, soldEarly, unvisited, visits, withSwitches } from '../scripts/lib/visitor-check.mjs';
 
 describe('the visitor check of a promotion', () => {
     it('takes the flags the pull request turns on, not ones already on, turned off or new in preview', () => {
@@ -28,6 +28,11 @@ describe('the visitor check of a promotion', () => {
         expect(soldData('/nba', 'props="{&quot;war&quot;:[0,3.2],&quot;rapm&quot;:[0,null]}" {"poe": -1.4, "bpm": 2}', states)).toEqual(['war', 'poe']);
         expect(soldData('/mbb/pros', '{"war":3.2}', states)).toEqual([]);
         expect(soldData('/nba', '{"war":3.2}', { 'gop-plus': 'on' })).toEqual([]);
+    });
+
+    it("counts every failed answer but the browser reports' own limit", () => {
+        expect(failedAnswer(429, '/api/client-log')).toBe(false);
+        expect([[500, '/api/client-log'], [429, '/api/nba/live'], [404, '/nba'], [200, '/nba']].map(([s, p]) => failedAnswer(s as number, p as string))).toEqual([true, true, true, false]);
     });
 
     it('names a section still in preview and words about Plus before it is on sale', () => {
