@@ -36,19 +36,24 @@ export async function cookies() {
 }
 
 export function runtime(script, bindings, offline = false) {
+    return localRuntime(script, bindings, async request => {
+        if ((typeof offline === 'function' ? offline() : offline) || request.url !== 'https://api.c-17.us-east-1.aws.neon.tech/sql'
+            || request.method !== 'POST') return new Response(null, { status: 503 });
+        const headers = Object.fromEntries([...request.headers].filter(([k]) =>
+            k.toLowerCase().startsWith('neon-') || k.toLowerCase() === 'content-type'));
+        const result = await fetch(request.url, { method: 'POST', headers,
+            body: await request.arrayBuffer(), redirect: 'error', signal: AbortSignal.timeout(10000) });
+        return new Response(await result.arrayBuffer(), { status: result.status,
+            headers: { 'Content-Type': 'application/json' } });
+    });
+}
+
+// Local tests supply a closed transport. There is no network fallback.
+export function localRuntime(script, bindings, outboundService) {
+    if (typeof outboundService !== 'function') throw new Error('Explicit outbound service required');
     return new Miniflare(convertV4MiniflareOptions({
         host: '127.0.0.1', modules: true, script, compatibilityDate: '2026-05-24',
         compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
-        kvNamespaces: ['SESSION'], r2Buckets: ['PRO_BUCKET'], bindings,
-        outboundService: async request => {
-            if ((typeof offline === 'function' ? offline() : offline) || request.url !== 'https://api.c-17.us-east-1.aws.neon.tech/sql'
-                || request.method !== 'POST') return new Response(null, { status: 503 });
-            const headers = Object.fromEntries([...request.headers].filter(([k]) =>
-                k.toLowerCase().startsWith('neon-') || k.toLowerCase() === 'content-type'));
-            const result = await fetch(request.url, { method: 'POST', headers,
-                body: await request.arrayBuffer(), redirect: 'error', signal: AbortSignal.timeout(10000) });
-            return new Response(await result.arrayBuffer(), { status: result.status,
-                headers: { 'Content-Type': 'application/json' } });
-        },
+        kvNamespaces: ['SESSION'], r2Buckets: ['PRO_BUCKET'], bindings, outboundService,
     }));
 }
