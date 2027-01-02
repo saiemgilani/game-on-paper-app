@@ -110,7 +110,11 @@ export interface AvailabilityScheduleRow {
     home_id: number; home_team: string; home_division: string | null; away_id: number; away_team: string; away_division: string | null;
 }
 
-export interface PlayerLine { player: string; number: string; position: string | null; first: Status | null; latest: Status | null }
+export interface PlayerLine {
+    player: string; number: string; position: string | null; first: Status | null; latest: Status | null;
+    /** the posted report's status, where the archive does not hold that report yet */
+    posted?: Status;
+}
 /** `players` null: the team's report is not out yet. Empty: its report lists nobody. */
 export interface TeamReport { id: number | null; name: string; players: PlayerLine[] | null }
 export interface GameReport {
@@ -199,12 +203,14 @@ export function availabilityBoard(reporters: readonly Reporter[], schedule: read
         // the newest report on the game: the last stage that gives anybody a status
         const last = REPORT_STAGES.findLastIndex((_, i) => g.rows.some((r) => r.s[i] !== null));
         if (last >= 0) g.stage ??= STAGE_NAME[REPORT_STAGES[last]];
+        // a posted report the archive is already past has nothing to add
+        const current = REPORT_STAGES.findIndex((r) => STAGE_NAME[r] === g.stage) >= last;
         for (const side of [g.home, g.away]) {
             const rows = g.rows.filter((r) => idOf(r.team) === side.id || nameKey(r.team) === nameKey(side.name)), posted = side.players;
             if (rows.length) {
                 side.players = rows.map((r) => {
                     const now = posted?.find((p) => p.number === r.number && nameKey(p.player) === nameKey(r.player));
-                    return { player: r.player, number: r.number, position: now?.position ?? null, first: r.s.find((s) => s !== null) ?? null, latest: r.s[last] };
+                    return { player: r.player, number: r.number, position: now?.position ?? null, first: r.s.find((s) => s !== null) ?? null, latest: r.s[last], ...(current && now?.latest && now.latest !== r.s[last] && { posted: now.latest }) };
                 });
                 // on the posted report and not in the archive yet
                 for (const p of posted ?? []) if (!rows.some((r) => r.number === p.number && nameKey(r.player) === nameKey(p.player))) side.players.push(p);
@@ -261,13 +267,15 @@ export function teamMarks(board: AvailabilityBoard | null, teamId: number, roste
     const games = (board?.weeks ?? []).filter((w) => !w.upcoming).flatMap((w) => w.games).filter((g) => (g.home.id === teamId || g.away.id === teamId) && side(g).players !== null);
     const game = games.sort((a, b) => time(b) - time(a))[0];
     if (!game || now - time(game) > MARKS_MS) return null;
-    const lines = side(game).players!.filter((p) => p.latest !== null && p.latest !== 'Available' && p.latest !== 'Exempt');
+    // the posted report's own status wins: right after it goes up, the archive can still hold the report before it
+    const listed = side(game).players!.map((p) => ({ ...p, latest: p.posted ?? p.latest }));
+    const lines = listed.filter((p) => p.latest !== null && p.latest !== 'Available' && p.latest !== 'Exempt');
     const named = (key: string) => roster.filter((r) => rosterKey(r.name) === key);
     const marks = new Map<string, Status>();
     let missing = 0;
     for (const p of lines) {
         const key = rosterKey(p.player), same = named(key), numbered = same.filter((r) => r.jersey === p.number);
-        const who = numbered.length === 1 ? numbered[0] : same.length === 1 && lines.filter((l) => rosterKey(l.player) === key).length === 1 ? same[0] : null;
+        const who = numbered.length === 1 ? numbered[0] : same.length === 1 && listed.filter((l) => rosterKey(l.player) === key).length === 1 ? same[0] : null;
         if (who) marks.set(who.id, p.latest!);
         else missing++;
     }

@@ -315,6 +315,29 @@ describe('marks on the roster page', () => {
         // the number alone is never enough
         expect(who([{ id: '1', name: 'Nobody Here', jersey: a.number }]).marks.size).toBe(0);
     });
+    test('a namesake listed as available keeps the name from being enough', () => {
+        const b = board(), [id, { g, players }] = newest(b).entries().next().value!, [a] = players, at = Date.parse(g.kickoff ?? g.date) + DAY;
+        const side = g.home.id === id ? g.home : g.away;
+        side.players = [{ ...a, player: 'Alex Quinn Sr.', number: '2', latest: 'Out' }, { ...a, player: 'Alex Quinn Jr.', number: '1', latest: 'Available' }];
+        const got = teamMarks(b, id, [{ id: '1', name: 'Alex Quinn Jr.', jersey: '1' }], at)!;
+        expect([got.marks.size, got.missing]).toEqual([0, 1]);
+    });
+    test('a posted report the archive does not hold yet gives the mark; one the archive is past does not', () => {
+        /** One game of the archive whose newest stage is `stage`, with the same player on a posted report of `type`. */
+        const mark = (stage: number, type: string, status: 'Available' | 'Questionable' | 'Out') => {
+            const all = reporters(), r = all.find((x) => x.rows.some((y) => NOW - Date.parse(y.date) < 10 * DAY && y.s.includes('Out')))!;
+            const row = r.rows.find((y) => NOW - Date.parse(y.date) < 10 * DAY && y.s.includes('Out'))!;
+            const only = { ...row, s: REPORT_STAGES.map((_, i) => (i <= stage ? 'Out' as const : null)) };
+            const posted = [{ date: row.date, kickoff: null, type, at: null, teams: [{ team: row.team, listed: [{ player: row.player, number: row.number, position: 'WR', status }] }, { team: row.opponent, listed: [] }] }];
+            const b = availabilityBoard([{ ...r, rows: [only], posted }], SCHEDULE as any, NOW)!, g = gamesOf(b)[0];
+            const side = [g.home, g.away].find((t) => t.players?.length)!;
+            return [...teamMarks(b, side.id!, [{ id: '1', name: row.player, jersey: row.number }], NOW)!.marks.values()];
+        };
+        expect(mark(1, 'Game Day', 'Available')).toEqual([]);
+        expect(mark(1, 'Game Day', 'Questionable')).toEqual(['Questionable']);
+        expect(mark(3, 'Game Day', 'Out')).toEqual(['Out']);
+        expect(mark(2, 'Initial', 'Available')).toEqual(['Out']);
+    });
     const page = async (id: number, query = '') => {
         const { astro, cache } = request(`/team/${id}/roster${query}`);
         astro.params = { id: String(id) };
