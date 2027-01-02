@@ -34,6 +34,28 @@ beforeEach(() => {
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ game_id: i }));
 
 describe('retrieveTeamSeasonUsage', () => {
+    test('the staging NFL usage room compares two splits from one team read excluding preseason', async () => {
+        const { retrieveTeamSeasonUsage } = await import('../src/resources/sdv');
+        const { nflUsageRoom } = await import('../src/features/nflUsageRoom');
+        const data = [71, 72].map((game_id, i) => ({
+            game_id, player_id: 1, player_name: 'Sample Player', position_group: 'WR',
+            targets: i + 1, team_targets: 4, target_epa: i - 1,
+        }));
+        respond = () => Response.json({ data, next: null });
+        const locals = { preview: true, plus: { email: 'demo@example.invalid', tier: 'plus' as const, expires: '2099-01-01' } };
+        const query = new URLSearchParams({ team: '51', season: '2026', first: '71', second: '72' });
+        const res = await nflUsageRoom(locals, query, retrieveTeamSeasonUsage);
+        expect(seen).toHaveLength(1);
+        const request = new URL(seen[0]);
+        expect(request.pathname).toBe('/v1/nfl/adv_player_usage');
+        expect(Object.fromEntries(request.searchParams)).toMatchObject({
+            season: '2026', pos_team_id: '51', season_type__gte: '2',
+        });
+        expect(await res.json()).toMatchObject({
+            first: { players: [{ targetShare: 0.25 }] }, second: { players: [{ targetShare: 0.5 }] },
+        });
+    });
+
     test("one team's season, the tree's columns, limit 2000, a three-day KV entry", async () => {
         const sdv = await import('../src/resources/sdv');
         const { SEASON_USAGE_COLUMNS } = await import('../src/utils/seasonTargetTree');

@@ -4,6 +4,7 @@
  * (utils/geiRamp.ts). Football reads a published ladder (`percentiles`); basketball's is taken here from the index column of
  * sdv-db's `{lg}.game_excitement`, the table the Best Games board ranks. No index is computed here.
  */
+import { basketballSeasonCheck } from './basketballSeasonCheck';
 import { retrieveRowsFrom } from './sdv';
 import { BASKETBALL } from '../basketball/config';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
@@ -38,7 +39,8 @@ export function geiSteps(values: readonly (number | null | undefined)[]): { GEI:
 export async function retrieveGeiLadder(league: BasketballLeague, season: number): Promise<GeiLadder | null> {
     for (const year of [season, season - 1]) {
         const rows = await retrieveRowsFrom<{ gei: number | null }>(BASKETBALL[league].gamesSource, 'game_excitement',
-            { season: String(year), completed: 'true', select: 'gei', limit: String(LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS);
+            { season: String(year), completed: 'true', select: 'game_id,season,completed,gei', limit: String(LIMIT) }, TTL, true, NBA_READ_TIMEOUT_MS,
+            basketballSeasonCheck(year, LIMIT, 'game_excitement'));
         if (rows.length >= LIMIT) throw new Error(`game_excitement reached the ${LIMIT}-row cap: the read is truncated`);
         const steps = geiSteps(rows.map((r) => r.gei));
         if (steps) return { season: year, steps };
