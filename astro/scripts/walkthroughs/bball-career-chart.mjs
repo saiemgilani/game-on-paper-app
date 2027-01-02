@@ -1,5 +1,5 @@
 // The career chart under the player comparison ('bball-career-chart'): LeBron James and Stephen Curry, the stat changed, the careers lined up
-// by age and by career game, and the closest careers to one of them. The evidence build forces every 'preview' flag on.
+// by age with the normal value at each age ('bball-career-arcs') and by career game, and the closest careers to one of them. The evidence build forces every 'preview' flag on.
 export default async (page, base) => {
   await page.goto(base + '/nba/players/compare?ids=2544,201939&season=2026', { waitUntil: 'networkidle', timeout: 90_000 });
   const chart = page.locator('#career-chart');
