@@ -23,7 +23,7 @@ async function freePort() {
     return port;
 }
 
-export async function recoveryCluster() {
+export async function recoveryCluster({ sessions = false } = {}) {
     const bin = process.env.GOP_TRIAL_BIN;
     if (process.env.NODE_ENV !== 'test' || process.env.GOP_STAGE_MODE ||
         !['recovery', 'failover'].includes(process.env.GOP_TRIAL_MODE) || !bin || !isAbsolute(bin)) {
@@ -39,6 +39,7 @@ export async function recoveryCluster() {
     assert.match(execute('postgres', '--version'), /PostgreSQL\) 17\./);
     const port = await freePort();
     const passwords = { gop_migrate11: secret(), gop_worker11: secret(), gop_billing11: secret(), gop_route_reader: secret() };
+    if (sessions) passwords.gop_session11 = secret();
     const password = secret();
     const root = mkdtempSync(join(tmpdir(), 'gop-wal-'));
     const source = join(root, 'source'), backup = join(root, 'backup');
@@ -93,7 +94,9 @@ export async function recoveryCluster() {
         await admin(port, database, async db => {
             await db.query('create schema gop_stage authorization gop_migrate11');
             await db.query('set role gop_migrate11');
-            for (const file of ['schema.sql', 'queue.sql', 'private-access.sql']) {
+            const files = ['schema.sql', 'queue.sql', 'private-access.sql'];
+            if (sessions) files.push('private-session.sql');
+            for (const file of files) {
                 await db.query(readFileSync(new URL(file, import.meta.url), 'utf8'));
             }
         });

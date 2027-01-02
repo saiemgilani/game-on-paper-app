@@ -7,12 +7,14 @@ import { hmacHex } from '../../astro/src/utils/preview';
 async function exercise(service, fixture, results) {
     const { actor, run, cookie, signing, source } = fixture;
     const { ACCOUNTS, PURCHASES } = privateBindings(service, fixture);
-    const env = { STAGE: 'synthetic', STORE: 'private-pg', COOKIE: cookie, SIGNING: signing,
+    const env = { STAGE: 'synthetic', STORE: 'private-session', COOKIE: cookie, SIGNING: signing,
         RUN: run, ACCOUNTS, PURCHASES };
     const token = await mintProCookie(actor + '@example.invalid', cookie);
     async function check(path, status, { method = 'GET', body, signature, anonymous, interrupt } = {}) {
         const headers = signature ? { 'Stripe-Signature': signature }
             : anonymous ? {} : { Cookie: 'gop_pro=' + token };
+        if (!signature && method !== 'GET') headers.Origin = 'https://fixture.invalid';
+        if (method === 'DELETE') headers['X-Confirm'] = 'erase';
         // Drop the dispatch only after a real queue admission has committed.
         const target = interrupt ? { ...env, PURCHASES: {
             fetch(url, options) {
@@ -57,7 +59,7 @@ async function exercise(service, fixture, results) {
     await exportOne(403);
     await deliver(1, 409);
     await check('/me', 200, { method: 'DELETE' });
-    await check('/me', 404);
+    await check('/me', 403);
     await deliver(2, 404);
 }
 

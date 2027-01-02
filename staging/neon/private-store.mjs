@@ -35,6 +35,22 @@ export function accountBinding(pool, run) {
     });
 }
 
+// Only the private host receives the enrollment ID. The trusted Worker
+// supplies the mint time from a verified cookie, never a request field.
+export function sessionBinding(pool, run, enrollment) {
+    if (typeof enrollment !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(enrollment)) {
+        throw new Error('Private enrollment required');
+    }
+    return service(run, args => {
+        const [actor, action, payload, issued] = args;
+        if (args.length !== 4 || typeof actor !== 'string' || !expected.test(actor) ||
+            !['read', 'rename', 'export', 'erase', 'signout'].includes(action) || !object(payload) ||
+            !Number.isSafeInteger(issued) || issued <= 0) return;
+        return pool.query('select gop_stage.session_request($1,$2,$3,$4,$5,$6::jsonb) as result',
+            [run, actor, enrollment, issued, action, JSON.stringify(payload)]);
+    });
+}
+
 export function billingBinding(pool, run) {
     return service(run, args => {
         const [op, target, independent, payload] = args;

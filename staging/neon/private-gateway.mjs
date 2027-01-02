@@ -2,7 +2,7 @@
 // the router on a public listener. Only the service process receives pools.
 import { timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { accountBinding, billingBinding } from './private-store.mjs';
+import { sessionBinding, billingBinding } from './private-store.mjs';
 
 const operations = 'https://store.invalid/execute';
 const origin = 'http://trial.invalid';
@@ -48,7 +48,7 @@ export function privateBindings(service, config) {
 export function privateRouter(pools, run, config) {
     validate(config);
     const routes = new Map([
-        [origin + '/v1/account', [config.accountKey, accountBinding(pools.account, run)]],
+        [origin + '/v1/account', [config.accountKey, sessionBinding(pools.account, run, config.enrollment)]],
         [origin + '/v1/billing', [config.billingKey, billingBinding(pools.billing, run)]],
     ]);
     return async request => {

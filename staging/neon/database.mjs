@@ -33,6 +33,13 @@ export async function account(env, actor, operation, args = {}) {
     return row.result;
 }
 
+export async function sessionAccount(env, session, operation, payload = {}) {
+    if (env.STORE !== 'private-session') throw new Error('Private session required');
+    const result = await invoke(env, env.ACCOUNTS, [session.email.split('@')[0], operation, payload, session.issuedS]);
+    if (![200, 400, 403, 404, 409, 429, 503].includes(result?.status)) throw new Error('Missing session decision');
+    return result;
+}
+
 export async function sync(env, actor, args) {
     return submit(env, actor, false, args);
 }
@@ -42,7 +49,7 @@ export async function observe(env, actor, grant) {
 }
 
 async function submit(env, actor, independent, payload) {
-    const queued = env.STORE === 'private-pg'
+    const queued = ['private-pg', 'private-session'].includes(env.STORE)
         ? await invoke(env, env.PURCHASES, ['enqueue', actor, independent, payload])
         : (await client(env.HOST, 'gop_billing11', env.BILLING)`select gop_stage.enqueue(
             ${env.RUN}, ${actor}, ${independent}, ${JSON.stringify(payload)}::jsonb) as result`)[0].result;
@@ -59,7 +66,7 @@ async function submit(env, actor, independent, payload) {
 }
 
 async function dispatch(env, job) {
-    if (env.STORE === 'private-pg') return invoke(env, env.PURCHASES, ['dispatch', job]);
+    if (['private-pg', 'private-session'].includes(env.STORE)) return invoke(env, env.PURCHASES, ['dispatch', job]);
     const sql = client(env.HOST, 'gop_billing11', env.BILLING);
     const [row] = job === null ? await sql`select gop_stage.dispatch(${env.RUN}) as result`
         : await sql`select gop_stage.dispatch(${env.RUN}, ${job}) as result`;

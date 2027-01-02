@@ -5,7 +5,7 @@ import { proSession, readSignInForm, signOutEverywhere } from '../../astro/src/r
 import { activeStoredEntitlement } from '../../astro/src/utils/pro';
 import { mergeViews, parseAccount, subscriptionView } from '../../astro/src/utils/account';
 import { applySubscriptions, planByKey, subscriptionState, verifyStripeSignature } from '../../astro/src/utils/billing';
-import { account, observe, sync } from './database.mjs';
+import { account, observe, sync, sessionAccount } from './database.mjs';
 import { claimExport, readLegacy, writeAccount } from './legacy.mjs';
 
 const fixture = /^fixture-[0-9a-f]{32}$/;
@@ -84,8 +84,9 @@ async function profileSignout(request, session, result) {
 async function handle(request, env) {
     const url = new URL(request.url);
     if (url.origin !== 'https://fixture.invalid' || env.STAGE !== 'synthetic' ||
-        !['legacy', 'neon', 'private-read', 'private-pg'].includes(env.STORE) || url.search) return respond(404);
+        !['legacy', 'neon', 'private-read', 'private-pg', 'private-session'].includes(env.STORE) || url.search) return respond(404);
     const route = request.method + ' ' + url.pathname;
+    if (env.STORE === 'private-session' && route === 'POST /grant') return subscription(request, env, true);
     if (['neon', 'private-pg'].includes(env.STORE) && ['POST /grant', 'POST /subscription'].includes(route)) {
         return subscription(request, env, route === 'POST /grant');
     }
@@ -97,6 +98,8 @@ async function handle(request, env) {
     const email = session?.email;
     const actor = email?.split('@')[0];
     if (!actor || !fixture.test(actor) || email !== actor + '@example.invalid') return respond(401);
+
+    if (env.STORE === 'private-session') return sessionRoute(request, env, session, route);
 
     // A private fixture is bound to exactly one account. Recheck the
     // signed session and its revocation above on every read.
@@ -178,6 +181,40 @@ async function handle(request, env) {
     }
     if (route === 'POST /export') return respond((await account(env, actor, 'export')).status);
     if (route === 'DELETE /me') return respond((await account(env, actor, 'erase')).status);
+    return respond(404);
+}
+
+// Single-enrollment trial. There is no fallback to the batch or KV store.
+async function sessionRoute(request, env, session, route) {
+    const call = (op, payload) => sessionAccount(env, session, op, payload);
+    if (route === 'GET /me') {
+        const row = await call('read');
+        if (row.status !== 200) return respond(row.status);
+        const current = await proSession(request.headers.get('Cookie'), env.COOKIE);
+        if (!current || current.email !== session.email || current.issuedS !== session.issuedS ||
+            current.since !== session.since) return respond(401);
+        // The first response might have stalled across sign-out, a grant
+        // change or deletion. Return only the newly authorized snapshot.
+        const latest = await call('read');
+        if (latest.status !== 200) return respond(latest.status);
+        return respond(200, { profile: parseAccount(latest.profile), views: latest.views,
+            access: activeStoredEntitlement(latest.entitlement), used: latest.used });
+    }
+    if (request.headers.get('Origin') !== 'https://fixture.invalid') return respond(403);
+    if (route === 'POST /account/profile') {
+        const form = await readSignInForm(request);
+        if (!form || form === 'too-large' || [...form].length !== 1 ||
+            form.get('action') !== 'signout-all') return respond(403);
+        const result = await call('signout');
+        if (result.status !== 200) return respond(result.status);
+        await signOutEverywhere(session.email);
+        return logoutPost({ request });
+    }
+    if (route === 'POST /export') return respond((await call('export')).status);
+    if (route === 'PATCH /me') return respond((await call('rename', await namePatch(request))).status);
+    if (route === 'DELETE /me' && request.headers.get('X-Confirm') === 'erase') {
+        return respond((await call('erase')).status);
+    }
     return respond(404);
 }
 
