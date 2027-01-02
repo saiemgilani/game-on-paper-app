@@ -74,7 +74,7 @@ test('two local Workers reconcile grants and recover a pending cancellation befo
 // Small synthetic fixtures only. Read all tables in one snapshot. Keep only a
 // digest outside the source, including the table labels and duplicate rows.
 async function checkpoint(pool) {
-    const query = ['runs', 'accounts', 'events', 'grants', 'billing_queue', 'private_lease'].map(table =>
+    const query = ['runs', 'accounts', 'events', 'grants', 'billing_queue', 'private_lease', 'private_signouts'].map(table =>
         "select '" + table + "' as relation, to_jsonb(t)::text as entry from gop_stage." + table + " t"
     ).join(' union all ');
     const { rows } = await pool.query('select * from (' + query +
@@ -192,6 +192,19 @@ async function exercise(cluster) {
         return rows[0].report;
     }
     const clean = { missing: 0, unexpected: 0, changed: 0, pending: 0 };
+    async function checkErased(subject, copies) {
+        const rows = await admin.query(`select run from gop_stage.accounts
+            where run=any($1::uuid[]) and subject=$2 and erased and ended and watermark=0
+              and profile='{}' and entitlement is null and paid_until is null and views='{}' and used=0`,
+        [copies, subject]);
+        assert.equal(rows.rowCount, copies.length);
+        for (const table of ['grants', 'events', 'billing_queue', 'private_lease', 'private_signouts']) {
+            const fields = table.startsWith('private_') ? 'batch=any($1::uuid[]) and actor=$2'
+                : 'run=any($1::uuid[]) and subject=$2';
+            const result = await admin.query('select 1 from gop_stage.' + table + ' where ' + fields, [copies, subject]);
+            assert.equal(result.rowCount, 0, table);
+        }
+    }
     const freeze = () => admin.query("update gop_stage.runs set phase='frozen' where id=$1 and phase='active'", [run]);
     async function assertFenced(site) {
         // A 503 alone could also mean a frozen run on an unfenced host.
@@ -483,8 +496,34 @@ async function exercise(cluster) {
                 await disconnect(restored.pools);
                 await cluster.snapshot();
                 restored.pools = open(restored.port);
+                admin = restored.pools.gop_migrate11;
             }
+            // A distinct import with the same subject must survive. Seed a
+            // lease for the deleted actor only in the cold restore drill.
+            const unrelated = randomUUID();
+            await admin.query("insert into gop_stage.runs(id,phase) values($1,'returned')", [unrelated]);
+            await admin.query("insert into gop_stage.accounts(run,subject,profile,day,used) " +
+                "values($1,$2,$3,$4,9)", [unrelated, actors[4], {name:'Separate'}, today]);
+            if (!cluster.automatic) {
+                await admin.query('insert into gop_stage.private_lease(batch,actor) values($1,$2)', [next, actors[4]]);
+            }
+            // An interrupted erase must leave all copies and purchases intact.
+            const beforeErase = await checkpoint(admin);
+            const session = await restored.pools.gop_worker11.connect();
+            try {
+                await session.query('begin');
+                const deletion = await session.query(statements.request, [next, actors[4], 'erase', '{}']);
+                assert.equal(deletion.rows[0].result.status, 200);
+                await session.query('rollback');
+            } finally {
+                session.release(true);
+            }
+            assert.equal(await checkpoint(admin), beforeErase);
             assert.equal((await request(target, actors[4], 'DELETE')).status, 200);
+            await checkErased(actors[4], [run, next]);
+            assert.equal((await admin.query("select 1 from gop_stage.accounts where run=$1 and subject=$2 " +
+                "and not erased and profile->>'name'='Separate' and used=9", [unrelated, actors[4]])).rowCount, 1);
+            await admin.query('delete from gop_stage.runs where id=$1', [unrelated]);
             assert.equal((await request(target, actors[4])).status, 404);
             assert.equal((await deliver(left, paid[4])).status, 503);
             if (origin.offline) assert.equal(origin.refusals, 4);
@@ -523,6 +562,8 @@ async function exercise(cluster) {
             assert.deepEqual(await compare(finalRun, remaining), clean);
             // Verify the replacement can actually commit a write.
             assert.equal((await request(finalWorker, actors[1], 'DELETE')).status, 200);
+            await checkErased(actors[1], [run, next, finalRun]);
+            await checkErased(actors[4], [run, next, finalRun]);
             assert.equal((await request(finalWorker, actors[1])).status, 404);
             assert.deepEqual(await compare(finalRun, remaining.filter(g => g.subject !== actors[1])), clean);
         }

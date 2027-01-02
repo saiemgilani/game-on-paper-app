@@ -442,3 +442,17 @@ Exercise recovery and failover on separate disposable clusters. Check
 the local session cutoff and denial on a second Worker with stale
 session storage. One enrollment per synthetic service is intentional.
 This does not establish propagation across production locations.
+
+### Erasure after a handoff
+
+A fresh import gets its own family identifier. Handoffs preserve it. Erasure
+scrubs that subject's profile, entitlements, counters, events, grant rows and
+queued deliveries from the active and returned copies on the same writer.
+The private route extension also retires matching leases and retry receipts.
+Pseudonymous tombstones remain. A separate import reusing the same synthetic
+subject is unaffected.
+
+Run both local recovery and failover modes on fresh clusters with the updated
+schema. The checks include an aborted erase, an unrelated import and a second
+promotion. Keep detached former writers and older archives fenced. They need
+separate erasure replay and verification before reuse.
