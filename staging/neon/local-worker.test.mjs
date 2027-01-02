@@ -145,7 +145,7 @@ async function exercise(cluster) {
         fleet.push(instance);
         return instance;
     }
-    function privateWorker(site, batch, actor) {
+    function privateWorker(site, batch, actor, afterRead = response => response) {
         const key = id() + id();
         const gateway = accessRoute(site.pools.gop_route_reader, {
             key, run: batch, actor, expires: Date.now() + 120000,
@@ -153,7 +153,7 @@ async function exercise(cluster) {
         const worker = localRuntime(script, {
             STAGE: 'synthetic', STORE: 'private-read', PRIVATE_KEY: key,
             PRIVATE_ACTOR: actor, COOKIE: cookie, RUN: batch,
-        }, () => assert.fail('Unexpected outbound fetch'), gateway);
+        }, () => assert.fail('Unexpected outbound fetch'), async request => afterRead(await gateway(request)));
         fleet.push(worker);
         return worker;
     }
@@ -324,6 +324,17 @@ async function exercise(cluster) {
             await admin.query("delete from gop_stage.private_lease");
             await admin.query("insert into gop_stage.private_lease(batch,actor) values ($1,$2)", [next, actors[3]]);
             assert.deepEqual(await access(reader, actors[3]), { status: 200, data: { tier: 'program' } });
+            let returned = 0;
+            const inFlight = privateWorker(restored, next, actors[3], async response => {
+                assert.equal(response.status, 200);
+                returned++;
+                await (await stores(inFlight)).kv.put('pro:since:' + actors[3] + '@example.invalid', String(now + 3600));
+                return response;
+            });
+            await restoreRevocations(actors, await stores(inFlight), next, snapshot.archive, snapshot.digest);
+            const afterSignOut = await access(inFlight, actors[3]);
+            assert.equal(returned, 1);
+            assert.deepEqual(afterSignOut, { status: 401, data: {} });
             await (await stores(reader)).kv.put('pro:since:' + actors[3] + '@example.invalid', String(now + 3600));
             assert.equal((await access(reader, actors[3])).status, 401);
         }
