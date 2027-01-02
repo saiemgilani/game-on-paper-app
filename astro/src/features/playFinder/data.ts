@@ -37,10 +37,10 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ?
 const numeric = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const idOf = (v: unknown): number | null => (typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : null);
 
-function list(value: unknown, what: string, endpoint: string): Json[] {
+function list(value: unknown, what: string, limit: number, endpoint: string): Json[] {
     if (!isObject(value) || !Array.isArray(value.nodes) || !value.nodes.every(isObject) || !isObject(value.pageInfo)) throw new InvalidPayload(endpoint, `${what} is not a list`);
     // more than the caps hold: part of a season would read as all of it
-    if (value.pageInfo.hasNextPage !== false) throw new InvalidPayload(endpoint, `${what} go past the query's limit`);
+    if (value.nodes.length > limit || value.pageInfo.hasNextPage !== false) throw new InvalidPayload(endpoint, `${what} go past the query's limit`);
     return value.nodes as Json[];
 }
 
@@ -66,7 +66,7 @@ function decodeSide(g: Json, side: 'home' | 'away', endpoint: string): FinderSid
 
 function decodeGames(data: unknown, endpoint: string): FinderGame[] {
     if (!isObject(data)) throw new InvalidPayload(endpoint, 'no answer');
-    return list(data.games, 'games', endpoint)
+    return list(data.games, 'games', PLAY_FINDER_GAMES, endpoint)
         // the NFL's preseason is in the schedule too
         .filter((g) => g.seasonType === 'regular' || g.seasonType === 'postseason')
         .map((g) => {
@@ -75,7 +75,7 @@ function decodeGames(data: unknown, endpoint: string): FinderGame[] {
             return {
                 id, week: numeric(g.week), date: text(g.startDate), postseason: g.seasonType === 'postseason', neutral: g.neutralSite === true,
                 home: decodeSide(g, 'home', endpoint), away: decodeSide(g, 'away', endpoint),
-                plays: list(g.plays, 'plays', endpoint).map((p) => decodePlay(p, endpoint)),
+                plays: list(g.plays, 'plays', PLAY_FINDER_PLAYS, endpoint).map((p) => decodePlay(p, endpoint)),
             };
         });
 }

@@ -154,6 +154,14 @@ describe('the pages', () => {
     });
 
     // the API host reports to it whatever the Worker's own secrets say
+    test('privacy: the optional Season Finder reader explains the transfer and cache', async () => {
+        const body = await text('privacy', shown({}));
+        expect(body).toContain('When an administrator requests an AI interpretation');
+        expect(body).toContain('Anthropic to suggest search filters');
+        expect(body).toContain('seven days');
+        expect(body).toContain('Leave personal information out of searches');
+    });
+
     test('privacy: Sentry is always named', async () => {
         expect(await text('privacy', shown({}))).toContain('Sentry (error reports;');
     });
