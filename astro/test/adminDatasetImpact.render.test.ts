@@ -84,3 +84,11 @@ test('pagination keeps scope and Reset clears a failed search without reflecting
     expect(empty.querySelector('[role=status]')?.textContent).toContain('No matches');
     expect(empty.querySelector('form a')?.getAttribute('href')).toBe(path);
 });
+
+test('owner sees game page, build and separate missing receipts', async () => {
+    const main = await results('&q=nfl.game_story_summary&type=table');
+    expect(main.textContent).toContain('/nfl/game/{id}');
+    expect(main.textContent).toContain('Public route');
+    expect(main.textContent).toContain('nfl game_story');
+    for (const stage of ['asset', 'database', 'API', 'cache']) expect(main.textContent).toContain(stage + ' · Unknown');
+});

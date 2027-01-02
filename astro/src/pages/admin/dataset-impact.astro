@@ -2,6 +2,7 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import { FLAGS, isFeatureEnabled } from '../../utils/features';
 import { isAdminOwner } from '../../utils/adminAuth';
+import { receipts } from '../../admin/datasetReceipts';
 import { impact } from '../../admin/datasetImpact';
 
 export const prerender = false;
@@ -11,6 +12,8 @@ if (!isAdminOwner(Astro.locals) || !isFeatureEnabled('admin-dataset-impact', Ast
     return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
 const { rows, total, page, pages, q, league, kind } = impact(Astro.url.searchParams);
+const now = Date.now();
+const results = rows.map(row => ({ ...row, evidence: row.kind === 'table' ? receipts(row.id, now) : null }));
 const pageHref = (n: number) => '?' + new URLSearchParams({
     admin_view: 'preview', page: String(n), q, league, type: kind,
 });
@@ -23,7 +26,7 @@ const kinds = { table: 'Table', release: 'Release or linked table', source: 'Oth
     <main class="container py-3" data-flag="admin-dataset-impact">
         <a class="text-reset" href="/admin?admin_view=preview">← Admin</a>
         <h1 class="h2 mt-3">{title}</h1>
-        <p>Search a raw repository, release tag, API table or feature. Results show declared preview dependencies. Upstream paths are a partial snapshot from Dec 31, 2026. Public pages may be missing. A match does not confirm a live refresh.</p>
+        <p>Search a raw repository, release tag, API table or feature. Results include preview dependencies and the nightly game story builds for six leagues. Upstream paths are a partial snapshot from Dec 31, 2026. Other public pages and fallback paths may be missing. Each stage requires its own dated receipt.</p>
         <form class="row g-2 align-items-end mb-3" method="get">
             <input type="hidden" name="admin_view" value="preview" />
             <label class="col-12 col-md-4">Dataset, repository or feature
@@ -54,13 +57,22 @@ const kinds = { table: 'Table', release: 'Release or linked table', source: 'Oth
                 <span>Page {page} of {pages}</span>
                 {page < pages && <a href={pageHref(page + 1)}>Next</a>}
             </nav>}
-            {rows.map(({ id, kind: type, features, via }) =>
+            {results.map(({ id, kind: type, features, via, evidence }) =>
                 <details class="border-top py-2">
                     <summary class="text-break"><strong>{id}</strong> <span class="small ms-2">{type} · {features.length} {features.length === 1 ? 'feature' : 'features'}</span></summary>
                     <div class="mt-2 ps-3">
                         {via.length > 0 && <details class="mb-2">
                             <summary>Upstream sources ({via.length})</summary>
                             <ul>{via.map(source => <li class="text-break"><code class="text-reset">{source}</code></li>)}</ul>
+                        </details>}
+                        {evidence && <details class="mb-2">
+                            <summary>Refresh evidence · {evidence.status}</summary>
+                            <ul>
+                                {evidence.checks.map(c => <li class="text-break">
+                                    <strong>{c.stage === 'api' ? 'API' : c.stage}</strong> · {c.status}
+                                    {c.revision && <> · {c.revision} · Checked {c.checkedAt} · Expires {c.expiresAt}</>}
+                                </li>)}
+                            </ul>
                         </details>}
                         <p class="mb-1">Affected features</p>
                         <ul class="mb-1">
@@ -69,6 +81,7 @@ const kinds = { table: 'Table', release: 'Release or linked table', source: 'Oth
                                     {FLAGS[feature.name] === 'preview'
                                         ? <a href={'/admin/flags/' + encodeURIComponent(feature.name) + '?admin_view=preview'}>{feature.name}</a>
                                         : <strong>{feature.name}</strong>}
+                                    {feature.build && <span> · {feature.visibility} route · Derived from <code>{feature.build}</code> · Processor fallback unknown</span>}
                                     {' · '}{feature.leagues.map(leagueName).join(', ')}
                                     {feature.routes.length > 0 && <details>
                                         <summary>Sample routes ({feature.routes.length})</summary>

@@ -88,7 +88,7 @@ const typeOrder = (t: string) => (SEARCH_TYPES as readonly string[]).indexOf(t);
 export function rankHits(rows: SearchRow[], opts: { players: boolean; nfl: boolean; basketball?: BasketballLeague; only?: string }): SearchHit[] {
     return rows
         .filter((r) => typeOrder(r.type) >= 0 && /^\d{1,12}$/.test(String(r.id)) && !!r.label
-            && (isBasketball(r.league as League) ? r.league === opts.basketball
+            && (opts.basketball ? r.league === opts.basketball
                 : (r.league === 'cfb' || (r.league === 'nfl' && opts.nfl)) && (opts.players || r.type !== 'player'))
             && (!opts.only || r.type === opts.only))
         // before the cap, so a row with no page takes no slot
