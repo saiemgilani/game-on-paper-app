@@ -54,10 +54,55 @@ begin
     delete from gop_stage.private_lease l
     where l.batch=$1 and l.actor=$2 and l.enrollment=$3
       and l.started=pg_postmaster_start_time()
+      and clock_timestamp() < l.issued+interval '15 minutes'
       and $4 > floor(extract(epoch from l.issued))
       and $4 <= floor(extract(epoch from clock_timestamp()));
     return found;
 end $withdraw$;
 revoke all on function gop_stage.private_withdraw(uuid,text,uuid,bigint) from public;
 grant execute on function gop_stage.private_withdraw(uuid,text,uuid,bigint) to gop_worker11;
+-- Record the outcome atomically with withdrawal. Only a retry of the
+-- same profile action can recover a lost response, never after re-enrollment.
+create table gop_stage.private_signouts (
+    singleton boolean primary key default true check (singleton),
+    enrollment uuid not null,
+    batch uuid not null,
+    actor text not null,
+    issued_s bigint not null,
+    started timestamptz not null default pg_postmaster_start_time(),
+    ended timestamptz not null default clock_timestamp()
+);
+revoke all on gop_stage.private_signouts from public, gop_route_reader, gop_worker11;
+
+-- The operator can issue only one lease. Retire its previous receipt
+-- even if the new lease is subsequently withdrawn by another path.
+create function gop_stage.clear_private_signout() returns trigger
+language plpgsql security definer set search_path=pg_catalog as $clear$
+begin
+    delete from gop_stage.private_signouts;
+    return new;
+end $clear$;
+revoke all on function gop_stage.clear_private_signout() from public;
+create trigger clear_private_signout after insert or update on gop_stage.private_lease
+    for each row execute function gop_stage.clear_private_signout();
+
+create function gop_stage.private_signout(batch uuid, actor text, enrollment uuid, issued_s bigint)
+returns text language plpgsql security definer set search_path=pg_catalog as $signout$
+begin
+    if gop_stage.private_withdraw($1,$2,$3,$4) then
+        insert into gop_stage.private_signouts(enrollment,batch,actor,issued_s)
+            values ($3,$1,$2,$4);
+        return 'ended';
+    end if;
+    if not exists(select from gop_stage.private_lease)
+       and exists(select from gop_stage.private_signouts s
+          where s.enrollment=$3 and s.batch=$1 and s.actor=$2 and s.issued_s=$4
+            and s.started=pg_postmaster_start_time()
+            and clock_timestamp() between s.ended and s.ended+interval '15 minutes') then
+        return 'replayed';
+    end if;
+    return 'denied';
+end $signout$;
+revoke all on function gop_stage.private_signout(uuid,text,uuid,bigint) from public;
+grant execute on function gop_stage.private_signout(uuid,text,uuid,bigint) to gop_worker11;
 commit;

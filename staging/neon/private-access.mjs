@@ -33,7 +33,8 @@ function service(pool, { key, expires, run, actor, enrollment }, withdraw) {
   const credential = Buffer.from(key, "hex");
   return async request => {
     const url = new URL(request.url);
-    if (request.method !== method || url.pathname !== path || url.search ||
+    const profile = withdraw && url.pathname === "/v1/gop/signout";
+    if (request.method !== method || (!profile && url.pathname !== path) || url.search ||
         (request.body && (!withdraw || request.headers.get("content-length") !== "0"))) return reply(404);
     const auth = request.headers.get("authorization") ?? "";
     if (!auth.startsWith("Bearer ") || !secret.test(auth.slice(7)) ||
@@ -48,12 +49,17 @@ function service(pool, { key, expires, run, actor, enrollment }, withdraw) {
     if (request.signal.aborted) return reply(503);
     try {
       const { rows } = await pool.query(
-        statement + "and current_user = session_user " +
+        (profile ? "select gop_stage.private_signout($1,$2,$3,$4) as result where current_user = 'gop_worker11' " :
+          statement) + "and current_user = session_user " +
         "and current_database() in ('gop_worker_trial','gop_synthetic_ha') and not pg_is_in_recovery()",
         [run, actor, enrollment, issued],
       );
       if (rows.length !== 1 || Date.now() >= expires || request.signal.aborted) return reply(503);
       const result = rows[0].result;
+      if (profile) {
+        if (result !== "ended" && result !== "replayed") return reply(503);
+        return reply(200, { result });
+      }
       if (withdraw) return reply(result === true ? 200 : 503);
       if (result?.status === 404) return reply(404);
       if (result?.status !== 200 || ![null, "plus", "pro", "analyst", "program", "agency"].includes(result.tier)) {

@@ -146,7 +146,7 @@ async function exercise(cluster) {
         return instance;
     }
     const enrollment = randomUUID(), restoredEnrollment = randomUUID();
-    function privateWorker(site, batch, actor, afterRead = response => response, lease = batch === run ? enrollment : restoredEnrollment) {
+    function privateWorker(site, batch, actor, afterRead = response => response, lease = batch === run ? enrollment : restoredEnrollment, afterWrite = response => response) {
         const key = id() + id(), withdrawKey = id() + id();
         const config = { run: batch, actor, enrollment: lease, expires: Date.now() + 120000 };
         const gateway = accessRoute(site.pools.gop_route_reader, { ...config, key });
@@ -154,7 +154,8 @@ async function exercise(cluster) {
         const worker = localRuntime(script, {
             STAGE: 'synthetic', STORE: 'private-read', PRIVATE_KEY: key, PRIVATE_WITHDRAW_KEY: withdrawKey,
             PRIVATE_ACTOR: actor, COOKIE: cookie, RUN: batch,
-        }, () => assert.fail('Unexpected outbound fetch'), async request => afterRead(await gateway(request)), withdrawal);
+        }, () => assert.fail('Unexpected outbound fetch'), async request => afterRead(await gateway(request)),
+        async request => afterWrite(await withdrawal(request)));
         fleet.push(worker);
         return worker;
     }
@@ -273,6 +274,7 @@ async function exercise(cluster) {
             assert.deepEqual(attempts.map(r => r.status).sort(), [200, 429]);
         }
         assert.equal((await request(right, actors[5], 'POST')).status, 403);
+        let receiptAfterRestart;
         const privateReader = cluster && privateWorker(origin, run, actors[3]);
         if (privateReader) {
             assert.equal((await access(privateReader, actors[3])).status, 503);
@@ -380,6 +382,88 @@ async function exercise(cluster) {
             assert.equal((await withdraw(fresh)).status, 503);
             assert.equal((await access(fresh, actors[3], stamp)).status, 503);
             assert.deepEqual(await access(fresh, actors[3]), { status: 200, data: { tier: 'program' } });
+            const actor = actors[3];
+            const address = actor + '@example.invalid';
+            const newStamp = Math.floor(Date.now() / 1000);
+            const formHeaders = { Origin: 'https://fixture.invalid', 'Content-Type': 'application/x-www-form-urlencoded',
+                Cookie: 'gop_pro=' + await mintProCookie(address, cookie, newStamp) };
+            const submit = (worker, body = 'action=signout-all', headers = formHeaders, path = '/account/profile') =>
+                worker.dispatchFetch('https://fixture.invalid' + path, { method: 'POST', headers, body, redirect: 'manual' });
+            const checkRedirect = (reply, location, clear) => {
+                assert.equal(reply.status, 303);
+                assert.equal(reply.headers.get('location'), location);
+                assert.match(reply.headers.get('Cache-Control'), /no-store/);
+                const value = reply.headers.get('set-cookie');
+                assert.ok(value?.startsWith('gop_pro='));
+                assert.equal(/max-age=0(?:;|$)/i.test(value), clear);
+                return value.split(';')[0];
+            };
+            for (const body of ['action=delete','action=signout-all&action=email','action=signout-all&email=x']) {
+                assert.equal((await submit(fresh, body)).status, 403);
+            }
+            assert.equal((await submit(fresh, undefined, { ...formHeaders, Origin: 'https://wrong.invalid' })).status, 403);
+            assert.equal((await submit(fresh, undefined, { ...formHeaders, Cookie: '' })).status, 401);
+            checkRedirect(await submit(fresh, '', formHeaders, '/pro/logout'), '/', true);
+            assert.equal((await access(fresh, actor, newStamp)).status, 200);
+            await new Promise(resolve => setTimeout(resolve, Math.max(0, (newStamp + 1) * 1000 - Date.now() + 20)));
+            const elsewhere = privateWorker(restored, next, actor, undefined, renewal);
+            const cutoffKey = 'pro:since:' + address;
+            let count = 0;
+            const holding = privateWorker(restored, next, actor, async response => {
+                if (++count === 1) {
+                    assert.equal(response.status, 200);
+                    const current = checkRedirect(await submit(fresh), '/account?profile=signed-out-all#account-profile', false);
+                    assert.ok(current !== formHeaders.Cookie);
+                    assert.equal((await send(fresh, '/access', 'GET', { Cookie: current })).status, 503);
+                }
+                return response;
+            }, renewal);
+            assert.deepEqual(await access(holding, actor, newStamp), { status: 503, data: {} });
+            assert.equal(count, 2);
+            assert.ok(Number(await (await stores(fresh)).kv.get(cutoffKey)) > newStamp);
+            assert.equal((await access(fresh, actor, newStamp)).status, 401);
+            assert.equal(await (await stores(elsewhere)).kv.get(cutoffKey), null);
+            assert.equal((await access(elsewhere, actor, newStamp)).status, 503);
+
+            // Lose the reply after commit. A matching retry may clear cookies
+            // but must neither mint another session nor touch a later lease.
+            const retryLease = randomUUID();
+            await issueLease(next, retryLease);
+            assert.equal((await submit(elsewhere)).status, 503);
+            const retryAt = Math.floor(Date.now() / 1000);
+            const retryHeaders = { ...formHeaders, Cookie: 'gop_pro=' + await mintProCookie(address, cookie, retryAt) };
+            let lost = false;
+            const retry = privateWorker(restored, next, actor, undefined, retryLease, response => {
+                assert.equal(response.status, 200);
+                if (lost) return response;
+                lost = true;
+                return new Response(null, { status: 503 });
+            });
+            assert.equal((await submit(retry, undefined, retryHeaders)).status, 503);
+            assert.equal(lost, true);
+            assert.equal(await (await stores(retry)).kv.get(cutoffKey), null);
+            assert.equal((await access(retry, actor, retryAt)).status, 503);
+            checkRedirect(await submit(retry, undefined, retryHeaders), '/', true);
+            assert.ok(Number(await (await stores(retry)).kv.get(cutoffKey)) >= retryAt);
+            assert.equal((await admin.query('select count(*)::int n from gop_stage.private_signouts')).rows[0].n, 1);
+            const oldReceipt = (site, lease, issued) => site.pools.gop_worker11.query(
+                'select gop_stage.private_signout($1,$2,$3,$4) as result', [next, actor, lease, issued]
+            ).then(({rows}) => rows[0].result);
+            assert.equal(await oldReceipt(restored, renewal, newStamp), 'denied');
+            assert.equal(await oldReceipt(restored, retryLease, retryAt - 1), 'denied');
+            assert.equal(await oldReceipt(restored, retryLease, retryAt), 'replayed');
+            await admin.query("update gop_stage.private_signouts set ended=now()-interval '16 minutes'");
+            assert.equal(await oldReceipt(restored, retryLease, retryAt), 'denied');
+            if (cluster.automatic) {
+                // Replay a valid receipt to a new writer. It must retain the
+                // withdrawal without authorizing a retry on the replacement.
+                await admin.query("update gop_stage.private_signouts set ended=clock_timestamp()");
+                assert.equal(await oldReceipt(restored, retryLease, retryAt), 'replayed');
+                receiptAfterRestart = site => oldReceipt(site, retryLease, retryAt);
+            }
+            for (const role of ['gop_worker11','gop_route_reader']) {
+                await assert.rejects(restored.pools[role].query('select * from gop_stage.private_signouts'), {code:'42501'});
+            }
         }
         if (cluster?.automatic) assert.equal((await request(target, actors[0])).data.profile.name, 'Synthetic B');
         assert.equal((await replay(target)).status, 401);
@@ -412,6 +496,9 @@ async function exercise(cluster) {
             const finalRun = randomUUID();
             const finalSnapshot = await sealRevocations(actors, [await stores(target)], finalRun);
             const replacement = await recoverFrozen(restored, next, remaining);
+            assert.equal((await admin.query("select count(*)::int n from gop_stage.private_signouts")).rows[0].n, 1);
+            assert.equal((await admin.query("select count(*)::int n from gop_stage.private_lease")).rows[0].n, 0);
+            assert.equal(await receiptAfterRestart(replacement), 'denied');
             const finalWorker = spawn(finalRun, replacement);
             await restoreRevocations(actors, await stores(finalWorker), finalRun, finalSnapshot.archive, finalSnapshot.digest);
             assert.equal((await request(finalWorker, actors[0])).status, 503);

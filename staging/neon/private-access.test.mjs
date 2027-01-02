@@ -67,3 +67,23 @@ test("withdrawal needs its own credential and a confirmed database deletion", as
   }
   assert.equal(calls, 4);
 });
+
+test("profile withdrawal only acknowledges a new or replayed sign-out", async () => {
+  const address = "https://private.invalid/v1/gop/signout";
+  const post = { method: "POST", headers };
+  const results = ["ended", "replayed", "denied", true, null, { result: "ended" }];
+  for (const result of results) {
+    const pool = { query: async (sql, args) => {
+      assert.match(sql, /private_signout/);
+      assert.deepEqual(args, [binding.run, binding.actor, binding.enrollment, headers["x-trial-issued"]]);
+      return { rows: [{ result }] };
+    } };
+    const handler = withdrawRoute(pool, binding);
+    assert.equal((await route(pool, binding)(new Request(address, post))).status, 404);
+    assert.equal((await handler(new Request(address, { ...post, body: "x" }))).status, 404);
+    const response = await handler(new Request(address, post));
+    const ok = ["ended", "replayed"].includes(result);
+    assert.equal(response.status, ok ? 200 : 503);
+    assert.deepEqual(await response.json(), ok ? { result } : {});
+  }
+});
