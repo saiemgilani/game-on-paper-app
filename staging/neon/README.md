@@ -403,3 +403,22 @@ has consumed a successful tier response. Both recovery modes exercise a
 sign-out delivered while that response is pending. This checks a change
 visible to the Worker. It cannot establish when another region sees it.
 Require verified revocation delivery before allowing real accounts.
+
+### Shared withdrawal rehearsal
+
+For the isolated private reader, provision a new enrollment UUID on each
+grant. Wait for the next second before signing a fresh cookie. Both reads
+require the current server start, enrollment, actor, run and a cookie minted
+after the grant. Only matching tiers under one three-second deadline can
+return successfully.
+
+An empty same-origin POST to `/withdraw` with `X-Confirm: withdraw` uses
+a separate service binding and credential. Only the trusted fixture writer
+can call the withdrawal function. The reader cannot remove or issue grants.
+This ends the private lease only. Treat timeouts as unknown and verify
+denial before any reissue. A stale retry cannot cancel the replacement.
+
+The recovery tests hold the first read open, withdraw via another local
+Worker, and check denial with stale session storage. Withdrawal after the
+last database check can still race delivery. Hosted propagation, the real
+sign-out flow and cross-region latency require separate evidence.

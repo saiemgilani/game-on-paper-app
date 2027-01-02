@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accessRoute } from './private-access.mjs';
+import { accessRoute, withdrawRoute } from './private-access.mjs';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { recoveryCluster } from './recovery-cluster.mjs';
@@ -145,20 +145,28 @@ async function exercise(cluster) {
         fleet.push(instance);
         return instance;
     }
-    function privateWorker(site, batch, actor, afterRead = response => response) {
-        const key = id() + id();
-        const gateway = accessRoute(site.pools.gop_route_reader, {
-            key, run: batch, actor, expires: Date.now() + 120000,
-        });
+    const enrollment = randomUUID(), restoredEnrollment = randomUUID();
+    function privateWorker(site, batch, actor, afterRead = response => response, lease = batch === run ? enrollment : restoredEnrollment) {
+        const key = id() + id(), withdrawKey = id() + id();
+        const config = { run: batch, actor, enrollment: lease, expires: Date.now() + 120000 };
+        const gateway = accessRoute(site.pools.gop_route_reader, { ...config, key });
+        const withdrawal = withdrawRoute(site.pools.gop_worker11, { ...config, key: withdrawKey });
         const worker = localRuntime(script, {
-            STAGE: 'synthetic', STORE: 'private-read', PRIVATE_KEY: key,
+            STAGE: 'synthetic', STORE: 'private-read', PRIVATE_KEY: key, PRIVATE_WITHDRAW_KEY: withdrawKey,
             PRIVATE_ACTOR: actor, COOKIE: cookie, RUN: batch,
-        }, () => assert.fail('Unexpected outbound fetch'), async request => afterRead(await gateway(request)));
+        }, () => assert.fail('Unexpected outbound fetch'), async request => afterRead(await gateway(request)), withdrawal);
         fleet.push(worker);
         return worker;
     }
-    async function access(worker, actor) {
-        const token = await mintProCookie(actor + '@example.invalid', cookie);
+    async function issueLease(batch, lease) {
+        const { rows } = await admin.query("insert into gop_stage.private_lease(batch,actor,enrollment) " +
+            "values ($1,$2,$3) returning floor(extract(epoch from issued))::integer as issued", [batch, actors[3], lease]);
+        const issued = rows[0].issued;
+        await new Promise(resolve => setTimeout(resolve, Math.max(0, (issued + 1) * 1000 - Date.now() + 20)));
+        return issued;
+    }
+    async function access(worker, actor, issued) {
+        const token = await mintProCookie(actor + '@example.invalid', cookie, issued);
         return send(worker, '/access', 'GET', { Cookie: 'gop_pro=' + token });
     }
     async function send(worker, path, method, headers, body) {
@@ -268,11 +276,17 @@ async function exercise(cluster) {
         const privateReader = cluster && privateWorker(origin, run, actors[3]);
         if (privateReader) {
             assert.equal((await access(privateReader, actors[3])).status, 503);
-            await admin.query("insert into gop_stage.private_lease(batch,actor) values ($1,$2)", [run, actors[3]]);
+            const issued = await issueLease(run, enrollment);
+            await assert.rejects(origin.pools.gop_worker11.query("select * from gop_stage.private_lease"), { code: '42501' });
+            const unrelated = await origin.pools.gop_worker11.query(
+                "select gop_stage.private_withdraw($1,$2,$3,$4) as ended", [run, actors[1], enrollment, issued + 1]);
+            assert.equal(unrelated.rows[0].ended, false);
+            assert.equal((await access(privateReader, actors[3], issued)).status, 503);
+            assert.equal((await access(privateReader, actors[3], issued + 3600)).status, 503);
             const other = await origin.pools.gop_route_reader.query(
-                "select gop_stage.private_access($1,$2) as result", [run, actors[1]]);
+                "select gop_stage.private_access($1,$2,$3,$4) as result", [run, actors[1], enrollment, issued + 1]);
             assert.equal(other.rows[0].result.status, 403);
-            for (const sql of ["select * from gop_stage.accounts", "delete from gop_stage.private_lease",
+            for (const sql of ["select gop_stage.private_withdraw(null,null,null,null)", "select * from gop_stage.accounts", "delete from gop_stage.private_lease",
                 "select gop_stage.request(null,null,'export','{}')"]) {
                 await assert.rejects(origin.pools.gop_route_reader.query(sql), { code: '42501' });
             }
@@ -322,21 +336,50 @@ async function exercise(cluster) {
             // A matching identity alone cannot reactivate the copied lease.
             assert.equal((await access(reader, actors[3])).status, 503);
             await admin.query("delete from gop_stage.private_lease");
-            await admin.query("insert into gop_stage.private_lease(batch,actor) values ($1,$2)", [next, actors[3]]);
+            const firstSecond = await issueLease(next, restoredEnrollment);
+            assert.equal((await access(reader, actors[3], firstSecond)).status, 503);
             assert.deepEqual(await access(reader, actors[3]), { status: 200, data: { tier: 'program' } });
             let returned = 0;
             const inFlight = privateWorker(restored, next, actors[3], async response => {
                 assert.equal(response.status, 200);
-                returned++;
-                await (await stores(inFlight)).kv.put('pro:since:' + actors[3] + '@example.invalid', String(now + 3600));
+                if (++returned === 2) await (await stores(inFlight)).kv.put('pro:since:' + actors[3] + '@example.invalid', String(now + 3600));
                 return response;
             });
             await restoreRevocations(actors, await stores(inFlight), next, snapshot.archive, snapshot.digest);
             const afterSignOut = await access(inFlight, actors[3]);
-            assert.equal(returned, 1);
+            assert.equal(returned, 2);
             assert.deepEqual(afterSignOut, { status: 401, data: {} });
             await (await stores(reader)).kv.put('pro:since:' + actors[3] + '@example.invalid', String(now + 3600));
             assert.equal((await access(reader, actors[3])).status, 401);
+
+            // Neither isolated KV store saw the central withdrawal. One
+            // read already has its first valid response when it commits.
+            const stale = privateWorker(restored, next, actors[3]);
+            const stamp = Math.floor(Date.now() / 1000);
+            const token = await mintProCookie(actors[3] + '@example.invalid', cookie, stamp);
+            const headers = { Cookie: 'gop_pro=' + token, 'X-Confirm': 'withdraw', Origin: 'https://fixture.invalid' };
+            const withdraw = async worker => send(worker, '/withdraw', 'POST', headers);
+            assert.equal((await send(stale, '/withdraw', 'POST', { ...headers, Origin: 'https://wrong.invalid' })).status, 403);
+            assert.equal((await send(stale, '/withdraw', 'POST', { Cookie: headers.Cookie })).status, 403);
+            assert.equal((await send(stale, '/withdraw', 'POST', headers, 'reject')).status, 403);
+            const responses = [];
+            const pending = privateWorker(restored, next, actors[3], async response => {
+                responses.push(response.status);
+                if (responses.length === 1) responses.push((await withdraw(stale)).status);
+                return response;
+            });
+            assert.equal((await access(stale, actors[3], stamp)).status, 200);
+            assert.deepEqual(await access(pending, actors[3], stamp), { status: 503, data: {} });
+            assert.deepEqual(responses, [200, 200, 503]);
+            assert.equal((await access(stale, actors[3], stamp)).status, 503);
+            const renewal = randomUUID();
+            await issueLease(next, renewal);
+            assert.equal((await withdraw(stale)).status, 503);
+            assert.equal((await access(stale, actors[3])).status, 503);
+            const fresh = privateWorker(restored, next, actors[3], undefined, renewal);
+            assert.equal((await withdraw(fresh)).status, 503);
+            assert.equal((await access(fresh, actors[3], stamp)).status, 503);
+            assert.deepEqual(await access(fresh, actors[3]), { status: 200, data: { tier: 'program' } });
         }
         if (cluster?.automatic) assert.equal((await request(target, actors[0])).data.profile.name, 'Synthetic B');
         assert.equal((await replay(target)).status, 401);
