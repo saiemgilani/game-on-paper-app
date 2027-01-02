@@ -219,16 +219,32 @@ export async function recoveryCluster() {
             finally { await client.end(); }
         }
     }
-    async function failover(run, actor) {
+    async function admissionRules(dir, listen, rules) {
+        writeFileSync(join(dir, 'pg_hba.conf'), rules);
+        await admin(listen, database, async c => {
+            const { rows: [row] } = await c.query(
+                'select pg_conf_load_time()::text as loaded, pg_reload_conf() as requested');
+            assert.equal(row.requested, true);
+            await waitFor(async () => (await c.query(
+                'select pg_conf_load_time()>$1 as ready', [row.loaded])).rows[0].ready,
+            'Admission rules did not reload');
+        });
+    }
+    async function failover(run, actor, probe) {
         const { source, port, peer, receiver } = pair;
         const originalHba = readFileSync(join(source, 'pg_hba.conf'));
         await verifyFence(receiver);
-        const { rows: [mark] } = await admin(port, database, c => c.query(
-            "select pg_current_wal_flush_lsn() as cutoff, system_identifier from pg_control_system() " +
-            "where exists (select from gop_stage.runs where id=$1 and phase='active') " +
-            "and exists (select from pg_stat_replication where application_name='trial_peer' " +
-            "and state='streaming' and sync_state='sync')", [run]));
-        assert.ok(mark);
+        async function markPosition(previous = '0/0') {
+            const result = await admin(port, database, c => c.query(
+                "select pg_current_wal_flush_lsn() as cutoff, system_identifier from pg_control_system() " +
+                "where pg_current_wal_flush_lsn() > $2::pg_lsn " +
+                "and exists (select from gop_stage.runs where id=$1 and phase='active') " +
+                "and exists (select from pg_stat_replication where application_name='trial_peer' " +
+                "and state='streaming' and sync_state='sync')", [run, previous]));
+            assert.equal(result.rowCount, 1, 'No newer synchronous writer position');
+            return result.rows[0];
+        }
+        const mark = await markPosition();
         async function caughtUp(cutoff) {
             return admin(receiver, database, async c => {
                 const { rows } = await c.query(
@@ -261,23 +277,15 @@ export async function recoveryCluster() {
             });
             await freeze(receiver, run);
             // Both SQL phases are now frozen. Only the target admits app roles.
-            writeFileSync(join(peer, 'pg_hba.conf'), originalHba);
-            await admin(receiver, database, async c => {
-                const { rows: [row] } = await c.query(
-                    'select pg_conf_load_time()::text as loaded, pg_reload_conf() as requested');
-                assert.equal(row.requested, true);
-                await waitFor(async () => (await c.query(
-                    'select pg_conf_load_time()>$1 as ready', [row.loaded])).rows[0].ready,
-                'Target admission rules did not reload');
-            });
+            await admissionRules(peer, receiver, originalHba);
             return receiver;
         }
         await assert.rejects(eligible(mark.cutoff), /Unconfirmed primary stop/);
         await waitFor(() => caughtUp(mark.cutoff), 'Replay behind the observed flush position');
-        async function monitor() {
+        async function monitor(cutoff) {
             await waitFor(() => stopped(source), 'Primary loss not confirmed');
             await assert.rejects(eligible('FFFFFFFF/FFFFFFFF'), /Incomplete replay/);
-            await Promise.all([eligible(mark.cutoff), eligible(mark.cutoff)]);
+            await Promise.all([eligible(cutoff), eligible(cutoff)]);
             const results = await Promise.allSettled([promote(), promote()]);
             for (const attempt of results) {
                 if (attempt.status === 'rejected' && attempt.reason.code !== 'EEXIST') throw attempt.reason;
@@ -294,6 +302,21 @@ export async function recoveryCluster() {
             ssl: false, connectionTimeoutMillis: 3000 });
         await pending.connect();
         try {
+            // New logins fail while an existing session can still commit. A
+            // probe through the Worker alone cannot establish writer death.
+            await admissionRules(source, port,
+                'host replication trial_relay 127.0.0.1/32 scram-sha-256\n' + lockedHba);
+            await verifyFence(port);
+            await probe();
+            await assert.rejects(eligible(mark.cutoff), /Unconfirmed primary stop/);
+            assert.equal(existsSync(source + '.claim'), false);
+            const name = peer === spare ? 'Synthetic C' : 'Synthetic B';
+            const ack = await pending.query(
+                "select gop_stage.request($1,$2,'rename',$3) as result", [run, actor, { name }]);
+            assert.equal(ack.rows[0].result.status, 200);
+            const latest = await markPosition(mark.cutoff);
+            assert.equal(latest.system_identifier, mark.system_identifier);
+            await waitFor(() => caughtUp(latest.cutoff), 'Retained session write missing');
             await pending.query('begin');
             const { rows } = await pending.query(
                 "select gop_stage.request($1,$2,'erase','{}') as attempt", [run, actor]);
@@ -306,7 +329,7 @@ export async function recoveryCluster() {
             let ended = false;
             pending.on('error', error => failures.push(error));
             pending.once('end', () => { ended = true; });
-            const observed = monitor();
+            const observed = monitor(latest.cutoff);
             try { execute('pg_ctl', '-D', source, '-w', '-m', 'immediate', 'stop'); }
             catch (error) {
                 await observed.catch(() => {});

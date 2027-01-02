@@ -77,7 +77,7 @@ test('recover after incomplete WAL, then check both old and restored Worker acce
     try { await exercise(cluster); } finally { cluster.close(); }
 });
 
-test('two successive standby promotions reject ambiguous evidence and stale writers', {
+test('two standby promotions refuse login-only fences and preserve retained-session writes', {
     skip: process.env.GOP_TRIAL_MODE !== 'failover',
 }, async () => {
     const cluster = await recoveryCluster();
@@ -123,7 +123,8 @@ async function exercise(cluster) {
             try {
                 return await transport(req, site.pools, outage);
             } catch (error) {
-                if (!(site.retired && error.code === '28000')) unexpected ??= error;
+                if (site.checkingAdmission && error.code === '28000') site.loginDenied = true;
+                else if (!(site.retired && error.code === '28000')) unexpected ??= error;
                 return new Response(null, { status: 503 });
             }
         });
@@ -161,7 +162,24 @@ async function exercise(cluster) {
     }
     async function recoverFrozen(site, batch, expected) {
         if (cluster.automatic) await disconnect(site.pools);
-        const port = await cluster.recover(batch, actors[0]);
+        const port = await cluster.recover(batch, actors[0], async () => {
+            site.pools = open(site.port);
+            site.checkingAdmission = true;
+            try {
+                const blocked = spawn(batch, site);
+                for (const call of [
+                    () => request(blocked, actors[0], 'DELETE'),
+                    () => deliver(blocked, paid[0], batch),
+                ]) {
+                    site.loginDenied = false;
+                    assert.equal((await call()).status, 503);
+                    assert.equal(site.loginDenied, true, 'Expected database login denial');
+                }
+            } finally {
+                site.checkingAdmission = false;
+                await disconnect(site.pools);
+            }
+        });
         if (cluster.automatic) {
             site.retired = true;
             site.pools = open(site.port);
@@ -235,6 +253,7 @@ async function exercise(cluster) {
         assert.equal((await request(target, actors[0])).status, 503);
         await admin.query('select gop_stage.handoff($1,$2,$3)', [run, next, actors]);
         assert.deepEqual(await compare(next, canceled), clean);
+        if (cluster?.automatic) assert.equal((await request(target, actors[0])).data.profile.name, 'Synthetic B');
         assert.equal((await request(target, actors[2])).status, 401);
         assert.equal((await request(target, actors[5])).status, 404);
         for (const actor of [actors[0], actors[1], actors[3], actors[4]]) {
@@ -280,7 +299,9 @@ async function exercise(cluster) {
                 assert.equal((await deliver(old, paid[0], batch)).status, 503);
                 assert.equal((await request(spawn(batch, replacement), actors[0])).status, 503);
             }
-            assert.equal((await request(finalWorker, actors[0])).data.used, 100);
+            const finalAccount = (await request(finalWorker, actors[0])).data;
+            assert.equal(finalAccount.used, 100);
+            assert.equal(finalAccount.profile.name, 'Synthetic C');
             assert.deepEqual(await compare(finalRun, remaining), clean);
             // Verify the replacement can actually commit a write.
             assert.equal((await request(finalWorker, actors[1], 'DELETE')).status, 200);
