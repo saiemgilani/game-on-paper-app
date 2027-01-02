@@ -99,6 +99,7 @@ const BASKETBALL: Leads = {
     '/teams': 'Find a {league} team and open its page: results, stats, lineups and charts.',
     '/teams/tonight': 'Every team rated by the players it has tonight, and what each injury costs.',
     '/teams/compare': 'Put {league} teams side by side, stat by stat.',
+    '/teams/wall': 'Every minute of a whole season in one picture: green when the team led, purple when it trailed.',
     '/teams/rotation': 'Which players are on the floor in each minute of the game, for any team.',
     '/players/minutes': "Every player's likely minutes and chance of playing in the next game.",
     '/teams/networks': 'Who passes to whom for a basket, and who blocks whom, for any team.',

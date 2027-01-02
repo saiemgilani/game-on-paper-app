@@ -13,12 +13,13 @@ import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 import { LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
-import { GRID_POSS, MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, shortNames, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
+import { GRID_POSS, MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, shortNames, togetherNote, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
 import { GARBAGE, LEFT, LUCK, needsLog, NO_LOG_FILTERS, periodsOf, SCORES } from '../../utils/lineupFinderLog';
 import { cleanName, generateColorRampValue, generateMarginalString } from '../../utils/misc';
 import { SHOT_COLS } from '../../utils/teammateShots';
 import { placeholderNote } from '../../nba/data/placeholder';
 import { snapshotDay } from '../../utils/bracketology';
+import { groupWallHref } from '../../utils/seasonWall';
 import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
 import LineupGrid from './LineupGrid.astro';
 import { groupWith, readGroup } from '../../utils/lineupGroup';
@@ -67,9 +68,8 @@ const HEAD: [string, string][] = [['Min.', 'Minutes'], ['Poss.', "The team's pos
     ['±', 'One standard error of the net rating: about two times in three the true figure is within this much'], ['Adj. net', pros ? 'Net plus the average rating of the teams it came against' : 'Net in games against Division I teams, plus those teams\' average rating']];
 const cells = (l: Line) => [fmtInt(l.minutes), fmtInt(l.poss), rtg(l.off), rtg(l.def), net(l.net), rtg(l.error), net(l.adjusted)];
 const pct = (v: number | null | undefined) => (v == null ? dash : fmtPct(v));
-const picked = new Intl.ListFormat('en').format(picks.map((id) => nameOf.get(id) ?? id));
-const windowNote = !window ? null : window.from > window.to ? `${picked} were never on the team at the same time in ${label}.`
-    : `Only games from ${fmtDate(window.from)} to ${fmtDate(window.to)} count, when ${picked} ${picks.length === 1 ? 'was' : 'were'} on the team.`;
+const wallOn = isFeatureEnabled('bball-season-wall', Astro.locals) && isFeatureEnabled('bball-wall-group', Astro.locals);
+const windowNote = window && togetherNote(window, picks.map((id) => nameOf.get(id) ?? id), label);
 // 'bball-lineup-grid': the group the address asks for, which may never have played
 const group = isFeatureEnabled('bball-lineup-grid', Astro.locals) ? readGroup(picks, Astro.url.searchParams.get('with')) : null;
 const never = group !== null && !!board && picks.length > 0 && !board.combos.some((c) => c.key === group.bits);
@@ -127,7 +127,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
                   <tr data-combo={c.key || 'all'} class:list={[picks.length > 0 && !never && c.key === board.open && 'table-active']}>
                     {picks.length ? [...c.key].map((bit) => (<td class:list={['text-center', bit === '0' && 'text-muted']}>{bit === '1' ? 'On' : 'Off'}</td>)) : (<th scope="row" class="fw-normal">All</th>)}
                     {cells(c).map((v) => (<td class="text-center numeral">{v}</td>))}
-                    {picks.length > 0 && (<td><a href={`${url({ with: c.key })}#finder-fives`}>Lineups</a></td>)}
+                    {picks.length > 0 && (<td><a href={`${url({ with: c.key })}#finder-fives`}>Lineups</a>{wallOn && c.key.includes('1') && (<a class="ms-2 text-nowrap" href={carryAdminParams(groupWallHref(league, team!.team_id, season, picks, c.key), Astro.url.search)} data-flag="bball-wall-group">Season wall</a>)}</td>)}
                   </tr>
                 ))}
               </tbody>

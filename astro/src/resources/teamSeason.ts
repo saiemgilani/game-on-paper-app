@@ -178,6 +178,17 @@ export interface GameSetCountReads {
     conference: Set<string> | null;
 }
 
+/** A team-season's games under the producer's id (stats.nba.com / stats.wnba.com, or the stats.ncaa.org contest) -> ESPN's. Strict. */
+export async function retrieveGameIds(league: BasketballLeague, season: number, espnId: number): Promise<Map<string, string>> {
+    const s = String(season), src = BASKETBALL[league].gamesSource;
+    const key = `${league}_game_id`; // nba_game_id / wnba_game_id
+    const crosswalk = (side: 'home' | 'away') => retrieveRowsFrom<Record<string, string | number | null>>(src, 'schedule_crosswalk', { season: s, [`${side}_espn_team_id`]: String(espnId), select: `espn_game_id,${key}`, limit: GAME_LIMIT }, TTL, true);
+    const pairs: [unknown, unknown][] = PRO_LEAGUES.includes(league)
+        ? (await Promise.all([crosswalk('home'), crosswalk('away')])).flat().map((r) => [r[key], r.espn_game_id])
+        : (await retrieveRows<{ contest_id: string | number; espn_game_id: string | number }>(league, 'ncaa_team_box', { season: s, team_espn_team_id: String(espnId), select: 'contest_id,espn_game_id', limit: GAME_LIMIT }, TTL, true)).map((r) => [r.contest_id, r.espn_game_id]);
+    return new Map(pairs.filter(([p, e]) => p != null && e != null).map(([p, e]) => [String(p), String(e)]));
+}
+
 /**
  * BB-G14 ('bball-game-set'), only for a summed set (wins, losses, last N, conference): the team's per-game possessions rows
  * (team_game_possessions, the play-by-play count the All / Home / Away split rows add up) and the map from their game ids
@@ -193,15 +204,11 @@ export async function retrieveGameSetCounts(league: BasketballLeague, season: nu
     const type = pro ? PRO_POSS_TYPE[playoffs ? 'playoffs' : 'regular'] : {};
     const games = retrieveRows<TeamGamePossRow>(league, 'team_game_possessions', { season: s, team_id: String(teamId), split: 'all', ...type, select: POSS_SELECT, limit: POSS_LIMIT }, TTL, true);
     if (pro && playoffs) return { games: await games, espnOf: new Map(), conference: null };
-    const key = `${league}_game_id`; // nba_game_id / wnba_game_id
-    const crosswalk = (side: 'home' | 'away') => retrieveRowsFrom<Record<string, string | number | null>>(src, 'schedule_crosswalk', { season: s, [`${side}_espn_team_id`]: String(espnId), select: `espn_game_id,${key}`, limit: GAME_LIMIT }, TTL, true);
-    const pairs: Promise<[unknown, unknown][]> = pro
-        ? Promise.all([crosswalk('home'), crosswalk('away')]).then(([h, a]) => [...h, ...a].map((r) => [r[key], r.espn_game_id]))
-        : retrieveRows<{ contest_id: string | number; espn_game_id: string | number }>(league, 'ncaa_team_box', { season: s, team_espn_team_id: String(espnId), select: 'contest_id,espn_game_id', limit: GAME_LIMIT }, TTL, true).then((rows) => rows.map((r) => [r.contest_id, r.espn_game_id]));
+    const ids = retrieveGameIds(league, season, espnId);
     const flags = (k: 'home_id' | 'away_id') => retrieveRowsFrom<{ id: number | string; conference_competition: boolean | string | null }>(src, 'schedule', { season: s, [k]: String(espnId), select: 'id,conference_competition', limit: GAME_LIMIT }, TTL, true);
     const conf = conference && !pro ? Promise.all([flags('home_id'), flags('away_id')]).then(([h, a]) => new Set([...h, ...a].filter((g) => g.conference_competition === true || g.conference_competition === 'true').map((g) => String(g.id)))) : Promise.resolve(null);
-    const [rows, ids, confIds] = await Promise.all([games, pairs, conf]);
-    return { games: rows, espnOf: new Map(ids.filter(([p, e]) => p != null && e != null).map(([p, e]) => [String(p), String(e)])), conference: confIds };
+    const [rows, espnOf, confIds] = await Promise.all([games, ids, conf]);
+    return { games: rows, espnOf, conference: confIds };
 }
 
 /** A league-season of team games: about 12,700 in men's college. */

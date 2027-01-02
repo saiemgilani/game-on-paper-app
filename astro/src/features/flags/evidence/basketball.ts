@@ -253,6 +253,14 @@ export const basketball = {
         leagues: BB, routes: ['/nba/teams/garbage-time?season=2026', '/nba/team/1610612738?season=2026&garbage=out', '/mbb/teams/garbage-time?season=2026'],
         reads: stats(['situational_team', 'situational_player', 'situational_lineup']), prs: [1286],
     },
+    'bball-season-wall': {
+        leagues: BB, routes: ['/nba/teams/wall?season=2026', '/nba/teams/wall?team=1610612760&season=2026', '/wnba/teams/wall?season=2026'],
+        reads: games(['schedule']), sources: ['static/nba-season-wall.json and static/wnba-season-wall.json, built from the public espn_nba_pbp and espn_wnba_pbp releases'], prs: [1316],
+    },
+    'bball-wall-group': {
+        leagues: BB, routes: ['/nba/teams/wall?team=1610612760&season=2026&players=1628983,1631096'], requires: ['bball-season-wall'],
+        reads: [...stats(['game_stints', 'game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_player_box', 'ncaa_team_box'], COLLEGE)], prs: [1316],
+    },
     'bball-rotation-minutes': {
         leagues: BB, routes: ['/nba/teams/rotation?team=1610612738&season=2026', '/mbb/teams/rotation?team=150&season=2026&games=10'],
         reads: [...stats(['game_stints']), ...stats(['shot_player_games', 'shot_season_players', 'player_bio'], PRO), ...games(['player_crosswalk'], PRO),
@@ -682,6 +690,10 @@ export const basketball = {
     'bball-minutes-box': {
         leagues: PRO, routes: ['/nba/game/401909279#minutes', '/wnba/game/401856890#minutes'],
         reads: [...stats(['game_stints', 'game_player_impact'], PRO), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO)], requires: ['bball-shift-chart'], prs: [1149],
+    },
+    'bball-game-stretch': {
+        leagues: PRO, routes: ['/nba/game/401909279#minutes', '/wnba/game/401856890#minutes'],
+        reads: [...stats(['game_stints', 'game_player_impact'], PRO), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO)], requires: ['bball-minutes-box', 'bball-shift-chart'], prs: [1316],
     },
     'bball-best-stretches': {
         leagues: ['nba'], routes: ['/nba/players/stretches', '/nba/players/stretches?seasons=2&decade=2000'], reads: [], sources: ['static/nba-best-stretches.json, built from the public nba_best_stretches release'], prs: [1141],

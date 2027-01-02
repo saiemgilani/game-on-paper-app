@@ -3,6 +3,8 @@
  * combination, over the games asked for. The rows are the producer's lineups by game (sdv-db game_lineups_used): their possessions
  * and points are added up here and nothing is modeled, except the opponent-adjusted net (below).
  */
+import { fmtDate } from '../nba/format';
+
 export const MAX_PICKS = 5;
 export const FIVES_SHOWN = 15;
 /** The standard deviation of the points one possession scores: 1.19 on the NBA's 551,537 of 2023-24 and 2025-26, 1.17 on men's college's 878,168 of 2025-26. */
@@ -45,6 +47,13 @@ export function together(rows: readonly UsedRow[], games: readonly TeamGame[], p
     const counted = new Set(rows.map((r) => r.game_id));
     const out = new Set(games.filter((g) => counted.has(g.id) && (g.date < from || g.date > to)).map((g) => g.id));
     return out.size ? { from, to, out } : null;
+}
+
+/** What the page says about those days; `names` are the picks'. */
+export function togetherNote(window: Together, names: readonly string[], season: string): string {
+    const all = new Intl.ListFormat('en').format(names);
+    return window.from > window.to ? `${all} were never on the team at the same time in ${season}.`
+        : `Only games from ${fmtDate(window.from)} to ${fmtDate(window.to)} count, when ${all} ${names.length === 1 ? 'was' : 'were'} on the team.`;
 }
 
 /** The games the filters leave: won or lost by the lineups' own points, an opponent by its place among the league's adjusted ratings (thirds). */

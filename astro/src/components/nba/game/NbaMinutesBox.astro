@@ -1,7 +1,7 @@
 ---
 // ACC-2026-0227, behind 'bball-minutes-box': a final's player box for the minutes the reader picks, from one minute's start to
 // another's end. The server draws the last five minutes of regulation to the end of the game (the period boxes are 'bball-box-splits') and sends the game packed by minute
-// (utils/minutesBox.ts); the script adds up any other choice, with no request.
+// (utils/minutesBox.ts); the script adds up any other choice, with no request. 'bball-game-stretch' wraps it (NbaGameStretch.astro) and fills its slots.
 import type { NbaGame } from '../../../resources/nbaGame';
 import { periodShort } from '../../../basketball/periods';
 import { cleanAbbreviation } from '../../../utils/misc';
@@ -24,8 +24,8 @@ const cols = ['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', 'FG', '3PT'
     <label class="small text-muted mb-0" for="minutes-to">to</label>
     <select id="minutes-to" class="form-select form-select-sm w-auto" autocomplete="off">
       {pack.minutes.map((m, i) => <option value={i} selected={i === to}>{label(i, m.to)}</option>)}
-    </select>
-  </div>
+    </select><slot name="controls" />
+  </div><slot />
   <div class="row">
     {(['away', 'home'] as const).map((s) => {
       const abbr = cleanAbbreviation(game[s].team);

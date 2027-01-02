@@ -3621,7 +3621,14 @@ Who was on the floor in five finals (ACC-2026-0227, `utils/minutesBox.ts`), by E
 clock out]` from the public `nba_game_stints` / `wnba_game_stints` releases, matched to ESPN's players by the `nba_crosswalk` / `wnba_crosswalk` ones, read on
 2026-12-26. `second` (the WNBA games) is each play's `athlete_id_2` from `espn_wnba_pbp`: the committed `wnba/game_*_api.json` captures were read without it.
 
-**Used by:** `test/minutesBox.test.ts`.
+**Used by:** `test/minutesBox.test.ts`, `test/gameStretch.test.ts`.
+
+## `season-wall-2026.json.gz`
+The games the season wall is checked on (ACC-2026-0715, `utils/seasonWall.ts`): `nba` (1,239 rows) and `wnba` (333) are the 2026 seasons of the public
+`espn_nba_schedules` and `espn_wnba_schedules` releases, cut to the columns the page reads, and `crosswalk` (93) the ESPN and stats.nba.com game ids of Boston's
+season from `nba_crosswalk`, read on 2027-01-01. No other edits.
+
+**Used by:** `test/seasonWall.test.ts`.
 
 ## `past-ratings.json.gz`
 The daily ratings on real rating dates (ACC-2026-0426, `resources/currentImpact.ts`), from the public `nba_current_impact`, `wnba_current_impact`,

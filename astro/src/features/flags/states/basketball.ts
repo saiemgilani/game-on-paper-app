@@ -396,6 +396,13 @@ export const basketball = {
     // Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the
     // floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.
     'bball-rotation-minutes': 'preview',
+    // The season wall (ACC-2026-0715), /<league>/teams/wall?team=: every game of a team's season as a row and every minute as a cell, colored by how far
+    // ahead or behind the team was (sdv-db game_margins; until it is loaded, one saved season of each pro league), with an average row; without ?team=,
+    // every NBA or WNBA team's season, small. The team page and the menu link it. Off: the site's 404 and no link.
+    'bball-season-wall': 'preview',
+    // A group over the wall (ACC-2026-0716), ?players=&with= on a team's season wall: when up to five chosen players were on (or off) the floor, with the
+    // group's minutes, plus/minus and share of the time ahead. Plus. Off: the wall alone.
+    'bball-wall-group': 'preview',
     // Who sets up whom, /<league>/teams/networks?team=&season=&games=: a team's assists by passer and scorer as a grid of squares and a table, and
     // its blocks by blocker and shooter, both ways, counted from ESPN's play-by-play (pbp, by the team's games in schedule). The team page
     // links it. Off: the route is the site's 404 and the team page has no link.
@@ -730,6 +737,9 @@ export const basketball = {
     // The player box for the minutes the reader picks (ACC-2026-0227), a panel on an NBA or WNBA final's page, counted from the plays and the shift
     // chart's stints: it needs 'bball-shift-chart' on, and draws nothing when the count is far from the official box. Off: the page is today's.
     'bball-minutes-box': 'preview',
+    // Pick a stretch of a final on its lead chart (ACC-2026-0717): the score, player lines, shots and lineups of those minutes alone, in the minutes
+    // box's panel. It needs 'bball-minutes-box'; the whole game equals the box score or nothing is drawn. Off: the panel is the minutes box's.
+    'bball-game-stretch': 'preview',
     // Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus,
     // with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.
     'bball-best-stretches': 'preview',
