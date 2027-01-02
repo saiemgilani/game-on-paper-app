@@ -37,6 +37,11 @@ export async function bundle() {
     return output.outputFiles[0].text;
 }
 
+export async function scheduledBundle() {
+    const output = await build({ ...common, entryPoints: ['private-schedule.mjs'] });
+    return output.outputFiles[0].text;
+}
+
 export async function cookies() {
     const output = await build({ ...common, platform: 'node', stdin: {
         resolveDir: root,
