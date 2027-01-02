@@ -6,7 +6,8 @@ import { Pool } from 'pg';
 import { recoveryCluster } from './recovery-cluster.mjs';
 import { bundle, cookies, localRuntime } from './runtime.mjs';
 import { checkedJournal } from './journal.mjs';
-import { restoreRevocations, sealRevocations, stores } from './transfer.mjs';
+import { readCopy, restoreRevocations, sealRevocations, stores, writeCopy } from './transfer.mjs';
+import { compareDecision } from './compare-decision.mjs';
 
 const id = () => randomBytes(16).toString('hex');
 const day = () => new Date().toISOString().slice(0, 10);
@@ -52,16 +53,18 @@ function issuer(actors, cutoff) {
         expires: cutoff + 3600, ...(i >= 3 && { scope: 'Synthetic TEAM' }) }));
     data.push({ owner: actors[3], source: source(3, 'invoice'), sku: 'portal', parent: data[3].source,
         expires: cutoff + 1800, revision: 1, status: 'paid', livemode: false });
+    // A separate Plus purchase outlives this member's Pro plan.
+    data.push({ ...data[0], owner: actors[1], source: source(1, 'card'), expires: cutoff + 7200 });
     const history = data.map(item => ({ ...item, at: cutoff - 2 }));
     const context = { snapshot: 'fixture-' + id(), livemode: false, cutoff };
     function exportPages() {
         return [0, 1].map(i => ({ ...context, number: i + 1, has_more: i === 0,
-            data: data.slice(i * 3, i * 3 + 3).map(r => ({ ...r })) }));
+            data: data.slice(i * 4, i * 4 + 4).map(r => ({ ...r })) }));
     }
-    const paid = checkedJournal(exportPages(), { ...context, history, total: 6, changes: 6 });
+    const paid = checkedJournal(exportPages(), { ...context, history, total: 7, changes: 7 });
     data[5] = { ...data[5], status: 'canceled', revision: 2 };
     history.push({ ...data[5], at: cutoff - 1 });
-    const control = { ...context, history, total: 6, changes: 7 };
+    const control = { ...context, history, total: 7, changes: 8 };
     assert.throws(() => checkedJournal(exportPages().slice(0, 1), control));
     const canceled = checkedJournal(exportPages(), control);
     return { paid, canceled };
@@ -271,6 +274,36 @@ async function exercise(cluster) {
         const left = spawn(run), right = spawn(run);
         for (const row of paid) assert.equal((await deliver(left, row)).status, 201);
         assert.deepEqual(await compare(run, paid), clean);
+        const legacy = localRuntime(script, { STAGE: 'synthetic', STORE: 'legacy', COOKIE: cookie },
+            async () => { throw new Error('No external calls'); });
+        fleet.push(legacy);
+        const original = await stores(legacy);
+        const stop = new AbortController();
+        const inspect = async (i, token, signal = stop.signal) => compareDecision(legacy, right,
+            token ?? await mintProCookie(actors[i] + '@example.invalid', cookie), signal);
+        const fixture = (i, n, portal = true) => ({
+            profile: { name: 'Synthetic A' }, views: {}, erased: null, counter: { day: today, n },
+            entitlement: i === 5 ? null : {
+                tier: ['plus', 'pro', 'analyst', 'program', 'agency'][i],
+                expires: new Date((now + 3600) * 1000).toISOString(),
+                ...(i === 1 && { plusExpires: new Date((now + 7200) * 1000).toISOString() }),
+                ...(i >= 3 && { team: 'Synthetic TEAM' }),
+                ...(i === 3 && portal && { addons: ['portal'] }),
+            },
+        });
+        const beforeCompare = await checkpoint(admin);
+        const fallback = async (batch, seconds) => (await admin.query(
+            "select gop_stage.effective($1,$2,to_timestamp($3)) as access",
+            [batch, actors[1], now + seconds])).rows[0].access;
+        assert.equal((await fallback(run, 3600)).tier, 'plus');
+        assert.equal(await fallback(run, 7200), null);
+        for (let i = 0; i < actors.length; i++) {
+            const seed = fixture(i, 99);
+            await writeCopy(original, actors[i], seed);
+            assert.equal(await inspect(i), 'match', 'initial account ' + i);
+            assert.deepEqual(await readCopy(original, actors[i]), seed);
+        }
+        assert.equal(await checkpoint(admin), beforeCompare);
         if (cluster) {
             await disconnect(origin.pools);
             await cluster.snapshot();
@@ -287,6 +320,11 @@ async function exercise(cluster) {
             assert.deepEqual(attempts.map(r => r.status).sort(), [200, 429]);
         }
         assert.equal((await request(right, actors[5], 'POST')).status, 403);
+        assert.equal(await inspect(0), 'quota');
+        for (let i = 0; i < 5; i++) {
+            await writeCopy(original, actors[i], fixture(i, 100));
+            assert.equal(await inspect(i), 'match');
+        }
         let receiptAfterRestart;
         const privateReader = cluster && privateWorker(origin, run, actors[3]);
         if (privateReader) {
@@ -314,6 +352,7 @@ async function exercise(cluster) {
         assert.equal((await deliver(left, canceled[5])).status, 503);
         assert.equal((await request(right, actors[3])).status, 503);
         assert.deepEqual(await compare(run, canceled), { ...clean, changed: 1, pending: 1 });
+        assert.equal(await inspect(3), 'held');
         if (privateReader) assert.equal((await access(privateReader, actors[3])).status, 503);
         await assert.rejects(freeze(), /drain billing/);
         outage.clear();
@@ -321,7 +360,13 @@ async function exercise(cluster) {
         assert.equal((await deliver(restarted, canceled[5])).status, 201);
         assert.deepEqual(await compare(run, canceled), clean);
         assert.deepEqual((await request(right, actors[3])).data.access.addons, []);
+        assert.equal(await inspect(3), 'access');
+        await writeCopy(original, actors[3], fixture(3, 100, false));
+        assert.equal(await inspect(3), 'match');
         assert.equal((await request(left, actors[5], 'DELETE')).status, 200);
+        assert.equal(await inspect(5), 'identity');
+        await writeCopy(original, actors[5], { profile: null, views: null, entitlement: null, erased: '1', counter: null });
+        assert.equal(await inspect(5), 'denied');
         const oldCookie = await mintProCookie(actors[2] + '@example.invalid', cookie);
         const replay = w => send(w, '/me', 'GET', { Cookie: 'gop_pro=' + oldCookie });
         assert.equal((await replay(left)).status, 200);
@@ -329,6 +374,10 @@ async function exercise(cluster) {
         await (await stores(left)).kv.put(marker, String(now + 3600));
         await (await stores(right)).kv.put(marker, String(now - 120));
         assert.equal((await replay(left)).status, 401);
+        await original.kv.put(marker, String(now + 3600));
+        assert.equal(await inspect(2, oldCookie), 'identity');
+        stop.abort();
+        assert.equal(await inspect(2, oldCookie), 'held');
         if (!cluster?.automatic) assert.equal((await freeze()).rowCount, 1);
         const sources = [left, right, restarted];
         if (privateReader) sources.push(privateReader);
@@ -339,6 +388,8 @@ async function exercise(cluster) {
         assert.equal((await request(target, actors[0])).status, 503);
         await admin.query('select gop_stage.handoff($1,$2,$3)', [run, next, actors]);
         assert.deepEqual(await compare(next, canceled), clean);
+        assert.equal((await fallback(next, 3600)).tier, 'plus');
+        assert.equal(await fallback(next, 7200), null);
         if (privateReader) {
             assert.equal((await access(privateReader, actors[3])).status, 503);
             const reader = privateWorker(restored, next, actors[3]);

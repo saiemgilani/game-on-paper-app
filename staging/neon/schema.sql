@@ -71,7 +71,11 @@ returns jsonb language sql stable set search_path=pg_catalog as $$
           case product when 'plus' then 0 when 'analyst' then 1 when 'pro' then 2 else 3 end desc,
           expires desc,source collate "C" limit 1
     )
+    -- Preserve independently paid Plus time behind a higher tier. As with
+    -- the current store, never carry a canceled or expired fallback.
     select jsonb_strip_nulls(jsonb_build_object('tier',w.product,'expires',to_timestamp(w.expires),
+        'plusExpires',case when w.product<>'plus' then
+            (select to_timestamp(max(expires)) from live where product='plus') end,
         'team',w.scope,'addons',(select jsonb_agg(distinct product order by product)
             from live where parent=w.source))) from winner w
 $$;
