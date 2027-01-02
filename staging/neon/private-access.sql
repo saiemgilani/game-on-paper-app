@@ -27,6 +27,13 @@ returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
     result jsonb;
 begin
+    -- Erasure locks the account before retiring its lease. Take locks in
+    -- that same order and recheck the lease after any wait.
+    if not exists(select from gop_stage.private_lease l
+        where l.batch=$1 and l.actor=$2 and l.enrollment=$3)
+        then return '{"status":403}'; end if;
+    perform 1 from gop_stage.runs where id=$1 for share;
+    perform 1 from gop_stage.accounts where run=$1 and subject=$2 for update;
     perform 1 from gop_stage.private_lease l
     where l.batch=$1 and l.actor=$2 and l.enrollment=$3
       -- Cookie time is in seconds. Never admit a cookie from the grant
@@ -105,4 +112,15 @@ begin
 end $signout$;
 revoke all on function gop_stage.private_signout(uuid,text,uuid,bigint) from public;
 grant execute on function gop_stage.private_signout(uuid,text,uuid,bigint) to gop_worker11;
+-- Keep the erasure marker, never a usable lease or its retry receipt.
+create function gop_stage.erase_private_access() returns trigger
+language plpgsql set search_path=pg_catalog as $erase$
+begin
+    delete from gop_stage.private_lease where batch=new.run and actor=new.subject;
+    delete from gop_stage.private_signouts where batch=new.run and actor=new.subject;
+    return new;
+end $erase$;
+revoke all on function gop_stage.erase_private_access() from public;
+create trigger erase_private_access after update of erased on gop_stage.accounts
+    for each row when (new.erased) execute function gop_stage.erase_private_access();
 commit;

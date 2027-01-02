@@ -3,7 +3,9 @@ begin;
 revoke all on schema gop_stage from public;
 create table gop_stage.runs (
     id uuid primary key,
-    phase text not null check (phase in ('loading','active','frozen','returned'))
+    phase text not null check (phase in ('loading','active','frozen','returned')),
+    -- Only handoff shares a family. Unrelated imports can reuse a fixture ID.
+    family uuid not null default gen_random_uuid()
 );
 
 create table gop_stage.accounts (
@@ -124,7 +126,7 @@ begin
 end $$;
 
 -- Operator-only rollback into a fresh grant-aware run on the same database.
--- Frozen rows remain a read-only audit copy. Never reactivate an older snapshot.
+-- Returned copies remain fenced. Only erasure propagates to their records.
 create function gop_stage.handoff(origin uuid, destination uuid, actors text[])
 returns void language plpgsql set search_path=pg_catalog as $$
 begin
@@ -134,7 +136,8 @@ begin
         is distinct from (select array_agg(a order by a) from unnest(actors) as a)
        or exists(select from gop_stage.accounts where run=origin and not grant_mode)
         then raise exception 'invalid frozen grant manifest'; end if;
-    insert into gop_stage.runs values(destination,'loading');
+    insert into gop_stage.runs(id,phase,family)
+        select destination,'loading',family from gop_stage.runs where id=origin;
     insert into gop_stage.accounts(run,subject,version,profile,ended,erased,day,used,grant_mode)
         select destination,subject,version,profile,ended,erased,day,used,true
         from gop_stage.accounts where run=origin;
@@ -157,6 +160,7 @@ returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
     a gop_stage.accounts;
     today date;
+    copies uuid[];
 begin
     perform 1 from gop_stage.runs where id=batch and phase='active' for share;
     if not found then return '{"status":503}'; end if;
@@ -182,11 +186,16 @@ begin
         update gop_stage.accounts set profile=jsonb_set(profile,'{name}',args->'name'),
             version=version+1 where run=batch and subject=actor;
     elsif op='erase' then
-        delete from gop_stage.grants where run=batch and subject=actor;
-        delete from gop_stage.events where run=batch and subject=actor;
+        -- The active run lock prevents a handoff during this transaction.
+        -- Scrub the same subject in every returned copy, never by subject alone.
+        select array_agg(r.id) into copies from gop_stage.runs r
+        where r.family=(select family from gop_stage.runs where id=batch)
+          and (r.id=batch or r.phase='returned');
+        delete from gop_stage.grants where run=any(copies) and subject=actor;
+        delete from gop_stage.events where run=any(copies) and subject=actor;
         update gop_stage.accounts set profile='{}',entitlement=null,views='{}',used=0,
             paid_until=null,watermark=0,ended=true,erased=true,version=version+1
-            where run=batch and subject=actor;
+            where run=any(copies) and subject=actor;
     else
         return '{"status":400}';
     end if;
