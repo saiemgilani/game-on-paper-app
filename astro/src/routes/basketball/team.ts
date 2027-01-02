@@ -38,6 +38,7 @@ import { retrieveTeamResume, retrieveTeamSims, type TeamResumeRow } from '../../
 import { retrieveLeagueBreakdown, retrieveSituational, retrieveTeamGarbage } from '../../resources/situational';
 import { neutralResults, type NeutralResults } from '../../utils/neutralCourt';
 import { neededTeam, ranksWithout, type NeededTeam } from '../../utils/mostNeeded';
+import { readNeeded } from '../../resources/mostNeeded';
 import { retrieveRosterMoves } from '../../resources/rosterMoves';
 import { rosterMoves, type RosterMoves } from '../../utils/rosterMoves';
 import { possessionBreakdown, type PossessionBreakdown } from '../../utils/possessionBreakdown';
@@ -115,7 +116,7 @@ export interface BasketballTeamParams {
     moves?: RosterMoves | null;
     /** ACC-2026-0724, men's college, with 'bball-neutral-results' and the season block on: null when the block's read failed, 'none' before the first game */
     neutralCourt?: NeutralResults | 'none' | null;
-    /** ACC-2026-0724, men's college, with 'bball-most-needed' on and the team in the saved copy; `ranks` null when the ratings' read failed, absent for a team without one */
+    /** ACC-2026-0724, men's college, with 'bball-most-needed' on and the team in the newest copy; `ranks` null when the ratings' read failed, absent for a team without one */
     mostNeeded?: NeededTeam & { ranks?: { now: number; without: number[] } | null };
     /** BB-G15, only with 'bball-poe' on: the team-season's shot quality rows (team and shooters); null when the read failed */
     poe?: ShotQualityRow[] | null;
@@ -467,9 +468,9 @@ function readNeutralCourt(season: number, espnId: number, block: TeamSeasonReads
     return neutralResults(scheduleRows(block.games, block.gameRates, espnId), crowds, season) ?? 'none';
 }
 
-/** ACC-2026-0724: the saved copy's players, and the team's rank without each from the season's team ratings; undefined for a team the copy does not have. */
+/** ACC-2026-0724: the newest copy's players (resources/mostNeeded.ts), and the team's rank without each from the season's team ratings; undefined for a team it does not have. */
 async function readMostNeeded(league: BasketballLeague, season: number, teamId: number): Promise<BasketballTeamParams['mostNeeded']> {
-    const team = await neededTeam(season, teamId);
+    const team = neededTeam(await readNeeded(), season, teamId);
     if (!team) return undefined;
     try {
         const ranks = ranksWithout(await retrieveTeamRankRows(league, season), teamId, team);

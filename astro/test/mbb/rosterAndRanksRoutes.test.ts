@@ -115,11 +115,18 @@ describe("'bball-neutral-results' and 'bball-most-needed'", () => {
         expect(r.neutralCourt).toBeNull();
         expect(cached).toBe(false);
     });
-    test('most needed: one read for the ranks; when it fails the players stay, uncached', async () => {
+    test('most needed: the weekly file, and one read for the ranks; when it fails the players stay, uncached', async () => {
         answer = games;
+        const { resetNeeded } = await import('../../src/resources/mostNeeded'), { savedNeeded } = await import('../../src/utils/mostNeeded');
+        const weekly = structuredClone(await savedNeeded()), weeklyRead = vi.fn(async () => Response.json(weekly));
+        weekly.seasons[2026].through = '2099-01-01';
+        vi.stubGlobal('fetch', weeklyRead);
+        resetNeeded();
         const { r, cached } = await load('team', bballOnly('bball-most-needed'));
         expect(reads.map(([, t]) => t)).toEqual(['team_strength']);
         expect(r.mostNeeded.players[0].name).toBe('Dailyn Swain');
+        expect(r.mostNeeded.through).toBe('2099-01-01');
+        expect(weeklyRead).toHaveBeenCalledTimes(1);
         expect(r.mostNeeded.ranks.without).toHaveLength(r.mostNeeded.players.length);
         expect(cached).toBe(true);
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -128,5 +135,7 @@ describe("'bball-neutral-results' and 'bball-most-needed'", () => {
         expect(failed.r.mostNeeded.players).toEqual(r.mostNeeded.players);
         expect(failed.r.mostNeeded.ranks).toBeNull();
         expect(failed.cached).toBe(false);
+        vi.unstubAllGlobals();
+        resetNeeded();
     });
 });

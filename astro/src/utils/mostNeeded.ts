@@ -1,6 +1,6 @@
 /**
- * The players a men's college team would miss most ('bball-most-needed', ACC-2026-0724), from the saved copy in
- * static/mbb-most-needed.json (python/tools/build_most_needed.py). The loss is sportsdataverse-py's
+ * The players a men's college team would miss most ('bball-most-needed', ACC-2026-0724), from a file python/tools/build_most_needed.py
+ * makes: a weekly one (resources/mostNeeded.ts) and the copy saved in the build, static/mbb-most-needed.json. The loss is sportsdataverse-py's
  * tools/models/mbb_team_insights (RESULT.md, part 1): a player's share of the minutes times how much better he is than the
  * teammates who would take them, times 0.75, which is what 10,263 missed games from 2015 to 2022 showed. Scored once on
  * 7,254 missed games from 2023 to 2026.
@@ -25,13 +25,27 @@ export interface NeededTeam {
     players: NeededPlayer[];
 }
 type Row = [number | null, string, number, number, number, number, number];
-interface Saved { columns: string[]; seasons: Record<string, { through: string; teams: Record<string, { games: number; rows: Row[] }> }> }
+export interface NeededFile { columns: string[]; seasons: Record<string, { through: string; teams: Record<string, { games: number; rows: Row[] }> }> }
 
-const load = async (): Promise<Saved> => (await import('../static/mbb-most-needed.json')).default as unknown as Saved;
+export const NEEDED_COLUMNS = ['id', 'name', 'mpg', 'games', 'better', 'per100', 'points'];
+/** The shape only: the weekly job checks the numbers before it uploads them. */
+export function isNeededFile(x: unknown): x is NeededFile {
+    const f = x as NeededFile | null;
+    if (!Array.isArray(f?.columns) || f.columns.join() !== NEEDED_COLUMNS.join() || !f.seasons || typeof f.seasons !== 'object') return false;
+    const seasons = Object.values(f.seasons);
+    return seasons.length > 0 && seasons.every((s) => /^\d{4}-\d{2}-\d{2}$/.test(s?.through) && !!s.teams && Object.keys(s.teams).length > 0
+        && Object.values(s.teams).every((t) => t?.games > 0 && Array.isArray(t.rows) && t.rows.every((r) => Array.isArray(r) && r.length === NEEDED_COLUMNS.length)));
+}
+export const savedNeeded = async (): Promise<NeededFile> => (await import('../static/mbb-most-needed.json')).default as unknown as NeededFile;
+/** Season by season, the weekly file's unless the saved copy runs through a later day: a deploy can carry newer numbers than the last weekly run. */
+export const newestSeasons = (saved: NeededFile, weekly: NeededFile): NeededFile => ({
+    columns: NEEDED_COLUMNS,
+    seasons: { ...saved.seasons, ...Object.fromEntries(Object.entries(weekly.seasons).filter(([season, s]) => !(saved.seasons[season]?.through > s.through))) },
+});
 
-/** Undefined: a season or team the copy does not have. */
-export async function neededTeam(season: number, teamId: number): Promise<NeededTeam | undefined> {
-    const saved = (await load()).seasons[season], team = saved?.teams[teamId];
+/** Undefined: a season or team the file does not have. */
+export function neededTeam(file: NeededFile, season: number, teamId: number): NeededTeam | undefined {
+    const saved = file.seasons[season], team = saved?.teams[teamId];
     if (!team) return undefined;
     return { through: saved.through, games: team.games, players: team.rows.map(([id, name, mpg, games, better, per100, points]) => ({ id, name, mpg, games, better, per100, points })) };
 }
