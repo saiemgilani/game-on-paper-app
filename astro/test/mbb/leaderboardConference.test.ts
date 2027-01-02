@@ -139,7 +139,8 @@ describe('the filter', () => {
 
     test('Lineups: the SEC\'s units, and the whole board read (the 500-row cap would drop a conference\'s smaller units)', async () => {
         const { data } = await board('?season=2026&board=lineups&conference=sec');
-        expect(read('lineup_seasons')[0].q.limit).toBe(String(CLASS_CAP));
+        // the first read of the two only asks whether the season has four-man units
+        expect(read('lineup_seasons').find((r) => r.q.n_players !== '4')!.q.limit).toBe(String(CLASS_CAP));
         expect(data.rows!.length).toBe(FX.mbbLineups.filter((r) => SEC.has(Number(r.team_id)) && r.poss >= 75).length);
         expect(data.rows!.every((r) => SEC.has(Number(r.team_id)))).toBe(true);
     });

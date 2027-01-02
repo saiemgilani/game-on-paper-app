@@ -133,6 +133,7 @@ describe('retrieveLineups', () => {
 
 describe('the controls and the names', () => {
     test('?unit=, ?basis=, ?min= and ?lsort= are whitelisted; shot zones are college only', () => {
+        expect([parseUnit('4', true), parseUnit('3', true), parseUnit('1', true)]).toEqual([4, 3, 5]);
         expect([parseUnit('5'), parseUnit('3'), parseUnit('2'), parseUnit('4'), parseUnit(null), parseUnit('3x')]).toEqual([5, 3, 2, 5, 5, 5]);
         expect([parseBasis('totals', 'nba'), parseBasis('per100', 'nba'), parseBasis('per75', 'nba'), parseBasis(null, 'nba')]).toEqual(['totals', 'per100', 'per100', 'per100']);
         expect([parseBasis('zones', 'nba'), parseBasis('zones', 'wnba'), parseBasis('zones', 'mbb'), parseBasis('zones', 'wbb')]).toEqual(['per100', 'per100', 'zones', 'zones']);
@@ -379,5 +380,27 @@ describe('hasFactorPoints (BB-G58)', () => {
         expect(await (await real())('mbb', 2026)).toBe(false);
         sdv.fn.mockResolvedValue([]);
         expect(await (await real())('mbb', 2026)).toBe(false);
+    });
+});
+
+describe("four-man units ('bball-lineup-sizes')", () => {
+    const real = async () => (await vi.importActual<typeof import('../src/resources/lineups')>('../src/resources/lineups')).hasFours;
+    // Boston's 25 most used fours of 2025-26 (fixtures/README.md: lineup-sizes-2026.json.gz)
+    const FOURS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/lineup-sizes-2026.json.gz', import.meta.url))).toString()).nba.fours as LineupRow[];
+    test('offered only once the season has them: one row is asked for, and a failed read is no', async () => {
+        const fours = await real();
+        sdv.fn.mockResolvedValueOnce([{ n_players: 4 }]).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('503'));
+        expect([await fours('nba', 2026), await fours('nba', 2026), await fours('mbb', 2026)]).toEqual([true, false, false]);
+        expect(sdv.fn.mock.calls[0].slice(0, 3)).toEqual(['nba', 'lineup_seasons', { season: '2026', n_players: '4', select: 'n_players', limit: '1' }]);
+    });
+    test('the tab lists them like the other sizes, and without them the select is as it was', async () => {
+        const labels = unitLabels(FOURS, new Map());
+        const html = async (fours: boolean) => container.renderToString(LineupsTab, { props: { data: { unit: fours ? 4 : 5, basis: 'per100', gate: '100', sort: 'poss', dir: 'desc', units: FOURS, labels, ...(fours ? { fours } : {}) }, season: 2026, current: 2026, basePath: '/nba/team/1610612738', teamName: 'Boston' } as any, locals: { league: 'nba', flagOverrides: bballOnly('bball-lineups') } as any });
+        const sizes = (h: string) => [...h.match(/<select id="lineups-unit"[\s\S]*?<\/select>/)![0].matchAll(/>(\d)-man units</g)].map((m) => m[1]);
+        const on = await html(true);
+        expect(sizes(on)).toEqual(['5', '4', '3', '2']);
+        expect(on).toContain('25 4-man units');
+        expect(labels.every((l) => l.players.length === 4)).toBe(true);
+        expect(sizes(await html(false))).toEqual(['5', '3', '2']);
     });
 });

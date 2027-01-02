@@ -298,6 +298,10 @@ export const basketball = {
     // the list. One tap keeps a player on the floor, a second off it, a third lets go, and the group is in the address (?players=&with=).
     // The team page's lineup shot chart ('bball-lineup-shotchart') and the finder link each other with the same group. No read of its own. Off: the list, and no links.
     'bball-lineup-grid': 'preview',
+    // Groups of 4, 3 and 2 (ACC-2026-0463). On the lineup finder (inside 'bball-lineup-finder') ?unit= lists the groups inside the open combination's fives,
+    // added up on the page under every filter, with no read of its own. On the team page's Lineups tab and the lineups leaderboard it adds the four-man
+    // size, offered only for a season whose lineup_seasons has those rows (one more read asks). Off: fives in the finder; 5, 3 and 2 elsewhere.
+    'bball-lineup-sizes': 'preview',
     // The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values,
     // percentiles, z-scores or the change from the season before (ACC-2026-0519), filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base,
     // player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page

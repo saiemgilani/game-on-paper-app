@@ -192,6 +192,10 @@ export const basketball = {
         leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759&with=10', '/mbb/lineups/find?team=150&season=2026', '/nba/team/1610612738?season=2026&p=1628369&s=on&p=1627759&s=off#lineup-shots'],
         reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'player_on_off', 'shot_lineups'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], requires: ['bball-lineup-finder', 'bball-lineup-shotchart'], prs: [1314],
     },
+    'bball-lineup-sizes': {
+        leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4', '/mbb/lineups/find?team=150&season=2026&unit=3', '/nba/team/1610612738?season=2026&unit=4#lineups', '/nba/leaderboards?season=2026&board=lineups&unit=4'],
+        reads: [...stats(['game_lineups_used', 'team_strength', 'lineup_seasons']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1324],
+    },
     'bball-player-table': {
         leagues: ['nba', 'wnba'], routes: ['/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000', '/wnba/players/table?seasons=2026'],
         reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones', 'player_bio'], PRO), ...stats(['player_play_styles'], ['nba']), ...games(['player_impact'], PRO)], prs: [1029],

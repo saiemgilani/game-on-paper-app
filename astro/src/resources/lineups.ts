@@ -10,12 +10,10 @@
 import { retrieveRows } from './sdv';
 import { isNcaaDashboards } from '../basketball/dashboards';
 import type { BasketballLeague } from '../utils/league';
+import type { UnitSize } from '../utils/unitSizes';
 
 /** lineup_seasons is rebuilt with the season products (once a day): the season pages' window. */
 const TTL = 6 * 60 * 60;
-
-export const UNIT_SIZES = [5, 3, 2] as const;
-export type UnitSize = (typeof UNIT_SIZES)[number];
 
 /**
  * The tab's gate select (?min=): a unit is listed with at least that many offensive possessions (the API filters
@@ -110,6 +108,18 @@ export async function hasFactorPoints(league: BasketballLeague, season: number):
     try {
         const rows = await retrieveRows<Record<string, unknown>>(league, 'lineup_seasons', { season: String(season), efg_pts__isnull: 'false', select: 'efg_pts', limit: '1' }, TTL, true);
         return rows.length > 0;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * 'bball-lineup-sizes': whether the season's lineup_seasons has four-man units (sportsdataverse-py #2409, after sdv-db's season-products reload).
+ * A failed read is false: the size is not offered, and the tab and the board are as they were.
+ */
+export async function hasFours(league: BasketballLeague, season: number): Promise<boolean> {
+    try {
+        return (await retrieveRows<Record<string, unknown>>(league, 'lineup_seasons', { season: String(season), n_players: '4', select: 'n_players', limit: '1' }, TTL, true)).length > 0;
     } catch {
         return false;
     }

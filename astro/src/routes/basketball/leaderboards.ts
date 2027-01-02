@@ -9,6 +9,7 @@ import type { AstroGlobal } from 'astro';
 import { conferenceTeamIds, isSeasonMember, scatterConferenceOptions, type ConferenceOption } from '../../basketball/dashboards';
 import { BOARD_CAP, CLASS_CAP, retrieveBoard, retrieveNcaaPlayerTeams, type BoardRow } from '../../resources/leaderboards';
 import { retrieveConferenceRows } from '../../resources/nbaShots';
+import { hasFours } from '../../resources/lineups';
 import { retrieveClassIds } from '../../resources/playerClass';
 import { inClass, parseClass, type PlayerClass } from '../../utils/classFilter';
 import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, rankedSpec, sortRows, SUM_COL, SUM_KEY, withSum, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
@@ -63,6 +64,8 @@ export interface LeaderboardsParams {
     conferenceFailed?: true;
     /** the fives' Players column per 100 possessions ('bball-lineup-sum'): the ratings it adds up; absent: off, not that board, or the read failed */
     ratings?: FiveRatings;
+    /** 'bball-lineup-sizes', the lineups board: the season has four-man units */
+    fours?: true;
 }
 
 /** The college player boards a class filter applies to, and the column holding the id its roster read returns. */
@@ -79,7 +82,8 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // before the launch to the site's 404 (isPlusPageWithheld), so the selects below leave those out
     const bpmOnly = isPlusClosed(Astro.locals);
     const wnbaCurrent = isFeatureEnabled('wnba-current-impact', Astro.locals);
-    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly, wnbaCurrent);
+    const fours = sp.get('board') === 'lineups' && isFeatureEnabled('bball-lineup-sizes', Astro.locals) && (await hasFours(league, season));
+    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly, wnbaCurrent, fours);
     // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
     const classOffered = (league === 'mbb' || league === 'wbb') && CLASS_ID_COL[asked.board] !== undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
     const playerClass = classOffered ? parseClass(sp) : undefined;
@@ -145,7 +149,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const all = rows ?? [];
     // a failed read keeps every basis: the page says the board is unavailable, not that a basis is
     const read = pool ?? [];
-    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent);
+    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent, fours);
     const board = rankedSpec(boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly), controls.board, read), summed = sum && controls.view === 'values';
     const spec = summed ? withSum(board) : board;
     if (summed && sp.get('sort') === SUM_KEY) controls.sort = SUM_KEY;
@@ -172,6 +176,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         ...(classMissing ? { classMissing: true as const } : {}),
         ...(conference ? { conference } : {}),
         ...(summed ? { ratings: sum! } : {}),
+        ...(fours ? { fours: true as const } : {}),
         ...(confFailed && confFiltered ? { conferenceFailed: true as const } : {}),
     };
 }
