@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { Pool } from 'pg';
+import { bundle, cookies, localRuntime } from './runtime.mjs';
+import { checkedJournal } from './journal.mjs';
+import { copyRevocations, stores } from './transfer.mjs';
+
+const id = () => randomBytes(16).toString('hex');
+const day = () => new Date().toISOString().slice(0, 10);
+const role = { request: 'gop_worker11', enqueue: 'gop_billing11', dispatch: 'gop_billing11' };
+
+function db(user, password) {
+    const port = Number(process.env.GOP_TRIAL_PORT);
+    if (process.env.NODE_ENV !== 'test' || process.env.GOP_STAGE_MODE ||
+        !Number.isInteger(port) || port < 1024 || port > 65535 || !password) {
+        throw new Error('Disposable local database required');
+    }
+    return new Pool({ host: '127.0.0.1', port, user, password, database: 'gop_worker_trial',
+        max: 3, connectionTimeoutMillis: 3000, statement_timeout: 5000, ssl: false });
+}
+
+// Only these statements from database.mjs reach the disposable database.
+// The protocol shim never forwards a URL or executes client-supplied SQL.
+const statements = {
+    request: 'select gop_stage.request($1, $2, $3, $4::jsonb) as result',
+    enqueue: 'select gop_stage.enqueue($1, $2, $3, $4::jsonb) as result',
+    dispatch: 'select gop_stage.dispatch($1, $2) as result',
+};
+
+async function transport(req, connections, outage) {
+    assert.equal(req.method, 'POST');
+    assert.equal(req.url, 'https://api.c-17.us-east-1.aws.neon.tech/sql');
+    const { query, params } = await req.json();
+    const normalized = query.replace(/\s+/g, ' ').replace('( ', '(');
+    const operation = Object.keys(statements).find(k => statements[k] === normalized);
+    assert.ok(operation);
+    const identity = new URL(req.headers.get('neon-connection-string'));
+    assert.equal(identity.username, role[operation]);
+    if (outage.has(operation)) return new Response(null, { status: 503 });
+    const { rows } = await connections[identity.username].query(statements[operation], params);
+    return Response.json({ command: 'SELECT', rowCount: rows.length,
+        fields: [{ name: 'result', dataTypeID: 3802 }], rows: rows.map(r => [JSON.stringify(r.result)]) });
+}
+
+function issuer(actors, cutoff) {
+    const source = (i, kind) => [kind, actors[i], id()].join(':');
+    const sku = ['gop_plus_monthly', 'gop_pro_annual', 'gop_analyst_monthly', 'program', 'agency'];
+    const data = sku.map((product, i) => ({ owner: actors[i], sku: product,
+        source: source(i, i < 3 ? 'card' : 'invoice'), status: 'paid', revision: 1, livemode: false,
+        expires: cutoff + 3600, ...(i >= 3 && { scope: 'Synthetic TEAM' }) }));
+    data.push({ owner: actors[3], source: source(3, 'invoice'), sku: 'portal', parent: data[3].source,
+        expires: cutoff + 1800, revision: 1, status: 'paid', livemode: false });
+    const history = data.map(item => ({ ...item, at: cutoff - 2 }));
+    const context = { snapshot: 'fixture-' + id(), livemode: false, cutoff };
+    function exportPages() {
+        return [0, 1].map(i => ({ ...context, number: i + 1, has_more: i === 0,
+            data: data.slice(i * 3, i * 3 + 3).map(r => ({ ...r })) }));
+    }
+    const paid = checkedJournal(exportPages(), { ...context, history, total: 6, changes: 6 });
+    data[5] = { ...data[5], status: 'canceled', revision: 2 };
+    history.push({ ...data[5], at: cutoff - 1 });
+    const control = { ...context, history, total: 6, changes: 7 };
+    assert.throws(() => checkedJournal(exportPages().slice(0, 1), control));
+    const canceled = checkedJournal(exportPages(), control);
+    return { paid, canceled };
+}
+
+test('two local Workers reconcile grants and recover a pending cancellation before handoff', {
+    skip: process.env.GOP_TRIAL_MODE !== 'loopback',
+}, async () => {
+    const script = await bundle();
+    const { mintProCookie } = await cookies();
+    const run = randomUUID(), next = randomUUID();
+    const signing = id() + id(), cookie = id() + id();
+    const now = Math.floor(Date.now() / 1000), today = day();
+    const actors = Array.from({ length: 6 }, () => 'fixture-' + id());
+    const { paid, canceled } = issuer(actors, now);
+    const admin = db('gop_migrate11', process.env.GOP_TRIAL_OWNER);
+    const connections = {
+        gop_worker11: db('gop_worker11', process.env.GOP_TRIAL_WORKER),
+        gop_billing11: db('gop_billing11', process.env.GOP_TRIAL_BILLING),
+    };
+    const fleet = [];
+    const outage = new Set();
+    let unexpected;
+    function spawn(batch) {
+        const instance = localRuntime(script, { STAGE: 'synthetic', STORE: 'neon', RUN: batch,
+            COOKIE: cookie, SIGNING: signing, HOST: 'ep-fixture.c-17.us-east-1.aws.neon.tech',
+            WORKER: id(), BILLING: id() }, async req => {
+            try {
+                return await transport(req, connections, outage);
+            } catch (error) {
+                unexpected ??= error;
+                return new Response(null, { status: 503 });
+            }
+        });
+        fleet.push(instance);
+        return instance;
+    }
+    async function send(worker, path, method, headers, body) {
+        const response = await worker.dispatchFetch('https://fixture.invalid' + path, { method, headers, body });
+        if (unexpected) throw unexpected;
+        assert.match(response.headers.get('cache-control'), /no-store/);
+        return { status: response.status, data: await response.json() };
+    }
+    async function request(worker, actor, op = 'GET') {
+        const token = await mintProCookie(actor + '@example.invalid', cookie);
+        return send(worker, op === 'POST' ? '/export' : '/me', op, { Cookie: 'gop_pro=' + token });
+    }
+    function deliver(worker, { subject, ...grant }) {
+        const body = JSON.stringify({ type: 'fixture.grant', livemode: false, actor: subject, run, grant, payment: 'paid' });
+        const ts = Math.floor(Date.now() / 1000);
+        const mac = createHmac('sha256', signing).update(ts + '.' + body).digest('hex');
+        return send(worker, '/grant', 'POST', { 'Stripe-Signature': 't=' + ts + ',v1=' + mac }, body);
+    }
+    async function compare(batch, expected) {
+        const { rows } = await admin.query('select gop_stage.reconcile_purchases($1,$2) as report',
+            [batch, JSON.stringify(expected)]);
+        return rows[0].report;
+    }
+    const clean = { missing: 0, unexpected: 0, changed: 0, pending: 0 };
+    const freeze = () => admin.query("update gop_stage.runs set phase='frozen' where id=$1 and phase='active'", [run]);
+    let initialized = false;
+    try {
+        const { rows } = await admin.query("select current_database()='gop_worker_trial' and " +
+            "inet_server_addr()='127.0.0.1'::inet and not exists (select from gop_stage.runs) as ready");
+        assert.equal(rows[0].ready, true);
+        await admin.query("insert into gop_stage.runs values($1,'active')", [run]);
+        initialized = true;
+        for (const subject of actors) {
+            await admin.query("insert into gop_stage.accounts(run,subject,profile,day,used,grant_mode) " +
+                "values ($1,$2,$3,$4,99,true)", [run, subject, { name: 'Synthetic A' }, today]);
+        }
+        const left = spawn(run), right = spawn(run);
+        for (const row of paid) assert.equal((await deliver(left, row)).status, 201);
+        assert.deepEqual(await compare(run, paid), clean);
+        for (const [i, tier] of ['plus', 'pro', 'analyst', 'program', 'agency'].entries()) {
+            const actor = actors[i];
+            const account = await request(right, actor);
+            assert.equal(account.data.access.tier, tier);
+            if (i > 2) assert.equal(account.data.access.team, 'Synthetic TEAM');
+            if (i === 3) assert.deepEqual(account.data.access.addons, ['portal']);
+            const attempts = await Promise.all([left, right].map(w => request(w, actor, 'POST')));
+            assert.deepEqual(attempts.map(r => r.status).sort(), [200, 429]);
+        }
+        assert.equal((await request(right, actors[5], 'POST')).status, 403);
+        // Simulate a transport failure between admission and dispatch.
+        outage.add('dispatch');
+        assert.equal((await deliver(left, canceled[5])).status, 503);
+        assert.equal((await request(right, actors[3])).status, 503);
+        assert.deepEqual(await compare(run, canceled), { ...clean, changed: 1, pending: 1 });
+        await assert.rejects(freeze(), /drain billing/);
+        outage.clear();
+        const restarted = spawn(run);
+        assert.equal((await deliver(restarted, canceled[5])).status, 201);
+        assert.deepEqual(await compare(run, canceled), clean);
+        assert.deepEqual((await request(right, actors[3])).data.access.addons, []);
+        assert.equal((await request(left, actors[5], 'DELETE')).status, 200);
+        const marker = 'pro:since:' + actors[2] + '@example.invalid';
+        await (await stores(left)).kv.put(marker, String(now + 3600));
+        await (await stores(right)).kv.put(marker, String(now - 120));
+        await freeze();
+        const target = spawn(next);
+        for (const worker of [left, right, restarted]) {
+            await copyRevocations(actors, await stores(worker), await stores(target));
+        }
+        assert.equal((await request(target, actors[0])).status, 503);
+        await admin.query('select gop_stage.handoff($1,$2,$3)', [run, next, actors]);
+        assert.deepEqual(await compare(next, canceled), clean);
+        assert.equal((await request(target, actors[2])).status, 401);
+        assert.equal((await request(target, actors[5])).status, 404);
+        for (const actor of [actors[0], actors[1], actors[3], actors[4]]) {
+            assert.equal((await request(target, actor)).data.used, 100);
+            assert.equal((await request(target, actor, 'POST')).status, 429);
+        }
+        for (const old of [left, right, restarted]) assert.equal((await request(old, actors[0], 'POST')).status, 503);
+        assert.equal(today, day(), 'repeat away from UTC rollover');
+    } finally {
+        await Promise.allSettled(fleet.map(w => w.dispose()));
+        try {
+            if (initialized) await admin.query('delete from gop_stage.runs where id=$1 or id=$2', [run, next]);
+        } finally {
+            await Promise.all([admin, ...Object.values(connections)].map(pool => pool.end()));
+        }
+    }
+});

@@ -113,7 +113,10 @@ test('regional preparation compares frozen copies and never releases either writ
             await assert.rejects(prepare(left, [{ ...row, ...change }, tombstone]), /manifest/);
         }
         await assert.rejects(prepare(right, [{ ...row, grant_mode: undefined }, tombstone]), /grant-aware/);
-        await assert.rejects(prepare(right, [{ ...row, used: null }, tombstone]), /Incomplete/);
+        for (const change of [{ used: null }, { day: '2024-02-31' }, { day: '9999-01-01' }, { day: [currentDay()] }]) {
+            await assert.rejects(prepare(right, [{ ...row, ...change }, tombstone]), /Incomplete/);
+            assert.equal((await readCopy(right, a)).counter, null);
+        }
         await assert.rejects(prepare({ ...left, r2: {
             put() { throw new Error('interruption'); },
             get: k => left.r2.get(k), delete: k => left.r2.delete(k),

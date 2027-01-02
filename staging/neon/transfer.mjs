@@ -4,6 +4,14 @@ import { isDeepStrictEqual } from 'node:util';
 
 const day = () => new Date().toISOString().slice(0, 10);
 
+// The legacy quota reader resets any counter outside today's UTC date.
+// Reject impossible and future dates on both sides of the handoff.
+function quotaDay(value) {
+    return typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) &&
+        value <= day() && Number.isFinite(Date.parse(value)) &&
+        new Date(value).toISOString().slice(0, 10) === value;
+}
+
 function paths(actor) {
     if (!/^fixture-[0-9a-f]{32}$/.test(actor)) throw new Error('Invalid account');
     const email = actor + '@example.invalid';
@@ -77,9 +85,7 @@ export async function load(sql, run, actors, source) {
         const sub = 'sub_' + actor.replace('-', '_');
         const view = views?.[sub];
         if (copy.erased || !profile || !views || !counter || !Number.isInteger(counter.n)
-            || !/^\d{4}-\d\d-\d\d$/.test(counter.day) || counter.day > day()
-            || !Number.isFinite(Date.parse(counter.day))
-            || !new Date(counter.day).toISOString().startsWith(counter.day)
+            || !quotaDay(counter.day)
             || (view && (!Number.isSafeInteger(view.at) || view.at <= 0
                 || view.customer !== 'cus_' + actor.replace('-', '_')
                 || !/^gop_(plus|pro|analyst)_(annual|monthly)$/.test(view.plan) || !['active','canceled'].includes(view.status)))
@@ -131,7 +137,7 @@ export async function prepareReturn(run, actors, rows, target, sessionSource) {
     }
     if (rows.some(row => row.grant_mode !== false)) throw new Error('Independent grants require a grant-aware target');
     if (rows.some(row => typeof row.erased !== 'boolean' || !Number.isInteger(row.used)
-        || row.used < 0 || row.used > 100 || !/^\d{4}-\d\d-\d\d$/.test(row.day)
+        || row.used < 0 || row.used > 100 || !quotaDay(row.day)
         || !row.profile || !row.views || row.entitlement === undefined)) {
         throw new Error('Incomplete frozen row');
     }

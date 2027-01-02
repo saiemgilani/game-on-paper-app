@@ -141,3 +141,28 @@ members with observed access and no active issuer-backed seat. Missing or extra 
 changed tiers and other mismatches also block. Check counts independently, since a single
 account can contribute to several categories. A synthetic pass never authorizes traffic.
 This cannot verify provider exports, live access bindings or an actual failover.
+
+## Disposable PostgreSQL and local Worker exercise
+
+Run two local workerd instances against a single temporary PostgreSQL 17 cluster on
+127.0.0.1. Use a fresh database named `gop_worker_trial` on a non-default port.
+Create the three non-inheriting login roles described above with temporary passwords.
+Create the `gop_stage` schema owned by `gop_migrate11` and apply `schema.sql` and
+`queue.sql` as that role. Do not use a shared instance or an SSH tunnel.
+
+Leave `GOP_STAGE_MODE` unset. Pass `NODE_ENV=test`, `GOP_TRIAL_MODE=loopback`,
+`GOP_TRIAL_PORT` and the three temporary passwords in `GOP_TRIAL_OWNER`,
+`GOP_TRIAL_WORKER` and `GOP_TRIAL_BILLING` only to the disposable test process.
+Run `node --test local-worker.test.mjs` here. Check that no runs remain and
+discard the temporary cluster after testing. The test is skipped by default.
+
+The local transport intercepts the Worker database requests. It accepts only
+the three expected SQL templates and executes fixed statements with bound
+parameters under the matching service role. No request is forwarded externally.
+The exercise races the final export for each tier, interrupts a cancellation
+after admission, verifies the pending hold and retries from a fresh Worker.
+It compares the database against two independent synthetic issuer pages before
+and after a fenced handoff. It checks the original writers, session invalidation,
+account erasure and counters on the target. These instances share one host.
+A hosted region outage, automatic writer promotion, real issuer delivery and
+provider storage durability remain separate checks.
