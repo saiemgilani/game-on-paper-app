@@ -208,6 +208,15 @@ flush position, and no unresolved billing deliveries. It refuses a live
 primary and a deliberately unreachable log position. Two concurrent
 promotion attempts must produce exactly one exclusive local claim.
 
+Before each stop the fixture blocks new Worker and billing logins on the
+writer while leaving replication intact. Both application paths must return
+503. The monitor must refuse promotion and leave the claim unallocated,
+because an already authenticated Worker session can still commit a profile
+change. The test waits for the later flush position to replay before
+interrupting the next transaction. It checks the committed name on the
+replacement Worker after each handoff. This models partial admission loss
+on loopback. It does not simulate a provider network outage.
+
 The old database restarts with login denied to both app roles. Both runs
 must freeze before the replacement admits application connections. The
 exercise verifies five tables, reconciles purchases, carries over session
