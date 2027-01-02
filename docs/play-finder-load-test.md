@@ -1,7 +1,18 @@
 # Play Finder load test
 
 Play Finder (`/pro/plays`, flag `play-finder`, in preview) searches the plays of one team's season. Run this before the flag is
-turned on. Nothing here has been run yet: the numbers under *Cost* come from the API's own planner, not from the database.
+turned on. The hosted test remains outstanding. The numbers under *Cost* come from the API's own planner.
+
+## Offline rehearsal
+
+From `astro/`, run `node node_modules/vitest/vitest.mjs run test/playFinderLoad.synthetic.test.ts`. The test replaces
+fetch and the GraphQL transport in memory. It exercises the load script's queue and the page's decoder and filters with
+invented CFB and NFL seasons. For each league, ten distinct teams run at each concurrency of 1, 5 and 10. Each answer
+contains 16 games of 180 plays, with exactly 1,440 matching passes. Separate cases check the 25 × 300 boundary,
+oversized lists even when pagination says they are complete, and malformed answers followed by a good result.
+
+These checks do not measure the hosted API, database, cache or Worker. Keep the hosted timing and capacity checks
+open until an isolated, authorized environment can reproduce them.
 
 ## The query
 

@@ -42,11 +42,11 @@ export function fault({ status, body }) {
     if (body?.errors) return `errors: ${body.errors[0]?.message ?? 'unknown'}`;
     const games = body?.data?.games;
     if (!Array.isArray(games?.nodes)) return 'no games list';
-    if (games.pageInfo?.hasNextPage !== false) return 'more than 25 games';
+    if (games.nodes.length > 25 || games.pageInfo?.hasNextPage !== false) return 'more than 25 games';
     if (!games.nodes.length) return 'no games';
-    const bad = games.nodes.findIndex((g) => !Array.isArray(g?.plays?.nodes) || g.plays.nodes.some((p) => p === null || typeof p !== 'object'));
+    const bad = games.nodes.findIndex((g) => !Array.isArray(g?.plays?.nodes) || g.plays.nodes.some((p) => p === null || typeof p !== 'object' || Array.isArray(p)));
     if (bad >= 0) return `game ${games.nodes[bad]?.id ?? bad + 1} has no list of plays`;
-    const long = games.nodes.find((g) => g.plays?.pageInfo?.hasNextPage !== false);
+    const long = games.nodes.find((g) => g.plays.nodes.length > 300 || g.plays.pageInfo?.hasNextPage !== false);
     return long ? `game ${long.id} has more than 300 plays` : null;
 }
 
@@ -83,8 +83,17 @@ async function ask(base, token, league, season, team) {
         // a refusal that is not JSON is still named by its status
         failure = status && status !== 200 ? null : error.name === 'TimeoutError' ? `no answer in ${TIMEOUT_MS / 1000} s` : error.message;
     }
-    const plays = (body?.data?.games?.nodes ?? []).reduce((n, g) => n + (g.plays?.nodes?.length ?? 0), 0);
+    const games = body?.data?.games?.nodes;
+    const plays = Array.isArray(games) ? games.reduce((n, g) => n + (Array.isArray(g?.plays?.nodes) ? g.plays.nodes.length : 0), 0) : 0;
     return { team, ms: Math.round(performance.now() - started), bytes: Buffer.byteLength(text), plays, fault: failure ?? fault({ status, body }) };
+}
+
+export async function runLevel(atOnce, teams, base, token, league, season) {
+    const results = [], queue = [...teams];
+    await Promise.all(Array.from({ length: atOnce }, async () => {
+        for (let team = queue.shift(); team !== undefined; team = queue.shift()) results.push(await ask(base, token, league, season, team));
+    }));
+    return grade(atOnce, results);
 }
 
 async function main() {
@@ -101,12 +110,8 @@ async function main() {
 
     let next = 0;
     for (const atOnce of levels) {
-        const teams = TEAMS[values.league].slice(next, next += PER_LEVEL), results = [];
-        const queue = [...teams];
-        await Promise.all(Array.from({ length: atOnce }, async () => {
-            for (let team = queue.shift(); team !== undefined; team = queue.shift()) results.push(await ask(values.base, token, values.league, season, team));
-        }));
-        const g = grade(atOnce, results);
+        const teams = TEAMS[values.league].slice(next, next += PER_LEVEL);
+        const g = await runLevel(atOnce, teams, values.base, token, values.league, season);
         console.log(`${values.league} ${season}, ${atOnce} at once: ${g.requests} requests, median ${g.p50} ms, p95 ${g.p95} ms (limit ${limitMs(atOnce)}), most plays ${g.maxPlays}, largest answer ${g.maxKB} KB: ${g.pass ? 'PASS' : 'FAIL'}`);
         for (const line of g.faults) console.log(`  ${line}`);
         if (!g.pass) { process.exitCode = 1; return; }
