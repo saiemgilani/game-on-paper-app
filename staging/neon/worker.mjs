@@ -93,6 +93,11 @@ async function handle(request, env) {
         if (res.status !== 200) return respond(res.status === 404 ? 404 : 503);
         const { tier } = await res.json();
         if (![null, 'plus', 'pro', 'analyst', 'program', 'agency'].includes(tier)) return respond(503);
+        // The service can stall across a sign-out. Check the same signed
+        // cookie again after consuming the response, without request memoization.
+        const current = await proSession(request.headers.get('Cookie'), env.COOKIE);
+        if (!current || current.email !== email || current.issuedS !== session.issuedS ||
+            current.since !== session.since) return respond(401);
         return respond(200, { tier });
     }
 

@@ -397,3 +397,9 @@ The local recovery and failover suites exercise the service binding,
 pending cancellations, restart restrictions and revoked cookies. The
 binding remains a fixture-only rehearsal. A live service would also
 require independent identity, transport and recovery verification.
+
+The private reader repeats the signed cookie and sign-out check after it
+has consumed a successful tier response. Both recovery modes exercise a
+sign-out delivered while that response is pending. This checks a change
+visible to the Worker. It cannot establish when another region sees it.
+Require verified revocation delivery before allowing real accounts.
