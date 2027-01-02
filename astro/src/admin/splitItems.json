@@ -274,8 +274,8 @@
     {
      "id": "war",
      "title": "Football wins above replacement",
-     "locked": "College player pages: Plus.",
-     "free": "NFL player pages: free.",
+     "locked": "College and NFL player pages: Plus, decided December 31.",
+     "free": "Nothing.",
      "now": "Public today: neither. Both are in preview.",
      "rec": "plus",
      "options": [
@@ -698,7 +698,8 @@
      "go": "cfb > Scores > Scoreboard > Pin on a game",
      "pic": "scoreboard-pins",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-follow-conferences",
@@ -710,7 +711,8 @@
      "go": "",
      "pic": "cfb-follow-conferences",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "football-tv-grid",
@@ -722,7 +724,8 @@
      "go": "",
      "pic": "football-tv-grid",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "football-best-games",
@@ -758,7 +761,8 @@
      "go": "cfb > Scores > Scoreboard > a week from 2025",
      "pic": "cfb-movers-cards",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "nfl-disagreed-results",
@@ -785,6 +789,19 @@
      "seasons": false
     },
     {
+     "id": "game-story-no-repeats",
+     "level": "f",
+     "name": "How they won it, without repeats",
+     "what": "Leaves out the edges that the Margin table right above already lists, on NFL games",
+     "path": "/nfl/game/401873079",
+     "question": "",
+     "go": "nfl > Scores > Scoreboard > a finished game > How they won it",
+     "pic": "",
+     "nopic": "It is one small part of a page.",
+     "seasons": false,
+     "open": ""
+    },
+    {
      "id": "game-span-filter",
      "level": "f",
      "name": "Filter a game page",
@@ -794,7 +811,34 @@
      "go": "cfb > Scores > Scoreboard > a game > a quarter above the charts",
      "pic": "game-span-filter",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
+    },
+    {
+     "id": "game-drive-filters",
+     "level": "f",
+     "name": "Filter and sort drives",
+     "what": "Drives by offense, period and result, sorted by success rate or EPA",
+     "path": "/game/401869533",
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > the drives",
+     "pic": "",
+     "nopic": "It is one small part of a page.",
+     "seasons": false,
+     "open": ""
+    },
+    {
+     "id": "panel-toggle-all",
+     "level": "f",
+     "name": "Open or close every panel",
+     "what": "One button for all panels on game pages and football team season pages. The choice isn’t remembered from page to page",
+     "path": "/game/401628333",
+     "question": "",
+     "go": "cfb > Scores > Scoreboard > a game > the button above the panels",
+     "pic": "",
+     "nopic": "It is one small part of a page.",
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "decision-in-team-stats",
@@ -806,7 +850,8 @@
      "go": "cfb > Scores > Scoreboard > a game > Team Stats",
      "pic": "decision-in-team-stats",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "defender-play-credits",
@@ -830,7 +875,8 @@
      "go": "nfl > Scores > Scoreboard > a game in progress > the passing table",
      "pic": "nfl-live-cpoe",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "game-swipe-tabs",
@@ -842,7 +888,8 @@
      "go": "cfb > Scores > Scoreboard > a game, on a phone",
      "pic": "game-swipe-tabs",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "nfl-props",
@@ -932,7 +979,8 @@
      "go": "cfb > Teams > Team stats > Offense > the category list > Deserved Wins",
      "pic": "deserved-wins-sort",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "special-teams-board",
@@ -944,7 +992,8 @@
      "go": "cfb > Teams > Team stats > Offense > the category list > Special Teams",
      "pic": "special-teams-board",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "special-teams-leaders",
@@ -968,7 +1017,8 @@
      "go": "",
      "pic": "team-compare",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "team-series",
@@ -980,7 +1030,8 @@
      "go": "",
      "pic": "team-series",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "team-history",
@@ -992,7 +1043,8 @@
      "go": "cfb > Teams > Find a team > a team > Records and history",
      "pic": "team-history",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "team-epa-timeline",
@@ -1004,7 +1056,8 @@
      "go": "",
      "pic": "team-epa-timeline",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "similar-team-seasons",
@@ -1016,7 +1069,8 @@
      "go": "cfb > Teams > Find a team > a team > a season > Similar Seasons",
      "pic": "similar-team-seasons",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-team-styles",
@@ -1028,7 +1082,8 @@
      "go": "",
      "pic": "cfb-team-styles",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-season-review",
@@ -1040,7 +1095,8 @@
      "go": "cfb > Teams > Find a team > a team > Season review",
      "pic": "cfb-season-review",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-win-path",
@@ -1052,7 +1108,8 @@
      "go": "cfb > Teams > Find a team > a team > Wins vs. expected",
      "pic": "cfb-win-path",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-ratings-shelf",
@@ -1076,7 +1133,21 @@
      "go": "nfl > Teams > Find a team > a team > a season > Team Breakdowns",
      "pic": "nfl-team-breakdowns",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
+    },
+    {
+     "id": "cfb-breakdowns-raw",
+     "level": "f",
+     "name": "Raw number on adjusted breakdowns",
+     "what": "Hovering an adjusted number on a team’s season page also shows the number it started from",
+     "path": "/year/2025/team/84",
+     "question": "",
+     "go": "cfb > Teams > Find a team > a team > a season > an adjusted number",
+     "pic": "",
+     "nopic": "It is one small part of a page.",
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "nfl-special-teams-phase",
@@ -1088,7 +1159,8 @@
      "go": "nfl > Teams > Find a team > a team > a season > Special Teams",
      "pic": "nfl-special-teams-phase",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "nfl-team-tendencies",
@@ -1100,7 +1172,8 @@
      "go": "nfl > Teams > Find a team > a team > a season > Play Tendencies",
      "pic": "nfl-team-tendencies",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "nfl-target-depth",
@@ -1112,7 +1185,8 @@
      "go": "nfl > Teams > Find a team > a team > a season > Passing Direction",
      "pic": "nfl-target-depth",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-team-pulse",
@@ -1124,7 +1198,8 @@
      "go": "cfb > Teams > Find a team > a team > the cards at the top",
      "pic": "cfb-team-pulse",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": "One more check comes first."
     },
     {
      "id": "cfb-depth-chart",
@@ -1136,7 +1211,8 @@
      "go": "cfb > Teams > Find a team > a team > Roster and depth",
      "pic": "cfb-depth-chart",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-conference-compare",
@@ -1148,7 +1224,8 @@
      "go": "cfb > Season > Standings > Standings > a conference",
      "pic": "cfb-conference-compare",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-conference-history",
@@ -1160,7 +1237,8 @@
      "go": "",
      "pic": "cfb-conference-history",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": "Waits for corrected team summaries."
     },
     {
      "id": "cfb-rivalries",
@@ -1172,7 +1250,8 @@
      "go": "",
      "pic": "cfb-rivalries",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-game-records",
@@ -1184,7 +1263,8 @@
      "go": "",
      "pic": "cfb-game-records",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     }
    ]
   },
@@ -1298,7 +1378,8 @@
      "go": "nfl > Players > Player stats > Passing > a player > a season > Player Profile",
      "pic": "player-profile-tiles",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-player-war",
@@ -1314,7 +1395,7 @@
     },
     {
      "id": "nfl-player-war",
-     "level": "f",
+     "level": "p",
      "name": "NFL wins above replacement",
      "what": "The same on NFL player pages",
      "path": "",
@@ -1334,7 +1415,8 @@
      "go": "cfb > Players > Player stats > Passing > a player > Career > Role by Season",
      "pic": "cfb-player-careers",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-similar-seasons",
@@ -1382,7 +1464,8 @@
      "go": "cfb > Players > Player stats > Passing > a player > a season > Adjusted for Schedule",
      "pic": "cfb-player-schedule-adjustment",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-player-lists",
@@ -1394,7 +1477,8 @@
      "go": "",
      "pic": "cfb-player-lists",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": "Waits for Plus."
     },
     {
      "id": "cfb-position-rooms",
@@ -1430,7 +1514,8 @@
      "go": "",
      "pic": "cfb-role-changes",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-milestones",
@@ -1442,19 +1527,34 @@
      "go": "",
      "pic": "cfb-milestones",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-honors",
      "level": "f",
-     "name": "Awards and all-conference teams",
-     "what": "18 national awards since 1889, All-Americans, and each conference's team since 2004",
+     "name": "Awards and All-Americans",
+     "what": "18 national awards since 1889, and the All-Americans",
      "path": "/honors",
      "question": "",
      "go": "",
      "pic": "cfb-honors",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
+    },
+    {
+     "id": "cfb-all-conference",
+     "level": "f",
+     "name": "All-conference teams",
+     "what": "A conference’s team by season since 2004, its schools by first-team players, and a school’s own list. Opens with the awards page or after it",
+     "path": "/honors?award=all-conference",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "It is a second view of the awards page.",
+     "seasons": false,
+     "open": ""
     }
    ]
   },
@@ -1484,7 +1584,8 @@
      "go": "",
      "pic": "cfb-coach-wins",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-coach-records",
@@ -1496,7 +1597,8 @@
      "go": "",
      "pic": "cfb-coach-records",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-coach-compare",
@@ -1508,7 +1610,8 @@
      "go": "",
      "pic": "cfb-coach-compare",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-coach-recent",
@@ -1520,7 +1623,8 @@
      "go": "",
      "pic": "cfb-coach-recent",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "coach-all-time",
@@ -1556,7 +1660,8 @@
      "go": "",
      "pic": "board-coaches",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     }
    ]
   },
@@ -1574,7 +1679,8 @@
      "go": "cfb > Rosters > Transfer portal > Totals > a team",
      "pic": "cfb-portal-team",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": "One more check comes first."
     },
     {
      "id": "cfb-transfer-classes",
@@ -1586,7 +1692,8 @@
      "go": "",
      "pic": "cfb-transfer-classes",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": "One more check comes first."
     },
     {
      "id": "cfb-transfer-players",
@@ -1598,7 +1705,8 @@
      "go": "cfb > Rosters > Transfer portal > Classes > a team",
      "pic": "cfb-transfer-players",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": "Waits for Plus, and one more check comes first."
     },
     {
      "id": "cfb-roster-board",
@@ -1610,7 +1718,8 @@
      "go": "",
      "pic": "cfb-roster-board",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": "One more check comes first."
     },
     {
      "id": "cfb-talent-results",
@@ -1622,7 +1731,8 @@
      "go": "",
      "pic": "cfb-talent-results",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": "One more check comes first."
     },
     {
      "id": "cfb-roster-continuity",
@@ -1634,7 +1744,8 @@
      "go": "cfb > Rosters > Roster make-up > Continuity > a team",
      "pic": "cfb-roster-continuity",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": "One more check comes first."
     },
     {
      "id": "cfb-hometowns",
@@ -1646,7 +1757,8 @@
      "go": "",
      "pic": "cfb-hometowns",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-high-schools",
@@ -1658,7 +1770,8 @@
      "go": "",
      "pic": "cfb-high-schools",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-freshman-classes",
@@ -1670,7 +1783,8 @@
      "go": "",
      "pic": "cfb-freshman-classes",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-draft-pipeline",
@@ -1682,7 +1796,8 @@
      "go": "",
      "pic": "cfb-draft-pipeline",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-stay-or-go",
@@ -1694,7 +1809,8 @@
      "go": "",
      "pic": "cfb-stay-or-go",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     }
    ]
   },
@@ -1724,7 +1840,8 @@
      "go": "",
      "pic": "cfb-rank-builder",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "nfl-playoff-picture",
@@ -1748,7 +1865,8 @@
      "go": "",
      "pic": "cfb-bracket-picker",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-playoff-history",
@@ -1760,7 +1878,8 @@
      "go": "",
      "pic": "cfb-playoff-history",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-playoff-formats",
@@ -1772,7 +1891,8 @@
      "go": "",
      "pic": "cfb-playoff-formats",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-bowl-eligibility",
@@ -1784,7 +1904,8 @@
      "go": "",
      "pic": "cfb-bowl-eligibility",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-schedule-strength",
@@ -1796,7 +1917,8 @@
      "go": "",
      "pic": "cfb-schedule-strength",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-schedule-swap",
@@ -1808,7 +1930,8 @@
      "go": "",
      "pic": "cfb-schedule-swap",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-travel",
@@ -1820,7 +1943,8 @@
      "go": "",
      "pic": "cfb-travel",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-title-paths",
@@ -1832,7 +1956,8 @@
      "go": "",
      "pic": "cfb-title-paths",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-realignment",
@@ -1844,7 +1969,8 @@
      "go": "",
      "pic": "cfb-realignment",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-territory",
@@ -1856,7 +1982,8 @@
      "go": "",
      "pic": "cfb-territory",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-stadiums",
@@ -1868,7 +1995,8 @@
      "go": "",
      "pic": "cfb-stadiums",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "football-kneel-out",
@@ -1880,7 +2008,8 @@
      "go": "",
      "pic": "football-kneel-out",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-award-ballot",
@@ -1892,7 +2021,8 @@
      "go": "",
      "pic": "cfb-award-ballot",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-all-time-roster",
@@ -1904,7 +2034,8 @@
      "go": "",
      "pic": "cfb-all-time-roster",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "cfb-daily-games",
@@ -1916,7 +2047,8 @@
      "go": "",
      "pic": "cfb-daily-games",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     }
    ]
   },
@@ -1946,7 +2078,8 @@
      "go": "",
      "pic": "cfb-win-totals",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-yards-projections",
@@ -1958,7 +2091,8 @@
      "go": "",
      "pic": "cfb-yards-projections",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-line-board",
@@ -1970,7 +2104,8 @@
      "go": "",
      "pic": "cfb-line-board",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-betting-record",
@@ -1982,7 +2117,8 @@
      "go": "",
      "pic": "cfb-betting-record",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-unit-battles",
@@ -1994,7 +2130,8 @@
      "go": "",
      "pic": "cfb-unit-battles",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "cfb-field-matchup",
@@ -2006,7 +2143,8 @@
      "go": "",
      "pic": "cfb-field-matchup",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     }
    ]
   },
@@ -2072,7 +2210,8 @@
      "go": "cfb > Tools > Charts > Builder > Ready-made charts",
      "pic": "chart-presets",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "metric-pages",
@@ -2084,7 +2223,8 @@
      "go": "cfb > Tools > Guides and glossary > Every metric > a metric",
      "pic": "metric-pages",
      "nopic": "",
-     "seasons": true
+     "seasons": true,
+     "open": ""
     },
     {
      "id": "guides",
@@ -2096,7 +2236,8 @@
      "go": "cfb > Tools > Guides and glossary > Guides > a guide",
      "pic": "guides",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "glossary-term-pages",
@@ -2108,7 +2249,8 @@
      "go": "cfb > Tools > Guides and glossary > Glossary > a term",
      "pic": "glossary-term-pages",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": "Was to wait until a basketball league is public."
     }
    ]
   },
@@ -2507,6 +2649,30 @@
      "seasons": true
     },
     {
+     "id": "bball-networks",
+     "level": "f",
+     "name": "Who sets up whom",
+     "what": "One team's assists by passer and scorer, and its blocks by blocker and shooter",
+     "path": "/nba/teams/networks?team=1610612760&season=2026",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "No picture yet. Open the page to see it.",
+     "seasons": true
+    },
+    {
+     "id": "bball-garbage-free",
+     "level": "p",
+     "name": "Without garbage time",
+     "what": "Every team's ratings with garbage time left out, and the same switch for on/off and lineups on a team page",
+     "path": "/nba/teams/garbage-time?season=2026",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "No picture yet. Open the page to see it.",
+     "seasons": true
+    },
+    {
      "id": "bball-team-tonight",
      "level": "p",
      "name": "Teams tonight",
@@ -2551,6 +2717,30 @@
      "question": "",
      "go": "mbb > Teams > Find a team > a team > Roster moves",
      "pic": "bball-roster-moves",
+     "nopic": "",
+     "seasons": false
+    },
+    {
+     "id": "bball-most-needed",
+     "level": "f",
+     "name": "Men's college most needed players",
+     "what": "How many points a game a team is worse without each player",
+     "path": "/mbb/team/127?season=2027",
+     "question": "",
+     "go": "mbb > Teams > Find a team > a team > Most needed",
+     "pic": "bball-most-needed",
+     "nopic": "",
+     "seasons": false
+    },
+    {
+     "id": "bball-neutral-results",
+     "level": "f",
+     "name": "Men's college results on a neutral court",
+     "what": "Record and margins with the home court taken out",
+     "path": "/mbb/team/127?season=2027",
+     "question": "",
+     "go": "mbb > Teams > Find a team > a team > Neutral court",
+     "pic": "bball-neutral-results",
      "nopic": "",
      "seasons": false
     },
@@ -3023,6 +3213,18 @@
      "seasons": false
     },
     {
+     "id": "bball-league-minutes",
+     "level": "p",
+     "name": "Projected minutes",
+     "what": "Every NBA player's likely minutes and chance of playing in the next game",
+     "path": "/nba/players/minutes",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "No picture yet. Open the page to see it.",
+     "seasons": false
+    },
+    {
      "id": "bball-odds-history",
      "level": "f",
      "name": "Season outlook on team pages",
@@ -3332,7 +3534,8 @@
      "go": "cfb > Scores > Scoreboard > a game > under the Win Probability chart",
      "pic": "game-swipe-tabs",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "bball-share-builder",
@@ -3356,7 +3559,21 @@
      "go": "",
      "pic": "football-kneel-out",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
+    },
+    {
+     "id": "hide-columns-more",
+     "level": "f",
+     "name": "Hide columns on more pages",
+     "what": "The column menu on Best Games, the football team index and the rankings pages. Not on past poll weeks or the Movement table",
+     "path": "/best-games?season=2025",
+     "question": "",
+     "go": "",
+     "pic": "",
+     "nopic": "It is one small part of a page.",
+     "seasons": false,
+     "open": ""
     },
     {
      "id": "data-checks",
@@ -3368,7 +3585,34 @@
      "go": "",
      "pic": "data-checks",
      "nopic": "",
-     "seasons": false
+     "seasons": false,
+     "open": ""
+    },
+    {
+     "id": "data-error-report",
+     "level": "f",
+     "name": "Report a data error",
+     "what": "A short form that sends us a wrong number and the page it is on",
+     "path": "/report-error",
+     "question": "",
+     "go": "Any page > the footer > Report a data error",
+     "pic": "",
+     "nopic": "It is a short form.",
+     "seasons": false,
+     "open": "Its spam check has to be switched on first."
+    },
+    {
+     "id": "legal-pages",
+     "level": "f",
+     "name": "Terms and privacy pages",
+     "what": "Terms of Use and Privacy Policy, linked in every footer",
+     "path": "/terms",
+     "question": "",
+     "go": "Any page > the footer > Terms",
+     "pic": "",
+     "nopic": "They are pages of text.",
+     "seasons": false,
+     "open": "Some details are still missing."
     },
     {
      "id": "bball-methods",

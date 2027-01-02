@@ -1,0 +1,28 @@
+---
+/** /nhl/teams: opponent-adjusted team ratings. */
+import HockeyScatter from '../../features/hockey/HockeyScatter.astro';
+import HockeyShell from '../../features/hockey/HockeyShell.astro';
+import HockeyTable, { type Column } from '../../features/hockey/HockeyTable.astro';
+import { hockeyHref, seasonLabel, TEAM_SORTS, type TeamSort } from '../../features/hockey/filters';
+import { longDate, plain2, signed2 } from '../../features/hockey/format';
+import { prepareTeams } from '../../features/hockey/route';
+import { nhlTeam } from '../../features/hockey/teams';
+
+const r = await prepareTeams(Astro);
+if (r instanceof Response) return r;
+const { season, sort } = r;
+const href = (k: TeamSort) => hockeyHref('/nhl/teams', { season: season === r.current ? undefined : season, sort: k }, { sort: TEAM_SORTS[0] });
+const LABEL: Record<TeamSort, [string, string, (v: number | null) => string]> = {
+    net: ['Net', 'Expected goals for less expected goals against, a game', signed2],
+    xgf: ['Offense', 'Expected goals for a game', plain2],
+    xga: ['Defense', 'Expected goals against a game: lower is better', plain2],
+};
+const columns: Column[] = TEAM_SORTS.map((k) => ({ key: k, label: LABEL[k][0], title: LABEL[k][1], href: href(k), sorted: k === sort ? (k === 'xga' ? 'ascending' : 'descending') : undefined, text: LABEL[k][2] }));
+const description = `How strong each NHL team was at even strength in ${seasonLabel(season)}, adjusted for its opponents.`;
+---
+<HockeyShell page="teams" title="Team ratings" description={description} season={season} current={r.current} keep={{ sort: sort === TEAM_SORTS[0] ? undefined : sort }}>
+    <p class="text-muted" id="nhl-lead">{description}</p>
+    <HockeyScatter teams={r.rows.map((x) => x.row)} season={season} />
+    <HockeyTable id="nhl-teams" caption={`Team ratings, ${seasonLabel(season)}`} who="Team" columns={columns} rows={r.rows.map((x) => ({ rank: x.rank, name: nhlTeam(x.row.team, season).name, note: `${x.row.games} games`, logo: x.row.team, cells: x.cells }))} />
+    <p class="small text-muted mt-2" id="nhl-note">{`Counts the regular-season games before ${longDate(r.before)}. Offense and defense are expected goals a game at even strength, adjusted for the opponents met and drawn toward the league average while a team has played few games.`}</p>
+</HockeyShell>

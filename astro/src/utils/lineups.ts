@@ -3,11 +3,13 @@
  * column sort of the read's rows, each unit's player names and their player pages. Nothing here aggregates: every number
  * is the producer's row (rule B6).
  */
-import { DEFAULT_GATE, FACTOR_POINTS, GATES, RATED, UNIT_SIZES, ZONES, type Gate, type LineupRow, type NcaaNameRow, type NcaaPairRow, type UnitSize } from '../resources/lineups';
+import { DEFAULT_GATE, FACTOR_POINTS, GATES, RATED, ZONES, type Gate, type LineupRow, type NcaaNameRow, type NcaaPairRow } from '../resources/lineups';
+import { unitSizes, type UnitSize } from './unitSizes';
 import type { SeasonPlayerRow } from '../resources/nbaShots';
 import { dotLabels } from '../nba/scatterMetrics';
 import type { SortDir } from '../nba/table';
 import type { BasketballLeague } from './league';
+import type { LineupAxes } from './lineupAxes';
 import type { FiveRatings } from './lineupSum';
 
 const BASES = ['per100', 'totals', 'zones', 'points'] as const;
@@ -23,9 +25,9 @@ export const GATE_LABEL: Record<Gate, string> = { '50': '50+ possessions', '100'
 export const DEFAULT_UNIT: UnitSize = 5;
 export const DEFAULT_BASIS: Basis = 'per100';
 
-/** ?unit=: 5, 3 or 2; anything else is the 5-man default. */
-export function parseUnit(v: string | null): UnitSize {
-    return UNIT_SIZES.find((s) => String(s) === v) ?? DEFAULT_UNIT;
+/** ?unit=: 5, 3 or 2, and 4 where the season has them (`fours`); anything else is the 5-man default. */
+export function parseUnit(v: string | null, fours = false): UnitSize {
+    return unitSizes(fours).find((s) => String(s) === v) ?? DEFAULT_UNIT;
 }
 
 /** ?basis=: one of the league's bases; anything else is the per-100 default. */
@@ -47,6 +49,9 @@ const SORT_KEYS: Record<Basis, readonly string[]> = {
 };
 export const DEFAULT_SORT = 'poss';
 export const sortKeysFor = (basis: Basis): readonly string[] => ['minutes', 'poss', ...SORT_KEYS[basis]];
+
+/** The bubbles' axes ('bball-lineup-axes'): the rate columns, and college's shot zones. */
+export const axisKeys = (league: BasketballLeague): readonly string[] => ['minutes', 'poss', ...RATED, ...(basesFor(league).includes('zones') ? ZONES : [])];
 
 /** ?lsort=: a column of the basis shown; anything else is possessions (the read's own order). */
 export function parseLineupSort(v: string | null, basis: Basis): string {
@@ -76,9 +81,13 @@ export interface LineupsTab {
     labels: UnitLabel[];
     /** the four-factor points basis is offered: 'bball-factor-points' is on and the season's table carries the columns */
     points?: boolean;
+    /** 'bball-lineup-sizes': the season has four-man units */
+    fours?: boolean;
     /** 'bball-lineup-sum', fives per 100 possessions only: the league's daily ratings. `sumFailed`: they could not be read, so the page is not kept */
     ratings?: FiveRatings;
     sumFailed?: true;
+    /** 'bball-lineup-axes': the bubbles' two stats and the league's units behind the team's */
+    axes?: LineupAxes;
 }
 
 /** Player id -> name: the pros' from the page's season rows (stats ids), college's from ncaa_player_box (stats.ncaa.org ids). */

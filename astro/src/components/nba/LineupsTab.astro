@@ -1,6 +1,6 @@
 ---
 // src/components/nba/LineupsTab.astro
-// BB-G3, behind 'bball-lineups': the team page's Lineups tab. The team's 5-, 3- or 2-man units over a possession gate
+// BB-G3, behind 'bball-lineups': the team page's Lineups tab. The team's 5-, 4- (once loaded), 3- or 2-man units over a possession gate
 // (50 / 100 / 200, or only the units the producer ranked), most possessions first or by any column, per 100 possessions
 // (ratings and the four factors for and against), in totals, or (college) by shot zone. The unit size, the basis and the
 // gate are plain <select>s of URLs and the column sort is header links (NbaSeasonSelect's and the roster's patterns: no
@@ -8,8 +8,12 @@
 // percentile on the site's green-to-purple ramp where the producer ranked the unit, and left plain below its rank gate.
 // A player's surname links to his player page where he has one.
 import LineupBubbles from './LineupBubbles.astro';
-import { SELECT_NAV } from '../../utils/adminView';
-import { UNIT_LIMIT, UNIT_SIZES, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
+import GarbageUnitsTable from './GarbageUnitsTable.astro';
+import { GARBAGE_PARAM, type GarbageTab } from '../../utils/garbageFree';
+import { PRO_LEAGUES } from '../../utils/league';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { UNIT_LIMIT, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
+import { unitSizes } from '../../utils/unitSizes';
 import { basesFor, BASIS_LABEL, DEFAULT_BASIS, DEFAULT_SORT, DEFAULT_UNIT, GATE_LABEL, type LineupsTab } from '../../utils/lineups';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { playerHref, seasonQuery, withParams } from '../../nba/links';
@@ -17,20 +21,27 @@ import { generateColorRampValue, generateMarginalString } from '../../utils/misc
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { snapshotDay } from '../../utils/bracketology';
 import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
+import { DEFAULT_X, DEFAULT_Y } from '../../utils/lineupAxes';
 import { isFeatureEnabled } from '../../utils/features';
+import { groupWallHref } from '../../utils/seasonWall';
 
-interface Props { data: LineupsTab; season: number; current: number; basePath: string; teamName: string }
-const { data, season, current, basePath, teamName } = Astro.props;
+interface Props { data: LineupsTab; season: number; current: number; basePath: string; teamName: string; /** links each unit to the season wall ('bball-wall-group') */ teamId?: number; /** 'bball-garbage-free' */ garbage?: GarbageTab }
+const { data, season, current, basePath, teamName, teamId, garbage } = Astro.props;
 const league = basketball(Astro.locals.league).league;
 const label = seasonLabelFor(league, season);
 const { unit, basis, gate, sort, dir, units, labels } = data;
 const ranked = gate === 'ranked';
 const pq = seasonQuery(season, current);
 
-const defaults = { season: String(current), unit: String(DEFAULT_UNIT), basis: DEFAULT_BASIS, min: DEFAULT_GATE[league], lsort: DEFAULT_SORT, ldir: 'desc' };
-const state = { season: String(season), unit: String(unit), basis, min: gate, lsort: sort, ldir: dir };
+// 'bball-lineup-axes': the bubbles' two stats stay when the unit size, the gate or the sort changes
+const axisState = { x: data.axes?.x ?? DEFAULT_X, y: data.axes?.y ?? DEFAULT_Y };
+const defaults = { x: DEFAULT_X, y: DEFAULT_Y, season: String(current), unit: String(DEFAULT_UNIT), basis: DEFAULT_BASIS, min: DEFAULT_GATE[league], lsort: DEFAULT_SORT, ldir: 'desc' };
+const state = { season: String(season), unit: String(unit), basis, min: gate, lsort: sort, ldir: dir, ...axisState };
+// only the fives have rows without garbage time
+const garbageHref = `${withParams(basePath, { season: state.season, [GARBAGE_PARAM]: garbage?.out ? '' : 'out' }, { season: defaults.season, [GARBAGE_PARAM]: '' })}#lineups`;
 const href = (over: Partial<typeof state>) => `${withParams(basePath, { ...state, ...over }, defaults)}#lineups`;
-const bubbleHref = (player: string) => `${withParams(basePath, { ...state, lplayer: player }, { ...defaults, lplayer: '' })}#lineups`;
+const lplayer = Astro.url.searchParams.get('lplayer') ?? '';
+const bubbleHref = (over: { lplayer?: string; x?: string; y?: string }) => `${withParams(basePath, { ...state, lplayer, ...over }, { ...defaults, lplayer: '' })}#lineups`;
 // a new basis has other columns, so it drops the sort
 const basisHref = (b: string) => href({ basis: b as typeof basis, lsort: DEFAULT_SORT, ldir: 'desc' });
 const sortHref = (key: string) => href({ lsort: key, ldir: key === sort && dir === 'desc' ? 'asc' : 'desc' });
@@ -94,18 +105,21 @@ const COLS = basis === 'per100' ? PER100 : basis === 'zones' ? ZONE_COLS : basis
 // 'bball-lineup-sum': the read is made only for fives per 100
 const ratings = data.ratings;
 const pointsOn = isFeatureEnabled('bball-factor-points', Astro.locals) && data.points === true;
+const wallOn = teamId !== undefined && isFeatureEnabled('bball-season-wall', Astro.locals) && isFeatureEnabled('bball-wall-group', Astro.locals);
+const five = (u: LineupRow) => [u.player_1, u.player_2, u.player_3, u.player_4, u.player_5].filter((p) => p != null).map(String);
 const LEAD: Col[] = [col('minutes', 'Min', 'Minutes on the floor together', int, false), col('poss', 'Poss', 'Offensive possessions', int, false)];
+const AXIS_COLS = [...LEAD, ...PER100, ...(basesFor(league).includes('zones') ? ZONE_COLS : [])];
 const cell = (u: LineupRow, key: string) => (u as Record<string, unknown>)[key] as number | null;
 const capped = units !== null && units.length >= UNIT_LIMIT;
 const gateText = ranked ? 'each with a league rank' : `each with at least ${gate} on offense`;
 const emptyText = ranked ? `No ${teamName} ${unit}-man unit has a league rank in ${label} yet. A rank takes a large sample, and at least ten units in the league that reach it.` : `No ${teamName} ${unit}-man unit has ${gate} possessions in ${label} yet.`;
 ---
 <section id="lineups" aria-label={`${label} lineups`} class="mb-4" data-flag="bball-lineups">
-  <h2 class="h5">Lineups</h2>
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h2 class="h5">Lineups</h2>{garbage && (garbage.out || unit === 5) && (<p class="small mb-2" id="lineups-garbage" data-flag="bball-garbage-free">{garbage.out ? 'Garbage time is left out.' : 'Garbage time counts.'} <a href={garbageHref}>{garbage.out ? 'Count every possession' : 'Leave garbage time out'}</a></p>)}
+  {garbage?.out ? (!garbage.reads ? (<p class="text-muted" id="lineups-garbage-unavailable">The {label} lineups without garbage time are temporarily unavailable.</p>) : garbage.reads.units.length === 0 ? (<p class="text-muted" id="lineups-garbage-empty">No {teamName} lineups without garbage time for {label} yet.</p>) : (<GarbageUnitsTable units={garbage.reads.units} labels={garbage.reads.labels} pro={PRO_LEAGUES.includes(league)} />)) : (<Fragment><div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <label class="visually-hidden" for="lineups-unit">Unit size</label>
     <select id="lineups-unit" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
-      {UNIT_SIZES.map((u) => (<option value={href({ unit: String(u) })} selected={u === unit}>{u}-man units</option>))}
+      {unitSizes(data.fours).map((u) => (<option value={href({ unit: String(u) })} selected={u === unit} data-flag={u === 4 ? 'bball-lineup-sizes' : undefined}>{u}-man units</option>))}
     </select>
     <label class="visually-hidden" for="lineups-basis">Basis</label>
     <select id="lineups-basis" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
@@ -116,7 +130,7 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has a league rank in
       {GATES.map((g) => (<option value={href({ min: g })} selected={g === gate}>{GATE_LABEL[g]}</option>))}
     </select>
   </div>
-  {units === null ? (<p class="text-muted" id="lineups-unavailable">The {label} lineups are temporarily unavailable.</p>) : units.length === 0 ? (<p class="text-muted" id="lineups-empty">{emptyText}</p>) : (<Fragment>{isFeatureEnabled('bball-lineup-bubbles', Astro.locals) && (<LineupBubbles units={units} labels={labels} picked={Astro.url.searchParams.get('lplayer')} href={bubbleHref} teamName={teamName} />)}
+  {units === null ? (<p class="text-muted" id="lineups-unavailable">The {label} lineups are temporarily unavailable.</p>) : units.length === 0 ? (<p class="text-muted" id="lineups-empty">{emptyText}</p>) : (<Fragment>{isFeatureEnabled('bball-lineup-bubbles', Astro.locals) && (<LineupBubbles units={units} labels={labels} picked={Astro.url.searchParams.get('lplayer')} href={(player) => bubbleHref({ lplayer: player })} teamName={teamName} axes={data.axes && { ...data.axes, cols: AXIS_COLS, href: bubbleHref, scope: `${unit}-man units, ${ranked ? 'ranked only' : `${gate} possessions or more`}` }} />)}
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-0" id="lineups-table">
         <caption class="small text-muted">{capped ? `The ${fmtInt(UNIT_LIMIT)} ${unit}-man units with the most possessions` : `${fmtInt(units.length)} ${unit}-man units`}, {gateText}. {basis === 'points' ? 'Points per 100 possessions against the league average, by factor; the four add up to Net. Net is shaded by league percentile where the unit is ranked.' : basis === 'totals' ? 'Each possession counts for the unit on the floor when it starts.' : 'Shading by league percentile where the unit is ranked; a plain cell has no rank.'} Sort by any column.</caption>
@@ -124,18 +138,18 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has a league rank in
           <th scope="col">Unit</th>
           {[...LEAD, ...COLS].map((c) => (
             <th scope="col" class="text-end text-nowrap" aria-sort={ariaSort(c.key)} data-sort={c.key}><a href={sortHref(c.key)} class="link-secondary text-decoration-none"><abbr title={c.hover}>{c.label}</abbr>{c.key === sort && (<span aria-hidden="true"> {dir === 'desc' ? '▾' : '▴'}</span>)}</a></th>
-          ))}{ratings && (<th scope="col" class="text-end text-nowrap" data-flag="bball-lineup-sum"><abbr title={SUM_HOVER}>{SUM_LABEL}</abbr></th>)}
+          ))}{ratings && (<th scope="col" class="text-end text-nowrap" data-flag="bball-lineup-sum"><abbr title={SUM_HOVER}>{SUM_LABEL}</abbr></th>)}{wallOn && (<th scope="col" data-flag="bball-wall-group"><span class="visually-hidden">Season wall</span></th>)}
         </tr></thead>
         <tbody>
           {units.map((u, i) => (
             <tr>
               <th scope="row" class="fw-normal text-nowrap">{(labels[i]?.players ?? []).map((p, j) => (<Fragment>{j > 0 && ' · '}{p.page ? (<a href={playerHref(Number(p.page), pq, league)} title={p.name}>{p.label}</a>) : (<span title={p.name}>{p.label}</span>)}</Fragment>))}</th>
               {LEAD.map((c) => (<td class="numeral text-end">{c.fmt(cell(u, c.key))}</td>))}
-              {COLS.map((c) => (<td class:list={['numeral', 'text-end', c.shaded && shade(cell(u, `${c.key}_pct`))]}>{c.fmt(cell(u, c.key))}</td>))}{ratings && (<td class="numeral text-end" data-sum>{net(sumOfFive(ratings, [u.player_1, u.player_2, u.player_3, u.player_4, u.player_5]))}</td>)}
+              {COLS.map((c) => (<td class:list={['numeral', 'text-end', c.shaded && shade(cell(u, `${c.key}_pct`))]}>{c.fmt(cell(u, c.key))}</td>))}{ratings && (<td class="numeral text-end" data-sum>{net(sumOfFive(ratings, [u.player_1, u.player_2, u.player_3, u.player_4, u.player_5]))}</td>)}{wallOn && (<td class="text-nowrap" data-flag="bball-wall-group"><a href={carryAdminParams(groupWallHref(league, teamId!, season, five(u)), Astro.url.search)}>Season wall</a></td>)}
             </tr>
           ))}
         </tbody>
       </table>
     </div>{ratings && (<p class="small text-muted mt-2 mb-0">{sumNote(snapshotDay(ratings.asOf), ratings)}</p>)}</Fragment>
-  )}
+  )}</Fragment>)}
 </section>

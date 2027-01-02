@@ -52,6 +52,14 @@ export const basketball = {
         leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759', '/mbb/lineups/find?team=150&season=2026', '/nba/lineups/find?team=1610612738&season=2026&left=5&score=close'],
         reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'possessions', 'shot_lineups', 'player_on_off'], PRO), ...stats(['ncaa_player_box', 'ncaa_possessions'], COLLEGE)], prs: [1029, 1074, 1092],
     },
+    'bball-lineup-grid': {
+        leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369,1627759&with=10', '/mbb/lineups/find?team=150&season=2026', '/nba/team/1610612738?season=2026&p=1628369&s=on&p=1627759&s=off#lineup-shots'],
+        reads: [...stats(['game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players', 'player_on_off', 'shot_lineups'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], requires: ['bball-lineup-finder', 'bball-lineup-shotchart'], prs: [1314],
+    },
+    'bball-lineup-sizes': {
+        leagues: BB, routes: ['/nba/lineups/find?team=1610612738&season=2026&players=1628369&unit=4', '/mbb/lineups/find?team=150&season=2026&unit=3', '/nba/team/1610612738?season=2026&unit=4#lineups', '/nba/leaderboards?season=2026&board=lineups&unit=4'],
+        reads: [...stats(['game_lineups_used', 'team_strength', 'lineup_seasons']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...stats(['ncaa_player_box'], COLLEGE)], prs: [1324],
+    },
     'bball-player-table': {
         leagues: ['nba', 'wnba'], routes: ['/nba/players/table?seasons=2026,2025&stats=pts,ts,usg,rim,bpm&show=pct&min=1000', '/wnba/players/table?seasons=2026'],
         reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones', 'player_bio'], PRO), ...stats(['player_play_styles'], ['nba']), ...games(['player_impact'], PRO)], prs: [1029],
@@ -72,10 +80,34 @@ export const basketball = {
         leagues: ['nba'], routes: ['/nba/projections'],
         reads: stats(['projected_box', 'projected_box_grades'], ['nba']), prs: [1092],
     },
+    'bball-career-arcs': {
+        leagues: ['nba'], routes: ['/nba/players/compare?ids=2544&career=bpm&by=age', '/nba/players/compare?ids=201939,203999&career=rapm&by=age', '/nba/players/2544'],
+        reads: [...stats(['player_stats_advanced'], ['nba']), ...games(['player_impact'], ['nba'])], sources: ['static/nba-age-norms.json, from our published season stats and ratings'],
+        requires: ['bball-career-chart'], prs: [1314],
+    },
     'bball-career-chart': {
         leagues: BB, routes: ['/nba/players/compare?ids=2544,201939&season=2026&career=pts&by=game', '/nba/players/compare?ids=1629008,1641730&season=2026&career=ts&by=age', '/mbb/players/compare?ids=4600663,4432180&season=2023&career=usg&by=season'],
         reads: [...stats(['player_stats_advanced', 'player_stats_base', 'player_shot_zones', 'player_game_logs'], PRO), ...games(['player_impact', 'current_impact'], PRO),
             ...stats(['team_game_logs'], ['nba']), ...stats(['shot_quality_game'], ['wnba']), ...stats(['player_season_box_rates', 'shot_season_players', 'player_value'], COLLEGE)], requires: ['bball-compare'], prs: [1031, 1074],
+    },
+    'bball-networks': {
+        leagues: BB, routes: ['/nba/teams/networks?team=1610612760&season=2026', '/wnba/teams/networks?team=1611661319&season=2026', '/mbb/teams/networks?team=150&season=2026'],
+        reads: [...games(['schedule', 'pbp']), ...stats(['shot_season_players']), ...games(['player_crosswalk'], PRO)], prs: [1286],
+    },
+    'bball-league-minutes': {
+        leagues: ['nba'], routes: ['/nba/players/minutes', '/nba/players/minutes?team=1610612760&sort=change'], reads: stats(['projected_box'], ['nba']), prs: [1286],
+    },
+    'bball-garbage-free': {
+        leagues: BB, routes: ['/nba/teams/garbage-time?season=2026', '/nba/team/1610612738?season=2026&garbage=out', '/mbb/teams/garbage-time?season=2026'],
+        reads: stats(['situational_team', 'situational_player', 'situational_lineup']), prs: [1286],
+    },
+    'bball-season-wall': {
+        leagues: BB, routes: ['/nba/teams/wall?season=2026', '/nba/teams/wall?team=1610612760&season=2026', '/wnba/teams/wall?season=2026'],
+        reads: games(['schedule']), sources: ['static/nba-season-wall.json and static/wnba-season-wall.json, built from the public espn_nba_pbp and espn_wnba_pbp releases'], prs: [1316],
+    },
+    'bball-wall-group': {
+        leagues: BB, routes: ['/nba/teams/wall?team=1610612760&season=2026&players=1628983,1631096'], requires: ['bball-season-wall'],
+        reads: [...stats(['game_stints', 'game_lineups_used', 'team_strength']), ...stats(['shot_player_games', 'shot_season_players'], PRO), ...games(['schedule_crosswalk'], PRO), ...stats(['ncaa_player_box', 'ncaa_team_box'], COLLEGE)], prs: [1316],
     },
     'bball-skill-impact': {
         leagues: ['nba'], routes: ['/nba/players/skills?season=2026&view=impact'], reads: games(['player_impact'], ['nba']), requires: ['bball-skills', 'bball-impact'], prs: [1034],
@@ -83,6 +115,10 @@ export const basketball = {
     'bball-lineup-bubbles': {
         leagues: BB, routes: ['/nba/team/1610612738?season=2026', '/mbb/team/150?season=2026'],
         reads: stats(['lineup_seasons']), requires: ['bball-lineups'], prs: [1031],
+    },
+    'bball-lineup-axes': {
+        leagues: BB, routes: ['/nba/team/1610612738?season=2026&x=off_rtg&y=def_rtg', '/mbb/team/150?season=2026&x=rim_rate&y=off_rtg'],
+        reads: stats(['lineup_seasons']), requires: ['bball-lineup-bubbles'], prs: [1314],
     },
     'bball-lineup-sum': {
         leagues: PRO, routes: ['/nba/lineups/find?team=1610612738&season=2026', '/nba/team/1610612738?season=2026', '/nba/leaderboards?board=lineups&season=2026', '/wnba/leaderboards?board=lineups&season=2026'],
@@ -250,5 +286,12 @@ export const basketball = {
     'bball-lines': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470],
         todo: 'Verify populated lines with the Pro test customer. Guest screenshots omit the paid panel.',
+    },
+    'bball-game-stretch': {
+        leagues: PRO, routes: ['/nba/game/401909279#minutes', '/wnba/game/401856890#minutes'],
+        reads: [...stats(['game_stints', 'game_player_impact'], PRO), ...games(['schedule_crosswalk', 'player_crosswalk'], PRO)], requires: ['bball-minutes-box', 'bball-shift-chart'], prs: [1316],
+    },
+    'bball-multi-year-impact': {
+        leagues: ['nba'], routes: ['/nba/players/multi-year', '/nba/players/multi-year?window=all&sort=defense&active=1'], reads: [], sources: ['static/nba-multi-year.json, built from the public nba_stats_possessions release'], prs: [1287],
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

@@ -752,6 +752,22 @@ describe("'bball-starred-players' (ACC-2026-0509): a star on each row that links
     });
 });
 
+describe("four-man units ('bball-lineup-sizes')", () => {
+    const FOURS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/lineup-sizes-2026.json.gz', import.meta.url))).toString()).nba.fours as Row[];
+    const sizes = (html: string) => [...html.match(/<select id="lb-unit"[\s\S]*?<\/select>/)![0].matchAll(/>(\d)-man</g)].map((m) => m[1]);
+    test('a size of its own once the season has them, the producer\'s rows; before that the board is as it was', async () => {
+        sdv.rows.mockImplementation(async (lg: string, table: string, q: Record<string, string>) => (table === 'lineup_seasons' && q.n_players === '4' ? FOURS : serve(lg, table, q)));
+        const { data, html } = await board('nba', '?season=2026&board=lineups&unit=4');
+        expect(sizes(html)).toEqual(['5', '4', '3', '2']);
+        expect(data.controls.unit).toBe(4);
+        expect(data.rows!.map((r) => r.lineup_id).sort()).toEqual(FOURS.filter((r) => Number(r.net_rtg_n) >= LINEUP_QUALIFIED_POSS.nba).map((r) => r.lineup_id).sort());
+        sdv.rows.mockImplementation(async (lg: string, table: string, q: Record<string, string>) => (q.n_players === '4' ? [] : serve(lg, table, q)));
+        const before = await board('nba', '?season=2026&board=lineups&unit=4');
+        expect(sizes(before.html)).toEqual(['5', '3', '2']);
+        expect(before.data.controls.unit).toBe(5);
+    });
+});
+
 describe("the fives' Players column ('bball-lineup-sum')", () => {
     const I = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-current-impact-2026.json.gz', import.meta.url))).toString());
     const rated = () => sdv.from.mockImplementation(async (src: { schema: string }, table: string, q: Record<string, string>) => (table === 'current_impact' ? (q.as_of ? I.currentRows : I.latest) : serve(sourceLeague(src), table, q)));

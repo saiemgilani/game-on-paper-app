@@ -1,0 +1,13 @@
+---
+/**
+ * The college hot seat board (/head-coaches/hot-seat), behind 'cfb-coach-hot-seat': 404 with the flag off.
+ * components/teamtools/CoachHotSeat.astro renders; routes/headCoaches.ts reads.
+ */
+import CoachHotSeat from '../../components/teamtools/CoachHotSeat.astro';
+import { prepareCoachSeat } from '../../routes/headCoaches';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('cfb-coach-hot-seat', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareCoachSeat(Astro);
+---
+<CoachHotSeat {...props} />

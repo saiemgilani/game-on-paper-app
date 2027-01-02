@@ -1,0 +1,52 @@
+{
+  "script": "python/tools/fit_coach_hot_seat.py",
+  "train": [
+    2006,
+    2018
+  ],
+  "holdout": [
+    2019,
+    2025
+  ],
+  "weights": {
+    "intercept": -0.2595,
+    "now": -0.2649,
+    "rate": -2.7793,
+    "before": -0.0425,
+    "first": -3.2309,
+    "second": -1.7373
+  },
+  "means": {
+    "now": -0.0641,
+    "rate": 0.5183,
+    "before": 0.0424,
+    "first": 0.172,
+    "second": 0.1783
+  },
+  "train_n": 1587,
+  "holdout_n": 908,
+  "brier": 0.1018,
+  "vs_average": [
+    0.1235,
+    -0.02174,
+    0.00425
+  ],
+  "vs_win_rate": [
+    0.112,
+    -0.01022,
+    0.00309
+  ],
+  "slope": 0.909,
+  "gone": 0.1443,
+  "mean_chance": 0.128,
+  "top": 10,
+  "top_gone": [
+    5,
+    6,
+    4,
+    6,
+    5,
+    8,
+    4
+  ]
+}

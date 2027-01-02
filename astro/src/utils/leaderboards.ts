@@ -15,6 +15,7 @@ import type { BasketballLeague } from './league';
 import { SUM_HOVER, SUM_LABEL } from './lineupSum';
 import { numberOrNull } from './misc';
 import { poeStats } from './shotQuality';
+import { unitSizes, type UnitSize } from './unitSizes';
 
 export const BOARDS = ['impact', 'teams', 'lineups', 'value', 'poe'] as const;
 export type Board = (typeof BOARDS)[number];
@@ -53,8 +54,7 @@ export const IMPACT_VIEW_LABEL: Record<ImpactView, string> = { measures: 'All me
 /** Season vs Current: the NBA's, and the WNBA's with 'wnba-current-impact' on (`wnbaCurrent`, NM-0407). */
 export const impactViewsFor = (league: BasketballLeague, wnbaCurrent = false): readonly ImpactView[] => (league === 'nba' || (league === 'wnba' && wnbaCurrent) ? IMPACT_VIEWS : ['measures']);
 
-export const UNIT_SIZES = [5, 3, 2] as const;
-export type UnitSize = (typeof UNIT_SIZES)[number];
+export type { UnitSize };
 
 export type Fmt = 'int' | 'dec1' | 'dec2' | 'signed1' | 'signed2' | 'pct' | 'rate3' | 'secs' | 'ppts';
 
@@ -371,11 +371,11 @@ export function boardAsked(sp: URLSearchParams, league: BasketballLeague, war: b
  * `pctAvailable` is hasPercentiles over the board's rows; without it the view is Values and `viewFallback` says so.
  * `rows` (the season's, once read) narrows the bases to those with values; without it every basis the board ships is offered.
  * `bpmOnly` (a viewer without Plus once 'gop-plus' launched): the pros' impact board is BPM alone, in its one view, and
- * college, whose impact board is RAPM alone, starts on the teams board (defaultBoard).
+ * college, whose impact board is RAPM alone, starts on the teams board (defaultBoard). `fours`: the season has four-man units (hasFours).
  */
-export function parseControls(sp: URLSearchParams, league: BasketballLeague, pctAvailable: (spec: BoardSpec, basis: Basis) => boolean, war = false, rows?: readonly Record<string, unknown>[], bpmOnly = false, wnbaCurrent = false): Controls {
+export function parseControls(sp: URLSearchParams, league: BasketballLeague, pctAvailable: (spec: BoardSpec, basis: Basis) => boolean, war = false, rows?: readonly Record<string, unknown>[], bpmOnly = false, wnbaCurrent = false, fours = false): Controls {
     const { board, group } = boardAsked(sp, league, war, bpmOnly);
-    const unit = pick(UNIT_SIZES, sp.get('unit'), 5);
+    const unit = pick(unitSizes(fours), sp.get('unit'), 5);
     const impact = bpmOnly ? 'measures' : pick(impactViewsFor(league, wnbaCurrent), sp.get('impact'), 'measures');
     const spec = boardSpec(board, league, group, impact, bpmOnly);
     const asked = sp.get('basis');

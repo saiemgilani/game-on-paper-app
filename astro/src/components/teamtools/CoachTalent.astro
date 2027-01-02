@@ -36,7 +36,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{title}</h1>
-                <Lead text={description}>Each season since {TALENT_FIRST_SEASON} has a line for the average result at each talent level. A coach's number is how far his teams finished from it, on average.</Lead>
+                <Lead text={description}>Each season since {TALENT_FIRST_SEASON} has a line for the average result at each talent level. A coach's number is how far their teams finished from it, on average.</Lead>
                 <FreshnessStamp stamp={stamp} />
                 <TalentViews view="coach" />
                 <select id="talent-coaches" class="form-select form-select-md w-auto" aria-label="Coaches" onchange={SELECT_NAV}>
@@ -52,11 +52,11 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: 'Talent and Results', url: '/tal
                     <table class="table table-sm table-fix-first-col mb-2" id="coach-talent-table">
                         <thead><tr>
                             <th class="text-left">Coach</th>
-                            <th class="text-center"><abbr title="Adjusted net EPA a play, less what the season's line expects at that talent, averaged over his seasons">Vs. talent</abbr></th>
+                            <th class="text-center"><abbr title="Adjusted net EPA a play, less what the season's line expects at that talent, averaged over the coach's seasons">Vs. talent</abbr></th>
                             <th class="text-center"><abbr title="Seasons above the line, of those as head coach">Above</abbr></th>
-                            <th class="text-center"><abbr title="Average national rank of his rosters' talent">Talent rank</abbr></th>
+                            <th class="text-center"><abbr title="Average national rank of the coach's rosters by talent">Talent rank</abbr></th>
                             <th class="text-center"><abbr title="Average national rank in adjusted net EPA a play">Net EPA rank</abbr></th>
-                            {newestDraft !== null && <th class="text-center"><abbr title={`Players drafted the spring after a season he coached them, drafts of ${DRAFT_FIRST_YEAR} to ${newestDraft}`}>NFL picks</abbr></th>}
+                            {newestDraft !== null && <th class="text-center"><abbr title={`Players drafted the spring after a season under the coach, drafts of ${DRAFT_FIRST_YEAR} to ${newestDraft}`}>NFL picks</abbr></th>}
                             {newestDraft !== null && <th class="text-center"><abbr title="NFL picks for each season with a draft after it">A year</abbr></th>}
                             <th class="text-left">Teams</th>
                         </tr></thead>

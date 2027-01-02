@@ -1,0 +1,131 @@
+---
+/**
+ * Weekly tendencies (/tendencies, /nfl/tendencies, 'football-weekly-tendencies'): one stat, every team down and every week across, for its offense or the
+ * offenses it faced; with ?team= one team's games down and every stat across. utils/weeklyTendencies.ts counts; routes/weeklyTendencies.ts reads.
+ */
+import Lead from './Lead.astro';
+import TeamLink from './TeamLink.astro';
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import FreshnessStamp from '../FreshnessStamp.astro';
+import type { TendenciesProps } from '../../routes/weeklyTendencies';
+import { sdvIngestStamp } from '../../resources/sdv';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { freshnessStamp } from '../../utils/freshness';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { keepPreviewSurface } from '../../utils/preview';
+import { cleanTextForTeam } from '../../utils/misc';
+import { teamAbbr } from '../../utils/teams';
+import { RECENT_GAMES, TENDENCY_KEYS, TENDENCY_STATS, moreIsBetter, tendencyShade, tendencyText, tendencyValue, type TendencyRow, type TendencySide, type TendencySort, type TendencyStat } from '../../utils/weeklyTendencies';
+
+type Props = TendenciesProps;
+const { league, season, seasons, side, stat, sort, conferences, conference, board } = Astro.props;
+const stamp = board ? freshnessStamp(await sdvIngestStamp(league, league === 'cfb' ? 'adv_team_gamelog' : 'adv_team')) : null;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const base = leaguePath(league, '/tendencies'), team = board?.team ?? null;
+interface View { season: number; side: TendencySide; stat: TendencyStat; sort: TendencySort; conference: string | null; team: number | null }
+/** The address of a view: only what differs from the page's own, in one order, so a view has one address. */
+function url(change: Partial<View>): string {
+    const v: View = { season, side, stat, sort, conference: conference?.slug ?? null, team: team?.id ?? null, ...change };
+    const q = new URLSearchParams({
+        ...(v.season !== seasons[0] && { season: String(v.season) }), ...(v.team !== null && { team: String(v.team) }), ...(v.side !== 'offense' && { view: v.side }),
+        // one team's games show every stat, so the board's picks say nothing there
+        ...(v.team === null && { ...(v.stat !== TENDENCY_KEYS[0] && { stat: v.stat }), ...(v.conference !== null && { conference: v.conference }), ...(v.sort !== 'season' && { sort: v.sort }) }),
+    }).toString();
+    return q ? `${base}?${q}` : base;
+}
+const abbr = (id: number, name: string) => teamAbbr(league, id, name);
+const SIDES: Record<TendencySide, string> = { offense: 'Offense', defense: 'Defense' };
+const spec = TENDENCY_STATS[stat], teamName = team && cleanTextForTeam(team.name, team.id);
+const title = team ? `${season} ${teamName} by Week` : `${season} ${LEAGUES[league].name} Weekly Tendencies`;
+const description = team ? 'Every game, one side of the ball at a time.' : 'How each team played week by week: pass rate, pace, EPA per play and explosive plays.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Weekly Tendencies', url: base, active: team === null }, ...(team ? [{ title: teamName!, url: url({}), active: true }] : [])];
+const HEADS: [key: Exclude<TendencySort, 'team'>, label: string, title: string][] = [
+    ['season', 'Season', 'Every game of the season'], ['recent', `Last ${RECENT_GAMES}`, `The last ${RECENT_GAMES} games`], ['change', 'Change', `The last ${RECENT_GAMES} games less the season`],
+];
+const down = moreIsBetter(stat, side) !== false;
+// one team's table: each stat shaded among every team's games of the season
+const shades = team && board ? new Map(TENDENCY_KEYS.map((k) => [k, tendencyShade(board.teams.flatMap((t) => t.games.map((g) => tendencyValue([g], k))), moreIsBetter(k, side))])) : null;
+const weekOf = new Map((board?.weeks ?? []).map((w) => [w.key, w]));
+const cells = (r: TendencyRow) => r.weeks.map((v) => ({ text: tendencyText(stat, v), shade: board!.shade.week(v) }));
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={base} breadcrumbs={breadcrumbs} canonicalPath={url({ sort: 'season' })}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container" data-flag="football-weekly-tendencies">
+        <h1 class="fs-3 m-0">{title}</h1>
+        <Lead text={description}>{side === 'offense' ? 'Offense is what the team did with the ball.' : 'Defense is what opponents did with the ball against the team.'} Rates are over every run and pass of the games in the column. Green is better for the side shown. Pass rate and plays are not shaded.</Lead>
+        <FreshnessStamp stamp={stamp} />
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            {!team && <select id="tendencies-stat" class="form-select form-select-sm w-auto" aria-label="Stat" onchange={SELECT_NAV}>
+                {TENDENCY_KEYS.map((k) => <option value={url({ stat: k })} selected={k === stat}>{TENDENCY_STATS[k].label}</option>)}
+            </select>}
+            <select id="tendencies-side" class="form-select form-select-sm w-auto" aria-label="Side of the ball" onchange={SELECT_NAV}>
+                {(Object.keys(SIDES) as TendencySide[]).map((s) => <option value={url({ side: s })} selected={s === side}>{SIDES[s]}</option>)}
+            </select>
+            {!team && conferences.length > 0 && <select id="tendencies-conference" class="form-select form-select-sm w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                <option value={url({ conference: null })} selected={conference === null}>All conferences</option>
+                {conferences.map((c) => <option value={url({ conference: c.slug })} selected={c.slug === conference?.slug}>{c.name}</option>)}
+            </select>}
+            {board && <select id="tendencies-team" class="form-select form-select-sm w-auto" aria-label="Team" onchange={SELECT_NAV}>
+                <option value={url({ team: null })} selected={team === null}>All teams</option>
+                {board.teams.map((t) => <option value={url({ team: t.id })} selected={t.id === team?.id}>{cleanTextForTeam(t.name, t.id)}</option>)}
+            </select>}
+            <select id="tendencies-season" class="form-select form-select-sm w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((s) => <option value={url({ season: s })} selected={s === season}>{s}</option>)}
+            </select>
+        </div>
+        {board === null && <p class="text-muted" id="tendencies-unavailable">The game logs are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="tendencies-empty">{`The ${season} season has no finished games yet.`}</p>}
+        {board && !team && (
+            <div class="table-responsive" tabindex="0" role="region" aria-label={`${spec.label} by team and week, ${SIDES[side].toLowerCase()}`}>
+                <table class="table table-sm table-fix-first-col mb-2" id="tendencies-table">
+                    <thead><tr>
+                        <th class="text-left" aria-sort={sort === 'team' ? 'ascending' : undefined}><a href={keep(url({ sort: 'team' }))}>Team</a></th>
+                        {HEADS.map(([key, label, about]) => <th class="text-center text-nowrap" aria-sort={key === sort ? (down ? 'descending' : 'ascending') : undefined}><a href={keep(url({ sort: key }))} title={about}>{label}{key === sort && (down ? ' ▼' : ' ▲')}</a></th>)}
+                        {board.weeks.map((w) => <th class="text-center"><abbr title={w.title}>{w.label}</abbr></th>)}
+                    </tr></thead>
+                    <tbody>{board.rows.map((r, i) => (
+                        <tr data-team={r.team.id}>
+                            <td class="text-left"><TeamLink league={league} id={r.team.id} name={r.team.name} abbr={abbr(r.team.id, r.team.name)} href={keep(url({ team: r.team.id }))} lazy={i > 15} /></td>
+                            <td class:list={['text-center numeral', board.shade.season(r.season)]}>{tendencyText(stat, r.season)}</td>
+                            <td class:list={['text-center numeral', board.shade.recent(r.recent)]}>{tendencyText(stat, r.recent)}</td>
+                            <td class="text-center numeral">{tendencyText(stat, r.change, true)}</td>
+                            {cells(r).map((c) => <td class:list={['text-center numeral', c.shade]}>{c.text}</td>)}
+                        </tr>
+                    ))}</tbody>
+                    <tfoot><tr id="tendencies-average">
+                        <td class="text-left">Average</td>
+                        <td class="text-center numeral">{tendencyText(stat, board.average.season)}</td><td></td><td></td>
+                        {board.average.weeks.map((v) => <td class="text-center numeral">{tendencyText(stat, v)}</td>)}
+                    </tr></tfoot>
+                </table>
+            </div>
+        )}
+        {team && shades && (
+            <Fragment>
+                <p class="mb-2"><a href={keep(leaguePath(league, `/year/${season}/team/${team.id}`))}>{`${season} team page`}</a></p>
+                <div class="table-responsive" tabindex="0" role="region" aria-label={`${teamName} by game, ${SIDES[side].toLowerCase()}`}>
+                    <table class="table table-sm table-fix-first-col mb-2" id="tendencies-games">
+                        <thead><tr>
+                            <th class="text-left">Opponent</th><th class="text-center">Week</th>
+                            {TENDENCY_KEYS.map((k) => <th class="text-center"><abbr title={TENDENCY_STATS[k].label}>{TENDENCY_STATS[k].short}</abbr></th>)}
+                        </tr></thead>
+                        <tbody>{team.games.map((g) => (
+                            <tr data-game={g.id}>
+                                <td class="text-left"><TeamLink league={league} id={g.opponent} name={g.opponentName} abbr={abbr(g.opponent, g.opponentName)} href={keep(leaguePath(league, `/game/${g.id}`))} /></td>
+                                <td class="text-center numeral"><abbr title={weekOf.get(g.week)!.title}>{weekOf.get(g.week)!.label}</abbr></td>
+                                {TENDENCY_KEYS.map((k) => { const v = tendencyValue([g], k); return <td class:list={['text-center numeral', shades.get(k)!(v)]}>{tendencyText(k, v)}</td>; })}
+                            </tr>
+                        ))}</tbody>
+                        <tfoot>
+                            {([['Season', team.games], ['Every team', board!.teams.flatMap((t) => t.games)]] as const).map(([label, games]) => (
+                                <tr><td class="text-left">{label}</td><td></td>{TENDENCY_KEYS.map((k) => <td class="text-center numeral">{tendencyText(k, tendencyValue(games, k))}</td>)}</tr>
+                            ))}
+                        </tfoot>
+                    </table>
+                </div>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

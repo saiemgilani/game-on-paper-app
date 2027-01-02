@@ -102,6 +102,8 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
     opacity: 0.9;
   }
   #feedback-open:hover, #feedback-open:focus-visible { opacity: 1; }
+  /* room under the page, so its last lines can scroll clear of the button */
+  @media screen { body::after { content: ""; display: block; height: calc(1.25rem + 44px + .5rem + 44px + .5rem); } }
   #feedback-sheet {
     border: 0;
     background: transparent;

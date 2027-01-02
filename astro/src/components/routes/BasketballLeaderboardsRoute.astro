@@ -17,7 +17,7 @@ import PlusReturn from '../plus/PlusReturn.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { CLASS_ID_COL, type LeaderboardsParams } from '../../routes/basketball/leaderboards';
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote } from '../../utils/classFilter';
-import { BASIS_LABEL, boardLabel, WAR_BOARDS, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, defaultBoard, cellOf, labelFor, shown, luckNote, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
+import { BASIS_LABEL, boardLabel, WAR_BOARDS, TEAM_GROUP_LABEL, TEAM_GROUPS, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, defaultBoard, cellOf, labelFor, shown, luckNote, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
 import { IMPACT_FLOOR, LINEUP_FLOOR, POE_FLOOR, BOARD_CAP } from '../../resources/leaderboards';
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtPts } from '../../nba/format';
 import StarButton from '../nba/StarButton.astro';
@@ -31,12 +31,13 @@ import { isFeatureEnabled, isPlusWithheld } from '../../utils/features';
 import { isPlusPageWithheld, plusMark } from '../../utils/plus';
 import { snapshotDay } from '../../utils/bracketology';
 import { sumNote } from '../../utils/lineupSum';
+import { unitSizes } from '../../utils/unitSizes';
 import { termPageHref } from '../../utils/glossaryTerms';
 import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, pool, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, ratings, bpmOnly = false } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, pool, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, ratings, fours, bpmOnly = false } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 // 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
@@ -207,7 +208,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
             <Fragment>
               <label class="visually-hidden" for="lb-unit">Unit</label>
               <select id="lb-unit" class="form-select w-auto" onchange={NAV}>
-                {UNIT_SIZES.map((u) => (<option value={url({ unit: String(u) })} selected={u === unit}>{u}-man</option>))}
+                {unitSizes(fours).map((u) => (<option value={url({ unit: String(u) })} selected={u === unit} data-flag={u === 4 ? 'bball-lineup-sizes' : undefined}>{u}-man</option>))}
               </select>
             </Fragment>
           )}

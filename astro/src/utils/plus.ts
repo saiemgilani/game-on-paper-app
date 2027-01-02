@@ -228,8 +228,7 @@ function isPlusBuilderChart(path: string, query: URLSearchParams, enabled: (flag
     if (!/^(\/nfl)?\/charts\/builder\/?$/.test(path)) return false;
     if (query.get('entity') === 'player' && enabled('chart-builder-v2') && enabled('chart-builder-players')) return true;
     if (enabled('chart-builder-v2') && enabled('chart-presets') && isPlusPreset(query.get('x'), query.get('y'))) return true;
-    const paid = enabled('team-leaders') ? isPlusTeamMetric : isPlusBuilderMetric;
-    return [query.get('x'), query.get('y')].some((m) => !!m && paid(m));
+    return [query.get('x'), query.get('y')].some((m) => !!m && isPlusBuilderMetric(m, enabled('team-leaders')));
 }
 
 /** A basketball league's page (/nba, /wnba, /mbb, /wbb and below): where the depth layer's sections render (features.ts BBALL_PLUS_FLAGS). */
@@ -298,9 +297,9 @@ export const PLUS_BOARD_VIEWS: Record<string, { flag: string; params: string[] }
     '/stadiums': { flag: 'cfb-stadiums', params: ['conference'] },
     '/territory': { flag: 'cfb-territory', params: ['week'] },
 };
-/** The head coach pages that are Plus whole: records, two to four side by side, the last three seasons, and a coach's career. */
+/** The head coach pages that are Plus whole: records, two to four side by side, the last three seasons, the hot seat, and a coach's career. */
 const COACH_PAGE = /^\/head-coaches\/([^/]+)\/?$/;
-const COACH_PAGE_FLAGS: Record<string, string> = { compare: 'cfb-coach-compare', recent: 'cfb-coach-recent' };
+const COACH_PAGE_FLAGS: Record<string, string> = { compare: 'cfb-coach-compare', recent: 'cfb-coach-recent', 'hot-seat': 'cfb-coach-hot-seat' };
 /** A view of PLUS_BOARD_VIEWS, or one of the coach pages, with its page live. */
 function isPlusBoardView(path: string, query: URLSearchParams, on: (flag: string) => boolean): boolean {
     const coach = COACH_PAGE.exec(path)?.[1];
@@ -316,7 +315,7 @@ function isPlusBoardView(path: string, query: URLSearchParams, on: (flag: string
 export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
     [/^\/players\/positions\/[a-z]+\/?$/, ['cfb-player-lists']], // the first rows are free, the rest and the page's filters are Plus
     [/^\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles', 'cfb-player-careers', ...CFB_PLAYER_PLUS_FLAGS]],
-    [/^\/nfl\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles']],
+    [/^\/nfl\/players\/\d+\/?$/, ['player-pass-direction', 'player-profile-tiles', 'nfl-player-war']],
     [/^\/team\/\d+\/review\/?$/, ['cfb-season-review']], // Deserved Wins
     [/^\/team\/\d+\/wins\/?$/, ['cfb-win-path']], // Deserved Wins
     [/^(\/nfl)?\/team\/\d+\/history\/?$/, ['team-history']], // the situations and the rest; the record by season is free
@@ -332,8 +331,8 @@ export const FOOTBALL_PLUS_PAGES: [path: RegExp, flags: string[]][] = [
 
 /**
  * A football player page (/players/<id>, /nfl/players/<id>) with a Plus section live: the Passing Direction panel in both
- * leagues ('player-pass-direction', owner 2026-12-12 ~17:55 ET, "Plus with teaser") and the college page's Value block
- * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; the NFL's is not Plus). Once Plus launched, a reader
+ * leagues ('player-pass-direction', owner 2026-12-12 ~17:55 ET, "Plus with teaser") and the Value block
+ * ('cfb-player-war', owner 2026-12-22 21:48 ET, "Make it a Plus feature"; 'nfl-player-war', owner 2026-12-31). Once Plus launched, a reader
  * without Plus gets the section's header and the Plus card, a Plus reader its numbers (playerSectionLocked). The middleware
  * reads the entitlement here while a flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the
  * shared copy once one is 'on'. The boards of CFB_BOARD_PLUS_FLAGS and the other pages of FOOTBALL_PLUS_PAGES are read the same way (ACC-2026-0688).
@@ -344,7 +343,7 @@ export function isPlusPlayerPath(path: string, live: (flag: string) => boolean):
     return FOOTBALL_PLUS_PAGES.find(([page]) => page.test(path))?.[1].some(live) ?? false;
 }
 
-/** Whether a Plus section of the free football player page (Passing Direction, the college Value block) shows this viewer its header and the Plus card instead of its numbers. */
+/** Whether a Plus section of the free football player page (Passing Direction, the Value block) shows this viewer its header and the Plus card instead of its numbers. */
 export function playerSectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
     return isPlusLaunched(locals) && !hasPlusView(locals);
 }
@@ -352,13 +351,14 @@ export function playerSectionLocked(locals: { flagOverrides?: Record<string, boo
 /**
  * The basketball depth pages of their own (features.ts BBALL_PLUS_FLAGS): the league shot map, the WAR/VORP,
  * points-over-expected and lineup leaderboards, and the impact board beyond BPM (owner 2026-12-11, NM-0374: "BPM free,
- * rest Plus"): the NBA's Season vs Current view (the WNBA's too, with 'wnba-current-impact') and the college impact board, which is RAPM alone. Live only with the
+ * rest Plus"): the multi-year board, the NBA's Season vs Current view (the WNBA's too, with 'wnba-current-impact') and the college impact board, which is RAPM alone. Live only with the
  * league's flag and the page's own flag on (isFlagLive: the flag before its Plus gate); otherwise the route serves what it
  * serves today.
  */
 export function isBasketballPlusPage(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
     // the playoff scorers' three-year windows; the one-postseason board stays free
     if (/^\/nba\/series\/scorers\/?$/.test(path)) return query.get('view') === 'windows' && live('nba') && live('bball-playoff-scorers');
+    if (/^\/nba\/players\/multi-year\/?$/.test(path)) return live('nba') && live('bball-multi-year-impact');
     // the draft page's season-by-season view; the classes and the reader's own board stay free
     const draft = /^\/(mbb|wbb)\/draft\/?$/.exec(path);
     if (draft) return query.get('view') === 'seasons' && live(draft[1]) && live('bball-draft-board');
@@ -462,13 +462,15 @@ export function plusMark(path: string, locals?: { preview?: boolean; flagOverrid
 /** BBALL_PLUS_FLAGS grouped as the pricing card names them, plus the flags of the basketball Plus pages (isBasketballPlusPage). */
 export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     // 'bball-leaderboards-v2' alone renders the Lineups board, a Plus page (isBasketballPlusPage) with no flag of its own
-    lineups: ['bball-lineups', 'bball-lineup-finder', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'],
+    lineups: ['bball-lineups', 'bball-lineup-finder', 'bball-wall-group', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'],
     'on/off': ['bball-on-off', 'bball-player-on-off'],
-    'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career'],
+    'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career', 'bball-multi-year-impact'],
     'play types': ['bball-play-types', 'bball-play-styles', 'wnba-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
     'build-your-own player tables': ['bball-player-table'],
     'projected box scores': ['bball-projected-box'],
+    'projected minutes for the whole league': ['bball-league-minutes'],
+    'splits without garbage time': ['bball-garbage-free'],
     'tournament odds': ['bball-bracketology-odds'],
     'career charts': ['bball-career-chart'],
     'team win profiles': ['bball-win-profile'],
@@ -477,12 +479,13 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
 };
 
 /** A part that renders only on one page, so the card names it only with that page live: the tournament odds are on the college
- *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the projected box scores on an NBA page, the draft picks' seasons on the college draft pages, the career
+ *  bracketology view, the three-year playoff numbers on the NBA's playoff scorers, the projected box scores and minutes on an NBA page, the draft picks' seasons on the college draft pages, the career
  *  charts under the player comparison, the win profiles in the team page's season block. */
 const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
     'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
     'three-year playoff numbers': (enabled) => enabled('nba'),
     'projected box scores': (enabled) => enabled('nba'),
+    'projected minutes for the whole league': (enabled) => enabled('nba'),
     'career charts': (enabled) => enabled('bball-compare'),
     'team win profiles': (enabled) => enabled('bball-team-season'),
     'draft picks’ college seasons': (enabled) => enabled('mbb') || enabled('wbb'),
@@ -540,7 +543,7 @@ export const FOOTBALL_PLUS_PARTS: Record<string, [flag: string, name: string, ne
     ],
     'college football coaches: ': [
         ['cfb-coach-wins', 'wins above expected for every head coach'], ['cfb-coach-records', "every coach's career and record"],
-        ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'up to four coaches compared'],
+        ['cfb-coach-recent', "every coach's last three seasons"], ['cfb-coach-compare', 'up to four coaches compared'], ['cfb-coach-hot-seat', 'the hot seat'],
     ],
     'college football recruiting and the draft: ': [
         ['cfb-draft-pipeline', "every program's draft picks"], ['cfb-high-schools', 'every high school'], ['cfb-freshman-classes', 'every freshman class'],
@@ -607,6 +610,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('similar-team-seasons') ? ['the longer list of similar seasons on football team pages'] : []),
         ...(enabled('cfb-similar-seasons') ? ['the full list of similar seasons on college football player pages'] : []),
         ...(enabled('cfb-player-war') ? ['wins above replacement on college football player pages'] : []),
+        ...(enabled('nfl-player-war') && enabled('nfl') ? ['wins above replacement on NFL player pages'] : []),
         ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
         ...(enabled(RANKINGS_FLAG) && enabled('nfl') ? ['the NFL GoP Power Rankings'] : []),
         new Intl.ListFormat('en').format(['the chart builder\'s advanced efficiency stats', ...(enabled('chart-builder-v2') && enabled('chart-presets') ? ['two of its ready-made charts'] : []), ...(enabled('chart-builder-v2') && enabled('chart-builder-players') ? ['player charts'] : [])]),

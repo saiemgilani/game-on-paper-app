@@ -294,6 +294,14 @@ export const basketball = {
     // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. The Tools menu links it.
     // Off: the route is the site's 404 and the menu has no link.
     'bball-lineup-finder': 'preview',
+    // The player grid (ACC-2026-0463) on the lineup finder (inside 'bball-lineup-finder', so Plus's with it): the team's players as buttons in place of
+    // the list. One tap keeps a player on the floor, a second off it, a third lets go, and the group is in the address (?players=&with=).
+    // The team page's lineup shot chart ('bball-lineup-shotchart') and the finder link each other with the same group. No read of its own. Off: the list, and no links.
+    'bball-lineup-grid': 'preview',
+    // Groups of 4, 3 and 2 (ACC-2026-0463). On the lineup finder (inside 'bball-lineup-finder') ?unit= lists the groups inside the open combination's fives,
+    // added up on the page under every filter, with no read of its own. On the team page's Lineups tab and the lineups leaderboard it adds the four-man
+    // size, offered only for a season whose lineup_seasons has those rows (one more read asks). Off: fives in the finder; 5, 3 and 2 elsewhere.
+    'bball-lineup-sizes': 'preview',
     // The player table (ACC-2026-0512), /<nba|wnba>/players/table: up to ten stats the reader picks for one to three seasons, as values,
     // percentiles, z-scores or the change from the season before (ACC-2026-0519), filtered by minutes, team, role, age and height, with a CSV (player_stats_advanced, player_stats_base,
     // player_shot_zones, player_impact, player_play_styles, player_bio; only the tables the picks need). A Plus page
@@ -334,6 +342,10 @@ export const basketball = {
     // to one player's, by BPM and minutes (player_impact, player_stats_advanced). Plus-only once
     // 'gop-plus' launches (BBALL_PLUS_FLAGS): a reader without it gets the Plus card. Off: no read and the page is byte for byte what it was.
     'bball-career-chart': 'preview',
+    // Career arcs (ACC-2026-0471), the NBA, inside 'bball-career-chart' (so Plus's with it): lined up by age, a rating's chart also shows the middle half
+    // of the league at each age, its median, and how many of a player's seasons beat it (static/nba-age-norms.json, no read; an age with too few
+    // seasons shows nothing). The player page's Career section links it. Off: the page is byte for byte what it was.
+    'bball-career-arcs': 'preview',
     // Season outlook (ACC-2026-0529) on the team page: the season's daily simulations as lines, the projected wins (the pros' with their middle 80%)
     // and the odds (`season_sims`), and for the pros the latest day's chance of every win total and finishing place. College's odds need 'bball-bracketology-odds', as on the bracketology page. Off: no read.
     'bball-odds-history': 'on',
@@ -344,6 +356,9 @@ export const basketball = {
     // Lineup bubbles (ACC-2026-0520) above the team page's Lineups table (inside 'bball-lineups', so Plus's with it): the table's units by
     // possessions and net rating, minutes as the size, one player's picked out (?lplayer=). No read of its own. Off: not a byte.
     'bball-lineup-bubbles': 'preview',
+    // Any stat on either axis of the lineup bubbles (ACC-2026-0520), inside 'bball-lineup-bubbles': ?x= and ?y= over the Lineups table's columns, and
+    // the league's units of that size behind the team's, in grey (one more `lineup_seasons` read, shared by all its teams). Off: possessions against net rating, no read.
+    'bball-lineup-axes': 'preview',
     // Among the league leaders (ACC-2026-0530) on the NBA and WNBA player page: every season's place in the top 20 (WNBA 10) of a counting stat, from
     // the ranks in the league's season totals (player_stats_base). Off: no read and not a byte.
     'bball-player-ranks': 'on',
@@ -353,6 +368,13 @@ export const basketball = {
     // Roster moves (ACC-2026-0525) on a college team's page: who is back, came in from which college, is new, and left since last season, with each
     // player's averages in both seasons (roster_moves). Off: no read and not a byte.
     'bball-roster-moves': 'on',
+    // Most needed players (ACC-2026-0724) on a men's college team's page: how many points a game, and how many places, the team is worse
+    // without each, from a saved copy (static/mbb-most-needed.json) and the season's team ratings. Tested on missed games before it was built.
+    // Off: no read and not a byte.
+    'bball-most-needed': 'on',
+    // A men's college team's record and margins as if every game were on a neutral court (ACC-2026-0724), inside 'bball-team-season': the home
+    // edge, by crowd, comes out of each margin (utils/neutralCourt.ts). On, the schedule reads add `attendance`. Off: today's reads and not a byte.
+    'bball-neutral-results': 'on',
     // The sum of a five's daily ratings beside its own net (ACC-2026-0462), a Players column on the NBA and WNBA lineup finder's fives, the team
     // page's Lineups table (fives per 100 possessions) and the league's Lineups board, the WNBA's at 85% (utils/lineupSum.ts): `current_impact` on its latest day, zero at the league average. The ratings are
     // 'bball-current-impact' ('wnba-current-impact') numbers, so a viewer that flag is locked for gets no column. Off: no read and not a byte.
@@ -378,6 +400,26 @@ export const basketball = {
     // Who plays when (ACC-2026-0521), /<league>/teams/rotation?team=: for each minute of the game, the share of a player's games spent on the
     // floor then, over a season or the last 5, 10 or 20 games (game_stints), who plays each position's minutes (an estimate from listed position, height and assists), and ?player= one player's shifts, a row a game. The team page links it. Off: the site's 404 and no link.
     'bball-rotation-minutes': 'on',
+    // The season wall (ACC-2026-0715), /<league>/teams/wall?team=: every game of a team's season as a row and every minute as a cell, colored by how far
+    // ahead or behind the team was (sdv-db game_margins; until it is loaded, one saved season of each pro league), with an average row; without ?team=,
+    // every NBA or WNBA team's season, small. The team page and the menu link it. Off: the site's 404 and no link.
+    'bball-season-wall': 'preview',
+    // A group over the wall (ACC-2026-0716), ?players=&with= on a team's season wall: when up to five chosen players were on (or off) the floor, with the
+    // group's minutes, plus/minus and share of the time ahead. Plus. Off: the wall alone.
+    'bball-wall-group': 'preview',
+    // Who sets up whom, /<league>/teams/networks?team=&season=&games=: a team's assists by passer and scorer as a grid of squares and a table, and
+    // its blocks by blocker and shooter, both ways, counted from ESPN's play-by-play (pbp, by the team's games in schedule). The team page
+    // links it. Off: the route is the site's 404 and the team page has no link.
+    'bball-networks': 'preview',
+    // League minutes, /nba/players/minutes?team=&sort=: every NBA player's projected minutes and chance of playing in the next game, beside the season
+    // average (projected_box, the rows behind 'bball-projected-box'). A Plus page (BBALL_PLUS_FLAGS): once Plus launches a viewer
+    // without it gets the Plus card. The Season menu links it. Off: the site's 404 and no link.
+    'bball-league-minutes': 'preview',
+    // Without garbage time, /<league>/teams/garbage-time?season=&sort=: every team's ratings, shooting and turnovers with garbage time left out, and
+    // how far that moves its net rating. On the team page, ?garbage=out does the same to On/Off and to the five-man lineups
+    // (situational_team, situational_player, situational_lineup). Plus's (BBALL_PLUS_FLAGS), like the sections it changes.
+    // Off: the site's 404, and the team page reads nothing and is byte for byte what it was.
+    'bball-garbage-free': 'preview',
     // Skill scores (ACC-2026-0511, badges 0533, team grades 0535), /nba/players/skills: ten skills a player from the tracking and hustle tables, small
     // samples pulled toward average (utils/skills.ts), as percentiles, badges and team ranks. A Leaderboards menu entry for the NBA. Off: the site's 404
     // and no entry.
@@ -699,9 +741,16 @@ export const basketball = {
     // The player box for the minutes the reader picks (ACC-2026-0227), a panel on an NBA or WNBA final's page, counted from the plays and the shift
     // chart's stints: it needs 'bball-shift-chart' on, and draws nothing when the count is far from the official box. Off: the page is today's.
     'bball-minutes-box': 'on',
+    // Pick a stretch of a final on its lead chart (ACC-2026-0717): the score, player lines, shots and lineups of those minutes alone, in the minutes
+    // box's panel. It needs 'bball-minutes-box'; the whole game equals the box score or nothing is drawn. Off: the panel is the minutes box's.
+    'bball-game-stretch': 'preview',
     // Best stretches (ACC-2026-0471), /nba/players/stretches: each player's best run of two to five straight seasons by regularized plus-minus,
     // with its error, for all seasons or one decade. The rows ship with the site (static/nba-best-stretches.json). Off: the 404 and no menu entry.
     'bball-best-stretches': 'on',
+    // Multi-year impact, /nba/players/multi-year: each player's regularized plus-minus over the last three or five seasons at once, over all since
+    // 1996-97, or with older possessions fading, and its error. The rows ship with the site (static/nba-multi-year.json). A Plus page
+    // (BBALL_PLUS_FLAGS): once Plus launches a viewer without it gets the Plus card. Off: the site's 404 and no menu entry.
+    'bball-multi-year-impact': 'preview',
     // College programs in the NBA (ACC-2026-0465), /mbb/pros: how many NBA players each school has sent since the 2003 draft, and what they did
     // there. The rows ship with the site (static/mbb-college-pros.json). Off: the site's 404 and no link on the players page.
     'bball-college-pros': 'on',

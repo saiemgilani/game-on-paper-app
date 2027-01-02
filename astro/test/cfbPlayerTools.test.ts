@@ -313,6 +313,12 @@ describe('movers', () => {
         expect(feed.calls.some((c) => c.table === 'rolling_windows')).toBe(false);
         expect(await html(Movers, locked, '/movers', locals)).toContain('id="movers-plus"');
     });
+    test('the opening week asks for its players before the teams have answered', async () => {
+        feed.calls = [];
+        const opening = prepareMovers(request('/movers').astro);
+        expect(new Set(feed.calls.map((c) => c.table))).toEqual(new Set(['rolling_windows', 'ratings_weekly', 'team_summaries']));
+        expect((await opening).players).toHaveLength(3);
+    });
     test('a failed player read leaves the teams up and the page uncached; a failed rating read is a 503', async () => {
         feed.fail = ['rolling_windows'];
         const half = request('/movers'), p = await prepareMovers(half.astro);

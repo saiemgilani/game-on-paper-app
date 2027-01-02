@@ -1,0 +1,36 @@
+---
+/** The frame of the five hockey pages: title, the row of tabs, the season picker, and the page's own filters beside it. */
+import GenericPage from '../../layouts/GenericPage.astro';
+import { assetUrl } from '../../utils/assetUrl';
+import { SELECT_NAV } from '../../utils/adminView';
+import { FIRST_SEASON, hockeyHref, seasonLabel } from './filters';
+
+interface Props { page: '' | 'skaters' | 'goalies' | 'teams' | 'games'; title: string; description: string; season: number; current: number; /** what the season picker keeps */ keep?: Record<string, string | number | undefined>; canonical?: string }
+const { page, title, description, season, current, keep = {}, canonical } = Astro.props;
+const path = page ? `/nhl/${page}` : '/nhl';
+const TABS = [['', 'Overview'], ['skaters', 'Skaters'], ['goalies', 'Goalies'], ['teams', 'Teams'], ['games', 'Games']] as const;
+const seasons = Array.from({ length: current - FIRST_SEASON + 1 }, (_, i) => current - i);
+const kept = (s: number) => (s === current ? undefined : s);
+const breadcrumbs = [{ title: 'Home', url: '/', active: false }, ...(page ? [{ title: 'NHL', url: '/nhl', active: false }, { title, active: true }] : [{ title: 'NHL', active: true }])];
+---
+<GenericPage title={`${title} | ${seasonLabel(season)} NHL | Game on Paper`} subtitle={description} slug={page ? `nhl-${page}` : 'nhl'} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical ?? hockeyHref(path, { season: kept(season) })}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <div class="container my-4" data-flag="nhl">
+        <ul class="nav nav-tabs mb-3" aria-label="NHL pages">
+            {TABS.map(([slug, label]) => (
+                <li class="nav-item"><a class:list={['nav-link px-2 px-sm-3', { active: slug === page }]} aria-current={slug === page ? 'page' : undefined} href={hockeyHref(slug ? `/nhl/${slug}` : '/nhl', { season: kept(season) })}>{label}</a></li>
+            ))}
+        </ul>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <h1 class="fs-3 m-0">{title}</h1>
+            <div class="d-flex flex-wrap gap-2">
+                <slot name="filters" />
+                <label class="visually-hidden" for="nhl-season">Season</label>
+                <select id="nhl-season" class="form-select w-auto" onchange={SELECT_NAV}>
+                    {seasons.map((s) => <option value={hockeyHref(path, { ...keep, season: kept(s) })} selected={s === season}>{seasonLabel(s)}</option>)}
+                </select>
+            </div>
+        </div>
+        <slot />
+    </div>
+</GenericPage>

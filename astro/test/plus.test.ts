@@ -637,13 +637,19 @@ describe('the public pages Plus gates', () => {
         expect(isPlusBuilderMetric('line_yards_off_rank')).toBe(true);
         expect(isPlusBuilderMetric('havoc_def_pass_rank')).toBe(true);
         expect(isPlusBuilderMetric('yards_off_rank')).toBe(false);
-        // the six bases on every side and split the builder offers: 33 columns
-        expect(SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter((c) => !c.endsWith('_rank') && isPlusBuilderMetric(c))).toHaveLength(33);
+        // the six bases on every side and split the builder offers, 33 columns, and the 27 of ACC-2026-0712
+        const columns = SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter((c) => !c.endsWith('_rank') && isPlusBuilderMetric(c));
+        expect(columns).toHaveLength(60);
+        const added = Object.groupBy(columns.filter((c) => isPlusBuilderMetric(c) && /^(EPAdrive|EPAgame|red_zone|start_position|(off|def)_strength)/.test(c)), (c) => c.replace(/_(off|def|margin).*$/, '').replace(/^(off|def)_/, ''));
+        expect(Object.fromEntries(Object.entries(added).map(([k, v]) => [k, v!.length]))).toEqual({ EPAdrive: 9, EPAgame: 9, red_zone_success: 6, start_position: 1, strength_faced: 2 });
+        for (const m of ['start_position_margin_rank', 'off_strength_faced_rank', 'EPAdrive_off_pass_rank']) expect(isPlusBuilderMetric(m), m).toBe(true);
+        for (const m of ['start_position_off', 'start_position_def_rank', 'yardsdrive_off', 'yardsgame_off', 'TEPA_off']) expect(isPlusBuilderMetric(m), m).toBe(false);
         for (const m of ['yards_off', 'EPAplay_off', 'total_available_yards_off', 'adj_off_epa', 'success_def_pass']) expect(isPlusBuilderMetric(m), m).toBe(false);
         // the two ready-made charts Saiem put in Plus: the pair is, each stat with another isn't
         const pairs = CHART_PRESETS.filter((c) => c.plus);
         expect(pairs).toHaveLength(2);
         const gated = ['/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa', '/charts/builder?x=EPAplay_off&y=opportunity_rate_def_rank', '/charts/builder?x=EPAplay_off&y=havoc_def_pass',
+            '/charts/builder?x=EPAdrive_off&y=success_def', '/nfl/charts/builder?x=success_off&y=start_position_margin', '/charts/builder?x=adj_off_epa&y=def_strength_faced',
             '/nfl/charts/builder?x=opportunity_rate_off&y=success_def', '/charts/builder?entity=player&category=passing&season=2025',
             ...pairs.flatMap((c) => [presetUrl('cfb', 2025, c), presetUrl('nfl', 2025, { ...c, x: c.y, y: c.x })])];
         const free = ['/charts/builder', '/charts/builder?season=2025&x=EPAplay_off&y=success_def', '/nfl/charts/builder?x=adj_off_epa&y=adj_def_epa',
@@ -1382,7 +1388,7 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isFeatureEnabled('bball-war', on({ 'gop-plus': false }))).toBe(true); // gop-plus off: today's page
         expect(isFeatureEnabled('bball-war', { ...on({ 'bball-war': false }), plus: { tier: 'plus' } })).toBe(false); // its own flag still rules
         expect(isFeatureEnabled('nba', on())).toBe(true); // the league and the free sections stay free
-        expect(BBALL_PLUS_FLAGS.size).toBe(28); // 'bball-career-chart' and 'bball-win-profile' (2026-12-30); 'bball-projected-box' (ACC-2026-0426); 'bball-lineup-finder' and 'bball-player-table' (ACC-2026-0463, 0512); 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus"); 'wnba-current-impact' (NM-0407); 'wnba-play-styles' (NM-0406)
+        expect(BBALL_PLUS_FLAGS.size).toBe(32); // 'bball-wall-group' (ACC-2026-0716, 2027-01-02); 'bball-multi-year-impact', 'bball-league-minutes' and 'bball-garbage-free' (2026-12-31); 'bball-career-chart' and 'bball-win-profile' (2026-12-30); 'bball-projected-box' (ACC-2026-0426); 'bball-lineup-finder' and 'bball-player-table' (ACC-2026-0463, 0512); 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus"); 'wnba-current-impact' (NM-0407); 'wnba-play-styles' (NM-0406)
         expect(BBALL_PLUS_FLAGS.has('wnba-play-styles'), 'the WNBA chip is Plus-gated like the NBA one').toBe(true);
         expect(BBALL_PLUS_FLAGS.has('game-finder'), 'the finder is a Plus page of its own, not a section').toBe(false);
         expect(BBALL_PLUS_FLAGS.has('wnba-current-impact')).toBe(true);
@@ -1396,6 +1402,8 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         const live = (flags: string[]) => (f: string) => flags.includes(f);
         const q = (s = '') => new URLSearchParams(s);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba', 'bball-league-shots']))).toBe(true);
+        expect(isBasketballPlusPage('/nba/players/multi-year', q(), live(['nba', 'bball-multi-year-impact']))).toBe(true);
+        expect(isBasketballPlusPage('/nba/players/multi-year', q(), live(['nba'])), 'its flag off: the 404, never a sale').toBe(false);
         expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba', 'bball-playoff-scorers']))).toBe(true);
         expect(isBasketballPlusPage('/nba/series/scorers', q('season=2026'), live(['nba', 'bball-playoff-scorers'])), 'one postseason is free').toBe(false);
         expect(isBasketballPlusPage('/nba/series/scorers', q('view=windows'), live(['nba'])), 'off: its 404').toBe(false);
@@ -1549,8 +1557,8 @@ describe("a football team's season page and its longer Similar Seasons list (ACC
     });
 });
 
-describe("the college player page's Value block (S15, owner 2026-12-22: a Plus feature)", () => {
-    test("alone on, it opens the entitlement read and the cache skip on college player pages, never the NFL's", async () => {
+describe("the player page's Value block (owner 2026-12-22 for college, 2026-12-31 for the NFL: a Plus feature)", () => {
+    test("alone on, each league's flag opens the entitlement read and the cache skip on its own player pages", async () => {
         const { rendersForPlus } = await import('../src/utils/cacheKey');
         const { plusViewer } = await import('../src/resources/pro');
         const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
@@ -1564,9 +1572,14 @@ describe("the college player page's Value block (S15, owner 2026-12-22: a Plus f
             expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus).toMatchObject({ email: 'fan@example.com' });
             expect((await run('/players/4433971', { email: 'lapsed@example.com' })).locals.plus).toBeFalsy();
             expect((await run('/players/4433971')).res.status, 'the free page, never a redirect').toBe(200);
-            expect((await run('/nfl/players/3139477', { email: 'fan@example.com' })).locals.plus, 'no Plus section there').toBeUndefined();
+            expect((await run('/nfl/players/3139477', { email: 'fan@example.com' })).locals.plus).toMatchObject({ email: 'fan@example.com' });
+            expect((await run('/nfl/players/3139477', { email: 'lapsed@example.com' })).locals.plus).toBeFalsy();
+            expect((await run('/nfl/players/3139477')).res.status, 'the free page, never a redirect').toBe(200);
             expect(await rendersForPlus(await req('/players/4433971'), isPlus)).toBe(true);
             expect(await rendersForPlus(await req('/players/4433971', 'lapsed@example.com'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req('/nfl/players/3139477'), isPlus)).toBe(true);
+            FLAGS['nfl-player-war'] = 'preview';
+            expect((await run('/nfl/players/3139477', { email: 'fan@example.com' })).locals.plus, "the college flag is not the NFL's").toBeUndefined();
             expect(await rendersForPlus(await req('/nfl/players/3139477'), isPlus)).toBe(false);
             FLAGS['cfb-player-war'] = 'preview';
             expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus, 'in preview: no read for the public').toBeUndefined();

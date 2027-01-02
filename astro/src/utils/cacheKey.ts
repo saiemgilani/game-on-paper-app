@@ -46,6 +46,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'class',
     // the college team scatter's conference or D-I medians (routes/basketball/scatter.ts, ACC-2026-0374)
     'medians',
+    // the availability reports' latest status (routes/availability.ts; `week`, `conference` and `team` are here too)
+    'status',
     // the CFB player boards' week mode (TFD-1, resources/weeklyLeaders.ts)
     'week',
     // the coach Situations board's opt-out of its early-season fallback to the last season (routes/leaderboards.ts)
@@ -169,8 +171,8 @@ export function skipsCache(request: Request): boolean {
  * Once 'gop-plus' is on, a basketball page renders the depth sections (features.ts BBALL_PLUS_FLAGS) for a Plus viewer
  * only, so only a Plus viewer's request skips Workers Caching. Anyone else signed in (a lapsed or unpaid account) gets the
  * cached free page anonymous visitors get, which is the same page: nothing else on a basketball page reads the cookie.
- * The football player page joins once 'player-pass-direction' (or, in college, 'cfb-player-war') is 'on': its Passing Direction
- * panel and college Value block are Plus sections (utils/plus.ts isPlusPlayerPath, playerSectionLocked), so a Plus viewer's player page skips the cache the same way.
+ * The football player page joins once 'player-pass-direction' (or its league's 'cfb-player-war' / 'nfl-player-war') is 'on': its Passing Direction
+ * panel and Value block are Plus sections (utils/plus.ts isPlusPlayerPath, playerSectionLocked), so a Plus viewer's player page skips the cache the same way.
  * `isPlus` is the entitlement check (worker.ts: resources/pro.ts plusViewer, never rejecting), asked only for a GET or
  * HEAD with cookies on a basketball path; it reads KV only for a valid gop_pro cookie (proSession verifies it first).
  * No leak either way: Site caches only renders the middleware made without Plus (withPreviewCacheGuard marks a Plus

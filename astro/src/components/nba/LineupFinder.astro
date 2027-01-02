@@ -13,13 +13,17 @@ import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
 import { assetUrl } from '../../utils/assetUrl';
 import PlusTeaser from '../plus/PlusTeaser.astro';
 import { LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
-import { GRID_POSS, MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, shortNames, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
+import { GRID_POSS, MAX_PICKS, NO_FILTERS, OPPONENTS, RECENT, RESULTS, shortNames, togetherNote, VENUES, type FinderFilters, type Line } from '../../utils/lineupFinder';
 import { GARBAGE, LEFT, LUCK, needsLog, NO_LOG_FILTERS, periodsOf, SCORES } from '../../utils/lineupFinderLog';
 import { cleanName, generateColorRampValue, generateMarginalString } from '../../utils/misc';
 import { SHOT_COLS } from '../../utils/teammateShots';
 import { placeholderNote } from '../../nba/data/placeholder';
 import { snapshotDay } from '../../utils/bracketology';
+import { groupWallHref } from '../../utils/seasonWall';
 import { SUM_HOVER, SUM_LABEL, sumNote, sumOfFive } from '../../utils/lineupSum';
+import LineupGrid from './LineupGrid.astro';
+import { groupWith, readGroup } from '../../utils/lineupGroup';
+import { isFeatureEnabled } from '../../utils/features';
 
 interface Props { /** null: the page is Plus's */ data: LineupFinderParams | null; league: BasketballLeague }
 const { data, league } = Astro.props;
@@ -27,8 +31,8 @@ const { season, seasons, current, teams, team, filters, log, roster, picks, wind
 const ratings = data?.ratings, pairs = data?.pairs ?? [], shots = data?.shots ?? null;
 const path = leaguePath(league, '/lineups/find');
 const label = seasonLabelFor(league, season);
-const state = { season: String(season), team: team ? String(team.team_id) : '', players: picks.join(','), opponent: filters.opponent, result: filters.result, venue: filters.venue, games: filters.recent, ...log, with: '' };
-const defaults = { season: String(current), team: '', players: '', opponent: 'all', result: 'all', venue: 'all', games: 'all', ...NO_LOG_FILTERS, with: '' };
+const state = { season: String(season), team: team ? String(team.team_id) : '', players: picks.join(','), opponent: filters.opponent, result: filters.result, venue: filters.venue, games: filters.recent, ...log, with: '', unit: String(board?.size ?? 5) };
+const defaults = { season: String(current), team: '', players: '', opponent: 'all', result: 'all', venue: 'all', games: 'all', ...NO_LOG_FILTERS, with: '', unit: '5' };
 const url = (over: Partial<Record<keyof typeof state, string>>) => carryAdminParams(withParams(path, { ...state, ...over }, defaults).replaceAll('%2C', ','), Astro.url.search);
 const nameOf = new Map(roster.map((p) => [p.id, p.name]));
 const short = shortNames(roster);
@@ -41,7 +45,7 @@ const description = `How any ${LEAGUES[league].name} team did with up to five pl
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title, active: true }];
 const pros = !isNcaaDashboards(league), regulation = regulationFor(league, season);
 const ORDINAL = ['1st', '2nd', '3rd', '4th'];
-const CONTROLS: { key: Exclude<keyof typeof state, 'season' | 'team' | 'players' | 'with'>; label: string; value: string; options: [string, string][] }[] = [
+const CONTROLS: { key: Exclude<keyof typeof state, 'season' | 'team' | 'players' | 'with' | 'unit'>; label: string; value: string; options: [string, string][] }[] = [
     { key: 'opponent', label: 'Opponents', value: filters.opponent, options: OPPONENTS.map((o) => [o, { all: 'All opponents', top: 'Best third', middle: 'Middle third', bottom: 'Worst third' }[o]]) },
     { key: 'result', label: 'Result', value: filters.result, options: RESULTS.map((o) => [o, { all: 'Wins and losses', won: 'Wins', lost: 'Losses' }[o]]) },
     { key: 'venue', label: 'Site', value: filters.venue, options: VENUES.map((o) => [o, { all: 'Home and away', home: 'Home', away: pros ? 'Away' : 'Away or neutral' }[o]]) },
@@ -64,9 +68,16 @@ const HEAD: [string, string][] = [['Min.', 'Minutes'], ['Poss.', "The team's pos
     ['±', 'One standard error of the net rating: about two times in three the true figure is within this much'], ['Adj. net', pros ? 'Net plus the average rating of the teams it came against' : 'Net in games against Division I teams, plus those teams\' average rating']];
 const cells = (l: Line) => [fmtInt(l.minutes), fmtInt(l.poss), rtg(l.off), rtg(l.def), net(l.net), rtg(l.error), net(l.adjusted)];
 const pct = (v: number | null | undefined) => (v == null ? dash : fmtPct(v));
-const picked = new Intl.ListFormat('en').format(picks.map((id) => nameOf.get(id) ?? id));
-const windowNote = !window ? null : window.from > window.to ? `${picked} were never on the team at the same time in ${label}.`
-    : `Only games from ${fmtDate(window.from)} to ${fmtDate(window.to)} count, when ${picked} ${picks.length === 1 ? 'was' : 'were'} on the team.`;
+const wallOn = isFeatureEnabled('bball-season-wall', Astro.locals) && isFeatureEnabled('bball-wall-group', Astro.locals);
+const windowNote = window && togetherNote(window, picks.map((id) => nameOf.get(id) ?? id), label);
+// 'bball-lineup-grid': the group the address asks for, which may never have played
+const group = isFeatureEnabled('bball-lineup-grid', Astro.locals) ? readGroup(picks, Astro.url.searchParams.get('with')) : null;
+const never = group !== null && !!board && picks.length > 0 && !board.combos.some((c) => c.key === group.bits);
+// 'bball-lineup-sizes': groups of the players inside the fives
+const SIZE_LABEL = { 5: 'Lineups of 5', 4: 'Groups of 4', 3: 'Groups of 3', 2: 'Pairs' } as const;
+const sizes = isFeatureEnabled('bball-lineup-sizes', Astro.locals) ? board?.sizes ?? [] : [];
+const size = board?.size ?? 5, listed = size === 5 ? 'lineups' : SIZE_LABEL[size].toLowerCase();
+const sumOn = ratings && size === 5 ? ratings : undefined;
 const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_, i) => key[i] === '1').map(surname).join(', ').replace(/, ([^,]*)$/, ' and $1')}` : 'With none of them');
 ---
 <GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
@@ -94,7 +105,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
     {!team && (<p class="text-muted" id="finder-empty">Pick a team to start.</p>)}
     {team && !board && (<p class="text-muted" id="finder-none">No lineups for {cleanName(team)} in {label}.</p>)}
     {board && (<Fragment>
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="finder-picks">
+      {group ? (<LineupGrid league={league} season={season} team={team!.team_id} roster={roster} short={short} group={group} href={(g) => url({ players: g.players.join(','), with: groupWith(g) })} carry={(href) => carryAdminParams(href, Astro.url.search)} never={never} shots={isFeatureEnabled('bball-lineup-shotchart', Astro.locals)} />) : (<div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="finder-picks">
         {picks.map((id) => (<span class="badge bg-secondary d-inline-flex align-items-center gap-1 fs-6 fw-normal">{nameOf.get(id)} <a class="btn-close btn-close-white" style="font-size: .6em" href={url({ players: picks.filter((p) => p !== id).join(',') })} aria-label={`Remove ${nameOf.get(id)}`} title="Remove"></a></span>))}
         {picks.length < MAX_PICKS && (<Fragment>
           <label class="visually-hidden" for="finder-add">Add a player</label>
@@ -103,7 +114,7 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
             {roster.filter((p) => !picks.includes(p.id)).map((p) => (<option value={url({ players: [...picks, p.id].join(',') })}>{p.name}</option>))}
           </select>
         </Fragment>)}
-      </div>
+      </div>)}
       <p class="text-muted small" id="finder-games">{fmtInt(board.games)} {board.games === 1 ? 'game' : 'games'}{filtered ? ' match' : ''}{filtered && board.games === 1 ? 'es' : ''}.{windowNote && ` ${windowNote}`}</p>
       {inGame && board.combos.length === 0 && (<p class="text-muted" id="finder-no-log">No possessions match these filters.</p>)}
       {board.combos.length > 0 && (
@@ -118,10 +129,10 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
               </tr></thead>
               <tbody>
                 {board.combos.map((c) => (
-                  <tr data-combo={c.key || 'all'} class:list={[picks.length > 0 && c.key === board.open && 'table-active']}>
+                  <tr data-combo={c.key || 'all'} class:list={[picks.length > 0 && !never && c.key === board.open && 'table-active']}>
                     {picks.length ? [...c.key].map((bit) => (<td class:list={['text-center', bit === '0' && 'text-muted']}>{bit === '1' ? 'On' : 'Off'}</td>)) : (<th scope="row" class="fw-normal">All</th>)}
                     {cells(c).map((v) => (<td class="text-center numeral">{v}</td>))}
-                    {picks.length > 0 && (<td><a href={`${url({ with: c.key })}#finder-fives`}>Lineups</a></td>)}
+                    {picks.length > 0 && (<td><a href={`${url({ with: c.key })}#finder-fives`}>Lineups</a>{wallOn && c.key.includes('1') && (<a class="ms-2 text-nowrap" href={carryAdminParams(groupWallHref(league, team!.team_id, season, picks, c.key), Astro.url.search)} data-flag="bball-wall-group">Season wall</a>)}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -171,26 +182,33 @@ const comboLabel = (key: string) => (key.includes('1') ? `With ${picks.filter((_
           <p class="small text-muted">{`The bold figures are each player's own. Pairs under ${fmtInt(GRID_POSS)} possessions have no color.`}</p>
         </section>
       )}
-      {board.fives.length > 0 && (
+      {board.fives.length > 0 && !never && (
         <section id="finder-fives">
-          <h2 class="fs-5">{picks.length ? `${comboLabel(board.open)}: lineups` : 'Lineups'}</h2>
+          <h2 class="fs-5">{picks.length ? `${comboLabel(board.open)}: ${listed}` : size === 5 ? 'Lineups' : SIZE_LABEL[size]}</h2>
+          {sizes.length > 1 && (<div class="mb-2" data-flag="bball-lineup-sizes">
+            <label class="visually-hidden" for="finder-size">Group size</label>
+            <select id="finder-size" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
+              {sizes.map((s) => (<option value={`${url({ unit: String(s), with: picks.length ? board.open : '' })}#finder-fives`} selected={s === size}>{SIZE_LABEL[s]}</option>))}
+            </select>
+          </div>)}
           <div class="table-responsive">
             <table class="table table-sm align-middle table-fix-first-col">
-              <thead><tr><th scope="col">Lineup</th>{HEAD.map(([text, hover]) => (<th scope="col" class="text-center"><abbr title={hover}>{text}</abbr></th>))}{ratings && (<th scope="col" class="text-center" data-flag="bball-lineup-sum"><abbr title={SUM_HOVER}>{SUM_LABEL}</abbr></th>)}</tr></thead>
+              <thead><tr><th scope="col">{size === 5 ? 'Lineup' : 'Group'}</th>{HEAD.map(([text, hover]) => (<th scope="col" class="text-center"><abbr title={hover}>{text}</abbr></th>))}{sumOn && (<th scope="col" class="text-center" data-flag="bball-lineup-sum"><abbr title={SUM_HOVER}>{SUM_LABEL}</abbr></th>)}</tr></thead>
               <tbody>
                 {board.fives.map((f) => (
                   <tr data-five={f.id}>
-                    <th scope="row" class="fw-normal small" style="min-width: 11rem" title={f.players.map((p) => nameOf.get(p)).join(', ')}>{f.players.map(surname).join(', ')}</th>
-                    {cells(f).map((v) => (<td class="text-center numeral">{v}</td>))}{ratings && (<td class="text-center numeral" data-sum>{net(sumOfFive(ratings, f.players))}</td>)}
+                    <th scope="row" class="fw-normal small" style="min-width: 11rem" title={f.players.map((p) => nameOf.get(p)).join(', ')}>{size === 5 ? f.players.map(surname).join(', ') : (<a class="text-reset" href={url({ players: f.players.join(','), with: '', unit: '5' })}>{f.players.map(surname).join(', ')}</a>)}</th>
+                    {cells(f).map((v) => (<td class="text-center numeral">{v}</td>))}{sumOn && (<td class="text-center numeral" data-sum>{net(sumOfFive(sumOn, f.players))}</td>)}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {board.more > 0 && (<p class="small text-muted">{fmtInt(board.more)} more {board.more === 1 ? 'lineup' : 'lineups'} played less.</p>)}
+          {board.more > 0 && (<p class="small text-muted">{fmtInt(board.more)} more {`${size === 5 ? 'lineup' : 'group'}${board.more === 1 ? '' : 's'}`} played less.</p>)}
+          {size !== 5 && (<p class="small text-muted" id="finder-size-note">A group counts whenever all its players are on the floor together, whoever else is, so the groups add up to more than the team.</p>)}
         </section>
       )}
-      <p class="small text-muted mt-3">{`${pros ? 'Regular season' : 'Every game with play-by-play'}${inGame ? '.' : ', every possession counted.'}`} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most fives play too little to judge: read the net with its ±.{ratings && ` ${sumNote(snapshotDay(ratings.asOf), ratings)}`}</p>
+      <p class="small text-muted mt-3">{`${pros ? 'Regular season' : 'Every game with play-by-play'}${inGame ? '.' : ', every possession counted.'}`} Ratings are per 100 possessions. Opponent thirds go by adjusted net rating in {label}. Most {size === 5 ? 'fives' : 'groups'} play too little to judge: read the net with its ±.{sumOn && ` ${sumNote(snapshotDay(sumOn.asOf), sumOn)}`}</p>
       {inGame && (<p class="small text-muted" id="finder-log-note">{logNote}</p>)}
     </Fragment>)}
     </Fragment>)}

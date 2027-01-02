@@ -8,9 +8,10 @@ import { BIN_SIZES, COMPARISONS, rankOptions, SHOT_PARAM, SHOT_VIEW_PARAMS, SHOT
 import { fmtInt, fmtPct } from '../../nba/format';
 import { placeholderNote } from '../../nba/data/placeholder';
 import { MAX_LINEUP_FILTERS, type LineupFilter, type LineupOption, type LineupShotsView } from '../../nba/lineupShots';
+import { groupOfFilters, type LineupGroup } from '../../utils/lineupGroup';
 
-interface Props { view: LineupShotsView; teamName: string; seasonLabel: string; scope: string; basePath: string; params: URLSearchParams }
-const { view, teamName, seasonLabel, scope, basePath, params } = Astro.props;
+interface Props { /** 'bball-lineup-grid': the address of the same group on the lineup finder */ finder?: (group: LineupGroup) => string; view: LineupShotsView; teamName: string; seasonLabel: string; scope: string; basePath: string; params: URLSearchParams }
+const { finder, view, teamName, seasonLabel, scope, basePath, params } = Astro.props;
 const data = view.status === 'ok' ? view.data : null;
 const side = data ? data.side : (view as { side: 'offense' | 'defense' }).side;
 // the page's other parameters (season, roster sort) ride along; the form's own five are rebuilt
@@ -100,7 +101,7 @@ const clearHref = `${basePath}${clearQuery ? `?${clearQuery}` : ''}#lineup-shots
         });
       });
     </script>
-    <p class="small mb-2" id="lineup-shots-line"><span class="fw-semibold">{lineups}:</span> {fmtInt(data.line.makes)}/{fmtInt(data.line.attempts)} FG, {fmtPct(data.line.fgPct)} FG%, {fmtPct(data.line.efgPct)} eFG% <span class="text-muted">({fmtInt(data.line.attempts)} of {fmtInt(data.total)} {side === 'offense' ? 'team' : 'opponent'} shots{data.unknown > 0 ? `; ${fmtInt(data.unknown)} without a known lineup left out` : ''})</span></p>
+    <p class="small mb-2" id="lineup-shots-line"><span class="fw-semibold">{lineups}:</span> {fmtInt(data.line.makes)}/{fmtInt(data.line.attempts)} FG, {fmtPct(data.line.fgPct)} FG%, {fmtPct(data.line.efgPct)} eFG% <span class="text-muted">({fmtInt(data.line.attempts)} of {fmtInt(data.total)} {side === 'offense' ? 'team' : 'opponent'} shots{data.unknown > 0 ? `; ${fmtInt(data.unknown)} without a known lineup left out` : ''})</span>{finder && data.filters.length > 0 && (<a class="d-block" id="lineup-shots-finder" data-flag="bball-lineup-grid" href={finder(groupOfFilters(data.filters))}>The team's ratings with this group</a>)}</p>
     {data.unlocated && (<p class="small text-muted">{placeholderNote(data.unlocated.count, data.unlocated.total, 'season')}</p>)}
     {data.hex
       ? (<div id="lineup-shots-chart" style="max-width: 640px">{show ? (<ShotViewChart client:load hex={data.hex} {...(views?.dots ? { dots: views.dots } : {})} show={show} title={`${subject}, ${seasonLabel} (${lineups})`} />) : (<HexShotChart client:load data={data.hex} title={`${subject}, ${seasonLabel} (${lineups})`} />)}</div>)

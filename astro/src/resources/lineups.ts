@@ -10,12 +10,10 @@
 import { retrieveRows } from './sdv';
 import { isNcaaDashboards } from '../basketball/dashboards';
 import type { BasketballLeague } from '../utils/league';
+import type { UnitSize } from '../utils/unitSizes';
 
 /** lineup_seasons is rebuilt with the season products (once a day): the season pages' window. */
 const TTL = 6 * 60 * 60;
-
-export const UNIT_SIZES = [5, 3, 2] as const;
-export type UnitSize = (typeof UNIT_SIZES)[number];
 
 /**
  * The tab's gate select (?min=): a unit is listed with at least that many offensive possessions (the API filters
@@ -114,6 +112,29 @@ export async function hasFactorPoints(league: BasketballLeague, season: number):
         return false;
     }
 }
+
+/**
+ * 'bball-lineup-sizes': whether the season's lineup_seasons has four-man units (sportsdataverse-py #2409, after sdv-db's season-products reload).
+ * Null when the read failed: the size is not offered, and the caller doesn't let the page be cached without it.
+ */
+export async function hasFours(league: BasketballLeague, season: number): Promise<boolean | null> {
+    try {
+        return (await retrieveRows<Record<string, unknown>>(league, 'lineup_seasons', { season: String(season), n_players: '4', select: 'n_players', limit: '1' }, TTL, true)).length > 0;
+    } catch (e) {
+        console.error(`ERROR while asking for the ${league} ${season} four-man units: ${e}`);
+        return null;
+    }
+}
+
+/** Most of the league's units behind a team's bubbles ('bball-lineup-axes'), by possessions. */
+export const LEAGUE_UNIT_LIMIT = 600;
+
+/** The league's most used units of one size over the same gate, two stats each ('bball-lineup-axes'): one read for all its teams. Strict. */
+export async function retrieveLeagueUnits(league: BasketballLeague, season: number, size: UnitSize, gate: Gate, stats: readonly string[]): Promise<LeagueUnit[]> {
+    const select = [...new Set(['team_id', 'poss', ...[...stats].sort()])].join(',');
+    return retrieveRows<LeagueUnit>(league, 'lineup_seasons', { season: String(season), n_players: String(size), ...gateQuery(gate), order: '-poss', select, limit: String(LEAGUE_UNIT_LIMIT) }, TTL, true);
+}
+export type LeagueUnit = { team_id: number | string } & Record<string, number | string | null>;
 
 /** One unit size of one team-season, most possessions first, over the gate; college adds its players' names and ESPN ids. */
 export async function retrieveLineups(league: BasketballLeague, season: number, teamId: number, size: UnitSize, gate: Gate = DEFAULT_GATE[league], points = false): Promise<LineupReads> {

@@ -3017,9 +3017,29 @@ Every team's 2025-26 rows in the `all`, `play_type` and `chance` families: sport
 published possessions and play-by-play, run 2026-12-28, with the shots, free throws and turnovers of each split. They are the
 functions sdv-db's `situational_team` is built with. Rows are arrays in the order of `columns`; no edits.
 
-**Used by:** `test/teamPanels.test.ts` (ACC-2026-0505).
+**Used by:** `test/teamPanels.test.ts` (ACC-2026-0505), `test/garbageFree.test.ts`.
 
 **To regenerate:** run the two functions in an sdv-py checkout, keep the three families and the listed columns.
+
+## `passing-networks-2026.json.gz`
+Every assisted basket and block behind `/<league>/teams/networks` (`'bball-networks'`) for two teams of 2025-26, as `{nba, mbb}`, no edits, from the public releases on
+2026-12-31: Oklahoma City (ESPN 25; 97 games, playoffs included; 2,498 assisted baskets, 938 blocks by either side) and Duke (ESPN 150; 38 games, 610 and 247).
+`schedule` is `espn_nba_schedules/nba_schedule_2026` and `espn_mens_college_basketball_schedules/mbb_schedule_2026` in the columns the page filters on; `assists` and `blocks`
+(`columns` once, then `rows`) are `espn_nba_pbp/play_by_play_2026` and `espn_mens_college_basketball_pbp/play_by_play_2026` with a passer or a blocker named, in the columns
+`resources/passingNetwork.ts` selects; `nba.crosswalk` is `nba_crosswalk`'s ESPN and stats ids of the players who took a shot for Oklahoma City.
+
+**Used by:** `test/passingNetwork.test.ts`.
+
+**To regenerate:** the same releases and filters.
+
+## `garbage-teams-2026.json.gz`
+Every team's 2025-26 rows in the `garbage` family (`garbage_time` and `not_garbage_time`): sportsdataverse-py main 1b62c0d3's `nba_situational_team(2026)` (30 teams, 60 rows) and
+`mbb_situational_team(2026)` (365 teams, 730 rows) over the published possessions and play-by-play, run 2026-12-31, in the columns of `situations-league-2026.json.gz`, whose
+`all` rows they add up to. No edits.
+
+**Used by:** `test/garbageFree.test.ts`.
+
+**To regenerate:** run the two functions in an sdv-py checkout and keep the family and the listed columns.
 
 ## `hub-trending.json.gz`
 The league hub's last seven days (ACC-2026-0510), built 2026-12-24 with sportsdataverse-py main 791c982a over published data; no edits.
@@ -3106,6 +3126,15 @@ three seasons, and all three within two years of his age, worked out in polars a
 
 **Used by:** `test/playerRoles.test.ts`.
 
+## `team-insights-mbb-2026.json.gz`
+Texas's 36 games of 2025-26 (ESPN 251) for the neutral-court results, most needed players and usual gaps (ACC-2026-0724), from the
+`espn_mbb_schedules`, `espn_mbb_team_boxscores` and `mbb_team_adjustment_ledger` releases, 2026 files, read 2027-01-01: `schedule` (the page's
+columns and `attendance`), `gameRates` (the ledger's possessions and the four factors), `opponents` (the other side's factors), `strength` (every
+Division I team's `adj_em`, the number `team_strength` serves as `adj_net_rtg`) and `expected` (each game's margin, and the margin without the home
+edge, from `court_games` and `crowd_term` of sportsdataverse-py's `tools/models/mbb_team_insights/study.py`).
+
+**Used by:** `test/teamInsights.test.ts`, `test/mbb/rosterAndRanksRoutes.test.ts`.
+
 ## `win-profile-opponents-nba-2026.json.gz` and `impact-factors-nba-2026.json.gz`
 Real release data, no edits.
 - `win-profile-opponents-nba-2026.json.gz` (ACC-2026-0516): the opponent's four factors in each of the Nets' 82 games of
@@ -3129,6 +3158,11 @@ The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, bu
   which the finder's sums are checked against.
   The opponent and the result were added from the same release for the rotation page's shifts.
 - `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
+
+## `lineup-sizes-2026.json.gz`
+The 4-, 3- and 2-man units of the same two team-seasons (Boston 1610612738, Duke 150), 2025-26, which the finder's groups are checked against: `nba_lineup_seasons(2026)`
+and `mbb_lineup_seasons(2026)` of sportsdataverse-py PR 2409 (commit bc334cf0) over the public release files, read 2027-01-02, no edits. `rows` = every unit (the
+columns in `cols`); `used` = the team's `game_lineups_used` rows of the same day, which those units count (the releases were corrected after `lineup-finder.json.gz`); `fours` = the team's 25 most used four-man units, every column but the season.
 
 ## `projected-box.json.gz`
 The reads behind `/nba/projections` (`'bball-projected-box'`), 2026-27, built 2026-12-25 with sportsdataverse-py PR 1994 and sdv-db PR 473, no edits.
@@ -3169,6 +3203,15 @@ Added 2026-12-25, from the same releases:
 - `league`: every regular's `advanced` and `impact` rows the closest careers are picked from.
 - `oracle`: games missed, rolling averages and closest careers, worked out in polars apart from the page's code.
 - `mbb`: two college players' `player_season_box_rates` and `player_value` rows.
+
+**Used by:** `test/careerChart.test.ts`.
+
+## `nba-bpm-by-age.json.gz`
+Every NBA regular season of 250 minutes or more, 1996-97 to 2025-26, as `{age: [BPM, ...]}`, lowest first: 11,600 or so player-seasons, cut 2027-01-02 from the
+public `nba_stats_player_season_stats` and `nba_player_impact` release files, BPM to two places, nothing else edited. The minutes are the season totals
+table's; `static/nba-age-norms.json`, which it checks, is built from the per-game table (python/tools/build_nba_age_norms.py).
+
+**Used by:** `test/careerChart.test.ts`.
 
 ## `team-history-bos.json`
 Boston's row in every `nba_stats_team_strength` release file, 1996-97 to 2026-27, cut 2026-12-24: the season, the id and six numbers with their ranks, no edits.
@@ -3216,6 +3259,27 @@ divisions' playoffs) with the columns /playoff/history reads, captured 2026-12-2
 San Francisco, the Chargers and Carolina from 2023, Houston's first season, 2002, which has nothing before it, and two units with weeks nobody
 is named for, the 2022 Colts offense and the 2023 Bears defense. The table is rebuilt after each season, so the tests work from the rows and
 pin only names, weeks and shares. Part of the names come from Wikipedia (CC BY-SA).
+
+### `weekly-tendencies-2025.json.gz`
+Every row of the 2025 team game logs: `cfb` (1,912 rows, `cfb.adv_team_gamelog`), `nfl` (570, `nfl.adv_team`), and the NFL's 2014 postseason
+(`nfl2014`), which has a Pro Bowl; cut to the columns `retrieveTendencyGames` selects. `cfbTeams` is `team_id`, `pos_team` and `conference` of 2025's
+136 `team_summaries` rows; `cfbSeason` and `nflSeason` are each team's games, plays and pass rate, both sides, from `team_tendencies`, which is
+counted from the plays and so checks the logs. Decimals to six places, nothing else changed.
+
+**Provenance (2027-01-02):** sportsdataverse/sportsdataverse-data releases `espn_cfb_adv_team_gamelog`, `espn_nfl_adv_team`, `espn_cfb_team_summaries`,
+`espn_cfb_team_tendencies` and `espn_nfl_team_tendencies`.
+
+**Used by:** `test/weeklyTendencies.test.ts`.
+
+### `coach-hot-seat.json.gz`
+Every game of eight FBS teams, 2004 to 2026 (2,333 team-games: Florida, LSU, Louisiana, Mississippi State, Nebraska, Tennessee, Texas and UCF, picked
+because their coaches moved between them), as `coachGames()` returns them from the real `head_coach_stints`, `schedule`, `team_talent` and
+`team_summaries` rows of January 1, 2027: season, date, bowl, coach, interim, team, won and the model's chance. `expected` is
+`python/tools/fit_coach_hot_seat.py games.json --check out.json` on the same games: each coach's five parts, chance and outcome.
+
+**Used by:** `test/coachHotSeat.test.ts`.
+
+**To regenerate:** the script's docstring says how its games file is made; filter it to those teams, run `--check`, and gzip `{columns, games, expected}`.
 
 ### `cfb-head-coaches.json`
 
@@ -3280,6 +3344,20 @@ feed `cfb.matchup_line` (only the columns /battles reads: no betting line, weath
 team games of 2023 to 2026, FCS opponents included). Game 401640992 of 2024 was never played and four bowls of 2026 were still to come.
 `oracle` is a second calculation of every chance, result and season record: each game is joined to all of its teams' earlier games at once with
 polars and scored with numpy from the weights in `src/static/unit-battles-model.json`, where the site walks the season in order.
+
+### `cfb-availability.json.gz`
+
+For `test/cfbAvailability.test.ts`. What the public report pages behind https://app.hdintelligence.com answered on 2026-12-30 (`get-archive-public`
+and `get-publish-public`, one pair a publisher), cut to the playoff, Week 10 of every conference, the ACC's Week 9, the SEC's Week 2 and the MAC's bowls: 1,307 archive
+rows and four posted playoff games, with the MAC's pending report of 2026-12-31. `schedule` is the 946 rows of 2026 with an FBS team from the Data API's
+`schedule` table, the columns the page reads.
+
+**No player in it is real.** Every name and jersey number is made up, the same one wherever a player appears, and the statuses were shuffled among
+the players of a publisher's day who were on the same reports, as were the posted positions, so no row says how a student was listed. Teams, games,
+dates, times and the shape of every answer are as captured. Logos and colors were dropped, and so were all but three of each posted team's players
+who were simply available. Never add a real name, number or status here: the repository is public.
+
+**To regenerate:** ask the same routes again and replace the players the same way before anything is written inside the repository.
 
 ### `cfb-betting-lines.json.gz`
 
@@ -3506,7 +3584,7 @@ offensive possessions): sportsdataverse-py's `nba_lineup_seasons(2026, league_id
 release files on 2026-12-25, with the columns of the board's captures and floats rounded to four places. Unlike the November
 captures, the ranks are the ones since sportsdataverse-py's rating gates: no NBA five has one and 11 WNBA fives do.
 
-**Used by:** `test/leaderboardsV2.test.ts`.
+**Used by:** `test/leaderboardsV2.test.ts`, `test/lineupBubbles.test.ts` (the league behind a team's bubbles).
 
 **To regenerate:** rerun the two calls, keep `n_players == 5` and `poss >= 150` (WNBA 75), sort by `poss` descending, and gzip
 `{nba, wnba, source}`.
@@ -3548,7 +3626,14 @@ Who was on the floor in five finals (ACC-2026-0227, `utils/minutesBox.ts`), by E
 clock out]` from the public `nba_game_stints` / `wnba_game_stints` releases, matched to ESPN's players by the `nba_crosswalk` / `wnba_crosswalk` ones, read on
 2026-12-26. `second` (the WNBA games) is each play's `athlete_id_2` from `espn_wnba_pbp`: the committed `wnba/game_*_api.json` captures were read without it.
 
-**Used by:** `test/minutesBox.test.ts`.
+**Used by:** `test/minutesBox.test.ts`, `test/gameStretch.test.ts`.
+
+## `season-wall-2026.json.gz`
+The games the season wall is checked on (ACC-2026-0715, `utils/seasonWall.ts`): `nba` (1,239 rows) and `wnba` (333) are the 2026 seasons of the public
+`espn_nba_schedules` and `espn_wnba_schedules` releases, cut to the columns the page reads, and `crosswalk` (93) the ESPN and stats.nba.com game ids of Boston's
+season from `nba_crosswalk`, read on 2027-01-01. No other edits.
+
+**Used by:** `test/seasonWall.test.ts`.
 
 ## `past-ratings.json.gz`
 The daily ratings on real rating dates (ACC-2026-0426, `resources/currentImpact.ts`), from the public `nba_current_impact`, `wnba_current_impact`,
@@ -3607,3 +3692,14 @@ column, so `neutralSite` is null there.
 
 **To regenerate:** send `PLAY_FINDER_DOCUMENT` (`src/features/playFinder/data.ts`) for CFB 2025 team 61 and NFL 2025 team 9, and keep
 games 401752705, 401777351, 401769073, 401772613 and 401772981. The test pins counts of these rows.
+
+## `nhl/`
+Rows of seven files we publish on `sportsdataverse/sportsdataverse-data`, 2026-27 season (`_2027`): `nhl_skater_war`, `nhl_skater_rapm`,
+`nhl_goalie_gsax`, `rosters`, `nhl_team_ratings`, `nhl_schedule` and `nhl_game_predictions`.
+
+**Provenance (2026-12-31):** the released CSVs as downloaded that day. Whole rows, no hand edits: only rows were dropped, and columns the pages
+don't read were dropped from the schedule. The team ratings keep every team on three days, one of them after the last game counted.
+
+**Used by:** `test/hockey/data.test.ts` and `test/hockey/pages.render.test.ts`.
+
+**To regenerate:** download the same assets and keep the same players, days and games; the tests pin some of them.

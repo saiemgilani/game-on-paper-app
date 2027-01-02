@@ -255,6 +255,8 @@ const handleRequest = (async (context, next) => {
       previewRewrite = '/404';
     }
   }
+  // The NHL pages stand outside the League type (they read release files, not a league's processor and API), so their prefix has its own line.
+  if (/^\/nhl(\/|$)/.test(effectivePath) && !isFeatureEnabled('nhl', context.locals)) previewRewrite = '/404';
   // A league's copy of a page the site shares (/nfl/pricing; utils/sitePages.ts) answers to that page's gates below.
   // A basketball league's copies also wait on 'bball-site-pages', the NFL's /pricing on 'nfl-site-pricing'.
   const siteCopy = sitePageCopy(effectivePath);

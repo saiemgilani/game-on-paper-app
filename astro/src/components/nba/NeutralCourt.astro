@@ -1,0 +1,48 @@
+---
+// src/components/nba/NeutralCourt.astro
+// ACC-2026-0724, behind 'bball-neutral-results': a men's college team's record and margin as if every game were on a neutral
+// court, and the games with another winner there (utils/neutralCourt.ts). `data` null: the schedule's read failed; 'none': no game yet.
+import { DateTime } from 'luxon';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { fmtDate, fmtInt } from '../../nba/format';
+import { gameHref, teamHrefFromEspn } from '../../nba/links';
+import { record } from '../../utils/bracketology';
+import { signed } from '../../utils/headCoaches';
+import type { NeutralResults } from '../../utils/neutralCourt';
+
+interface Props { data: NeutralResults | 'none' | null; season: number; teamName: string }
+const { data, season, teamName } = Astro.props;
+const cfg = basketball(Astro.locals.league), { league } = cfg;
+const label = seasonLabelFor(league, season);
+// the day of the tip where the league keeps its scoreboard, as in the schedule (TeamSeasonBlock.astro)
+const day = (iso: string) => fmtDate(DateTime.fromISO(iso, { zone: 'utc' }).setZone(cfg.scoreboardTimeZone).toISODate() ?? iso.slice(0, 10));
+// 2020-21 had no crowds to count
+const crowds = season !== 2021;
+const points = (v: number) => { const t = Math.abs(v).toFixed(1); return t === '0.0' ? 'less than 0.1 points' : t === '1.0' ? '1.0 point' : `${t} points`; };
+---
+<section id="neutral-court" aria-label={`${label} results on a neutral court`} class="mb-4" data-flag="bball-neutral-results">
+  <h2 class="h5">If every game were on a neutral court</h2>
+  {data === null ? (<p class="text-muted">The {label} schedule is temporarily unavailable.</p>) : data === 'none' ? (<p class="text-muted">{teamName} have no finished game in {label} yet.</p>) : data.lines.length === 0 ? (<p class="text-muted">{data.left === 1 ? 'The one finished game' : `None of the ${data.left} finished games`} of {teamName} in {label} has {data.left === 1 ? 'no ' : ''}play-by-play yet, so the home court can't be taken out.</p>) : (<Fragment>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-2" id="neutral-court-table">
+      <caption class="visually-hidden">{teamName}, {label}: record and average margin, as played and as if on a neutral court</caption>
+      <thead>
+        <tr><td></td><th scope="colgroup" colspan="2" class="text-center">As played</th><th scope="colgroup" colspan="2" class="text-center">Neutral court</th></tr>
+        <tr><th scope="col">Games</th>{[0, 1].map(() => (<Fragment><th scope="col" class="text-end">Record</th><th scope="col" class="text-end"><abbr title="Average points won or lost by">Margin</abbr></th></Fragment>))}</tr>
+      </thead>
+      <tbody>{data.lines.map((l) => (
+        <tr data-line={l.key} class:list={[l.key === 'all' && 'fw-bold']}>
+          <th scope="row" class:list={[l.key !== 'all' && 'fw-normal']}>{l.label}</th>
+          <td class="numeral text-end text-nowrap">{record(l.wins, l.losses)}</td><td class="numeral text-end">{signed(l.margin)}</td>
+          <td class="numeral text-end text-nowrap">{record(l.neutralWins, l.neutralLosses)}</td><td class="numeral text-end">{signed(l.neutralMargin)}</td>
+        </tr>))}</tbody>
+    </table>
+  </div>
+  {data.decided.length > 0 ? (<Fragment>
+    <h3 class="h6">Games the home court decided</h3>
+    <ul class="mb-2 ps-3" id="neutral-court-decided">{data.decided.map(({ game, margin, neutral, attendance }) => { const opp = teamHrefFromEspn({ id: game.oppId }, league, season), Tag = opp ? 'a' : 'span'; return (
+      <li><span class="text-muted">{day(game.date)}</span> <a href={gameHref(league, game.gameId)} class="numeral">{margin > 0 ? 'Won' : 'Lost'} {game.teamScore}-{game.oppScore}</a> {game.venue === 'home' ? 'against' : 'at'} <Tag href={opp ?? undefined}>{game.oppName}</Tag>{crowds && attendance ? ` before ${fmtInt(attendance)}` : ''}: a {neutral > 0 ? 'win' : 'loss'} by {points(neutral)} on a neutral court</li>); })}</ul></Fragment>)
+    : (<p class="mb-2" id="neutral-court-decided">No game had another winner on a neutral court.</p>)}
+  <p class="small text-muted mb-0">{crowds ? 'Home court is worth about 3 points a game in Division I, a little more before a big crowd: 2.5 with 1,000 people, 4 with 15,000.' : 'Home court was worth about 2 points a game in 2020-21, without crowds.'} We take it out of each margin, so close games can change hands.{data.left > 0 && ` ${data.left} ${data.left === 1 ? 'game' : 'games'} without play-by-play ${data.left === 1 ? 'is' : 'are'} left out.`}</p>
+  </Fragment>)}
+</section>

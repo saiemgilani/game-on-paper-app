@@ -1,0 +1,16 @@
+---
+// src/pages/nba/players/minutes.astro: every NBA player's projected minutes in the next game, behind 'bball-league-minutes'
+import LeagueMinutes from '../../../components/nba/LeagueMinutes.astro';
+import { unavailable } from '../../../routes/basketball/cache';
+import { prepareLeagueMinutes } from '../../../routes/basketball/leagueMinutes';
+
+const r = await prepareLeagueMinutes(Astro);
+if ('unavailable' in r) {
+    return unavailable('nba', 'The projected minutes are temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<LeagueMinutes data={'locked' in r ? 'locked' : 'none' in r ? 'none' : r} />

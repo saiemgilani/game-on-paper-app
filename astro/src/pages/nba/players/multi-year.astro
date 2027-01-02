@@ -1,0 +1,12 @@
+---
+// src/pages/nba/players/multi-year.astro: each player's plus-minus over several seasons at once, behind 'bball-multi-year-impact'
+import MultiYear from '../../../components/nba/MultiYear.astro';
+import { prepareMultiYear } from '../../../routes/basketball/savedBoards';
+
+const r = await prepareMultiYear(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<MultiYear data={'locked' in r ? 'locked' : r} />

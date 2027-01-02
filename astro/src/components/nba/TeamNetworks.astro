@@ -1,0 +1,113 @@
+---
+// src/components/nba/TeamNetworks.astro
+// /<league>/teams/networks (behind 'bball-networks'): who sets up whom, and who blocks whom. A grid of the rotation, passers down and scorers
+// across, a square a pair, bluer the more baskets; every pair under it; then the blocks, both ways. The counts are utils/passingNetwork.ts.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import { seasonLabelFor } from '../../basketball/config';
+import { fmtInt, fmtPct } from '../../nba/format';
+import { playerHref, seasonQuery, teamHref, withParams } from '../../nba/links';
+import type { NetworksParams } from '../../routes/basketball/networks';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { shortName } from '../../utils/impactBox';
+import { LEAGUES, leaguePath, PRO_LEAGUES } from '../../utils/league';
+import { shortNames } from '../../utils/lineupFinder';
+import { cleanName } from '../../utils/misc';
+import { blockLines, GRID_PLAYERS, type BlockLine, type NetworkGames, type Pair, type Person } from '../../utils/passingNetwork';
+
+interface Props { data: NetworksParams }
+const { league, seasons, season, current, teams, team, games, sets, network, made, pages } = Astro.props.data;
+const path = leaguePath(league, '/teams/networks'), label = seasonLabelFor(league, season), q = seasonQuery(season, current);
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const state = { team: team ? String(team.team_id) : '', season: String(season), games: games as string };
+const url = (over: Partial<typeof state>) => carry(withParams(path, { ...state, ...over }, { team: '', season: String(current), games: sets[0] ?? games }));
+const title = team ? `${cleanName(team)}, who sets up whom` : 'Who Sets Up Whom';
+const description = team ? `Every ${cleanName(team)} assist by passer and scorer, and every block by blocker and shooter, ${label}.` : `Every assist by passer and scorer, and every block by blocker and shooter, for any ${LEAGUES[league].name} team.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Teams', url: leaguePath(league, '/teams'), active: false }, { title: 'Who sets up whom', active: true }];
+const SETS: Record<NetworkGames, string> = { regular: 'Regular season', playoffs: 'Playoffs', all: 'All games' };
+/** Pairs in the table before the rest fold away. */
+const SHOWN = 15;
+const pageOf = (p: Person) => { const id = pages.get(p.id); return id ? carry(playerHref(Number(id), q, league)) : undefined; };
+const grid = network?.people.slice(0, GRID_PLAYERS) ?? [], labels = shortNames(grid);
+const byPair = new Map((network?.pairs ?? []).map((p) => [`${p.from.id}:${p.to.id}`, p]));
+const most = Math.max(1, ...grid.flatMap((a) => grid.map((b) => byPair.get(`${a.id}:${b.id}`)?.n ?? 0)));
+const cell = (from: Person, to: Person) => { const n = byPair.get(`${from.id}:${to.id}`)?.n ?? 0; return { n, shade: n ? (0.05 + 0.55 * (n / most)).toFixed(2) : '0.03', title: `${from.name} to ${to.name}: ${n}` }; };
+const groups: { rows: Pair[]; rest: boolean }[] = network ? [{ rows: network.pairs.slice(0, SHOWN), rest: false }, { rows: network.pairs.slice(SHOWN), rest: true }].filter((g) => g.rows.length > 0) : [];
+const blockTables: { id: string; heading: string; who: string; count: string; hover: string; most: string; lines: BlockLine[] }[] = network ? [
+    { id: 'networks-blocks', heading: 'Blocks', who: 'Blocker', count: 'BLK', hover: 'Blocks', most: 'Blocked most', lines: blockLines(network.blocks) },
+    { id: 'networks-blocked', heading: 'Shots blocked', who: 'Shooter', count: 'BLKA', hover: 'Shots blocked by an opponent', most: 'Blocked most by', lines: blockLines(network.blocked) },
+].filter((t) => t.lines.length > 0) : [];
+/** The three most frequent names on the other side. */
+const others = (l: BlockLine) => l.others.slice(0, 3).map((o) => `${shortName(o.person.name)} ${o.n}`).join(', ');
+---
+<GenericPage title={`${title} | ${LEAGUES[league].name} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="networks" data-flag="bball-networks">
+    <h1 class="fs-3">{title}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <label class="visually-hidden" for="networks-team">Team</label>
+      <select id="networks-team" class="form-select w-auto mw-100" onchange={SELECT_NAV}>
+        {!team && (<option value={url({})} selected>Pick a team</option>)}
+        {teams.map((t) => (<option value={url({ team: String(t.team_id) })} selected={t.team_id === team?.team_id}>{cleanName(t)}</option>))}
+      </select>
+      <label class="visually-hidden" for="networks-season">Season</label>
+      <select id="networks-season" class="form-select w-auto" onchange={SELECT_NAV}>{[...seasons].reverse().map((s) => (<option value={url({ season: String(s), games: sets[0] ?? games })} selected={s === season}>{seasonLabelFor(league, s)}</option>))}</select>
+      {sets.length > 1 && (<Fragment>
+        <label class="visually-hidden" for="networks-games">Games</label>
+        <select id="networks-games" class="form-select w-auto" onchange={SELECT_NAV}>{sets.map((s) => (<option value={url({ games: s })} selected={s === games}>{SETS[s]}</option>))}</select>
+      </Fragment>)}
+      {team && (<a href={carry(teamHref(team.team_id, q, league))}>Team page &rarr;</a>)}
+    </div>
+    {!network ? (<p class="text-muted" id="networks-pick">Pick a team to start.</p>) : !network.assists ? (<p class="text-muted" id="networks-none">The play-by-play names no passers for {cleanName(team!)} in {label}.</p>) : (<Fragment>
+      <h2 class="h5">Assists</h2>
+      <div class="table-responsive">
+        <table class="table table-sm table-borderless align-middle table-fix-first-col w-auto mb-2" id="networks-grid" aria-label="Assists by passer and scorer">
+          <thead><tr><td></td>{grid.map((p) => (<th scope="col" class="fw-normal text-nowrap align-bottom small"><span style="writing-mode: vertical-rl; transform: rotate(180deg)">{labels.get(p.id)}</span></th>))}<th scope="col" class="text-end align-bottom"><abbr title="Assists on every teammate's baskets">AST</abbr></th></tr></thead>
+          <tbody>
+            {grid.map((a) => (
+              <tr data-passer={a.id}>
+                <th scope="row" class="fw-normal text-nowrap">{pageOf(a) ? (<a href={pageOf(a)}>{labels.get(a.id)}</a>) : labels.get(a.id)}</th>
+                {grid.map((b) => { if (a.id === b.id) return (<td class="table-active"></td>); const c = cell(a, b); return (<td class="text-center p-0"><svg width="32" height="32" role="img" aria-label={c.title} class="d-block"><title>{c.title}</title><rect width="31" height="31" fill="var(--bs-blue)" fill-opacity={c.shade} /><text x="15.5" y="20" text-anchor="middle" font-size="12" fill="currentColor">{c.n || ''}</text></svg></td>); })}
+                <td class="text-end numeral">{fmtInt(a.given)}</td>
+              </tr>))}
+          </tbody>
+          <tfoot><tr><th scope="row" class="fw-normal"><abbr title="Baskets off a teammate's pass">Assisted</abbr></th>{grid.map((p) => (<td class="text-center numeral">{fmtInt(p.taken)}</td>))}<td></td></tr></tfoot>
+        </table>
+      </div>
+      <p class="small text-muted">Passers down, scorers across.{network.people.length > GRID_PLAYERS && ` The ${GRID_PLAYERS} players with the most assists and assisted baskets.`}</p>
+      {groups.map((g) => { const table = (
+        <div class="table-responsive">
+          <table class="table table-sm align-middle table-fix-first-col mb-2" id={g.rest ? 'networks-more' : 'networks-pairs'}>
+            <thead><tr>
+              <th scope="col">Passer</th><th scope="col">Scorer</th><th scope="col" class="text-center"><abbr title="Assists">AST</abbr></th><th scope="col" class="text-center"><abbr title="Share of the team's assists">Share</abbr></th>
+              <th scope="col" class="text-center"><abbr title="Points on the assisted baskets">PTS</abbr></th><th scope="col" class="text-center"><abbr title="Assisted layups, dunks, tips and putbacks">Rim</abbr></th><th scope="col" class="text-center"><abbr title="Assisted three-pointers">3PM</abbr></th>
+            </tr></thead>
+            <tbody>{g.rows.map((p) => (
+              <tr data-pair={`${p.from.id}-${p.to.id}`}>
+                <th scope="row" class="fw-normal text-nowrap">{p.from.name}</th><td class="text-nowrap">{p.to.name}</td>
+                <td class="text-center numeral">{fmtInt(p.n)}</td><td class="text-center numeral">{fmtPct(p.n / network.assists)}</td><td class="text-center numeral">{fmtInt(p.pts)}</td><td class="text-center numeral">{fmtInt(p.rim)}</td><td class="text-center numeral">{fmtInt(p.threes)}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>); return g.rest ? (<details class="mb-2"><summary>{`${fmtInt(g.rows.length)} more pairs`}</summary>{table}</details>) : table; })}
+      <p class="small text-muted">{`${fmtInt(network.assists)} assists in ${fmtInt(network.games)} games.`}{PRO_LEAGUES.includes(league) && games === 'regular' && ' Play-in games are left out.'} Counted from ESPN's play-by-play, which can differ from the box score by a few.</p>
+      {!made && (<p class="small text-muted" id="networks-no-blocks">The blocks by {cleanName(team!)} are not available right now.</p>)}
+      {blockTables.length > 0 && (
+        <div class="row">
+          {blockTables.map((t) => (
+            <section class="col-12 col-xl-6 mb-3" id={t.id}>
+              <h2 class="h5">{t.heading}</h2>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle table-fix-first-col mb-2">
+                  <thead><tr><th scope="col">{t.who}</th><th scope="col" class="text-center"><abbr title={t.hover}>{t.count}</abbr></th><th scope="col" class="text-center"><abbr title="Layups, dunks, tips and putbacks">Rim</abbr></th><th scope="col">{t.most}</th></tr></thead>
+                  <tbody>{t.lines.map((l) => (
+                    <tr data-player={l.player.id}>
+                      <th scope="row" class="fw-normal text-nowrap">{pageOf(l.player) ? (<a href={pageOf(l.player)}>{l.player.name}</a>) : l.player.name}</th>
+                      <td class="text-center numeral">{fmtInt(l.n)}</td><td class="text-center numeral">{fmtInt(l.rim)}</td><td>{others(l)}</td>
+                    </tr>))}</tbody>
+                </table>
+              </div>
+            </section>))}
+        </div>)}
+    </Fragment>)}
+  </div>
+</GenericPage>

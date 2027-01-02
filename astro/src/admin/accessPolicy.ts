@@ -221,7 +221,8 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
     if (isNbaTeamCapPath(path) && !plus) return result('Teaser', 'Subscription required for cap data');
     if (isNbaTeamCapPath(path) || (plusOn && isTeamLeadersPath(path, live)) || (isPlusLaunched(flags) && (isBasketballPath(path) || isPlusPlayerPath(path, live)))) locals.plus = plus;
     if (/^\/nfl\/players\/\d+$/.test(path)) {
-        return result('Open', live('nfl-player-war') ? 'NFL WAR included when populated' : 'NFL WAR disabled');
+        if (!live('nfl-player-war')) return result('Open', 'NFL WAR disabled');
+        return result('Open', playerSectionLocked(locals) ? 'NFL WAR requires Plus' : 'NFL WAR included when populated');
     }
     // Value gates one section. Readers still get the free player page.
     if (/^\/players\/\d+$/.test(path)) {

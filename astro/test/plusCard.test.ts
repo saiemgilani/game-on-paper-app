@@ -43,7 +43,7 @@ const FOOTBALL_PART_PAGES: Record<string, string[]> = {
     'cfb-portal-totals': ['/portal'], 'cfb-transfer-classes': ['/transfers'], 'cfb-roster-continuity': ['/continuity'], 'cfb-roster-board': ['/rosters'], 'cfb-team-pulse': ['/team/61'],
     'cfb-coach-wins': ['/head-coaches'],
     // Plus whole (utils/plus.ts isPlusBoardView)
-    'cfb-coach-records': ['/head-coaches/records', '/head-coaches/kirby-smart'], 'cfb-coach-recent': ['/head-coaches/recent'], 'cfb-coach-compare': ['/head-coaches/compare'],
+    'cfb-coach-records': ['/head-coaches/records', '/head-coaches/kirby-smart'], 'cfb-coach-recent': ['/head-coaches/recent'], 'cfb-coach-hot-seat': ['/head-coaches/hot-seat'], 'cfb-coach-compare': ['/head-coaches/compare'],
     'cfb-draft-pipeline': ['/draft'], 'cfb-high-schools': ['/high-schools'], 'cfb-freshman-classes': ['/recruiting'],
     'player-pass-direction': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-careers': ['/players/4433971'], 'player-profile-tiles': ['/players/4433971', '/nfl/players/4433971'], 'cfb-player-schedule-adjustment': ['/players/4433971'],
     // a section of the transfer classes page, so that page's own flag holds it
@@ -92,6 +92,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'Usage boards', plus: page('/year/2025/players/usage', '/nfl/year/2025/players/usage'), off: ['usage-leaderboard'], words: /^the player Usage boards$/ },
     // a section of the free college player page (utils/plus.ts isPlusPlayerPath), not a page the gate holds
     { what: 'college player WAR', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f === 'cfb-player-war' && !off.includes(f)), off: ['cfb-player-war'], words: /^wins above replacement on college football player pages$/ },
+    { what: 'NFL player WAR', plus: (off) => isPlusPlayerPath('/nfl/players/3139477', (f) => f === 'nfl-player-war' && !off.includes(f)), off: ['nfl-player-war'], words: /^wins above replacement on NFL player pages$/ },
     { what: 'college running value', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f === 'cfb-running-value' && !off.includes(f)), off: ['cfb-running-value'], words: /^running value by game on college football player pages$/ },
     { what: 'college similar seasons', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f === 'cfb-similar-seasons' && !off.includes(f)), off: ['cfb-similar-seasons'], words: /^the full list of similar seasons on college football player pages$/ },
     { what: 'similar team seasons', plus: (off) => ['/year/2025/team/61', '/nfl/year/2025/team/12'].every((p) => isPlusPlayerPath(p, (f) => f === 'similar-team-seasons' && !off.includes(f))), off: ['similar-team-seasons'], words: /^the longer list of similar seasons on football team pages$/ },
@@ -116,10 +117,11 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'ready-made Plus charts', plus: page(...CHART_PRESETS.filter((c) => c.plus).map((c) => presetUrl('cfb', 2025, c))), off: ['chart-builder-v2', 'chart-presets'], words: /two of its ready-made charts/ },
     { what: 'chart builder players', plus: page('/charts/builder?entity=player'), off: ['chart-builder-v2', 'chart-builder-players'], words: /and player charts/ },
     { what: 'league shot map', plus: page('/nba/shots'), off: ['bball-league-shots', 'bball-shot-filters'], words: /^basketball .*the shot finder/ },
+    { what: 'multi-year impact', plus: page('/nba/players/multi-year'), off: WAR, words: /^basketball .*WAR and impact/ },
     { what: 'WAR and POE boards', plus: page('/nba/leaderboards?board=value', '/nba/leaderboards?board=poe'), off: WAR, words: /^basketball .*WAR and impact/ },
     // the Lineups board has no flag of its own: with every lineup section off it is still Plus, so the card still names lineups
-    { what: 'lineups board', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-lineup-finder', 'bball-ingame-lineups', 'bball-lineup-shotchart'], words: /^basketball .*lineups/ },
-    { what: 'lineups board, boards off', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-lineup-finder', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'], words: /^basketball .*lineups/ },
+    { what: 'lineups board', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-lineup-finder', 'bball-wall-group', 'bball-ingame-lineups', 'bball-lineup-shotchart'], words: /^basketball .*lineups/ },
+    { what: 'lineups board, boards off', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-lineup-finder', 'bball-wall-group', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'], words: /^basketball .*lineups/ },
     // the NFL site off: its route is the 404, so neither the gate nor the card sells an NFL page
     ...PLUS_NFL_TEAM_BOARDS.map((slug) => ({ what: `NFL ${slug}, NFL off`, plus: page(`/nfl/year/2025/teams/${slug}`), off: ['nfl'], words: new RegExp(`^the .*${PLUS_NFL_TEAM_BOARD_NAMES[slug]}.* NFL team boards?$`) })),
     { what: 'season turnover rows, NFL off', plus: (off) => turnoverLuckGated('nfl', 2025, { flagOverrides: flagsBut(off) }), off: ['nfl'], words: /turnover luck, which leave the free (college and )?NFL team pages/ },

@@ -287,7 +287,8 @@ export const football = {
     // ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season
     // WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts
     // retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no
-    // sections.war key, and the page is today's.
+    // sections.war key, and the page is today's. A Plus section once 'gop-plus' is on, like the college block below (owner
+    // 2026-12-31), so it stays 'preview' until then too (test/nflPlayerWar.render.test.ts holds this).
     'nfl-player-war': 'preview',
     // S15 (ACC-2026-0312): the college player page's Value block on a season view, the NFL block's twin (same component): his
     // regular-season WAR, its passing or receiving part and its rushing part from sdv-db cfb.player_war
@@ -626,6 +627,9 @@ export const football = {
     // is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy.
     // The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.
     'prediction-tracker': 'preview',
+    // ACC-2026-0725, inside 'prediction-tracker', every league: the favorites' wins in each group of stated chances beside the wins those chances add
+    // up to and the range luck leaves room for (utils/predictionRange.ts). The same records the page already scores. Off: the page as it is.
+    'prediction-expected-wins': 'preview',
     // CFBE-1g: a "Drive Efficiency" category on the college team board (/year/<y>/teams/drive-efficiency): points per
     // drive (off / def / net), drives per game, the opponent-adjusted drive rating (cfb.ratings fei_*) and the
     // opponent strength each side faced, all from the Data API (routes/leaderboards.ts, resources/sdv.ts
@@ -856,7 +860,8 @@ export const football = {
     'team-history': 'preview',
     // ACC-2026-0558 and 0559: /team/<id>/roster, a college team's roster by position with players in the order they were used: starts,
     // then workload (utils/depthChart.ts). It is not a school's depth chart, and says so. Tiles give the roster's make-up (classes, home
-    // states, players who were on another college roster the season before), and filters narrow the rows. Linked from the team page.
+    // states, players who were on another college roster the season before), and filters narrow the rows. This season's page also marks
+    // the players the team's newest availability report listed (utils/availability.ts teamMarks). Linked from the team page.
     // Off: the site's 404 and no link.
     'cfb-depth-chart': 'preview',
 
@@ -968,12 +973,19 @@ export const football = {
     // (/head-coaches/recent, utils/headCoaches.ts). Off: a 404.
     // Once Plus opens, the first five teams stay free, and the rest are Plus's.
     'cfb-coach-recent': 'preview',
+    // ACC-2026-0725: the college hot seat (/head-coaches/hot-seat): how often a coach with these results was gone a year later, with the points each
+    // part of the score adds and, for a past season, who was (utils/coachSeat.ts, static/coach-hot-seat.json). Results only, no news. Off: a 404.
+    // Once Plus opens, the page is Plus's whole, as the coach pages beside it are.
+    'cfb-coach-hot-seat': 'preview',
     // College travel, rest and time zones by team and season, /travel (ACC-2026-0549). Reads cfb.game_locations, which sdv-db has to load first: 503 until then.
     // Once Plus opens, the first five teams stay free, and the rest and the trips are Plus's.
     'cfb-travel': 'preview',
     // ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked
     // games in bold.
     'football-tv-grid': 'preview',
+    // ACC-2026-0725: weekly tendencies (/tendencies and /nfl/tendencies): a stat for every team in every week, offense or defense, with the season, the
+    // last three games and the change between them, and one team's games with every stat (utils/weeklyTendencies.ts). Off: a 404 and no menu entry.
+    'football-weekly-tendencies': 'preview',
     // ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000
     // passing yards or the marks above, from the official box scores.
     // Once Plus opens, who passed a mark and the first five on each other list stay free, and the rest is Plus's.
@@ -1113,4 +1125,8 @@ export const football = {
     // NM-0559: the NFL game page's passing lines carry an estimated CPOE while the box has none (ESPN gives air yards on completions only),
     // read from the play text by the service (python/play_text_cpoe.py) and marked "(est.)", for 10 or more throws. Off: the lines are unchanged.
     'nfl-live-cpoe': 'preview',
+    // ACC-2026-0569: college football availability reports (/availability, utils/availability.ts): who each team listed before its game, as its
+    // conference published it through HD Intelligence, read from the public report pages and kept in KV. It names college students and the
+    // source gives no license, so it is public on the owner's own decision (2026-12-31). Free. Off: a 404 and no read.
+    'cfb-availability': 'on',
 } as const satisfies Record<string, FeatureState>;

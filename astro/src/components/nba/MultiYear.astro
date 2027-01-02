@@ -1,0 +1,90 @@
+---
+// src/components/nba/MultiYear.astro
+// /nba/players/multi-year (behind 'bball-multi-year-impact'): each player's regularized plus-minus over several seasons at once, with its error.
+// The rows are routes/basketball/savedBoards.ts. `data` 'locked': Plus's.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import { listedSeasons, seasonLabelFor } from '../../basketball/config';
+import { fmtDec, fmtInt } from '../../nba/format';
+import { playerHref, seasonQuery, withParams } from '../../nba/links';
+import { MULTI_YEAR_SORTS, MULTI_YEAR_WINDOWS, multiYearError, type MultiYearParams, type MultiYearRow, type MultiYearSort, type MultiYearWindow } from '../../routes/basketball/savedBoards';
+import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
+import { assetUrl } from '../../utils/assetUrl';
+import { snapshotDay } from '../../utils/bracketology';
+import { leaguePath } from '../../utils/league';
+import { generateMarginalString } from '../../utils/misc';
+
+interface Props { data: MultiYearParams | 'locked' }
+const { data } = Astro.props;
+const board = data === 'locked' ? null : data;
+const path = leaguePath('nba', '/players/multi-year'), newest = listedSeasons('nba').at(-1)!, listed = new Set(listedSeasons('nba'));
+const carry = (href: string) => carryAdminParams(href, Astro.url.search);
+const DEFAULTS = { window: 'three', sort: 'rating', active: '', page: '1' };
+/** Another window, sort or filter starts at its first page. */
+const url = (over: { window?: MultiYearWindow; sort?: MultiYearSort; active?: boolean; page?: number }) => {
+    const next = { window: board!.window, sort: board!.sort, active: board!.active, page: 1, ...over };
+    return carry(withParams(path, { window: next.window, sort: next.sort, active: next.active ? '1' : '', page: String(next.page) }, DEFAULTS));
+};
+const TABS: Record<MultiYearWindow, [short: string, rest: string]> = { three: ['3', ' seasons'], five: ['5', ' seasons'], recent: ['Recent', ' play'], all: ['All', ' seasons'] };
+const TITLES: Record<MultiYearWindow, string> = { three: 'Last Three Seasons', five: 'Last Five Seasons', recent: 'Recent Play Counts Most', all: 'All Seasons' };
+const HEADS: Record<MultiYearSort, [label: string, hover: string]> = {
+    rating: ['Rating', 'Points per 100 possessions better than the league average'],
+    offense: ['Offense', 'Points added per 100 possessions on offense'],
+    defense: ['Defense', 'Points saved per 100 possessions on defense'],
+};
+const SIDE: Record<MultiYearSort, string> = { rating: '', offense: ' on offense', defense: ' on defense' };
+const signed = (v: number) => generateMarginalString(v, 1, 1);
+/** END years 2025 to 2027 are "2024-27"; a span over the turn of the century keeps four digits. */
+const span = (r: MultiYearRow) => { const first = r.first - 1; return `${first}-${Math.floor(first / 100) === Math.floor(r.last / 100) ? String(r.last).slice(2) : r.last}`; };
+const since = board && seasonLabelFor('nba', board.first);
+const counts = board && (board.window === 'recent'
+    ? `Seasons since ${since}, with recent play counting most: a possession counts half as much once it is ${Math.round(board.halfLifeDays / 30.44)} months old.`
+    : `Every possession since ${since} counts the same.`);
+const title = `Multi-Year Impact${board ? `, ${TITLES[board.window]}` : ''}`;
+const description = 'How much each NBA player has helped over several seasons at once, by regularized plus-minus, with the margin of error.';
+const canonical = board ? withParams(path, { window: board.window, page: String(board.page) }, DEFAULTS) : path;
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'NBA', url: carry(leaguePath('nba', '/')), active: false }, { title: 'Players', url: carry(leaguePath('nba', '/players')), active: false }, { title: 'Multi-year impact', active: true }];
+---
+<GenericPage title={`${title} | NBA | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" id="multi-year" data-flag="bball-multi-year-impact">
+    <h1 class="fs-3">{title}</h1>
+    {!board ? (<PlusTeaser inPanel rest="each player's impact over several seasons at once" />) : (<Fragment>
+    <ul class="nav nav-tabs mb-3">{MULTI_YEAR_WINDOWS.map((w) => (
+      <li class="nav-item"><a class:list={['nav-link', { active: w === board.window }]} aria-current={w === board.window ? 'page' : undefined} href={url({ window: w })} aria-label={TABS[w].join('')}>{TABS[w][0]}<span class="d-none d-md-inline">{TABS[w][1]}</span></a></li>))}
+    </ul>
+    <p id="multi-year-window">{counts}</p>
+    <div class="mb-3">
+      <label class="visually-hidden" for="multi-year-active">Players</label>
+      <select id="multi-year-active" class="form-select w-auto" onchange={SELECT_NAV}>
+        <option value={url({ active: false })} selected={!board.active}>Every player</option><option value={url({ active: true })} selected={board.active}>{`Played in ${seasonLabelFor('nba', board.season)}`}</option>
+      </select>
+    </div>
+    {board.near > 0 && (<p id="multi-year-near">{`${board.near === 1 ? 'One other player is' : `${board.near} other players are`} too close to ${board.leader} to call${SIDE[board.sort]}.`}</p>)}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle table-fix-first-col mb-2" id="multi-year-table">
+        <thead><tr>
+          <th scope="col">Player</th>
+          {MULTI_YEAR_SORTS.map((s) => (<th scope="col" class="text-center text-nowrap" aria-sort={s === board.sort ? 'descending' : undefined}><a href={url({ sort: s })} title={HEADS[s][1]} class:list={{ 'fw-bold': s === board.sort, 'fw-normal': s !== board.sort }}>{HEADS[s][0]}</a></th>))}
+          <th scope="col" class="text-center">Seasons</th><th scope="col" class="text-center"><abbr title="Possessions on offense over those seasons">Poss</abbr></th>
+        </tr></thead>
+        <tbody>{board.rows.map((r, i) => (
+          <tr data-player={r.id}>
+            <th scope="row" class="fw-normal text-nowrap"><span class="numeral text-muted me-1">{board.offset + i + 1}</span> {listed.has(r.last) ? <a href={carry(playerHref(r.id, seasonQuery(r.last, newest), 'nba'))}>{r.name}</a> : r.name}</th>
+            {MULTI_YEAR_SORTS.map((s) => (<td class="text-center text-nowrap numeral">{signed(r[s])}{s === board.sort && (<span class="text-muted text-small">{` ± ${fmtDec(multiYearError(r, s))}`}</span>)}</td>))}
+            <td class="text-center text-nowrap numeral">{span(r)}</td>
+            <td class="text-center numeral">{fmtInt(r.possessions)}</td>
+          </tr>))}</tbody>
+      </table>
+    </div>
+    {board.pages > 1 && (
+      <nav class="d-flex align-items-center gap-3 mb-3" aria-label="Pages of players" id="multi-year-pages">
+        {board.page > 1 && (<a class="btn btn-sm btn-outline-secondary" href={url({ page: board.page - 1 })} rel="prev">Previous</a>)}
+        <span class="text-small text-muted">{`Page ${board.page} of ${board.pages}`}</span>
+        {board.page < board.pages && (<a class="btn btn-sm btn-outline-secondary" href={url({ page: board.page + 1 })} rel="next">Next</a>)}
+      </nav>)}
+    <p class="small text-muted">{`Through ${snapshotDay(board.through)}, regular season and playoffs. The rating is points per 100 possessions against the league average, adjusted for teammates and opponents. Players need ${fmtInt(board.floor)} possessions on offense to be listed here. The number after ±, on the column the table is sorted by, is one standard error.`}</p>
+    <p class="small text-muted">Compare players within one tab: each counts different seasons, and a rating built on more possessions is pulled toward average less. Seasons before 1996-97 have no play-by-play.</p>
+    </Fragment>)}
+  </div>
+</GenericPage>

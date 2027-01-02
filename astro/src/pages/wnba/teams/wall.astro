@@ -1,0 +1,16 @@
+---
+// src/pages/wnba/teams/wall.astro: every minute of a team's season, colored by the score margin (ACC-2026-0715), behind 'bball-season-wall'
+import SeasonWall from '../../../components/nba/SeasonWall.astro';
+import { prepareSeasonWall } from '../../../routes/basketball/seasonWall';
+import { unavailable } from '../../../routes/basketball/cache';
+
+const r = await prepareSeasonWall(Astro, 'wnba');
+if ('unavailable' in r) {
+    return unavailable('wnba', 'The season wall is temporarily unavailable. Please try again shortly.');
+}
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<SeasonWall data={r} />

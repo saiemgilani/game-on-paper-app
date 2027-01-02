@@ -206,7 +206,9 @@ test('a per-game figure and its total are available for explicit chart sorts but
                 const keys = [count, rate].map(base => base + '_' + side + split);
                 for (const key of keys) {
                     const axes = seasonChartCompanions(teamLeaderColumns(key, false));
-                    expect(axes).toContain(keys.find(k => k !== key));
+                    // EPA per game is Plus in the builder, so a free total never offers it as an axis
+                    if (key.startsWith('TEPA')) expect(axes).not.toContain(rate + '_' + side + split);
+                    else expect(axes).toContain(keys.find(k => k !== key));
                     expect(keys).not.toContain(axes[0]);
                 }
             }

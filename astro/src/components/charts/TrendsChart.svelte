@@ -9,6 +9,7 @@ import type { ChartConfiguration, ChartData, ChartDataset, ChartItem } from "cha
 import { BoxPlotController, BoxAndWiskers } from '@sgratzl/chartjs-chart-boxplot';
 import { freshnessSubtitle, freshnessTime } from '../../utils/freshness';
 import { stampExportStyle } from '../../utils/chartExport';
+import { trendBox, trendFitPoints, trendPoint } from '../../utils/trendSeries';
 
 // metricTitle: National Trends names its own sort keys (nationalTrendsTitle); the team chart's team_summaries columns
 // keep generateTeamMetricTitle
@@ -67,10 +68,9 @@ function buildTeamChartData(teams: SDVTeamSummary[], color: string | null, perce
         }
 
         if (data) {
-            const val = retrieveValue((data as any), metric) 
             composite[s].data = {
                 x: data?.season || s,
-                y: (typeof(val) == "string" ? parseFloat(val) : val) || null
+                y: trendPoint(retrieveValue((data as any), metric), false)
             }
         } else {
             composite[s].data = null
@@ -122,11 +122,12 @@ function buildTeamChartData(teams: SDVTeamSummary[], color: string | null, perce
                 }
             }
 
+            const y = element.data.y;
             return {
-                label: `${teamName} - ${seriesTitle}: ${formatNumberForMetric(metric, element.data.y || 0)}`,
+                label: `${teamName} - ${seriesTitle}: ${y == null ? 'N/A' : formatNumberForMetric(metric, y)}`,
                 data: {
                     x: element.data.x,
-                    y: (element.data.y || 0) * (isRateMetric ? 100.0 : 1.0)
+                    y: trendPoint(y, isRateMetric)
                 },
                 pointStyle: img,
             }
@@ -151,7 +152,7 @@ function buildTeamChartData(teams: SDVTeamSummary[], color: string | null, perce
 
         if (percentiles.length == 0) {
             const TREND_FUNCTION = d3.regressionLoess().bandwidth(0.45) // 0.75 matches ggplot/stats::loess default span param
-            const trend = TREND_FUNCTION(publishedData.filter(p => p.data != null).map(d => [d.data.x, d.data.y]))
+            const trend = TREND_FUNCTION(trendFitPoints(publishedData.map(d => d.data)))
 
             datasets.push(
                 {
@@ -189,24 +190,7 @@ function buildTeamChartData(teams: SDVTeamSummary[], color: string | null, perce
                 backgroundColor: STANDARD_THEME_BACKGROUND_RGBA,
                 hoverBorderColor: STANDARD_THEME_HOVER_RGBA,
                 borderColor: STANDARD_THEME_COLOR,
-                data: seasons.map(s => {
-                    const element = composite[s];
-                    const dist = element?.distribution;
-                    if (!dist) {
-                        return null;
-                    }
-
-                    return {
-                        min: (dist.min || 0) * (isRateMetric ? 100.0 : 1.0),
-                        q1: (dist.q1 || 0) * (isRateMetric ? 100.0 : 1.0),
-                        median: (dist.median || 0) * (isRateMetric ? 100.0 : 1.0),
-                        mean: (dist.median || 0) * (isRateMetric ? 100.0 : 1.0),
-                        q3: (dist.q3 || 0) * (isRateMetric ? 100.0 : 1.0),
-                        max: (dist.max || 0) * (isRateMetric ? 100.0 : 1.0),
-                        whiskerMax: (dist.max || 0) * (isRateMetric ? 100.0 : 1.0),
-                        whiskerMin: (dist.min || 0) * (isRateMetric ? 100.0 : 1.0)
-                    }
-                }),
+                data: seasons.map(s => trendBox(composite[s]?.distribution, isRateMetric)),
             }
         )
     }

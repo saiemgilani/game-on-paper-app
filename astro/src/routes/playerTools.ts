@@ -151,6 +151,11 @@ export async function prepareMovers(Astro: AstroGlobal): Promise<MoversProps> {
     const season = METRIC_YEAR, playersLocked = playerSectionLocked(Astro.locals), q = Astro.url.searchParams;
     const base = { season, week: null, weeks: [], opening: null, playersLocked };
     try {
+        // without a week asked for the page opens on the opening one, so its players are read beside the teams, not after them
+        const readPlayers = () => Promise.all(PLAYER_WINDOWS.filter((w) => w.unit !== 'target' || targetsUsable(season)).map(async ({ unit, windowN }) =>
+            playerMoves(unit, windowN, await retrieveFormRows('cfb', season, { unit, metric: 'epa', windowN }))))
+            .catch((e) => { console.error(`movers: the players failed: ${e}`); return null; });
+        const early = playersLocked || q.get('week') ? null : readPlayers();
         const [rows, teams] = await Promise.all([retrieveTeamWeeks(season), retrieveListTeams(season)]);
         if (rows.length && !teams.length) throw new Error(`the ${season} teams answered without rows`);
         const names = new Map(teams.map((t) => [Number(t.team_id), t.pos_team ?? '']));
@@ -158,9 +163,7 @@ export async function prepareMovers(Astro: AstroGlobal): Promise<MoversProps> {
         if (week === null) { uncacheable(Astro); return { ...base, moves: { up: [], down: [] } }; }
         const moves = teamMoves(rows, names, week);
         const players = week !== opening || playersLocked ? undefined
-            : await Promise.all(PLAYER_WINDOWS.filter((w) => w.unit !== 'target' || targetsUsable(season)).map(async ({ unit, windowN }) =>
-                playerMoves(unit, windowN, await retrieveFormRows('cfb', season, { unit, metric: 'epa', windowN }))))
-                .catch((e) => { console.error(`movers: the players failed: ${e}`); return null; });
+            : await (early ?? readPlayers());
         if (players === null) uncacheable(Astro); else setCache(Astro, { ...HOLD, tags: ['season'] });
         return { ...base, week, weeks, opening, moves, ...(players === undefined ? {} : { players }) };
     } catch (e) {

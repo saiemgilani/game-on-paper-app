@@ -1,4 +1,4 @@
-/** Page-side step of /<league>/lineups/find ('bball-lineup-finder', ACC-2026-0463): ?team=&season=&players=&opponent=&result=&venue=&games=&with=, and
+/** Page-side step of /<league>/lineups/find ('bball-lineup-finder', ACC-2026-0463): ?team=&season=&players=&opponent=&result=&venue=&games=&with=&unit=, and
  * inside a game &period=&left=&score=&garbage=&luck= (utils/lineupFinderLog.ts). */
 import type { AstroGlobal } from 'astro';
 import { courtFor, regulationFor } from '../../basketball/config';
@@ -8,6 +8,7 @@ import { retrieveFinder, retrieveSpans, retrieveTeamLog, retrieveTeammateShots }
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
 import { fiveOf, finderBoard, gamesLeft, GRID_PLAYERS, pairGrid, parseFinderFilters, parsePicks, together, type FinderBoard, type FinderFilters, type PairCell, type Together } from '../../utils/lineupFinder';
+import { parseUnit } from '../../utils/lineups';
 import { needsLog, parseLogFilters, rowsFromLog, teamPossessions, type LogFilters } from '../../utils/lineupFinderLog';
 import { teammateShots } from '../../utils/teammateShots';
 import { isNcaaDashboards } from '../../basketball/dashboards';
@@ -78,7 +79,7 @@ export async function prepareLineupFinder(Astro: AstroGlobal, league: Basketball
             const played = new Set(counted.map((r) => r.game_id));
             left = new Set([...left].filter((id) => played.has(id)));
         }
-        const board = rows.length ? finderBoard(counted, picks, left, opponents, q.get('with')) : null;
+        const board = rows.length ? finderBoard(counted, picks, left, opponents, q.get('with'), isFeatureEnabled('bball-lineup-sizes', Astro.locals) ? parseUnit(q.get('unit'), true) : 5) : null;
         // with days left out, the grid is for who played in the rest
         const there = window && new Set(theirs.flatMap(fiveOf));
         const pairs = board?.combos.length ? pairGrid(counted, roster.filter((p) => !there || there.has(p.id)).slice(0, GRID_PLAYERS).map((p) => p.id), left, opponents) : [];

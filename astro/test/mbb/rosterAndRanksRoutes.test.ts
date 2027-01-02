@@ -82,3 +82,51 @@ test("'bball-possession-breakdown': the college rates, transition's free throws 
     expect(transition.ft.value).toBeGreaterThan(0.2);
     expect(transition.tov).toEqual({ value: null, rank: null });
 });
+
+// ACC-2026-0724: both ride on tables the page may already read, so what changes is the schedule's columns and one team_strength read
+describe("'bball-neutral-results' and 'bball-most-needed'", () => {
+    const texas = fixture('team-insights-mbb-2026.json.gz');
+    const games = (t: string) => (t === 'schedule' ? texas.schedule : t === 'game_team_rates' ? texas.gameRates : t === 'team_strength' ? texas.strength : []);
+    const selects = () => reads.filter(([, t]) => t === 'schedule').map(([, , q]) => q.select.includes('attendance'));
+    test('off: the schedule reads are the season block\'s own, and nothing is on the page', async () => {
+        answer = games;
+        const { r } = await load('team', bballOnly('bball-team-season'));
+        expect(selects()).toEqual([false, false]);
+        expect('neutralCourt' in r || 'mostNeeded' in r).toBe(false);
+        reads.length = 0;
+        const alone = await load('team', bballOnly('bball-neutral-results')); // it needs the block's games
+        expect('neutralCourt' in alone.r).toBe(false);
+        expect(reads).toEqual([]);
+    });
+    test('neutral court: the same two schedule reads with attendance, no other', async () => {
+        answer = games;
+        const { r, cached } = await load('team', bballOnly('bball-team-season', 'bball-neutral-results'));
+        expect(selects()).toEqual([true, true]);
+        expect(r.neutralCourt.lines.at(-1)).toMatchObject({ key: 'all' });
+        expect(r.neutralCourt.decided).toHaveLength(1);
+        expect(cached).toBe(true);
+        answer = () => [];
+        expect((await load('team', bballOnly('bball-team-season', 'bball-neutral-results'))).r.neutralCourt).toBe('none');
+    });
+    test('neutral court: a failed schedule read says so, uncached', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        answer = (t) => { if (t === 'schedule') throw new Error('503'); return games(t); };
+        const { r, cached } = await load('team', bballOnly('bball-team-season', 'bball-neutral-results'));
+        expect(r.neutralCourt).toBeNull();
+        expect(cached).toBe(false);
+    });
+    test('most needed: one read for the ranks; when it fails the players stay, uncached', async () => {
+        answer = games;
+        const { r, cached } = await load('team', bballOnly('bball-most-needed'));
+        expect(reads.map(([, t]) => t)).toEqual(['team_strength']);
+        expect(r.mostNeeded.players[0].name).toBe('Dailyn Swain');
+        expect(r.mostNeeded.ranks.without).toHaveLength(r.mostNeeded.players.length);
+        expect(cached).toBe(true);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        answer = () => { throw new Error('503'); };
+        const failed = await load('team', bballOnly('bball-most-needed'));
+        expect(failed.r.mostNeeded.players).toEqual(r.mostNeeded.players);
+        expect(failed.r.mostNeeded.ranks).toBeNull();
+        expect(failed.cached).toBe(false);
+    });
+});

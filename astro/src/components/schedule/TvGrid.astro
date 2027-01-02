@@ -27,6 +27,13 @@ const groups = next.length ? [{ days: next, fold: false }, ...(earlier.length ? 
 const top = (g: TvGame) => Boolean(g.away.rank || g.home.rank);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={path} breadcrumbs={breadcrumbs} canonicalPath={path}>
+    {/* a phone: the time over the game, each game on as many lines as it takes, so every window fits the width */}
+    <style is:inline>
+        @media (max-width: 767.98px) {
+            [data-flag="football-tv-grid"] :is(.tv-game, th[scope="row"]) { white-space: normal !important; }
+            [data-flag="football-tv-grid"] .tv-game > .numeral { display: block; white-space: nowrap; }
+        }
+    </style>
     <div class="container" data-flag="football-tv-grid">
         <h1 class="fs-3 m-0">{title}</h1>
         <p data-intro class="m-0 mb-3 text-muted text-small" id="tv-lead">Times are Eastern. Each game is listed under its first network, with any others beside it.{league === 'cfb' && ' Games with a ranked team are in bold.'}</p>
@@ -55,7 +62,7 @@ const top = (g: TvGame) => Boolean(g.away.rank || g.home.rank);
                                         {used.map((w) => (
                                             <td class="text-left">
                                                 {n.windows[w.i].map((g) => (
-                                                    <div class="text-nowrap mb-1">
+                                                    <div class="tv-game text-nowrap mb-1">
                                                         <span class="text-muted text-small numeral me-2">{g.time ?? 'TBD'}</span>
                                                         <a class:list={[top(g) && 'fw-bold']} href={keep(`/game/${g.id}`)}>
                                                             {[g.away, g.home].map((t, i) => (

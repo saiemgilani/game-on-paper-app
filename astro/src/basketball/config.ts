@@ -171,6 +171,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
                 { label: 'Ratings by Date', path: '/players/ratings', leagues: PRO, flags: ['bball-past-ratings'] },
                 { label: 'Shot Defense', path: '/players/shot-defense', leagues: ['nba'], flags: ['bball-shot-defense'] },
                 { label: 'Best Stretches', path: '/players/stretches', leagues: ['nba'], flags: ['bball-best-stretches'] },
+                { label: 'Multi-Year Impact', path: '/players/multi-year', leagues: ['nba'], flags: ['bball-multi-year-impact'] },
                 { label: 'Recent Form', path: '/leaders' },
                 // the career boards (utils/bballAllTime.ts): "Career", not football's "All-Time", since the box scores start in 2001-02 at the earliest
                 { label: 'Career Leaders', path: '/all-time/players/pts', flags: ['bball-all-time'] },
@@ -194,6 +195,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
             { label: 'Standings', path: '/standings', leagues: PRO, flags: ['bball-playoff-picture'] },
             { label: 'Teams Tonight', path: '/teams/tonight', leagues: ['nba'], flags: ['bball-team-tonight'] },
             { label: 'Projected Box Scores', path: '/projections', leagues: ['nba'], flags: ['bball-projected-box'] },
+            { label: 'Projected Minutes', path: '/players/minutes', leagues: ['nba'], flags: ['bball-league-minutes'] },
             { label: 'Playoffs', path: '/series', leagues: PRO, flags: ['bball-series'] },
             { label: 'Tournaments', path: '/tournaments', leagues: COLLEGE, flags: ['bball-series'] },
             { label: 'NBA Cup', path: '/cup', leagues: ['nba'], flags: ['bball-nba-cup'], cup: true },

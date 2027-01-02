@@ -1,0 +1,34 @@
+---
+/** /nhl/goalies: goals saved above expected. */
+import HockeyPick from '../../features/hockey/HockeyPick.astro';
+import HockeyShell from '../../features/hockey/HockeyShell.astro';
+import HockeyTable, { type Column } from '../../features/hockey/HockeyTable.astro';
+import { GOALIE_SHOTS, GOALIE_SORTS, hockeyHref, seasonLabel, type GoalieSort } from '../../features/hockey/filters';
+import { longDate, plain1, signed1, signed2, whole } from '../../features/hockey/format';
+import { prepareGoalies } from '../../features/hockey/route';
+import { nhlTeam } from '../../features/hockey/teams';
+
+const r = await prepareGoalies(Astro);
+if (r instanceof Response) return r;
+const { season, team, min, sort } = r;
+const now = { season: season === r.current ? undefined : season, team, sort, min };
+const href = (change: Partial<Record<keyof typeof now, string | number | undefined>>) => hockeyHref('/nhl/goalies', { ...now, ...change }, { sort: GOALIE_SORTS[0], min: 0 });
+const LABEL: Record<GoalieSort, [string, string, (v: number | null) => string]> = {
+    gsax: ['Goals saved', 'Expected goals faced less goals allowed', signed1],
+    per60: ['Per 60', 'Goals saved per 60 minutes', signed2],
+    xga: ['Expected', 'Goals an average goalie would allow on the same shots', plain1],
+    ga: ['Allowed', 'Goals allowed', whole],
+    shots: ['Shots', 'Unblocked shots faced, misses included', whole],
+};
+const columns: Column[] = GOALIE_SORTS.map((k) => ({ key: k, label: LABEL[k][0], title: LABEL[k][1], href: href({ sort: k }), sorted: k === sort ? 'descending' : undefined, text: LABEL[k][2] }));
+const description = `Goals each NHL goalie saved in ${seasonLabel(season)} beyond what an average goalie would have on the same shots.`;
+---
+<HockeyShell page="goalies" title="Goalie goals saved" description={description} season={season} current={r.current} keep={{ sort: sort === GOALIE_SORTS[0] ? undefined : sort, min: min || undefined }}>
+    <Fragment slot="filters">
+        <HockeyPick id="nhl-team" label="Team" options={[{ href: href({ team: undefined }), text: 'All teams', on: !team }, ...r.teams.map((t) => ({ href: href({ team: t }), text: nhlTeam(t, season).name, on: t === team }))]} />
+        <HockeyPick id="nhl-min" label="Shots faced" options={GOALIE_SHOTS.map((m) => ({ href: href({ min: m }), text: m ? `${m.toLocaleString('en-US')}+ shots` : 'Any shots', on: m === min }))} />
+    </Fragment>
+    <p class="text-muted" id="nhl-lead">{description}</p>
+    <HockeyTable id="nhl-goalies" caption={`Goalie goals saved, ${seasonLabel(season)}`} who="Goalie" columns={columns} rows={r.rows.map((x) => ({ rank: x.rank, name: x.row.name, teams: x.row.teams, cells: x.cells }))} />
+    <p class="small text-muted mt-2" id="nhl-note">{`Shots are every unblocked attempt at the net, misses included, so the count runs higher than shots on goal. Regular season and playoffs both count. Ranks and shading compare a goalie with every goalie at the shots chosen.${r.updated ? ` Numbers from ${longDate(r.updated)}.` : ''}`}</p>
+</HockeyShell>

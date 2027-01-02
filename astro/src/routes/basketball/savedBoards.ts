@@ -1,13 +1,14 @@
 /**
- * Page-side steps of three boards whose rows ship with the site (static/*.json, built by python/tools/build_bball_static_boards.py from releases of
- * finished seasons), so they read no table:
+ * Page-side steps of four boards whose rows ship with the site (static/*.json), so they read no table. The first three are built by
+ * python/tools/build_bball_static_boards.py from releases of finished seasons, the last by python/tools/build_nba_multi_year.py:
  *   /nba/players/stretches     'bball-best-stretches' (ACC-2026-0471)   ?seasons= (2 to 5), ?decade=
  *   /mbb/pros                  'bball-college-pros' (ACC-2026-0465)     ?school= (ESPN id), ?from= (class year), ?sort=
  *   /nba/players/shot-defense  'bball-shot-defense' (ACC-2026-0257)     ?season= (END year), ?pos=, ?sort=
+ *   /nba/players/multi-year    'bball-multi-year-impact'                 ?window=, ?sort=, ?active=1, ?page=
  */
 import type { AstroGlobal } from 'astro';
 import type { FlagName } from '../../features/flags/registry';
-import { isFeatureEnabled } from '../../utils/features';
+import { isFeatureEnabled, isFlagLive } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
 import { seasonCache, setCache, uncacheable } from './cache';
 
@@ -119,4 +120,38 @@ export async function prepareShotDefense(Astro: AstroGlobal): Promise<{ notFound
     const pos = (Object.keys(DEFENSE_POS) as DefensePos[]).find((p) => p === q.get('pos')) ?? null, all = await savedDefense(season);
     setCache(Astro, seasonCache('nba'));
     return { season, seasons, pos, sort, floor: file.floor, average: file.average[season], all, rows: sortDefense(pos ? all.filter((r) => mainPos(r.pos) === pos) : all, sort) };
+}
+
+// ---- several seasons at once
+
+export const MULTI_YEAR_WINDOWS = ['three', 'five', 'recent', 'all'] as const;
+export type MultiYearWindow = (typeof MULTI_YEAR_WINDOWS)[number];
+export const MULTI_YEAR_SORTS = ['rating', 'offense', 'defense'] as const;
+export type MultiYearSort = (typeof MULTI_YEAR_SORTS)[number];
+export const MULTI_YEAR_PAGE = 100;
+/** Points per 100 possessions against the league average of the window, each with one standard error. first, last: the END years the player spans in it. */
+export interface MultiYearRow { window: MultiYearWindow; id: number; name: string; first: number; last: number; rating: number; error: number; offense: number; offenseError: number; defense: number; defenseError: number; possessions: number }
+interface SavedMultiYear extends Table { through: string; season: number; halfLifeDays: number; windows: Record<MultiYearWindow, { first: number; floor: number }> }
+
+let multiYearFile: Promise<Omit<SavedMultiYear, 'columns' | 'rows'> & { rows: MultiYearRow[] }> | undefined;
+export const savedMultiYear = () => (multiYearFile ??= import('../../static/nba-multi-year.json').then(({ default: file }) => ({ ...(file as unknown as SavedMultiYear), rows: unpack<MultiYearRow>(file as Table) })));
+
+/** The standard error of the number the board is sorted by. */
+export const multiYearError = (r: MultiYearRow, sort: MultiYearSort): number => (sort === 'rating' ? r.error : sort === 'offense' ? r.offenseError : r.defenseError);
+
+export interface MultiYearParams { window: MultiYearWindow; sort: MultiYearSort; active: boolean; /** from 1 */ page: number; pages: number; /** this page's players; the first is number `offset` + 1 */ rows: MultiYearRow[]; offset: number; leader: string; /** of every player listed, how many the leader is not clear of */ near: number; /** the window's first season (END year) and the possessions on offense a player needs in it */ first: number; floor: number; season: number; through: string; halfLifeDays: number }
+export async function prepareMultiYear(Astro: AstroGlobal): Promise<{ notFound: true } | { locked: true } | MultiYearParams> {
+    Astro.locals.league = 'nba';
+    if (!isFlagLive('bball-multi-year-impact', Astro.locals)) {
+        uncacheable(Astro);
+        return { notFound: true };
+    }
+    if (!isFeatureEnabled('bball-multi-year-impact', Astro.locals)) return { locked: true };
+    const q = Astro.url.searchParams, { rows: all, windows, season, through, halfLifeDays } = await savedMultiYear();
+    const window = oneOf(MULTI_YEAR_WINDOWS, q.get('window'), 'three'), sort = oneOf(MULTI_YEAR_SORTS, q.get('sort'), 'rating'), active = q.get('active') === '1';
+    const listed = all.filter((r) => r.window === window && (!active || r.last === season)).sort((a, b) => b[sort] - a[sort] || b.possessions - a.possessions);
+    const pages = Math.ceil(listed.length / MULTI_YEAR_PAGE), asked = Number(q.get('page')), page = Number.isInteger(asked) ? Math.min(Math.max(asked, 1), pages) : 1, offset = (page - 1) * MULTI_YEAR_PAGE;
+    const [leader, ...rest] = listed, near = rest.filter((r) => leader[sort] - r[sort] <= Math.hypot(multiYearError(leader, sort), multiYearError(r, sort))).length;
+    setCache(Astro, seasonCache('nba'));
+    return { window, sort, active, page, pages, rows: listed.slice(offset, offset + MULTI_YEAR_PAGE), offset, leader: leader.name, near, ...windows[window], season, through, halfLifeDays };
 }

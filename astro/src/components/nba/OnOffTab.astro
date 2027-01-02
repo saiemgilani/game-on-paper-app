@@ -11,11 +11,13 @@ import { isShortTenure, ON_OFF_MIN_MINUTES, onOffCaption, onOffNote, shownLines,
 import { fmtDate, fmtInt } from '../../nba/format';
 import { withParams } from '../../nba/links';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import GarbageOnOffTable from './GarbageOnOffTable.astro';
+import { GARBAGE_PARAM, type GarbageTab } from '../../utils/garbageFree';
 import { basketball, seasonLabelFor } from '../../basketball/config';
 import { isNcaaDashboards } from '../../basketball/dashboards';
 
-interface Props { data: OnOffTab; season: number; current: number; basePath: string; teamName: string }
-const { data, season, current, basePath, teamName } = Astro.props;
+interface Props { data: OnOffTab; season: number; current: number; basePath: string; teamName: string; /** 'bball-garbage-free' */ garbage?: GarbageTab }
+const { data, season, current, basePath, teamName, garbage } = Astro.props;
 const cfg = basketball(Astro.locals.league);
 const label = seasonLabelFor(cfg.league, season);
 const { players, names, wowy, lines, all } = data;
@@ -33,13 +35,16 @@ const HEAD: Record<Rating, { label: string; hover: string }> = {
 };
 const teamGames = players?.[0]?.team_games;
 const wowyName = wowy === null ? '' : name(wowy);
-const defaults = { season: String(current), wowy: String(players?.[0]?.player_id ?? ''), onoff: '' };
-const state = { season: String(season), wowy: wowy ?? '', onoff: all ? 'all' : '' };
+const defaults = { season: String(current), wowy: String(players?.[0]?.player_id ?? ''), onoff: '', [GARBAGE_PARAM]: '' };
+const state = { season: String(season), wowy: wowy ?? '', onoff: all ? 'all' : '', [GARBAGE_PARAM]: garbage?.out ? 'out' : '' };
 const wowyHref = (id: string) => `${withParams(basePath, { ...state, wowy: id }, defaults)}#wowy`;
 // ?onoff=all lifts both minimums; the link flips it and keeps the WOWY pick
 const allHref = `${withParams(basePath, { ...state, onoff: all ? '' : 'all' }, defaults)}#on-off`;
+const garbageHref = `${withParams(basePath, { ...state, [GARBAGE_PARAM]: garbage?.out ? '' : 'out' }, defaults)}#on-off`;
 const rows = players ? shownPlayers(players, all) : [];
-const hidden = players ? players.length - rows.length : 0;
+const without = garbage?.reads?.players ?? [], shown = all ? without : without.filter((p) => (p.on.minutes ?? 0) >= ON_OFF_MIN_MINUTES);
+const hidden = garbage?.out ? without.length - shown.length : players ? players.length - rows.length : 0;
+const nameOf = (id: string) => names.get(id) ?? garbage?.reads?.names.get(id) ?? `#${id}`;
 const mates = shownLines(lines, all);
 const hiddenMates = lines.length - mates.length;
 const shortOf = (p: OnOffRow) => !isShortTenure(p) ? null : usesSpan(p)
@@ -51,12 +56,12 @@ const anySpan = rows.some((p) => usesSpan(p));
 const proSource = isNcaaDashboards(cfg.league) ? null : cfg.statsSourceLabel;
 ---
 <section id="on-off" aria-label={`${label} on/off`} class="mb-4" data-flag="bball-on-off">
-  <h2 class="h5">On/Off</h2>
+  <h2 class="h5">On/Off</h2>{garbage && players !== null && players.length > 0 && (<p class="small mb-2" id="on-off-garbage" data-flag="bball-garbage-free">{garbage.out ? 'Garbage time is left out.' : 'Garbage time counts.'} <a href={garbageHref}>{garbage.out ? 'Count every possession' : 'Leave garbage time out'}</a></p>)}
   {players === null ? (<p class="text-muted" id="on-off-unavailable">The {label} on/off numbers are temporarily unavailable.</p>) : players.length === 0 ? (<p class="text-muted" id="on-off-empty">No {teamName} on/off numbers for {label} yet.</p>) : (
     <Fragment>
-      <p class="small text-muted mb-2" id="on-off-note">{onOffNote(cfg.league, 'the player', proSource, teamGames ? fmtInt(teamGames) : undefined)}{anyShort && ` † marks a player who played under three quarters of the team's games${anySpan ? '; the mark says which of them the off side and on − off cover' : ''}.`}</p>
+      {!garbage?.out && <p class="small text-muted mb-2" id="on-off-note">{onOffNote(cfg.league, 'the player', proSource, teamGames ? fmtInt(teamGames) : undefined)}{anyShort && ` † marks a player who played under three quarters of the team's games${anySpan ? '; the mark says which of them the off side and on − off cover' : ''}.`}</p>}
       <p class="small mb-2" id="on-off-minimum">{all ? (<Fragment>Every player and teammate is shown. <a href={allHref}>Hide players under {ON_OFF_MIN_MINUTES} minutes on the floor and teammates under {WOWY_MIN_MINUTES} minutes together</a></Fragment>) : (<Fragment><span class="text-muted">Players with {ON_OFF_MIN_MINUTES}+ minutes on the floor{hidden > 0 && ` (${fmtInt(hidden)} hidden)`}; WOWY teammates with {WOWY_MIN_MINUTES}+ minutes together.</span> <a href={allHref}>Show all</a></Fragment>)}</p>
-      {rows.length === 0 ? (<p class="text-muted" id="on-off-few">No {teamName} player has {ON_OFF_MIN_MINUTES} minutes on the floor in {label} yet. <a href={allHref}>Show all</a></p>) : (
+      {garbage?.out ? (garbage.reads === null ? (<p class="text-muted" id="on-off-garbage-unavailable">The {label} numbers without garbage time are temporarily unavailable.</p>) : shown.length === 0 ? (<p class="text-muted" id="on-off-garbage-empty">No {teamName} numbers without garbage time for {label}{hidden > 0 && ` at ${ON_OFF_MIN_MINUTES} minutes`} yet.</p>) : (<GarbageOnOffTable rows={shown} name={nameOf} league={cfg.league} />)) : rows.length === 0 ? (<p class="text-muted" id="on-off-few">No {teamName} player has {ON_OFF_MIN_MINUTES} minutes on the floor in {label} yet. <a href={allHref}>Show all</a></p>) : (
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0" id="on-off-table">
           <caption class="small text-muted">{onOffCaption(cfg.league, 'the player')}</caption>
@@ -90,7 +95,7 @@ const proSource = isNcaaDashboards(cfg.league) ? null : cfg.statsSourceLabel;
       </div>
       )}
       <div id="wowy" class="mt-3">
-        <h3 class="h6">With or without you</h3>
+        <h3 class="h6">With or without you</h3>{garbage?.out && (<p class="small text-muted mb-2">Every possession counts here, garbage time too.</p>)}
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
           <label class="visually-hidden" for="wowy-player">Player</label>
           <select id="wowy-player" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>

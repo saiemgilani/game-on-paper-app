@@ -28,6 +28,7 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'hide-columns': false,
     'print-export': false,
     'cfb-portal-totals': false,
+    'cfb-availability': false, // a line in every college page's menu
     'compact-view': false, // a button at the foot of every football page
     'data-error-report': false, // a line in every page's footer
     'legal-pages': false, // another one

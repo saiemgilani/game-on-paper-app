@@ -9,6 +9,7 @@ import TeamLogoPicture from '../TeamLogoPicture.astro';
 import type { TeamDepthProps } from '../../routes/teamTools';
 import { sdvIngestStamp } from '../../resources/sdv';
 import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { reporterName, statusText } from '../../utils/availability';
 import { ROSTER_DETAIL_FIRST_SEASON, depthSeasons, statText, type StatColumn } from '../../utils/depthChart';
 import { freshnessStamp } from '../../utils/freshness';
 import { cleanTextForTeam } from '../../utils/misc';
@@ -16,7 +17,7 @@ import { playerPath } from '../../utils/players';
 import { LOW_ATTRIBUTION_SEASONS } from '../../utils/targetEpaShade';
 
 type Props = TeamDepthProps;
-const { team, season, chart } = Astro.props;
+const { team, season, chart, report } = Astro.props;
 const id = team.team_id;
 const name = cleanTextForTeam(team.name, id);
 const stamp = chart?.players ? freshnessStamp(await sdvIngestStamp('cfb', 'rosters')) : null;
@@ -38,6 +39,8 @@ const shows = [
     { value: '', label: 'All Players' }, { value: 'regular', label: 'Starters' }, { value: 'played', label: 'Everyone Who Played' },
     ...(transfers?.n ? [{ value: 'transfer', label: 'Transfers In' }] : []),
 ];
+/** the newest availability report on a game to come or just played: what it listed, never why */
+const reportDay = report && new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${report.date}T12:00:00Z`));
 const title = `${season} ${name} Roster and Depth Chart`;
 const description = `The ${season} ${name} football roster by position, in the order players were used, with starts, ${dated ? 'class, size, ' : ''}hometown and stats.`;
 const breadcrumbs: PageBreadcrumb[] = [
@@ -49,6 +52,11 @@ const breadcrumbs: PageBreadcrumb[] = [
         <h1 class="d-flex align-items-center"><TeamLogoPicture league="cfb" id={id} size={50} small class="me-2" /><span>{season} {name} Roster</span></h1>
         <Lead text={`${name}'s ${season} players in the order the team used them.`} id="depth-note" warn={["This is not the school's depth chart.", !dated && `Class, size and number are shown from ${ROSTER_DETAIL_FIRST_SEASON}, the first season the source kept them year by year.`, thin && 'EPA per opportunity is left off: this season names receivers mostly on catches, which overstates it.'].filter(Boolean).join(' ')}>Starts come first, then dropbacks, touches, targets, tackles or kicks. {listed > 0 ? `Starters are known for ${listed} ${listed === 1 ? 'game' : 'games'}. A starter started at least half of them, and a reserve has no start or stat, though he may have played.` : 'No starters are listed for this season, so the order is by workload alone. A reserve has no stat, though he may have played.'}</Lead>
         <FreshnessStamp stamp={stamp} />
+        {report && chart && chart.players > 0 && <p class="text-small text-muted mb-3" id="depth-report">
+            The {reporterName(report.code)} {report.stage?.toLowerCase() ?? 'report'} for the {reportDay} game {report.marks.size + report.missing === 0 ? 'listed nobody as out or in doubt' : `listed ${count(report.marks.size + report.missing, 'player')} as out or in doubt, marked below`}.{report.started && ' It is from before that game, not today.'}
+            {report.missing > 0 && ` ${count(report.missing, 'of them is', 'of them are')} not on this roster.`}
+            {' '}<a href={link(`/availability?team=${id}`)}>Every report this season</a>
+        </p>}
         <div class="d-flex flex-wrap gap-2 mb-3">
             <select id="depth-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.toReversed().map((s) => <option value={href(s)} selected={s === season}>{s}</option>)}
@@ -97,14 +105,14 @@ const breadcrumbs: PageBreadcrumb[] = [
                         <thead><tr>
                             {dated && <th class="text-center">#</th>}<th class="text-left">Player</th><th class="text-left">Role</th><th class="text-center"><abbr title="Games with a stat here, or starts when that is more">Games</abbr></th><th class="text-center">Starts</th>
                             {columnsOf(g).map((c) => <th class="text-center">{c.hover ? <abbr title={c.hover}>{c.label}</abbr> : c.label}</th>)}
-                            {dated && <><th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th></>}<th class="text-left">Hometown</th>{transfers && <th class="text-left"><abbr title={`The college team whose ${season - 1} roster lists him`}>Previous Team</abbr></th>}
+                            {dated && <><th class="text-center">Class</th><th class="text-center"><abbr title="Height, weight in pounds">Size</abbr></th></>}<th class="text-left">Hometown</th>{transfers && <th class="text-left"><abbr title={`The college team whose ${season - 1} roster lists the player`}>Previous Team</abbr></th>}
                         </tr></thead>
                         <tbody>
                             {g.players.map((p) => (
                                 <tr data-player={p.id} data-class={dated ? p.year : null} data-role={p.role} data-transfer={p.previous ? 'true' : null}
                                     class:list={{ 'text-muted': p.role === 'Reserve' }}>
                                     {dated && <td class="text-center numeral">{p.jersey ?? ''}</td>}
-                                    <td class="text-left text-nowrap">{p.linked ? <a href={link(playerPath('cfb', p.id, season))}>{cleanTextForTeam(p.name, id)}</a> : cleanTextForTeam(p.name, id)}</td>
+                                    <td class="text-left text-nowrap">{p.linked ? <a href={link(playerPath('cfb', p.id, season))}>{cleanTextForTeam(p.name, id)}</a> : cleanTextForTeam(p.name, id)}{report?.marks.has(p.id) && <small class:list={['depth-status ms-1', report.marks.get(p.id)!.startsWith('Out') ? 'fw-bold' : 'text-muted']}>{statusText(report.marks.get(p.id)!)}</small>}</td>
                                     <td class="text-left text-nowrap">{p.role === 'Starter' ? <strong>{p.role}</strong> : p.role}</td>
                                     <td class="text-center numeral">{p.games || '—'}</td>
                                     <td class="text-center numeral">{listed > 0 ? p.starts : '—'}</td>

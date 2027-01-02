@@ -27,6 +27,7 @@ import { currentImpactFlag } from '../../resources/currentImpact';
 import { retrieveCareer, retrieveCareerGames, retrieveLeagueCareers } from '../../resources/careerChart';
 import { alignsFor, byGame, careerLine, MAX_CAREERS, parseAlign, parseStat, seasonStats, type Align, type CareerLine } from '../../utils/careerChart';
 import { gameLine, gameStats, parseGameStat, type GameLine } from '../../utils/careerGames';
+import { ageNorms, type AgeNorms } from '../../utils/ageNorms';
 import { closestCareers, type Closest } from '../../utils/closestCareers';
 import type { Metric } from '../../utils/playerTable';
 import { playerCache, setCache, uncacheable } from './cache';
@@ -82,6 +83,8 @@ export interface CareerData {
     games: GameLine[];
     /** `?near=`: the careers closest to that player's; undefined unless asked for */
     near?: Closest;
+    /** 'bball-career-arcs', the NBA: what the rating normally is at each age drawn; null when the chart is not lined up by age, or the stat has none */
+    norms?: AgeNorms | null;
 }
 /** The NBA's tables start with 1996-97, when careers were already under way; the WNBA's with its first season. */
 const DATA_SINCE: Partial<Record<BasketballLeague, number>> = { nba: 1997 };
@@ -190,6 +193,7 @@ export async function prepareBasketballCompare(Astro: AstroGlobal, league: Baske
                 const rows = await Promise.all(drawn.map((id) => retrieveCareer(league, id, metric)));
                 career = { metric, align, aligns: alignsFor(!pro), stats: seasonStats(impact, !pro), lines: rows.map((r) => careerLine(r, metric, align)), games: [] };
             }
+            if (league === 'nba' && isFeatureEnabled('bball-career-arcs', Astro.locals)) career.norms = align === 'age' ? await ageNorms(career.metric.key, career.lines) : null;
             if (nearR) career.near = await nearR;
         } catch (e: any) {
             console.error(`ERROR while loading the ${league} careers of ${drawn.join(',')} for player compare: ${e}, ${e?.stack}`);

@@ -65,7 +65,7 @@ const FOOTBALL: readonly SiteSection[] = [
     { label: 'Teams', hubs: [
         { label: 'Team stats', tabs: [
             tab('Net', '/year/{year}/teams/differential'), tab('Offense', '/year/{year}/teams/offensive'), tab('Defense', '/year/{year}/teams/defensive'),
-            tab('Special teams', '/leaders/special-teams?season={year}', 'special-teams-leaders'), tab('Offense styles', '/styles', 'cfb-team-styles', CFB),
+            tab('Special teams', '/leaders/special-teams?season={year}', 'special-teams-leaders'), tab('Offense styles', '/styles', 'cfb-team-styles', CFB), tab('Week by week', '/tendencies', 'football-weekly-tendencies'),
             tab('All-time', '/leaders/teams', 'team-leaders'),
         ] },
         page('Find a team', '/teams'),
@@ -79,7 +79,7 @@ const FOOTBALL: readonly SiteSection[] = [
             tab('Fourth downs', '/year/{year}/coaches/fourth-downs', 'coaches'), tab('Pace', '/year/{year}/coaches/pace', 'coaches'),
             tab('Coordinators', '/coordinators', 'nfl-coordinators', NFL), tab('Above expected', '/head-coaches', 'cfb-coach-wins', CFB),
             tab('Careers', '/coaches/pace', 'coaches'), tab('Records', '/head-coaches/records', 'cfb-coach-records', CFB), tab('Compare', '/head-coaches/compare', 'cfb-coach-compare', CFB),
-            tab('Last three seasons', '/head-coaches/recent', 'cfb-coach-recent', CFB),
+            tab('Last three seasons', '/head-coaches/recent', 'cfb-coach-recent', CFB), tab('Hot seat', '/head-coaches/hot-seat', 'cfb-coach-hot-seat', CFB),
         ] },
         { label: 'Conferences', tabs: [
             tab('Ladder', '/conferences', 'cfb-conference-ladder', CFB), tab('Title paths', '/conferences/paths', 'cfb-title-paths', CFB),
@@ -124,6 +124,7 @@ const FOOTBALL: readonly SiteSection[] = [
         { label: 'Past seasons', tabs: [tab('Champions', '/history/champions', CHAMPIONS_FLAG), tab('Every year', `${PAGES_PATH}#seasons`)] },
     ] },
     { label: 'Rosters', hubs: [
+        page('Availability reports', '/availability', 'cfb-availability', CFB, 'Who is listed out or questionable'),
         { label: 'Transfer portal', tabs: [tab('Totals', '/portal', 'cfb-portal-totals', CFB), tab('Classes', '/transfers', 'cfb-transfer-classes', CFB)] },
         { label: 'Recruiting', tabs: [
             tab('Hometowns', '/hometowns', 'cfb-hometowns', CFB), tab('High schools', '/high-schools', 'cfb-high-schools', CFB),
@@ -164,6 +165,7 @@ const BASKETBALL: readonly SiteSection[] = [
         page('The Daily', '/daily', 'bball-daily', PROS, 'Last night in one page'),
         page('Teams tonight', '/teams/tonight', ['bball-team-tonight', 'bball-current-impact'], NBA),
         page('Projected box scores', '/projections', 'bball-projected-box', NBA),
+        page('Projected minutes', '/players/minutes', 'bball-league-minutes', NBA),
         page('Best games', '/best-games', 'bball-best-games'),
     ] },
     { label: 'Teams', hubs: [
@@ -173,8 +175,8 @@ const BASKETBALL: readonly SiteSection[] = [
         page('Find a team', '/teams'),
         page('Compare teams', '/teams/compare', 'bball-team-compare'),
         { label: 'Team trends', tabs: [
-            tab('Who plays when', '/teams/rotation', 'bball-rotation-minutes'), tab('Best and worst games', '/teams/range', 'bball-team-range'),
-            tab('Against the spread', '/teams/betting', 'bball-betting-record'), tab('History', '/teams/history', 'bball-team-history'),
+            tab('Season wall', '/teams/wall', 'bball-season-wall'), tab('Who plays when', '/teams/rotation', 'bball-rotation-minutes'), tab('Who sets up whom', '/teams/networks', 'bball-networks'), tab('Best and worst games', '/teams/range', 'bball-team-range'),
+            tab('Against the spread', '/teams/betting', 'bball-betting-record'), tab('History', '/teams/history', 'bball-team-history'), tab('Without garbage time', '/teams/garbage-time', 'bball-garbage-free'),
         ] },
         { label: 'Lineups', tabs: [
             tab('Finder', '/lineups/find', 'bball-lineup-finder'), tab('Builder', '/lineups/build', ['bball-lineup-builder', 'bball-current-impact'], NBA), board('Leaderboard', 'lineups'),
@@ -189,6 +191,7 @@ const BASKETBALL: readonly SiteSection[] = [
         { label: 'Player stats', tabs: [
             board('Impact', 'impact', [], PROS), tab('Blended rating', '/players/rating', 'bball-blended-rating', COLLEGE), tab('Ranks', '/players/ranks', 'bball-player-rank-table'), tab('Skill scores', '/players/skills', 'bball-skills', NBA),
             tab('Shot defense', '/players/shot-defense', 'bball-shot-defense', NBA),
+            tab('Multi-year impact', '/players/multi-year', 'bball-multi-year-impact', NBA),
             tab('Career', '/all-time/players/pts', 'bball-all-time'), board('Impact', 'impact', [], COLLEGE),
             tab('Ratings by date', '/players/ratings', ['bball-past-ratings', 'bball-current-impact'], NBA), tab('Ratings by date', '/players/ratings', ['bball-past-ratings', 'wnba-current-impact'], ['wnba']),
             board('Wins above replacement', 'value', ['bball-war-boards']), board('Shot making', 'poe', ['bball-war-boards']),

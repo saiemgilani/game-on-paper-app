@@ -102,6 +102,9 @@ describe('on', () => {
     test('/pages lists every page and year', async () => {
         const html = await render(Pages, '/pages');
         for (const href of ['/play', '/stay-or-go', '/tv', '/territory', '/stadiums', '/records', '/ballot', '/kneel', '/head-coaches/recent', '/year/2004/teams']) expect(html, href).toContain(`href="${href}"`);
-        expect(text(html)).toContain('|Coaches: Records (Plus)|');
+        // a hub of several pages is named once, over them
+        expect(html).toMatch(/<div data-hub="Coaches">\s*<h3[^>]*>Coaches<\/h3>/);
+        expect(text(html)).toContain('|Records (Plus)|');
+        expect(text(html)).not.toMatch(/Coaches: |: current/);
     });
 });

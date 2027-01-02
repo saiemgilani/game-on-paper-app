@@ -1,0 +1,143 @@
+---
+/**
+ * College football availability reports (/availability, 'cfb-availability'): a week's games, each with the players its teams listed and their
+ * status, as the conference published it. utils/availability.ts reads and groups them; routes/availability.ts applies the filters.
+ *
+ * Only what was published is shown. A report gives no reason for a status, so the page gives none and says so.
+ */
+import Lead from './Lead.astro';
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import TeamLink from './TeamLink.astro';
+import { ALL_WEEKS, type AvailabilityProps } from '../../routes/availability';
+import { SELECT_NAV, carryAdminParams } from '../../utils/adminView';
+import { REPORTERS, STATUSES, reporterName, sourceUrl, statusKey, statusText, type GameReport, type ReporterCode, type Status, type TeamReport } from '../../utils/availability';
+import { freshnessTime } from '../../utils/freshness';
+import { cleanTextForTeam } from '../../utils/misc';
+import { keepPreviewSurface } from '../../utils/preview';
+import { teamAbbr } from '../../utils/teams';
+
+type Props = AvailabilityProps;
+const { season, board, week, code, team, status, shown, teams, readAt, old, behind } = Astro.props;
+const here = Astro.originPathname ?? Astro.url.pathname;
+const keep = (path: string) => keepPreviewSurface(carryAdminParams(path, Astro.url.search), here);
+const url = (over: { week?: string | null; code?: ReporterCode | null; team?: number | null; status?: Status | null }) => {
+    const to = { week, code, team, status, ...over };
+    const opens = to.team === null ? board?.opening : ALL_WEEKS;
+    const q = [to.week && to.week !== opens && `week=${to.week}`, to.code && `conference=${to.code}`, to.team !== null && `team=${to.team}`, to.status && `status=${statusKey(to.status)}`].filter(Boolean).join('&');
+    return `/availability${q ? `?${q}` : ''}`;
+};
+// a change of team goes back to the week that view opens on
+const teamUrl = (id: number | null) => url({ team: id, week: null });
+const players = (t: TeamReport) => t.players ?? [];
+const games = shown.flatMap((w) => w.games);
+const all = games.flatMap((g) => [...players(g.away), ...players(g.home)]);
+const positions = all.some((p) => p.position), columns = 3 + Number(positions);
+/** The teams a game's rows are about. A team whose report nobody found is left out (the note says so), and under a status filter so is one with no match. */
+const reported = (g: GameReport) => [g.away, g.home].filter((t) => t.players && (t.players.length > 0 || !status));
+const name = (t: TeamReport) => (t.id === null ? t.name : cleanTextForTeam(t.name, t.id));
+const at = (iso: string) => freshnessTime(iso, { locale: 'en-US', timeZone: 'America/New_York' });
+const day = (date: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+const names = (codes: readonly ReporterCode[]) => new Intl.ListFormat('en-US').format(codes.map(reporterName));
+const said = (s: Status | null) => (s === null ? 'Not listed' : statusText(s));
+const warn = [
+    old && 'The last check that worked was more than three hours ago, so newer reports may be out.',
+    !old && behind.length > 0 && `The last check could not read these reports, so they may be missing or out of date: ${names(behind)}.`,
+].filter(Boolean).join(' ') || null;
+const past = games.some((g) => g.started);
+const title = `${season} College Football Availability Reports`;
+const description = 'Who each team listed as out, doubtful or questionable before its game, from the reports conferences publish.';
+const breadcrumbs: PageBreadcrumb[] = [{ title: 'Availability Reports', url: '/availability', active: true }];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/availability" breadcrumbs={breadcrumbs} canonicalPath="/availability">
+    <div class="container" data-flag="cfb-availability">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{title}</h1>
+                <Lead text={description} id="availability-lead" warn={warn}>
+                    {board && `${board.teams} of ${board.fbs} FBS teams have been on a report this season. `}Not every conference publishes them, nor for every game, and the playoff publishes its own. They give a status and never a reason, so this page has none either. A player listed as available was in doubt on an earlier report for the same game. Schools send the reports to their conference, which puts them out through HD Intelligence; each game links to its report.
+                </Lead>
+                {board && <p class="m-0 mb-2 text-muted text-small" id="availability-checked">Reports last checked: <time datetime={new Date(readAt).toISOString()} data-freshness>{at(new Date(readAt).toISOString())}</time></p>}
+                {board && (
+                    <div class="d-flex flex-wrap gap-2">
+                        <select id="availability-week" class="form-select form-select-sm w-auto" aria-label="Week" onchange={SELECT_NAV}>
+                            {team !== null && <option value={url({ week: ALL_WEEKS })} selected={week === ALL_WEEKS}>All weeks</option>}
+                            {board.weeks.map((w) => <option value={url({ week: w.key })} selected={w.key === week}>{w.label}</option>)}
+                        </select>
+                        <select id="availability-conference" class="form-select form-select-sm w-auto" aria-label="Reports from" onchange={SELECT_NAV}>
+                            <option value={url({ code: null })} selected={code === null}>All reports</option>
+                            {REPORTERS.map((r) => <option value={url({ code: r.code })} selected={r.code === code}>{r.name}</option>)}
+                        </select>
+                        <select id="availability-team" class="form-select form-select-sm w-auto" aria-label="Team" onchange={SELECT_NAV}>
+                            <option value={teamUrl(null)} selected={team === null}>All teams</option>
+                            {teams.map((t) => <option value={teamUrl(t.id)} selected={t.id === team}>{cleanTextForTeam(t.name, t.id)}</option>)}
+                        </select>
+                        <select id="availability-status" class="form-select form-select-sm w-auto" aria-label="Latest status" onchange={SELECT_NAV}>
+                            <option value={url({ status: null })} selected={status === null}>Any status</option>
+                            {STATUSES.map((s) => <option value={url({ status: s })} selected={s === status}>{statusText(s)}</option>)}
+                        </select>
+                    </div>
+                )}
+            </div>
+        </div>
+        {board === null && <p class="text-muted" id="availability-unavailable">The reports are temporarily unavailable. Please try again shortly.</p>}
+        {board === undefined && <p class="text-muted" id="availability-empty">No {season} reports yet.</p>}
+        {board && games.length === 0 && <p class="text-muted" id="availability-none">No report matches. <a href={keep('/availability')}>Clear the filters</a></p>}
+        {past && <p class="m-0 mb-2 text-muted text-small" id="availability-past">For a game already played, these are from before it, not today. A team that is not shown listed nobody or has no report.</p>}
+        {shown.map((w) => (
+            <section>
+                <h2 class="fs-5">{w.label}</h2>
+                <div class="table-responsive position-relative" tabindex="0" role="region" aria-label={`Availability reports, ${w.label}`}>
+                    <table class="table table-sm availability mb-3">
+                        <thead>
+                            <tr>
+                                <th class="text-left">Team</th>
+                                <th class="text-left">Player</th>
+                                {positions && <th class="text-left"><abbr title="Position, where the report posted now gives one">Pos</abbr></th>}
+                                <th class="text-left"><abbr title="The status in the newest report on this game, and the first one when it was different">Status</abbr></th>
+                            </tr>
+                        </thead>
+                        {w.games.map((g, i) => {
+                            const href = g.gameId === null ? null : keep(`/game/${g.gameId}`), what = `${name(g.away)} ${g.neutral ? 'vs.' : 'at'} ${name(g.home)}`;
+                            const source = sourceUrl(g.code, g.postedAt || g.due ? 'report' : 'archive');
+                            return (
+                                <tbody data-game={g.gameId}>
+                                    <tr>
+                                        <th class="text-left pt-3" scope="rowgroup" colspan={columns}>
+                                            {href ? <a href={href}>{what}</a> : what}
+                                            <div class="fw-normal text-muted text-small">
+                                                {g.kickoff ? <time datetime={g.kickoff} data-freshness>{at(g.kickoff)}</time> : day(g.date)}
+                                                <br>
+                                                {!g.stage && 'No report yet: '}<a href={source} rel="noopener">{`${reporterName(g.code)} ${g.stage?.toLowerCase() ?? 'report'}`}</a>{g.postedAt && <Fragment>{' posted '}<time datetime={g.postedAt} data-freshness>{at(g.postedAt)}</time></Fragment>}{!g.stage && g.due && <Fragment>{' due '}<time datetime={g.due} data-freshness>{at(g.due)}</time></Fragment>}
+                                            </div>
+                                        </th>
+                                    </tr>
+                                    {reported(g).map((t) => {
+                                        const list = players(t), label = <TeamLink league="cfb" id={t.id ?? ''} name={t.name} abbr={t.id === null ? t.name : teamAbbr('cfb', t.id, t.name)} href={t.id === null ? null : keep(`/year/${season}/team/${t.id}`)} lazy={i > 3} />;
+                                        if (!list.length) return <tr><th class="text-left fw-normal" scope="row">{label}</th><td class="text-left text-muted" colspan={columns - 1}>Nobody listed</td></tr>;
+                                        return list.map((p, n) => (
+                                            <tr>
+                                                {n === 0 && <th class="text-left fw-normal align-top" scope="row" rowspan={list.length}>{label}</th>}
+                                                <td class="text-left">{p.number && `#${p.number} `}{p.player}</td>
+                                                {positions && <td class="text-left">{p.position ?? '-'}</td>}
+                                                <td class="text-left"><span class:list={[p.latest?.startsWith('Out') && 'fw-bold']}>{said(p.latest)}</span>{p.first && p.first !== p.latest && <small class="text-muted">{` was ${statusText(p.first).toLowerCase()}`}</small>}</td>
+                                            </tr>
+                                        ));
+                                    })}
+                                </tbody>
+                            );
+                        })}
+                    </table>
+                </div>
+            </section>
+        ))}
+    </div>
+</GenericPage>
+<style>
+    /* Bootstrap darkens the line under each tbody, which a team cell spanning rows breaks: every game's last line is a plain one */
+    .table.availability > tbody > tr:last-child > * { border-bottom-color: inherit; }
+</style>
+<script>
+    // the server wrote every time in Eastern; this puts it in the viewer's own zone
+    import { localizeFreshness } from '../../utils/freshness';
+    localizeFreshness(document);
+</script>

@@ -388,7 +388,7 @@ html:has(.form-picker) {
 scrollbar-gutter: stable;
 }
 }
-@media (min-width: 992px) {
+@media (min-width: 992px) and (min-width: 50em) {
 .form-picker > .row {
 flex-wrap: nowrap;
 }
@@ -396,10 +396,13 @@ flex-wrap: nowrap;
 min-width: 0;
 flex-shrink: 1;
 }
+.form-picker > .row > :has(> #weekSelect) {
+flex-shrink: 0;
+}
 }
 .form-picker {
 width: 100%;
-max-width: 900px;
+max-width: 56.25rem;
 padding: 15px;
 margin: auto;
 }

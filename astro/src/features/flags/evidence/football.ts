@@ -223,14 +223,15 @@ export const football = {
     'nfl-player-war': {
         // Patrick Mahomes (QB) and Davante Adams (WR) season views
         leagues: ['nfl'], routes: ['/nfl/players/3139477?season=2025', '/nfl/players/16800?season=2024'],
-        reads: ['nfl/player_war'], gates: ['owner-decision'], prs: [854],
-        selector: '[data-flag="nfl-player-war"] #player-value-war td:first-of-type:not(:empty)',
+        reads: ['nfl/player_war'], requires: ['gop-plus'], gates: ['owner-decision'], prs: [854, 1285],
+        // the preview surface reads the page as a reader without Plus: the Plus card, which shows only for a rated player
+        selector: '[data-flag="nfl-player-war"] :is(#player-value-war td:first-of-type:not(:empty), #player-value-plus)',
         // The pages take ESPN IDs. The Data API uses the players' GSIS IDs.
         samples: [
             { read: 'nfl/player_war', season: 2025, filter: { player_id: '00-0033873' }, metrics: ['war', 'war_lower', 'war_upper'] },
             { read: 'nfl/player_war', season: 2024, filter: { player_id: '00-0031381' }, metrics: ['war', 'war_lower', 'war_upper'] },
         ],
-        todo: 'Compare the displayed totals and intervals for Mahomes and Adams against their GSIS rows before approval.',
+        todo: "A Plus section (owner 2026-12-31): promote with or after 'gop-plus', never before, then run purge-game-cache with tags=player. First compare the totals and intervals shown to a Plus reader for Mahomes and Adams against their GSIS rows.",
     },
     'cfb-player-war': {
         // Jaron-Keawe Sagapolutele (QB, 2025) and Jeremiah Smith (WR, 2026: air yards and yards after catch apart)
@@ -276,6 +277,10 @@ export const football = {
         leagues: ['cfb'], routes: ['/plus/fourth-downs?season=2025'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
         requires: ['gop-plus'], gates: ['owner-decision'], prs: [758],
         todo: "a /plus page: not measured until the JOURNEY_KEY secret gives the evidence job the test customer's Plus session; promoting it opens nothing until 'gop-plus' is on",
+    },
+    'prediction-expected-wins': {
+        leagues: ['cfb', 'nfl', ...BB], routes: ['/predictions', '/nfl/predictions', '/mbb/predictions'],
+        reads: [], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'], requires: ['prediction-tracker'], gates: ['owner-decision'], prs: [1314],
     },
     'prediction-tracker': {
         // The dependent bball-prediction-log already measures /nba/predictions.
@@ -371,8 +376,8 @@ export const football = {
     },
     'cfb-depth-chart': {
         leagues: ['cfb'], routes: ['/team/61/roster', '/team/62/roster?season=2025', '/team/2390/roster?season=2014'],
-        reads: ['cfb/rosters', 'cfb/game_rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'],
-        gates: ['owner-decision'], prs: [1020, 1036],
+        reads: ['cfb/rosters', 'cfb/game_rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/schedule'],
+        sources: ['The conferences’ public availability reports (resources/availability.ts)'], gates: ['owner-decision'], prs: [1020, 1036],
     },
     'team-history': {
         leagues: ['cfb', 'nfl'], routes: ['/team/61/history', '/nfl/team/12/history'],
@@ -436,6 +441,7 @@ export const football = {
     'cfb-game-records': { leagues: ['cfb'], routes: ['/records', '/records?type=bowls'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1039] },
     'cfb-rivalries': { leagues: ['cfb'], routes: ['/rivalries', '/rivalries?sort=close'], reads: ['cfb/schedule'], gates: ['owner-decision'], prs: [1039] },
     'cfb-milestones': { leagues: ['cfb'], routes: ['/milestones', '/milestones?season=2025'], reads: ['cfb/player_box', 'cfb/schedule', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1039] },
+    'football-weekly-tendencies': { leagues: ['cfb', 'nfl'], routes: ['/tendencies', '/tendencies?season=2025&team=251', '/nfl/tendencies', '/nfl/tendencies?season=2025&view=defense&stat=pass'], reads: ['cfb/adv_team_gamelog', 'cfb/team_summaries', 'nfl/adv_team'], gates: ['owner-decision'], prs: [1314] },
     'football-tv-grid': { leagues: ['cfb', 'nfl'], routes: ['/tv', '/nfl/tv'], reads: [], sources: ["ESPN's scoreboard (KV: the scoreboard page's copy)"], gates: ['owner-decision'], prs: [1039] },
     'cfb-draft-pipeline': { leagues: ['cfb'], routes: ['/draft', '/draft?draft=all&school=333'], reads: ['nfl/players', 'cfb/team_info', 'cfb/rosters'], gates: ['owner-decision'], prs: [1072] },
     'cfb-freshman-classes': { leagues: ['cfb'], routes: ['/recruiting', '/recruiting?group=QB&team=251'], reads: ['ncaa_mfb/rosters', 'cfb/rosters', 'cfb/team_summaries', 'cfb/team_info'], gates: ['owner-decision'], prs: [1154] },
@@ -451,6 +457,7 @@ export const football = {
     'cfb-coach-records': { leagues: ['cfb'], routes: ['/head-coaches/records', '/head-coaches/nick-saban'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries', 'nfl/head_coach_stints'], gates: ['owner-decision'], prs: [1082] },
     'cfb-coach-compare': { leagues: ['cfb'], routes: ['/head-coaches/compare?coach=nick-saban&coach=dabo-swinney&by=year'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries', 'cfb/coach_careers'], gates: ['owner-decision'], prs: [1082] },
     'cfb-coach-recent': { leagues: ['cfb'], routes: ['/head-coaches/recent'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1082] },
+    'cfb-coach-hot-seat': { leagues: ['cfb'], routes: ['/head-coaches/hot-seat', '/head-coaches/hot-seat?season=2025'], reads: ['cfb/head_coach_stints', 'cfb/schedule', 'cfb/team_talent', 'cfb/team_summaries'], gates: ['owner-decision'], prs: [1314] },
     'cfb-travel': { leagues: ['cfb'], routes: ['/travel', '/travel?season=2025&team=62'], reads: ['cfb/game_locations', 'cfb/schedule', 'cfb/team_info'], gates: ['owner-decision'], prs: [1082], todo: 'before promotion: cfb.game_locations has to be loaded into the database; until then the page answers 503' },
     'cfb-poll-ratings': { leagues: ['cfb'], routes: ['/rankings?view=gop&poll=ap&season=2026'], reads: ['cfb/poll_analytics', 'cfb/ratings_weekly', 'cfb/fpi_weekly', 'cfb/matchup_line'], gates: ['owner-decision'], prs: [1036, 1132] },
     'cfb-portal-team': {

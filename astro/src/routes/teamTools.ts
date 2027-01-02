@@ -5,11 +5,13 @@
  * controls, answers 503 and is never cached.
  */
 import type { AstroGlobal } from 'astro';
+import { retrieveAvailability } from '../resources/availability';
 import { retrieveDepthRows } from '../resources/depthChart';
 import { retrieveRosterTeams } from '../resources/rosterBoard';
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../resources/sdv';
 import { retrieveSeasonReview } from '../resources/seasonReview';
 import { retrieveSeriesRows, retrieveTeamGameRows } from '../resources/teamGames';
+import { availabilityBoard, teamMarks, type TeamMarks } from '../utils/availability';
 import { METRIC_YEAR } from '../utils/constants';
 import { depthChart, depthSeasons } from '../utils/depthChart';
 import { ROSTER_FIRST_SEASON, rosterSort, withoutPortal, type RosterMetric, type RosterTeam } from '../utils/rosterBoard';
@@ -186,7 +188,11 @@ export interface TeamDepthProps {
     season: number;
     /** null: a read failed. No groups: the season has no roster yet */
     chart: ReturnType<typeof depthChart> | null;
+    /** who the team's newest availability report lists; null for an older season, without a recent report, or when the reports can't be read */
+    report: TeamMarks | null;
 }
+/** With a report on the page: a game's reports come out up to an hour before kickoff. */
+const REPORT_HOLD = { maxAge: 10 * 60, swr: 10 * 60 };
 /**
  * The roster and depth page ('cfb-depth-chart'), college only. A season before the rosters have positions opens the team's first one that
  * does, and an unknown one the latest. A team with no such season has no page.
@@ -202,13 +208,19 @@ export async function prepareTeamDepth(Astro: AstroGlobal): Promise<TeamDepthPro
     const asked = Astro.url.searchParams.get('season');
     const season = seasons.find((s) => String(s) === asked) ?? (team.seasons.some((s) => String(s) === asked) ? seasons[0] : seasons.at(-1)!);
     try {
-        const rows = await retrieveDepthRows(season, String(team.team_id));
-        const chart = depthChart(rows, String(team.team_id));
-        if (chart.players && !rows.previousFailed) setCache(Astro, { ...HOLD, tags: ['season', 'cfb'] });
+        // the reports are this season's only, and the roster stands without them
+        const [rows, read] = await Promise.all([
+            retrieveDepthRows(season, String(team.team_id)),
+            season === METRIC_YEAR ? retrieveAvailability(season).catch((e: unknown) => { console.error(`[roster] availability reports: ${(e as Error).message}`); return undefined; }) : null,
+        ]);
+        const chart = depthChart(rows, String(team.team_id)), now = Date.now();
+        const report = read ? teamMarks(availabilityBoard(read.reporters, read.schedule, now), Number(team.team_id), chart.groups.flatMap((g) => g.players), now) : null;
+        // a failed read is not held as "no report"
+        if (chart.players && !rows.previousFailed) setCache(Astro, { ...HOLD, ...(report || read === undefined ? REPORT_HOLD : {}), tags: ['season', 'cfb'] });
         else uncacheable(Astro);
-        return { team, season, chart };
+        return { team, season, chart, report };
     } catch (e) {
-        return { team, season, chart: failed(Astro, `the ${season} roster of team ${team.team_id}`, e) };
+        return { team, season, report: null, chart: failed(Astro, `the ${season} roster of team ${team.team_id}`, e) };
     }
 }
 

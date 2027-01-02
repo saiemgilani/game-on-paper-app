@@ -14,9 +14,9 @@ const { sections, href, mark } = siteMenuView(league, Astro.locals, Astro.url.se
 const years = cfg.sport === 'football' ? cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a) : [];
 const title = `${cfg.name} pages`;
 const description = `Every ${cfg.name} page on Game on Paper in one list: scores, teams, players, the season and tools.`;
-// a hub of one page is its own line; a hub of several names them after it
-const lines = (tabs: (typeof sections)[number]['hubs'][number]['tabs'], label: string) =>
-    tabs.filter((t) => t.path !== PAGES_PATH && !t.path.includes('#')).map((t) => ({ ...t, label: tabs.length > 1 ? `${label}: ${t.label.toLowerCase() === label.toLowerCase() ? 'current' : t.label}` : t.label }));
+// a hub of one page is its own line; a hub of several is named once, over its pages
+const groups = (hubs: (typeof sections)[number]['hubs']) =>
+    hubs.map((h) => ({ name: h.tabs.length > 1 ? h.label : null, tabs: h.tabs.filter((t) => t.path !== PAGES_PATH && !t.path.includes('#')) })).filter((g) => g.tabs.length);
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={leaguePath(league, PAGES_PATH)}
     breadcrumbs={[{ title: 'All pages', active: true }]}>
@@ -27,12 +27,17 @@ const lines = (tabs: (typeof sections)[number]['hubs'][number]['tabs'], label: s
         </label>
         <p role="status" class="small mb-2" data-count></p>
         <div class="row">
-            {sections.map((s) => ({ s, items: s.hubs.flatMap((h) => lines(h.tabs, h.label)) })).filter(({ items }) => items.length).map(({ s, items }) => (
+            {sections.map((s) => ({ s, hubs: groups(s.hubs) })).filter(({ hubs }) => hubs.length).map(({ s, hubs }) => (
                 <section class="col-12 col-md-6 col-lg-4 mb-3">
                     <h2 class="h5">{s.label}</h2>
-                    <ul class="list-unstyled mb-0">
-                        {items.map((t) => <li><a class="d-flex align-items-center" href={href(t.path)}>{t.label}{mark(t)}</a></li>)}
-                    </ul>
+                    {hubs.map(({ name, tabs }) => (
+                        <div data-hub={name ?? ''}>
+                            {name && <h3 class="h6 mt-2 mb-0">{name}</h3>}
+                            <ul class:list={['list-unstyled mb-0', name && 'ps-3']}>
+                                {tabs.map((t) => <li><a class="d-flex align-items-center" href={href(t.path)}>{t.label}{mark(t)}</a></li>)}
+                            </ul>
+                        </div>
+                    ))}
                 </section>
             ))}
         </div>
@@ -55,10 +60,11 @@ const lines = (tabs: (typeof sections)[number]['hubs'][number]['tabs'], label: s
                 main.querySelectorAll('section').forEach(function (section) {
                     var head = section.querySelector('h2').textContent.toLowerCase(), any = false;
                     section.querySelectorAll('li').forEach(function (li) {
-                        var text = head + ' ' + li.textContent.toLowerCase();
+                        var hub = li.closest('[data-hub]'), text = head + ' ' + (hub ? hub.dataset.hub.toLowerCase() + ' ' : '') + li.textContent.toLowerCase();
                         li.hidden = !words.every(function (w) { return text.indexOf(w) >= 0; });
                         if (!li.hidden) { any = true; shown++; }
                     });
+                    section.querySelectorAll('[data-hub]').forEach(function (hub) { hub.hidden = !hub.querySelector('li:not([hidden])'); });
                     section.hidden = !any;
                 });
                 count.textContent = !words.length ? '' : shown === 1 ? '1 page' : shown + ' pages';

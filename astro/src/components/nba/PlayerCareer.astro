@@ -11,6 +11,7 @@ import { signed1 } from '../../utils/shotQuality';
 import { fmtDec, fmtInt } from '../../nba/format';
 import { playerHref, seasonQuery } from '../../nba/links';
 import { formatRank, generateColorRampValue, ordinal } from '../../utils/misc';
+import { isFeatureEnabled } from '../../utils/features';
 import { basketball, pronounWords, seasonLabelFor } from '../../basketball/config';
 
 interface Props {
@@ -89,7 +90,7 @@ const trendTitle = (key: string, label: string) => `${label} percentile by seaso
     </table>
   </div>
   </Fragment>)}
-</section>
+{league === 'nba' && isFeatureEnabled('bball-compare', Astro.locals) && isFeatureEnabled('bball-career-chart', Astro.locals) && isFeatureEnabled('bball-career-arcs', Astro.locals) && (<p class="small mt-2 mb-0" id="career-arc-link" data-flag="bball-career-arcs"><a href={`/nba/players/compare?ids=${personId}&career=bpm&by=age#career-chart`}>BPM by age against what is normal at each age</a></p>)}</section>
 <style is:global>
   .career-cell summary { cursor: pointer; list-style: none; text-decoration: underline dotted; text-underline-offset: 3px; }
   .career-cell summary::-webkit-details-marker { display: none; }
