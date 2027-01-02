@@ -237,3 +237,39 @@ export function filterGames(games: readonly GameReport[], by: { code: ReporterCo
         return kept.away.players?.length || kept.home.players?.length ? [kept] : [];
     });
 }
+
+/** Marks are for a game still to come or played this recently: past a bye week, an old report says nothing about today. */
+const MARKS_MS = 14 * 24 * 60 * 60_000;
+/** A player on the newest report: the line, and the roster ids it can be about. */
+export interface TeamMarks {
+    gameId: number | null; date: string; started: boolean; stage: string | null; code: ReporterCode;
+    /** status by roster id, without the players listed as available or exempt */
+    marks: Map<string, Status>;
+    /** listed as out or in doubt, and not found on the roster */
+    missing: number;
+}
+/** A report writes a nickname in quotes and often leaves a suffix off: Derek "DJ" Fields, and Demetrius Freeney for a Jr. */
+const rosterKey = (t: string) => nameKey(t.replace(/"[^"]*"|\u201c[^\u201d]*\u201d/g, '').replace(/[\s,]+(jr|sr|ii|iii|iv|v)\.?\s*$/i, ''));
+
+/**
+ * A team's newest report laid over its roster (/team/<id>/roster, ACC-2026-0558). A line is a player's when the name and number both match, or
+ * when the name alone is one player on each side; anything else is counted as missing, never guessed. Null: no recent report.
+ */
+export function teamMarks(board: AvailabilityBoard | null, teamId: number, roster: readonly { id: string; name: string; jersey: string | null }[], now: number): TeamMarks | null {
+    const time = (g: GameReport) => Date.parse(g.kickoff ?? `${g.date}T16:00:00Z`);
+    const side = (g: GameReport) => (g.home.id === teamId ? g.home : g.away);
+    const games = (board?.weeks ?? []).filter((w) => !w.upcoming).flatMap((w) => w.games).filter((g) => (g.home.id === teamId || g.away.id === teamId) && side(g).players !== null);
+    const game = games.sort((a, b) => time(b) - time(a))[0];
+    if (!game || now - time(game) > MARKS_MS) return null;
+    const lines = side(game).players!.filter((p) => p.latest !== null && p.latest !== 'Available' && p.latest !== 'Exempt');
+    const named = (key: string) => roster.filter((r) => rosterKey(r.name) === key);
+    const marks = new Map<string, Status>();
+    let missing = 0;
+    for (const p of lines) {
+        const key = rosterKey(p.player), same = named(key), numbered = same.filter((r) => r.jersey === p.number);
+        const who = numbered.length === 1 ? numbered[0] : same.length === 1 && lines.filter((l) => rosterKey(l.player) === key).length === 1 ? same[0] : null;
+        if (who) marks.set(who.id, p.latest!);
+        else missing++;
+    }
+    return { gameId: game.gameId, date: game.date, started: game.started, stage: game.stage, code: game.code, marks, missing };
+}

@@ -20,13 +20,17 @@ const { kv } = vi.hoisted(() => ({ kv: { now: null as any } }));
 vi.mock('cloudflare:workers', () => ({ env: { get SDV_API_CACHE() { return kv.now; } } }));
 vi.mock('../src/utils/constants', async (orig) => ({ ...(await orig<typeof import('../src/utils/constants')>()), METRIC_YEAR: 2026 }));
 const api = { down: false };
+const roster = { rows: [] as Row[] };
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRowsFrom: async (_s: unknown, table: string) => { if (api.down) throw new Error('down'); return table === 'schedule' ? SCHEDULE : []; },
+    retrieveRowsFrom: async (_s: unknown, table: string) => { if (api.down) throw new Error('down'); return table === 'schedule' ? SCHEDULE : table === 'rosters' ? roster.rows : []; },
+    sdvIngestStamp: async () => '2026-12-30T12:00:00Z',
 }));
-const { REPORTERS, REPORT_STAGES, UPCOMING, archiveRows, availabilityBoard, filterGames, postedGames, zonedInstant } = await import('../src/utils/availability');
+const { REPORTERS, REPORT_STAGES, UPCOMING, archiveRows, availabilityBoard, filterGames, postedGames, teamMarks, zonedInstant } = await import('../src/utils/availability');
 const { retrieveAvailability } = await import('../src/resources/availability');
 const { prepareAvailability } = await import('../src/routes/availability');
+const { prepareTeamDepth } = await import('../src/routes/teamTools');
+const { default: TeamDepth } = await import('../src/components/teamtools/TeamDepth.astro');
 const { default: Page } = await import('../src/components/teamtools/Availability.astro');
 
 const NOW = Date.parse('2026-12-30T22:20:00Z'), MINUTE = 60_000, HOUR = 60 * MINUTE;
@@ -270,5 +274,81 @@ describe('the page', () => {
         const { html, astro, cache } = await show('/availability');
         expect([astro.response.status, cache]).toEqual([200, [false]]);
         expect(html).toContain('id="availability-empty"');
+    });
+});
+
+describe('marks on the roster page', () => {
+    const DAY = 24 * HOUR;
+    /** The newest game with a report of each team, and its players who were not available. */
+    const newest = (b = board()) => {
+        const out = new Map<number, { g: ReturnType<typeof gamesOf>[number]; players: NonNullable<ReturnType<typeof gamesOf>[number]['home']['players']> }>();
+        for (const g of gamesOf(b).sort((x, y) => Date.parse(x.kickoff ?? x.date) - Date.parse(y.kickoff ?? y.date))) for (const t of [g.home, g.away]) if (t.id !== null && t.players) out.set(t.id, { g, players: t.players.filter((p) => p.latest !== null && p.latest !== 'Available' && p.latest !== 'Exempt') });
+        return out;
+    };
+    const people = (players: { player: string; number: string }[]) => players.map((p, i) => ({ id: String(9000 + i), name: p.player, jersey: p.number as string | null }));
+    const recent = () => [...newest()].filter(([, { g }]) => NOW - Date.parse(g.kickoff ?? g.date) < 14 * DAY);
+
+    test('every listed player of every team with a recent report is marked with his newest status, and older reports mark nobody', () => {
+        const b = board();
+        let n = 0, old = 0;
+        for (const [id, { g, players }] of newest(b)) {
+            const list = people(players), got = teamMarks(b, id, list, NOW);
+            if (NOW - Date.parse(g.kickoff ?? `${g.date}T16:00:00Z`) > 14 * DAY) { expect(got).toBeNull(); old++; continue; }
+            expect([...got!.marks]).toEqual(list.map((p, i) => [p.id, players[i].latest]));
+            expect([got!.missing, got!.date, got!.stage]).toEqual([0, g.date, g.stage]);
+            n += players.length;
+        }
+        expect(n).toBeGreaterThan(50);
+        expect(old).toBeGreaterThan(20);
+        expect(teamMarks(b, 1, [], NOW)).toBeNull();
+        expect(teamMarks(null, 61, [], NOW)).toBeNull();
+    });
+    test('a changed number still matches one player by name; two of the same name are told apart by number or not at all', () => {
+        const [id, { players }] = recent().find(([, r]) => r.players.length > 2)!, b = board(), [a] = players;
+        const who = (rows: { id: string; name: string; jersey: string | null }[]) => teamMarks(b, id, rows, NOW)!;
+        expect([...who([{ id: '1', name: a.player, jersey: '98x' }]).marks]).toEqual([['1', a.latest]]);
+        expect([...who([{ id: '1', name: `${a.player} Jr.`, jersey: null }]).marks]).toEqual([['1', a.latest]]);
+        const twins = [{ id: '1', name: a.player, jersey: '98x' }, { id: '2', name: a.player, jersey: a.number }];
+        expect([...who(twins).marks]).toEqual([['2', a.latest]]);
+        const neither = who([twins[0], { ...twins[1], jersey: '97x' }]);
+        expect([neither.marks.size, neither.missing]).toEqual([0, players.length]);
+        // the number alone is never enough
+        expect(who([{ id: '1', name: 'Nobody Here', jersey: a.number }]).marks.size).toBe(0);
+    });
+    const page = async (id: number, query = '') => {
+        const { astro, cache } = request(`/team/${id}/roster${query}`);
+        astro.params = { id: String(id) };
+        const props = await prepareTeamDepth(astro);
+        if ('notFound' in props) throw new Error('not found');
+        const html = withoutRoot(await container.renderToString(TeamDepth as any, { props: props as any, request: new Request(astro.url), locals: { league: 'cfb' } as any })).replaceAll('&amp;', '&').replaceAll('&#38;', '&');
+        return { props, cache, html, text: html.replace(/<(script|style|select)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
+    };
+    const rosterRows = (list: ReturnType<typeof people>) => list.map((p) => ({ athlete_id: Number(p.id), full_name: p.name, jersey: p.jersey, position_abbreviation: 'WR', experience_abbreviation: 'JR', height: null, weight: null, birth_place_city: null, birth_place_state: null, birth_place_country: null }));
+    test('the page marks them, says which report and how old, and is held for minutes; a past season asks nobody', async () => {
+        const [id, { players, g }] = recent().find(([, r]) => r.players.length > 2 && r.g.started)!, list = people(players);
+        roster.rows = rosterRows([...list.slice(1), { id: '8999', name: 'Healthy Player', jersey: '1' }]);
+        const { html, text, cache, props } = await page(id);
+        expect(html.match(/class="depth-status/g)).toHaveLength(players.length - 1);
+        expect(props.report!.missing).toBe(1);
+        expect(text).toContain(`listed ${players.length} players as out or in doubt, marked below.`);
+        expect(text).toContain('1 of them is not on this roster.');
+        expect(text).toContain('It is from before that game, not today.');
+        expect(text).toContain(new Date(`${g.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }));
+        expect(html).toContain(`/availability?team=${id}`);
+        expect(text).not.toMatch(/injur|NaN|undefined|\bnull\b/i);
+        expect(cache.at(-1)).toMatchObject({ maxAge: 600, tags: ['season', 'cfb'] });
+        calls = [];
+        const before = await page(id, '?season=2025');
+        expect([calls.length, before.props.report, before.html.includes('depth-status')]).toEqual([0, null, false]);
+        expect(before.cache.at(-1)).toMatchObject({ maxAge: 6 * 3600 });
+    });
+    test('the roster stands when no report can be read, held for minutes only', async () => {
+        const [id, { players }] = recent().find(([, r]) => r.players.length > 2)!;
+        roster.rows = rosterRows(people(players));
+        answer = () => new Error('down');
+        const { html, props, cache } = await page(id);
+        expect([props.chart!.players, props.report]).toEqual([players.length, null]);
+        expect(html).not.toMatch(/depth-status|depth-report/);
+        expect(cache.at(-1)).toMatchObject({ maxAge: 600 });
     });
 });
