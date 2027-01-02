@@ -65,7 +65,7 @@ const FOOTBALL: readonly SiteSection[] = [
     { label: 'Teams', hubs: [
         { label: 'Team stats', tabs: [
             tab('Net', '/year/{year}/teams/differential'), tab('Offense', '/year/{year}/teams/offensive'), tab('Defense', '/year/{year}/teams/defensive'),
-            tab('Special teams', '/leaders/special-teams?season={year}', 'special-teams-leaders'), tab('Offense styles', '/styles', 'cfb-team-styles', CFB),
+            tab('Special teams', '/leaders/special-teams?season={year}', 'special-teams-leaders'), tab('Offense styles', '/styles', 'cfb-team-styles', CFB), tab('Week by week', '/tendencies', 'football-weekly-tendencies'),
             tab('All-time', '/leaders/teams', 'team-leaders'),
         ] },
         page('Find a team', '/teams'),
@@ -79,7 +79,7 @@ const FOOTBALL: readonly SiteSection[] = [
             tab('Fourth downs', '/year/{year}/coaches/fourth-downs', 'coaches'), tab('Pace', '/year/{year}/coaches/pace', 'coaches'),
             tab('Coordinators', '/coordinators', 'nfl-coordinators', NFL), tab('Above expected', '/head-coaches', 'cfb-coach-wins', CFB),
             tab('Careers', '/coaches/pace', 'coaches'), tab('Records', '/head-coaches/records', 'cfb-coach-records', CFB), tab('Compare', '/head-coaches/compare', 'cfb-coach-compare', CFB),
-            tab('Last three seasons', '/head-coaches/recent', 'cfb-coach-recent', CFB),
+            tab('Last three seasons', '/head-coaches/recent', 'cfb-coach-recent', CFB), tab('Hot seat', '/head-coaches/hot-seat', 'cfb-coach-hot-seat', CFB),
         ] },
         { label: 'Conferences', tabs: [
             tab('Ladder', '/conferences', 'cfb-conference-ladder', CFB), tab('Title paths', '/conferences/paths', 'cfb-title-paths', CFB),

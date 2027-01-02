@@ -13,6 +13,7 @@ import { BASKETBALL } from '../../basketball/config';
 import { leaguePath, LEAGUES, smallTeamLogo } from '../../utils/league';
 import { cleanTextForTeam, roundNumber } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
+import { RANGE_LEVEL, expectedWins } from '../../utils/predictionRange';
 import { filterGames } from '../../utils/predictionFilter';
 import { keepPreviewSurface } from '../../utils/preview';
 import { retrieveAllTeams } from '../../utils/teams';
@@ -78,6 +79,9 @@ const result = (r: PredictionRecord) => {
     if (pick === null) return 'Even';
     return (pick === 'home') === (diff > 0) ? 'Yes' : 'No';
 };
+
+// 'prediction-expected-wins': the favorites' wins beside the wins their chances add up to
+const luck = isFeatureEnabled('prediction-expected-wins', Astro.locals) ? expectedWins(records, score.calibration) : [];
 
 // the calibration chart: projected chance (x) against how often that favourite won (y), dots sized by games
 const W = 280, PAD = 40;
@@ -187,6 +191,35 @@ const leagueName = LEAGUES[league].name;
                     </div>
                 </div>
             </div>
+
+            {luck.length > 0 && <section data-flag="prediction-expected-wins">
+                <h2 class="fs-4 mt-4" id="prediction-luck">Wins against the stated chances</h2>
+                <p class="text-muted text-small">Expected wins are the favorites' chances added up. If every chance is right, wins land in the range {RANGE_LEVEL * 10} times in 10; a group with few games has a wide one.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm" id="prediction-luck-table">
+                        <thead>
+                            <tr>
+                                <th class="text-left">Projected chance</th>
+                                <th class="text-center">Games</th>
+                                <th class="text-center">Wins</th>
+                                <th class="text-center">Expected</th>
+                                <th class="text-center">Range</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {luck.map((g) => (
+                                <tr>
+                                    <td class="text-left">{g.label}</td>
+                                    <td class="text-center numeral">{g.games}</td>
+                                    <td class="text-center numeral">{g.wins}</td>
+                                    <td class="text-center numeral">{roundNumber(g.expected, 1, 1)}</td>
+                                    <td class="text-center numeral text-nowrap">{g.low} to {g.high}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </section>}
 
             <h2 class="fs-4 mt-4">By {period.toLowerCase()}</h2>
             <div class="table-responsive">

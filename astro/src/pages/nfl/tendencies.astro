@@ -1,0 +1,13 @@
+---
+/**
+ * Weekly tendencies (/nfl/tendencies), behind 'football-weekly-tendencies': 404 with the flag off.
+ * components/teamtools/WeeklyTendencies.astro renders; routes/weeklyTendencies.ts reads.
+ */
+import WeeklyTendencies from '../../components/teamtools/WeeklyTendencies.astro';
+import { prepareTendencies } from '../../routes/weeklyTendencies';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('football-weekly-tendencies', Astro.locals)) return Astro.rewrite('/404');
+const props = await prepareTendencies(Astro, 'nfl');
+---
+<WeeklyTendencies {...props} />
