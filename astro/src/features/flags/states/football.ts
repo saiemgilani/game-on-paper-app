@@ -627,6 +627,9 @@ export const football = {
     // is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy.
     // The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.
     'prediction-tracker': 'preview',
+    // ACC-2026-0725, inside 'prediction-tracker', every league: the favorites' wins in each group of stated chances beside the wins those chances add
+    // up to and the range luck leaves room for (utils/predictionRange.ts). The same records the page already scores. Off: the page as it is.
+    'prediction-expected-wins': 'preview',
     // CFBE-1g: a "Drive Efficiency" category on the college team board (/year/<y>/teams/drive-efficiency): points per
     // drive (off / def / net), drives per game, the opponent-adjusted drive rating (cfb.ratings fei_*) and the
     // opponent strength each side faced, all from the Data API (routes/leaderboards.ts, resources/sdv.ts
@@ -970,12 +973,19 @@ export const football = {
     // (/head-coaches/recent, utils/headCoaches.ts). Off: a 404.
     // Once Plus opens, the first five teams stay free, and the rest are Plus's.
     'cfb-coach-recent': 'preview',
+    // ACC-2026-0725: the college hot seat (/head-coaches/hot-seat): how often a coach with these results was gone a year later, with the points each
+    // part of the score adds and, for a past season, who was (utils/coachSeat.ts, static/coach-hot-seat.json). Results only, no news. Off: a 404.
+    // Once Plus opens, the page is Plus's whole, as the coach pages beside it are.
+    'cfb-coach-hot-seat': 'preview',
     // College travel, rest and time zones by team and season, /travel (ACC-2026-0549). Reads cfb.game_locations, which sdv-db has to load first: 503 until then.
     // Once Plus opens, the first five teams stay free, and the rest and the trips are Plus's.
     'cfb-travel': 'preview',
     // ACC-2026-0607: The week on TV (/tv, /nfl/tv): the scoreboard's current games by day, network and kickoff window, Eastern time, ranked
     // games in bold.
     'football-tv-grid': 'preview',
+    // ACC-2026-0725: weekly tendencies (/tendencies and /nfl/tendencies): a stat for every team in every week, offense or defense, with the season, the
+    // last three games and the change between them, and one team's games with every stat (utils/weeklyTendencies.ts). Off: a 404 and no menu entry.
+    'football-weekly-tendencies': 'preview',
     // ACC-2026-0611: College season milestones (/milestones): the players one average game from 1,000 rushing or receiving yards, 3,000
     // passing yards or the marks above, from the official box scores.
     // Once Plus opens, who passed a mark and the first five on each other list stay free, and the rest is Plus's.
