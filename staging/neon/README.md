@@ -257,3 +257,21 @@ The test needs separate migration, billing and Worker logins. It checks duplicat
 delivery, rollback during grant and cancellation, access and final reconciliation.
 Discard the test database after the run. A successful reconnect does not
 establish provider failover, replication durability or recovery time.
+
+### Private latency checks
+
+Run `node --test private-latency.test.mjs` from this directory for offline tests.
+Use `./private-latency.mjs` only from an isolated test runner with dedicated,
+verified TLS pools and synthetic rows. Pin each pool to its own private writer
+and check the cluster identity before connecting. Use the role and database
+names from the connection test. Do not point these checks at a production pool.
+
+Call `entitlementRead(pool, batch, actor, expectedTier)` with a known synthetic
+grant. Accept only a successful account lookup whose access matches the fixture.
+A pending cancellation, missing result or stale grant must fail the check.
+
+Measure local pooled calls independently from Worker round trips. Discard
+failed connections and include errors in the availability count. Report
+successful latency percentiles separately. Scheduled Workers can run in
+different locations, so record the sample window and a no-database baseline.
+A planned writer change does not establish zone-level recovery.
