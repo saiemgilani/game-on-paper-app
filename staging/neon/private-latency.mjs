@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 
 export async function checkWriter(client, role) {
-  assert.equal(role, 'gop_worker11')
+  assert.ok(role === 'gop_worker11' || role === 'gop_billing11')
   const { rows } = await client.query(
     `select current_database() = $1 and current_user = $2 and current_user = session_user
        and not (rolsuper or rolcreatedb or rolcreaterole or rolbypassrls)

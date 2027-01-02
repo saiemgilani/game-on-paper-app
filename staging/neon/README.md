@@ -275,3 +275,25 @@ failed connections and include errors in the availability count. Report
 successful latency percentiles separately. Scheduled Workers can run in
 different locations, so record the sample window and a no-database baseline.
 A planned writer change does not establish zone-level recovery.
+
+### Lost billing replies
+
+Run `node --test private-latency.test.mjs` for the offline cases. For a
+database drill use only the isolated writer, roles and verified TLS pools
+described above. Install the schema and queue in that order. Supply idle
+autocommit connections, with separate pools for billing and Worker reads.
+
+Start one synthetic account in independent grant mode with a revision-one
+Pro card grant, expiry 4102444800 and source `card:<actor>:<purchaseId>`.
+Use a random 32-character lowercase hex purchase ID. From
+`rehearse-receipt.mjs`, call `interruptCancellation(billing, worker, run,
+actor, purchaseId)`. The enqueue reply is deliberately hidden. Verify the
+pending cancellation blocks access. Optionally restore the isolated snapshot,
+including the queue and sequence, into a clean test writer before continuing.
+
+Call `finishCancellation` with the same arguments. This hides the dispatch
+reply, retries the exact event eight ways and checks conflicting and stale
+delivery. Independently verify one revision increment, the canceled grant
+and zero pending jobs. Dispose of the test databases. Queue receipts describe
+delivery only. Always use a fresh writer read to authorize access. A lost
+reply is simulated on the client and does not exercise a server crash.
