@@ -5,19 +5,25 @@ finished season (astro/src/static/<league>-season-wall.json).
 
 `--season` is the END year. The plays and the schedule are read from the public sportsdataverse-data releases
 (espn_<league>_pbp, espn_<league>_schedules), and the margins are sportsdataverse-py's `margin_minutes`, the same rows
-sdv-db's <league>.game_margins holds. The page reads that table first, so once it is loaded these files can go. Under a
-minute and 2 GB of memory.
+sdv-db's <league>.game_margins holds. Once that table is loaded these files can go. It needs a sportsdataverse-py of
+January 2, 2027 (#2400) or later: when uv.lock has an older one, add
+`--with git+https://github.com/sportsdataverse/sportsdataverse-py`. Under a minute and 2 GB of memory.
 
 Regular season only. The run stops when a game is missing or more than two games in a hundred end on another score
 than the schedule's: the page checks each game's final again and leaves out one that is off.
 """
 
 import argparse
+import importlib
 import json
 from pathlib import Path
 
 import polars as pl
-from sportsdataverse.nba.nba_margin_minutes import margin_minutes
+
+# by name: the service's locked sportsdataverse can be older than the module
+margin_minutes = importlib.import_module(
+    "sportsdataverse.nba.nba_margin_minutes"
+).margin_minutes
 
 RELEASES = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
 #: the columns the page reads, as <league>.game_margins names them
