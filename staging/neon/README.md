@@ -363,3 +363,14 @@ Use this check only before activation. After the first schema, data or
 login is introduced, require a separate active-state review. Check trusted
 sources, administrator access, backups and actual application bindings
 outside SQL. Never use a production credential in these tests.
+
+### Offline session recovery
+
+Run `node --test revocations.test.mjs` in this directory. The local Worker drills
+seal the greatest per-account sign-out time across the declared KV sources
+before losing a database. Each offline destination verifies the copy against
+a separately retained digest, the ordered fixture roster and its own unique
+handoff ID before opening access. Keep sign-in writes stopped from capture
+through verification. Discard an incomplete target or retry while offline.
+The harness retains the receipt in memory. It cannot attest to the completeness
+of a real fleet or replace external custody of the copy and trusted receipt.

@@ -5,7 +5,7 @@ import { Pool } from 'pg';
 import { recoveryCluster } from './recovery-cluster.mjs';
 import { bundle, cookies, localRuntime } from './runtime.mjs';
 import { checkedJournal } from './journal.mjs';
-import { copyRevocations, stores } from './transfer.mjs';
+import { restoreRevocations, sealRevocations, stores } from './transfer.mjs';
 
 const id = () => randomBytes(16).toString('hex');
 const day = () => new Date().toISOString().slice(0, 10);
@@ -260,20 +260,23 @@ async function exercise(cluster) {
         assert.deepEqual(await compare(run, canceled), clean);
         assert.deepEqual((await request(right, actors[3])).data.access.addons, []);
         assert.equal((await request(left, actors[5], 'DELETE')).status, 200);
+        const oldCookie = await mintProCookie(actors[2] + '@example.invalid', cookie);
+        const replay = w => send(w, '/me', 'GET', { Cookie: 'gop_pro=' + oldCookie });
+        assert.equal((await replay(left)).status, 200);
         const marker = 'pro:since:' + actors[2] + '@example.invalid';
         await (await stores(left)).kv.put(marker, String(now + 3600));
         await (await stores(right)).kv.put(marker, String(now - 120));
+        assert.equal((await replay(left)).status, 401);
         if (!cluster?.automatic) assert.equal((await freeze()).rowCount, 1);
+        const snapshot = await sealRevocations(actors, await Promise.all([left, right, restarted].map(stores)), next);
         const restored = cluster ? await recoverFrozen(origin, run, canceled) : origin;
         const target = spawn(next, restored);
-        for (const worker of [left, right, restarted]) {
-            await copyRevocations(actors, await stores(worker), await stores(target));
-        }
+        await restoreRevocations(actors, await stores(target), next, snapshot.archive, snapshot.digest);
         assert.equal((await request(target, actors[0])).status, 503);
         await admin.query('select gop_stage.handoff($1,$2,$3)', [run, next, actors]);
         assert.deepEqual(await compare(next, canceled), clean);
         if (cluster?.automatic) assert.equal((await request(target, actors[0])).data.profile.name, 'Synthetic B');
-        assert.equal((await request(target, actors[2])).status, 401);
+        assert.equal((await replay(target)).status, 401);
         assert.equal((await request(target, actors[5])).status, 404);
         for (const actor of [actors[0], actors[1], actors[3], actors[4]]) {
             assert.equal((await request(target, actor)).data.used, 100);
@@ -300,14 +303,15 @@ async function exercise(cluster) {
             // The second standby was seeded *before* the deletion. Only replay
             // from the new writer can carry this committed erasure forward.
             const remaining = canceled.filter(grant => grant.subject !== actors[4]);
-            const replacement = await recoverFrozen(restored, next, remaining);
             const finalRun = randomUUID();
+            const finalSnapshot = await sealRevocations(actors, [await stores(target)], finalRun);
+            const replacement = await recoverFrozen(restored, next, remaining);
             const finalWorker = spawn(finalRun, replacement);
-            await copyRevocations(actors, await stores(target), await stores(finalWorker));
+            await restoreRevocations(actors, await stores(finalWorker), finalRun, finalSnapshot.archive, finalSnapshot.digest);
             assert.equal((await request(finalWorker, actors[0])).status, 503);
             await admin.query('select gop_stage.handoff($1,$2,$3)', [next, finalRun, actors]);
             assert.deepEqual(await compare(finalRun, remaining), clean);
-            assert.equal((await request(finalWorker, actors[2])).status, 401);
+            assert.equal((await replay(finalWorker)).status, 401);
             for (const actor of [actors[4], actors[5]]) {
                 assert.equal((await request(finalWorker, actor)).status, 404);
             }
