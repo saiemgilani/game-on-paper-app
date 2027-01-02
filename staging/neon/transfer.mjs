@@ -1,5 +1,5 @@
 // Operator-only. No imports from this module in either Worker.
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 const day = () => new Date().toISOString().slice(0, 10);
@@ -57,20 +57,66 @@ function manifest(actors) {
 
 // The session invalidation watermark stays in KV. A fresh Worker namespace
 // must not bring back signed-out sessions. No sign-in writes during the drill.
-export async function copyRevocations(actors, source, target) {
+function marker(actor) {
+    return 'pro:since:' + actor + '@example.invalid';
+}
+
+function watermark(value) {
+    if (value === null) return 0;
+    if (typeof value !== 'string' || !/^[1-9][0-9]{0,11}$/.test(value)) {
+        throw new Error('Malformed revocation watermark');
+    }
+    return Number(value);
+}
+
+function validAttempt(id) {
+    return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
+}
+
+// Capture after sign-in writers stop. Retain the digest independently of
+// the serialized copy. One handoff ID per attempt, including retries.
+export async function sealRevocations(actors, sources, handoff) {
     manifest(actors);
+    if (!Array.isArray(sources) || !sources.length ||
+        new Set(sources.map(s => s.kv)).size !== sources.length ||
+        !validAttempt(handoff)) {
+        throw new Error('Invalid revocation sources or handoff');
+    }
+    const rows = [];
     for (const actor of actors) {
-        const key = 'pro:since:' + actor + '@example.invalid';
-        const values = await Promise.all([source.kv.get(key), target.kv.get(key)]);
-        if (values.some(v => v !== null && !/^[1-9][0-9]{0,11}$/.test(v))) {
-            throw new Error('Malformed revocation watermark');
-        }
-        const since = Math.max(...values.map(Number));
-        if (since) {
+        const values = await Promise.all(sources.map(s => s.kv.get(marker(actor))));
+        rows.push([actor, Math.max(...values.map(watermark))]);
+    }
+    const archive = JSON.stringify({ handoff, rows });
+    return { archive, digest: createHash('sha256').update(archive).digest('hex') };
+}
+
+// Restore into an offline namespace only. Retrying a partial write is safe.
+export async function restoreRevocations(actors, target, handoff, archive, digest) {
+    manifest(actors);
+    if (!validAttempt(handoff) || typeof archive !== 'string' || createHash('sha256').update(archive).digest('hex') !== digest) {
+        throw new Error('Changed revocation archive');
+    }
+    const snapshot = JSON.parse(archive);
+    if (snapshot.handoff !== handoff || !Array.isArray(snapshot.rows) ||
+        snapshot.rows.length !== actors.length || !actors.every((actor, i) => {
+            const row = snapshot.rows[i];
+            return Array.isArray(row) && row.length === 2 && row[0] === actor &&
+                Number.isSafeInteger(row[1]) && row[1] >= 0 && row[1] < 1e12;
+        })) throw new Error('Wrong revocation handoff or manifest');
+    for (const [actor, since] of snapshot.rows) {
+        const key = marker(actor);
+        if (since > watermark(await target.kv.get(key))) {
             await target.kv.put(key, String(since));
             if (await target.kv.get(key) !== String(since)) throw new Error('Revocation copy failed');
         }
     }
+}
+
+export async function copyRevocations(actors, source, target) {
+    const handoff = randomUUID();
+    const { archive, digest } = await sealRevocations(actors, [source], handoff);
+    await restoreRevocations(actors, target, handoff, archive, digest);
 }
 
 // The runner stops the legacy writer before loading. The synthetic migration
