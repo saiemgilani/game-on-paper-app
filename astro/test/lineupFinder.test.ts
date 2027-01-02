@@ -9,6 +9,8 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 const fixture = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).toString());
 const F = fixture('lineup-finder.json.gz');
 // the same team in sportsdataverse-py's on/off table: each player's days with it, and the team's totals without them
+// every four, three and two-man unit of the same two teams in sportsdataverse-py's lineup seasons
+const SIZES = fixture('lineup-sizes-2026.json.gz');
 const SPANS = JSON.parse(readFileSync(new URL('./fixtures/lineup-finder-spans.json', import.meta.url)).toString());
 // the same two teams' possessions, and sportsdataverse-py's own situational splits of them
 const LOG = fixture('lineup-finder-log.json.gz');
@@ -18,7 +20,7 @@ const sdv = vi.hoisted(() => ({ rows: vi.fn(), season: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => sdv.rows(...a) }));
 vi.mock('../src/resources/nbaShots', async (orig) => ({ ...(await orig<typeof import('../src/resources/nbaShots')>()), retrieveSeasonPlayerRows: (...a: unknown[]) => sdv.season(...a) }));
 import { retrieveFinder, retrieveSpans } from '../src/resources/lineupFinder';
-import { finderBoard, gamesLeft, NO_FILTERS, parseFinderFilters, parsePicks, together, type FinderFilters } from '../src/utils/lineupFinder';
+import { finderBoard, FIVES_SHOWN, gamesLeft, groupsOf, NO_FILTERS, parseFinderFilters, parsePicks, together, type FinderFilters } from '../src/utils/lineupFinder';
 import { retrieveTeamLog } from '../src/resources/lineupFinder';
 import { regulationFor } from '../src/basketball/config';
 import { LOG_KEYS, NO_LOG_FILTERS, opponentRates, parseLogFilters, rowsFromLog, teamPossessions, type LogFilters } from '../src/utils/lineupFinderLog';
@@ -152,6 +154,54 @@ describe('the sums', () => {
         expect(board.open).toBe('01');
         expect(board.fives.length).toBeGreaterThan(5);
         for (const f of board.fives) { expect(f.players).not.toContain('1627759'); expect(f.players).toContain('1628401'); }
+    });
+});
+
+describe("groups of 4, 3 and 2 ('bball-lineup-sizes')", () => {
+    test('a five has 5 fours, 10 threes and 10 pairs, and fewer that hold a pick', () => {
+        const five = ['a', 'b', 'c', 'd', 'e'];
+        expect([5, 4, 3, 2].map((n) => groupsOf(five, n).length)).toEqual([1, 5, 10, 10]);
+        expect([4, 3, 2].map((n) => groupsOf(five, n, ['b']).length)).toEqual([4, 6, 4]);
+        expect(groupsOf(five, 3, ['a', 'e'])).toEqual([['a', 'b', 'e'], ['a', 'c', 'e'], ['a', 'd', 'e']]);
+        expect(groupsOf(['a', 'b'], 3)).toEqual([]);
+    });
+    test.each([['nba', BOS, [160, 545, 885]], ['mbb', 150, [60, 141, 169]]] as const)('%s: the season\'s groups are the producer\'s own, all of them', async (league, team, counts) => {
+        // the lineups by game the units were counted from: the releases were corrected after lineup-finder.json.gz was made
+        const real = sdv.rows.getMockImplementation()!;
+        sdv.rows.mockImplementation(async (...a: unknown[]) => (a[1] === 'game_lineups_used' ? asRows(SIZES[league].used) : real(...a)));
+        const { rows, games, opponents } = await retrieveFinder(league, 2026, team), left = gamesLeft(rows, games, opponents, all());
+        for (const [i, size] of ([2, 3, 4] as const).entries()) {
+            const want = asRows(SIZES[league]).filter((u) => u.n_players === size) as any[], board = finderBoard(rows, [], left, opponents, null, size);
+            expect(want).toHaveLength(counts[i]);
+            expect(board.fives.length + board.more).toBe(want.filter((u) => u.poss + u.opp_poss > 0).length);
+            const by = new Map(want.map((u) => [[...u.lineup_id.split('-')].sort().join('-'), u]));
+            expect(board.fives).toHaveLength(FIVES_SHOWN);
+            for (const g of board.fives) {
+                const u = by.get(g.id)!;
+                expect([g.poss, g.oppPoss, g.pts, g.oppPts], g.id).toEqual([u.poss, u.opp_poss, u.pts, u.opp_pts]);
+                expect(g.minutes).toBeCloseTo(u.minutes, 3);
+                expect(g.net!).toBeCloseTo(u.net_rtg, 6);
+            }
+            expect(board.fives[0].poss + board.fives[0].oppPoss).toBe(Math.max(...want.map((u) => u.poss + u.opp_poss)));
+        }
+    });
+    test('inside a combination every group holds who is on and nobody who is off, as the same question asked of its players', async () => {
+        const { rows, games, opponents } = await read(), won = gamesLeft(rows, games, opponents, all({ result: 'won' }));
+        const board = finderBoard(rows, ['1627759', '1628401'], won, opponents, '10', 3);
+        expect([board.open, board.size, board.sizes]).toEqual(['10', 3, [5, 4, 3, 2]]);
+        for (const g of board.fives) {
+            expect(g.players).toHaveLength(3);
+            expect(g.players).toContain('1627759');
+            expect(g.players).not.toContain('1628401');
+            const same = finderBoard(rows, [...g.players, '1628401'], won, opponents, '1110').combos.find((c) => c.key === '1110')!;
+            expect({ ...same, key: undefined }).toEqual({ ...g, key: undefined, id: undefined, players: undefined });
+        }
+    });
+    test('a size no bigger than the players on the floor is the fives', async () => {
+        const { rows, games, opponents } = await read(), left = gamesLeft(rows, games, opponents, all());
+        const board = finderBoard(rows, ['1627759', '1628401'], left, opponents, null, 2);
+        expect([board.size, board.sizes]).toEqual([5, [5, 4, 3]]);
+        expect(board).toEqual(finderBoard(rows, ['1627759', '1628401'], left, opponents, null));
     });
 });
 
@@ -440,6 +490,38 @@ describe('/<league>/lineups/find', () => {
             const chart = (finder: boolean) => container.renderToString(LineupShotChart, { props: { view: { status: 'ok', data }, teamName: 'Boston', seasonLabel: '2025-26', scope: 'season', basePath: '/x', params: new URLSearchParams(), ...(finder ? { finder: (g: any) => finderGroupHref('nba', BOS, 2026, g) } : {}) } as any });
             expect(await chart(true)).toContain(`href="/nba/lineups/find?team=${BOS}&amp;season=2026&amp;players=1,2&amp;with=10"`);
             expect(await chart(false)).not.toContain('lineup-shots-finder');
+        });
+    });
+    describe("the size select ('bball-lineup-sizes')", () => {
+        const sized = async (q: string, ...more: Parameters<typeof bballOnly>) => (await (await page('nba', `?team=${BOS}&season=2026${q}`, bballOnly('bball-lineup-finder', 'bball-lineup-sizes', ...more))).text()).replace(/\s+/g, ' ');
+        const options = (html: string) => [...html.match(/<select id="finder-size".*?<\/select>/)![0].matchAll(/value="([^"]+)"( selected)?[^>]*>([^<]+)</g)].map((m) => [m[3], !!m[2], m[1].replaceAll('&amp;', '&')]);
+        test('four sizes, the address keeps the rest, and each group opens as the picks', async () => {
+            const html = await sized('&players=1627759&with=0&result=won&unit=4');
+            const at = `/nba/lineups/find?season=2026&team=${BOS}&players=1627759&result=won&with=0`;
+            expect(options(html)).toEqual([['Lineups of 5', false, `${at}#finder-fives`], ['Groups of 4', true, `${at}&unit=4#finder-fives`], ['Groups of 3', false, `${at}&unit=3#finder-fives`], ['Pairs', false, `${at}&unit=2#finder-fives`]]);
+            expect(html).toContain('With none of them: groups of 4</h2>');
+            expect(html).toContain('finder-size-note');
+            const ids = [...html.matchAll(/data-five="([\d-]+)".*?href="([^"]+)"/g)];
+            expect(ids).toHaveLength(FIVES_SHOWN);
+            for (const [, id, href] of ids) {
+                const q = new URLSearchParams(href.replaceAll('&amp;', '&').split('?')[1]);
+                expect([q.get('players')!.split(',').sort().join('-'), q.get('with'), q.get('unit'), q.get('result')]).toEqual([id, null, null, 'won']);
+            }
+            expect(withoutRoot(html)).not.toMatch(/>[^<]*(NaN|undefined)[^<]*</);
+        });
+        test('the address reaches the page: the cached entrypoint drops a parameter it does not know', async () => {
+            const { keyedRequest } = await import('../src/utils/cacheKey');
+            expect(new URL(keyedRequest(new Request(`https://gameonpaper.com/nba/lineups/find?team=${BOS}&unit=4&players=1627759&with=0`)).url).search).toBe(`?players=1627759&team=${BOS}&unit=4&with=0`);
+        });
+        test('it works on the possessions too, and the sizes shrink with the players on the floor', async () => {
+            expect(await sized('&left=5&score=close&unit=3')).toContain('Groups of 3</h2>');
+            expect(options(await sized('&players=1627759,1628401')).map((o) => o[0])).toEqual(['Lineups of 5', 'Groups of 4', 'Groups of 3']);
+            expect(await sized(`&players=${(await read()).rows[0].lineup_id.replaceAll('-', ',')}`)).not.toContain('id="finder-size"');
+        });
+        test('off: the fives, whatever the address says', async () => {
+            const html = async (q: string) => withoutRoot(await (await page('nba', `?team=${BOS}&season=2026${q}`)).text());
+            expect(await html('&unit=4')).toBe(await html(''));
+            expect(await html('')).not.toContain('finder-size');
         });
     });
     test('a failed read is the 503', async () => {

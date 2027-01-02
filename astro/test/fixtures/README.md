@@ -3159,6 +3159,11 @@ The reads behind `/<league>/lineups/find` (`'bball-lineup-finder'`), 2025-26, bu
   The opponent and the result were added from the same release for the rotation page's shifts.
 - `mbb` (Duke, 150): `rows` = `mbb_game_lineups_used(2026)`; `box` = the team's rows of the `ncaa_mbb_player_box` release. The ratings are `conferences-mbb-2026.json.gz`'s.
 
+## `lineup-sizes-2026.json.gz`
+The 4-, 3- and 2-man units of the same two team-seasons (Boston 1610612738, Duke 150), 2025-26, which the finder's groups are checked against: `nba_lineup_seasons(2026)`
+and `mbb_lineup_seasons(2026)` of sportsdataverse-py PR 2409 (commit bc334cf0) over the public release files, read 2027-01-02, no edits. `rows` = every unit (the
+columns in `cols`); `used` = the team's `game_lineups_used` rows of the same day, which those units count (the releases were corrected after `lineup-finder.json.gz`); `fours` = the team's 25 most used four-man units, every column but the season.
+
 ## `projected-box.json.gz`
 The reads behind `/nba/projections` (`'bball-projected-box'`), 2026-27, built 2026-12-25 with sportsdataverse-py PR 1994 and sdv-db PR 473, no edits.
 `box` = `nba_projected_box(2027)` for the games of December 23 (played) and 25 (to come), stamped `built_at` and `before_tip` by sdv-db's

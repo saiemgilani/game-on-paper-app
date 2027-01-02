@@ -4,6 +4,7 @@
  * and points are added up here and nothing is modeled, except the opponent-adjusted net (below).
  */
 import { fmtDate } from '../nba/format';
+import { unitSizes, type UnitSize } from './unitSizes';
 
 export const MAX_PICKS = 5;
 export const FIVES_SHOWN = 15;
@@ -128,10 +129,23 @@ export function pairGrid(rows: readonly UsedRow[], players: readonly string[], l
 
 export interface Combo extends Line { /** '1' a pick on the floor, '0' off, in the picks' order */ key: string }
 export interface Five extends Line { id: string; players: string[] }
-export interface FinderBoard { games: number; combos: Combo[]; /** the combination whose fives are listed */ open: string; fives: Five[]; more: number }
+export interface FinderBoard {
+    games: number; combos: Combo[]; /** the combination whose lineups are listed */ open: string; fives: Five[]; more: number;
+    /** 'bball-lineup-sizes': how many players a listed group has, and the sizes the open combination can be asked for */
+    size: UnitSize; sizes: UnitSize[];
+}
 
-/** Every on/off combination of the picks that played, most of them on first, and the fives inside one (?with=; all on, else the most played). */
-export function finderBoard(rows: readonly UsedRow[], picks: readonly string[], left: ReadonlySet<string>, opponents: readonly OpponentRating[], open: string | null): FinderBoard {
+/** Every group of `size` of a five's players that holds all of `held`, each in the five's own order. */
+export function groupsOf(five: readonly string[], size: number, held: readonly string[] = []): string[][] {
+    const pick = (from: number, n: number): string[][] => (n === 0 ? [[]] : five.slice(from, five.length - n + 1).flatMap((p, i) => pick(from + i + 1, n - 1).map((rest) => [p, ...rest])));
+    return pick(0, size).filter((g) => held.every((p) => g.includes(p)));
+}
+
+/**
+ * Every on/off combination of the picks that played, most of them on first, and the fives inside one (?with=; all on, else the most played), or with
+ * `size` the groups of four, three or two inside those fives: each is every five that holds it, added up, and holds every pick that is on.
+ */
+export function finderBoard(rows: readonly UsedRow[], picks: readonly string[], left: ReadonlySet<string>, opponents: readonly OpponentRating[], open: string | null, size: UnitSize = 5): FinderBoard {
     const rating = ratingsOf(opponents), groups = new Map<string, UsedRow[]>();
     for (const r of rows) {
         if (!left.has(r.game_id)) continue;
@@ -142,10 +156,18 @@ export function finderBoard(rows: readonly UsedRow[], picks: readonly string[], 
     const on = (k: string) => [...k].filter((c) => c === '1').length;
     const combos = [...groups].map(([key, g]) => ({ key, ...lineOf(g, rating) })).filter((c) => c.poss + c.oppPoss > 0).sort((a, b) => on(b.key) - on(a.key) || b.key.localeCompare(a.key));
     const shown = combos.find((c) => c.key === open)?.key ?? combos.find((c) => !c.key.includes('0'))?.key ?? [...combos].sort((a, b) => b.poss - a.poss)[0]?.key ?? '';
-    const units = new Map<string, UsedRow[]>();
-    for (const r of groups.get(shown) ?? []) units.set(r.lineup_id, [...(units.get(r.lineup_id) ?? []), r]);
-    const fives = [...units].map(([id, g]) => ({ id, players: fiveOf(g[0]), ...lineOf(g, rating) })).filter((u) => u.poss + u.oppPoss > 0).sort((a, b) => b.poss + b.oppPoss - a.poss - a.oppPoss || a.id.localeCompare(b.id));
-    return { games: left.size, combos, open: shown, fives: fives.slice(0, FIVES_SHOWN), more: Math.max(0, fives.length - FIVES_SHOWN) };
+    // a group no bigger than the picks that are on is the combination's own row
+    const held = picks.filter((_, i) => shown[i] === '1'), sizes = unitSizes(true).filter((s) => s === 5 || s > held.length), asked = sizes.includes(size) ? size : 5;
+    const units = new Map<string, { players: string[]; rows: UsedRow[] }>();
+    for (const r of groups.get(shown) ?? []) {
+        const five = fiveOf(r);
+        for (const players of asked === 5 ? [five] : groupsOf(five, asked, held)) {
+            const id = asked === 5 ? r.lineup_id : [...players].sort().join('-'), unit = units.get(id);
+            if (unit) unit.rows.push(r); else units.set(id, { players, rows: [r] });
+        }
+    }
+    const fives = [...units].map(([id, g]) => ({ id, players: g.players, ...lineOf(g.rows, rating) })).filter((u) => u.poss + u.oppPoss > 0).sort((a, b) => b.poss + b.oppPoss - a.poss - a.oppPoss || a.id.localeCompare(b.id));
+    return { games: left.size, combos, open: shown, fives: fives.slice(0, FIVES_SHOWN), more: Math.max(0, fives.length - FIVES_SHOWN), size: asked, sizes };
 }
 
 /** What the tables call each player: the surname, with an initial when a teammate shares it (J. Brown), or the whole name when the initial is shared too. */

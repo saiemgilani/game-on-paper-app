@@ -20,9 +20,10 @@ const SEC = new Set(SECFIX.sec_espn_team_ids);
 const WB = JSON.parse(gunzipSync(readFileSync(new URL('../fixtures/war-boards-2026.json.gz', import.meta.url))).toString()) as Record<string, Row[]>;
 const CF = JSON.parse(gunzipSync(readFileSync(new URL('../fixtures/class-filter-boards.json.gz', import.meta.url))).toString()) as Record<string, Row[]>;
 
-const sdv = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string> }[], crosswalk: null as Row[] | null, rates: null as Row[] | null }));
+const sdv = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string> }[], crosswalk: null as Row[] | null, rates: null as Row[] | null, foursDown: false }));
 function serve(table: string, q: Record<string, string>): Row[] {
     sdv.calls.push({ table, q });
+    if (sdv.foursDown && q.n_players === '4') throw new Error('503');
     const t: Record<string, Row[]> = {
         ncaa_rapm: q.select === 'player_id,player' ? FX.mbbNames : FX.mbbImpact, team_season_rates: sdv.rates ?? FX.mbbRates, lineup_seasons: FX.mbbLineups,
         ncaa_player_crosswalk: sdv.crosswalk ?? SECFIX.crosswalk, player_war: WB.mbbWar, shot_quality_season: CF.mbbPoe2027,
@@ -68,7 +69,7 @@ async function board(query: string, on = true) {
 const read = (table: string) => sdv.calls.filter((c) => c.table === table && c.q.select !== 'player_id,player');
 const ESPN_TEAM = new Map(SECFIX.crosswalk.map((p) => [String(p.ncaa_player_id), p.espn_team_id]));
 
-beforeEach(() => { sdv.calls = []; sdv.crosswalk = null; sdv.rates = null; conf.down = false; conf.reads = 0; conf.extra = []; });
+beforeEach(() => { sdv.calls = []; sdv.crosswalk = null; sdv.rates = null; sdv.foursDown = false; conf.down = false; conf.reads = 0; conf.extra = []; });
 
 test('a preview flag', () => { expect(FLAGS['bball-leaderboards-conference']).toBe('preview'); });
 
@@ -139,9 +140,23 @@ describe('the filter', () => {
 
     test('Lineups: the SEC\'s units, and the whole board read (the 500-row cap would drop a conference\'s smaller units)', async () => {
         const { data } = await board('?season=2026&board=lineups&conference=sec');
-        expect(read('lineup_seasons')[0].q.limit).toBe(String(CLASS_CAP));
+        // the first read of the two only asks whether the season has four-man units
+        expect(read('lineup_seasons').find((r) => r.q.n_players !== '4')!.q.limit).toBe(String(CLASS_CAP));
         expect(data.rows!.length).toBe(FX.mbbLineups.filter((r) => SEC.has(Number(r.team_id)) && r.poss >= 75).length);
         expect(data.rows!.every((r) => SEC.has(Number(r.team_id)))).toBe(true);
+    });
+
+    test('Lineups: when the read that asks for four-man units fails, the fives still show, 4-man is not offered and the page is not cached', async () => {
+        const up = await board('?season=2026&board=lineups&unit=5');
+        expect(up.html).toMatch(/>4-man</);
+        expect(up.A.cache.set).toHaveBeenLastCalledWith(expect.objectContaining({ maxAge: 6 * 60 * 60 }));
+        sdv.foursDown = true;
+        const { data, html, A } = await board('?season=2026&board=lineups&unit=4');
+        expect(data.controls.unit).toBe(5);
+        expect(data.rows!.length).toBeGreaterThan(0);
+        expect(html).not.toMatch(/>4-man</);
+        expect(A.cache.set.mock.calls).toEqual([[false]]);
+        expect(A.response.headers.get('Cache-Control')).toBe('no-store');
     });
 
     test('WAR and Shot Making: their rows\' own ESPN team ids (every captured row resolves to a conference)', async () => {

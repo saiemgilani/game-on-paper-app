@@ -1,6 +1,6 @@
 ---
 // src/components/nba/LineupsTab.astro
-// BB-G3, behind 'bball-lineups': the team page's Lineups tab. The team's 5-, 3- or 2-man units over a possession gate
+// BB-G3, behind 'bball-lineups': the team page's Lineups tab. The team's 5-, 4- (once loaded), 3- or 2-man units over a possession gate
 // (50 / 100 / 200, or only the units the producer ranked), most possessions first or by any column, per 100 possessions
 // (ratings and the four factors for and against), in totals, or (college) by shot zone. The unit size, the basis and the
 // gate are plain <select>s of URLs and the column sort is header links (NbaSeasonSelect's and the roster's patterns: no
@@ -12,7 +12,8 @@ import GarbageUnitsTable from './GarbageUnitsTable.astro';
 import { GARBAGE_PARAM, type GarbageTab } from '../../utils/garbageFree';
 import { PRO_LEAGUES } from '../../utils/league';
 import { carryAdminParams, SELECT_NAV } from '../../utils/adminView';
-import { UNIT_LIMIT, UNIT_SIZES, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
+import { UNIT_LIMIT, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
+import { unitSizes } from '../../utils/unitSizes';
 import { basesFor, BASIS_LABEL, DEFAULT_BASIS, DEFAULT_SORT, DEFAULT_UNIT, GATE_LABEL, type LineupsTab } from '../../utils/lineups';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
 import { playerHref, seasonQuery, withParams } from '../../nba/links';
@@ -118,7 +119,7 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has a league rank in
   {garbage?.out ? (!garbage.reads ? (<p class="text-muted" id="lineups-garbage-unavailable">The {label} lineups without garbage time are temporarily unavailable.</p>) : garbage.reads.units.length === 0 ? (<p class="text-muted" id="lineups-garbage-empty">No {teamName} lineups without garbage time for {label} yet.</p>) : (<GarbageUnitsTable units={garbage.reads.units} labels={garbage.reads.labels} pro={PRO_LEAGUES.includes(league)} />)) : (<Fragment><div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <label class="visually-hidden" for="lineups-unit">Unit size</label>
     <select id="lineups-unit" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
-      {UNIT_SIZES.map((u) => (<option value={href({ unit: String(u) })} selected={u === unit}>{u}-man units</option>))}
+      {unitSizes(data.fours).map((u) => (<option value={href({ unit: String(u) })} selected={u === unit} data-flag={u === 4 ? 'bball-lineup-sizes' : undefined}>{u}-man units</option>))}
     </select>
     <label class="visually-hidden" for="lineups-basis">Basis</label>
     <select id="lineups-basis" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>

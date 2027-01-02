@@ -19,7 +19,8 @@ import type { SortDir } from '../../nba/table';
 import { ROSTER_COLUMNS, parseDir, parseMode, parseSort, rosterRows, sortRosterRows, teamsFromSeasonRows, type Mode, type RosterRow, type RosterSortKey } from '../../nba/tables';
 import type { LineupShotsView } from '../../nba/lineupShots';
 import { readLineupSum } from './lineupSum';
-import { hasFactorPoints, retrieveLeagueUnits, retrieveLineups, retrieveNcaaNames, type Gate, type UnitSize } from '../../resources/lineups';
+import { hasFactorPoints, hasFours, retrieveLeagueUnits, retrieveLineups, retrieveNcaaNames, type Gate } from '../../resources/lineups';
+import type { UnitSize } from '../../utils/unitSizes';
 import { retrieveConferenceRows, retrieveLeagueContextRows, retrieveScheduleTeamRows, retrieveSeasonPlayerRows, retrieveTeamShots, type SeasonPlayerRow } from '../../resources/nbaShots';
 import { retrieveBioNames, retrieveOnOff } from '../../resources/onOff';
 import { retrieveTeamPlayStyle } from '../../resources/playStyles';
@@ -390,11 +391,13 @@ async function readSeasonBlock(league: BasketballLeague, season: number, teamId:
  */
 async function readLineups(Astro: AstroGlobal, league: BasketballLeague, season: number, teamId: number, rows: SeasonPlayerRow[]): Promise<LineupsTab> {
     const q = Astro.url.searchParams;
-    const unit = parseUnit(q.get('unit'));
-    // BB-G58: the points basis only once the producer's columns are in the table, never a "temporarily unavailable" tab
-    const points = isFeatureEnabled('bball-factor-points', Astro.locals) && (await hasFactorPoints(league, season));
+    // BB-G58: the points basis only once the producer's columns are in the table, never a "temporarily unavailable" tab; the four-man units the same
+    const [points, fours] = await Promise.all([
+        isFeatureEnabled('bball-factor-points', Astro.locals) && hasFactorPoints(league, season), isFeatureEnabled('bball-lineup-sizes', Astro.locals) && hasFours(league, season)]);
+    if (fours === null) uncacheable(Astro);
+    const unit = parseUnit(q.get('unit'), fours ?? false);
     const basis = parseBasis(q.get('basis'), league, points);
-    const controls = { unit, basis, gate: parseGate(q.get('min'), league), sort: parseLineupSort(q.get('lsort'), basis), dir: parseDir(q.get('ldir')), points };
+    const controls = { unit, basis, gate: parseGate(q.get('min'), league), sort: parseLineupSort(q.get('lsort'), basis), dir: parseDir(q.get('ldir')), points, ...(fours ? { fours } : {}) };
     try {
         const [read, sum, axes] = await Promise.all([
             retrieveLineups(league, season, teamId, unit, controls.gate, basis === 'points'), unit === 5 && basis === 'per100' ? readLineupSum(Astro, league, season) : undefined,
