@@ -592,7 +592,7 @@ export const basketball = {
     },
     'bball-margin-wall': {
         leagues: ['nba'], routes: ['/nba/margin-wall', '/nba/margin-wall?team=Amber'],
-        reads: [], sources: ['Invented scores for thirty example teams'], prs: [],
+        reads: [], sources: ['Invented scores for thirty example teams'], prs: [1315],
         todo: 'Replace the sample collection only after final-score and game-flow checks. Keep private pending approval.',
     },
     'bball-team-grid': {
