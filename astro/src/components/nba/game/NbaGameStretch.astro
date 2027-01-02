@@ -138,8 +138,14 @@ const R = 4;
                 if (m >= a && m <= b) shot.removeAttribute('display'); else shot.setAttribute('display', 'none');
             }
         };
+        let down: number | null = null, dragged = false, first: number | null = null;
+        const say = () => { hint.textContent = first == null ? HINT : 'Now tap the other end of the stretch.'; };
         // the minutes box's own listeners sit on the selects and run first, so the two always agree here
-        root.addEventListener('change', (e) => { if (e.target === from || e.target === to) draw(); });
+        root.addEventListener('change', (e) => {
+            if (e.target !== from && e.target !== to) return;
+            if (e.isTrusted) { first = null; say(); } // the reader used a menu, so a first tap no longer waits for its second
+            draw();
+        });
         const pick = (a: number, b: number) => {
             from.value = String(Math.min(a, b));
             to.value = String(Math.max(a, b));
@@ -149,8 +155,6 @@ const R = 4;
             const box = chart.getBoundingClientRect();
             return Math.min(last, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * (last + 1))));
         };
-        let down: number | null = null, dragged = false, first: number | null = null;
-        const say = () => { hint.textContent = first == null ? HINT : 'Now tap the other end of the stretch.'; };
         chart.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) return;
             down = minuteAt(e);
