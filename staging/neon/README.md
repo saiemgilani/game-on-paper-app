@@ -316,3 +316,29 @@ gap of 900 seconds and zero missing acknowledged changes. The maximum gap
 includes sampling delays. A planned replacement does not prove crash recovery.
 Also measure the full handoff including fencing, archive retrieval, replay
 and verification by an independent operator.
+
+### Shared PostgreSQL trial
+
+Use a disposable cluster with two synthetic databases. Revoke PUBLIC
+database privileges, including CONNECT and TEMP, and restrict schema
+creation. Grant each login CONNECT only on its own database. Use separate
+migration roles and revoke database creation privileges after setup.
+
+Call checkSharedLogin in ./shared-login.mjs with a connected runtime
+client, its expected role and an async probeSibling(database, role)
+callback. Open a fresh connection on that same cluster with the same TLS
+settings and credentials, execute no SQL and close any successful connection.
+Never supply a live database or credential.
+
+For the trial, cap each database at seven sessions. Allow three for the
+read login, two for writes and one for migrations. Reserve the last slot.
+Check that the next connection for each full login fails with SQLSTATE
+53300 while the other application can connect. Account for all pools
+including overlapping deployments before choosing real limits.
+
+Stop each reader separately. Withdraw CONNECT and schema usage, verify
+denial on retained and fresh sessions and check a sibling read before
+restoring access. Stop writes and reconcile journals before recovery.
+Restore each archive separately and check every receipt and replay.
+Administration, CPU, disk, maintenance, provider recovery and failover
+remain shared. Split for independent recovery or performance requirements.
