@@ -372,8 +372,8 @@ export const football = {
     },
     'cfb-depth-chart': {
         leagues: ['cfb'], routes: ['/team/61/roster', '/team/62/roster?season=2025', '/team/2390/roster?season=2014'],
-        reads: ['cfb/rosters', 'cfb/game_rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters'],
-        gates: ['owner-decision'], prs: [1020, 1036],
+        reads: ['cfb/rosters', 'cfb/game_rosters', 'cfb/usage_players', 'cfb/passing', 'cfb/usage_tackles', 'cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/schedule'],
+        sources: ['The conferences’ public availability reports (resources/availability.ts)'], gates: ['owner-decision'], prs: [1020, 1036],
     },
     'team-history': {
         leagues: ['cfb', 'nfl'], routes: ['/team/61/history', '/nfl/team/12/history'],
