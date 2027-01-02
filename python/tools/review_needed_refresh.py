@@ -74,6 +74,11 @@ def _check_team(team, seen):
         previous = points
 
 
+def _canonical(value) -> str:
+    """Ignore object key order while preserving JSON types, including true vs 1."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
 def review(previous: Path, candidate: Path, recount: Path, today: date) -> dict:
     old, new = _load(previous), _load(candidate)
     receipt = _read(recount)
@@ -87,9 +92,9 @@ def review(previous: Path, candidate: Path, recount: Path, today: date) -> dict:
         or through.isoformat() != new[season]["through"]
     ):
         raise ValueError("candidate cutoff differs from the completed recount")
-    if {k: v for k, v in old.items() if k != season} != {
-        k: v for k, v in new.items() if k != season
-    }:
+    if _canonical({k: v for k, v in old.items() if k != season}) != _canonical(
+        {k: v for k, v in new.items() if k != season}
+    ):
         raise ValueError("unrelated seasons changed")
     if season in old and through < date.fromisoformat(old[season]["through"]):
         raise ValueError("older cutoff")
@@ -108,8 +113,9 @@ def review(previous: Path, candidate: Path, recount: Path, today: date) -> dict:
     seen = set()
     for team in teams.values():
         _check_team(team, seen)
+    unchanged = _canonical(old.get(season)) == _canonical(new[season])
     return {
-        "action": "unchanged" if old == new else "review",
+        "action": "unchanged" if unchanged else "review",
         "through": through.isoformat(),
         "season": int(season),
         "teams": len(teams),

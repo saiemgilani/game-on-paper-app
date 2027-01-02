@@ -110,3 +110,21 @@ def test_an_unrelated_season_cannot_be_replaced(build):
     current["seasons"]["2029"] = current["seasons"]["2030"]
     with pytest.raises(ValueError):
         run()
+
+
+def test_numeric_player_id_cannot_become_a_boolean_in_another_season(build, tmp_path):
+    current, _, run = build
+    older = json.loads(json.dumps(current["seasons"]["2030"]))
+    older["through"] = "2029-02-02"
+    current["seasons"]["2029"] = older
+    (tmp_path / "old").write_text(json.dumps(current, sort_keys=True))
+    assert run()["action"] == "unchanged"
+    older["teams"]["4"]["rows"][0][0] = True
+    with pytest.raises(ValueError, match="unrelated seasons changed"):
+        run()
+
+
+def test_numeric_type_change_in_the_selected_season_requires_review(build):
+    current, _, run = build
+    current["seasons"]["2030"]["teams"]["4"]["rows"][0][2] = 9.0
+    assert run()["action"] == "review"
