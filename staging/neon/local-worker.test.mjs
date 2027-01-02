@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { recoveryCluster } from './recovery-cluster.mjs';
 import { bundle, cookies, localRuntime } from './runtime.mjs';
@@ -70,7 +70,19 @@ test('two local Workers reconcile grants and recover a pending cancellation befo
     skip: process.env.GOP_TRIAL_MODE !== 'loopback',
 }, () => exercise());
 
-test('recover after incomplete WAL, then check both old and restored Worker access', {
+// Small synthetic fixtures only. Read all tables in one snapshot. Keep only a
+// digest outside the source, including the table labels and duplicate rows.
+async function checkpoint(pool) {
+    const query = ['runs', 'accounts', 'events', 'grants', 'billing_queue'].map(table =>
+        "select '" + table + "' as relation, to_jsonb(t)::text as entry from gop_stage." + table + " t"
+    ).join(' union all ');
+    const { rows } = await pool.query('select * from (' + query +
+        ') as records order by relation collate "C", entry collate "C"');
+    assert.ok(rows.length);
+    return createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+}
+
+test('recover after incomplete WAL and verify the restored Worker with the source offline', {
     skip: process.env.GOP_TRIAL_MODE !== 'recovery',
 }, async () => {
     const cluster = await recoveryCluster();
@@ -124,6 +136,7 @@ async function exercise(cluster) {
                 return await transport(req, site.pools, outage);
             } catch (error) {
                 if (site.checkingAdmission && error.code === '28000') site.loginDenied = true;
+                else if (site.offline && error.code === 'ECONNREFUSED') site.refusals++;
                 else if (!(site.retired && error.code === '28000')) unexpected ??= error;
                 return new Response(null, { status: 503 });
             }
@@ -161,7 +174,10 @@ async function exercise(cluster) {
         }
     }
     async function recoverFrozen(site, batch, expected) {
-        if (cluster.automatic) await disconnect(site.pools);
+        // A live failover can still acknowledge a late write. Compare that
+        // case only after fencing. A frozen restore needs no further reads.
+        const sealed = cluster.automatic ? null : await checkpoint(admin);
+        await disconnect(site.pools);
         const port = await cluster.recover(batch, actors[0], async () => {
             site.pools = open(site.port);
             site.checkingAdmission = true;
@@ -185,15 +201,18 @@ async function exercise(cluster) {
             site.pools = open(site.port);
             admin = site.pools.gop_migrate11;
             await assertFenced(site);
+        } else {
+            site.offline = true;
+            site.refusals = 0;
+            site.pools = open(site.port);
+            for (const pool of Object.values(site.pools)) {
+                await assert.rejects(pool.query('select 1'), { code: 'ECONNREFUSED' });
+            }
         }
         const restored = connect(port);
-        for (const table of ['runs', 'accounts', 'events', 'grants', 'billing_queue']) {
-            const manifest = "select to_jsonb(t)::text as entry from gop_stage." + table + " t order by entry";
-            const original = await admin.query(manifest);
-            const copy = await restored.pools.gop_migrate11.query(manifest);
-            assert.deepEqual(copy.rows, original.rows, table + ' restore differs');
-        }
+        const expectedDigest = sealed ?? await checkpoint(admin);
         admin = restored.pools.gop_migrate11;
+        assert.equal(await checkpoint(admin), expectedDigest, 'Restore differs from checkpoint');
         assert.deepEqual(await compare(batch, expected), clean);
         const oldSession = spawn(batch, restored);
         assert.equal((await request(oldSession, actors[0], 'POST')).status, 503);
@@ -261,6 +280,7 @@ async function exercise(cluster) {
             assert.equal((await request(target, actor, 'POST')).status, 429);
         }
         for (const old of [left, right, restarted]) assert.equal((await request(old, actors[0], 'POST')).status, 503);
+        if (origin.offline) assert.equal(origin.refusals, 3);
         if (cluster) {
             assert.equal((await request(spawn(run, restored), actors[0], 'POST')).status, 503);
             const account = (await request(target, actors[3])).data;
@@ -274,6 +294,7 @@ async function exercise(cluster) {
             assert.equal((await request(target, actors[4], 'DELETE')).status, 200);
             assert.equal((await request(target, actors[4])).status, 404);
             assert.equal((await deliver(left, paid[4])).status, 503);
+            if (origin.offline) assert.equal(origin.refusals, 4);
         }
         if (cluster?.automatic) {
             // The second standby was seeded *before* the deletion. Only replay

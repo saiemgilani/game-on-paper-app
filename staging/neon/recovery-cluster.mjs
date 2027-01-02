@@ -141,6 +141,9 @@ export async function recoveryCluster() {
                 copyFileSync(join(wal, file), join(target, 'pg_wal', file));
             }
         }
+        // The recovery decision must not depend on the original server.
+        stop(source);
+        assert.ok(stopped(source), 'Original server still running');
         start(target, listen);
         const check = await admin(listen, database, db => db.query(
             "select not pg_is_in_recovery() and pg_last_wal_replay_lsn() >= $2::pg_lsn as replayed " +
