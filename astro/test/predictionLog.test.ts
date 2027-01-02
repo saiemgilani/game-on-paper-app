@@ -79,7 +79,7 @@ describe('readTrackerSpreads', () => {
     test('on: the close, else the open, else no line; a failed read is null', async () => {
         rows.fn.mockResolvedValueOnce([{ game_id: 1, spread_home_open: 3, spread_home_close: -2.5 }, { game_id: 2, spread_home_open: 4, spread_home_close: null }, { game_id: 3, spread_home_open: null, spread_home_close: null }]);
         expect(await readTrackerSpreads(locals('bball-prediction-log'), 'nba', 2027, RECORDS)).toEqual(new Map([['1', -2.5], ['2', 4]]));
-        expect(rows.fn.mock.calls[0].slice(1, 3)).toEqual(['game_lines', { season: '2027', select: 'game_id,spread_home_open,spread_home_close', limit: '8000' }]);
+        expect(rows.fn.mock.calls[0].slice(1, 3)).toEqual(['game_lines', { season: '2027', select: 'game_id,season,spread_home_open,spread_home_close', limit: '8000' }]);
         rows.fn.mockRejectedValueOnce(new Error('503'));
         expect(await readTrackerSpreads(locals('bball-prediction-log'), 'nba', 2027, RECORDS)).toBeNull();
     });

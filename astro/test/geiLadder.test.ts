@@ -39,14 +39,14 @@ describe('geiSteps', () => {
 });
 
 describe('retrieveGeiLadder', () => {
-    test("the season's completed games, the index column alone", async () => {
+    test("the season's completed games, including the identity and completion fields", async () => {
         read.mockResolvedValueOnce(wnba);
         const ladder = await retrieveGeiLadder('wnba', 2025);
         expect(ladder).toEqual({ season: 2025, steps: geiSteps(wnba.map((r) => r.gei)) });
         expect(read).toHaveBeenCalledTimes(1);
         const [source, table, query] = read.mock.calls[0];
         expect([source, table]).toEqual([BASKETBALL.wnba.gamesSource, 'game_excitement']);
-        expect(query).toMatchObject({ season: '2025', completed: 'true', select: 'gei' });
+        expect(query).toMatchObject({ season: '2025', completed: 'true', select: 'game_id,season,completed,gei' });
     });
     test("early in a season last season's games are the ladder, and it says so; neither: null", async () => {
         read.mockResolvedValueOnce(wnba.slice(0, 40)).mockResolvedValueOnce(wnba);

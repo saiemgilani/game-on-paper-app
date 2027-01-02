@@ -7,6 +7,7 @@
 // ahead gets the pregame page's projection and the line ESPN lists (written again only when either changes), and a
 // recorded game that is final gets its score. A game that has started and has no record is skipped for good: no backfill.
 
+import { basketballSeasonCheck } from './basketballSeasonCheck';
 import { env } from 'cloudflare:workers';
 import { getCurrentScoreboard, getScoreboardForDay, type ESPNScheduleEvent } from './espn';
 import { RATED_PRIOR_TTL } from './pregameProjection';
@@ -285,7 +286,8 @@ export async function readTrackerSpreads(locals: App.Locals, league: BasketballL
     if (!isFeatureEnabled('bball-prediction-log', locals) || !records.some((r) => r.final)) return undefined;
     try {
         const rows = await retrieveRowsFrom<{ game_id: number | string; spread_home_open: number | null; spread_home_close: number | null }>(BASKETBALL[league].gamesSource, 'game_lines',
-            { season: String(season), select: 'game_id,spread_home_open,spread_home_close', limit: SEASON_LINES_LIMIT }, 6 * 60 * 60, true, NBA_READ_TIMEOUT_MS);
+            { season: String(season), select: 'game_id,season,spread_home_open,spread_home_close', limit: SEASON_LINES_LIMIT }, 6 * 60 * 60, true, NBA_READ_TIMEOUT_MS,
+            basketballSeasonCheck(season, Number(SEASON_LINES_LIMIT), 'game_lines'));
         return new Map(rows.flatMap((r) => {
             const spread = r.spread_home_close ?? r.spread_home_open;
             return spread == null ? [] : [[String(r.game_id), Number(spread)] as const];
