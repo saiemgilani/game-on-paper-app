@@ -1,7 +1,7 @@
 // Weekly tendencies ('football-weekly-tendencies'), college and the NFL, 2025, a finished season: pass rate by week, one conference, defenses, then one
 // team's games with every stat
 export default async (page, base) => {
-  for (const [league, team] of [['', 'Georgia'], ['/nfl', 'Seattle Seahawks']]) {
+  for (const [league, team] of [['', 'Alabama'], ['/nfl', 'Seattle Seahawks']]) {
     await page.goto(`${base}${league}/tendencies?season=2025`, { waitUntil: 'networkidle', timeout: 90_000 });
     await page.waitForTimeout(1200);
     const pick = async (id, label) => {

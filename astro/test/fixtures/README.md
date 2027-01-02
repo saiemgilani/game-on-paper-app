@@ -3691,15 +3691,3 @@ don't read were dropped from the schedule. The team ratings keep every team on t
 **Used by:** `test/hockey/data.test.ts` and `test/hockey/pages.render.test.ts`.
 
 **To regenerate:** download the same assets and keep the same players, days and games; the tests pin some of them.
-
-## `stripe-prices.json`
-The eight Stripe prices behind Plus, Analyst and Pro, in the shape of Stripe's price list: the six on sale, by lookup key, and the two
-archived Plus prices ($5 and $40).
-
-**Provenance (2027-01-02):** typed, not captured, because this check makes no call to Stripe. The Plus amounts are the owner's decision of
-2026-12-11, recorded as live in Stripe the same day. The Analyst and Pro amounts are the ones the pricing page has always shown; nobody has
-written down what Stripe holds for them, so compare them in the dashboard before sales open. The ids are made up.
-
-**Used by:** `test/checkoutPrices.test.ts`.
-
-**To change a price:** change it in Stripe, here and in `src/components/routes/PricingRoute.astro` together.
