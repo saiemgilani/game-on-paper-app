@@ -91,15 +91,24 @@ export function builderTeamAxis(metric: string | null, fallback: string): string
  * pass / rush split, and its `_rank` column. The middleware gates a builder URL that plots one (utils/plus.ts isPlusBuilderChart).
  */
 const PLUS_BUILDER_BASES = ['early_down_EPA', 'nonExplosiveEpaPerPlay', 'line_yards', 'opportunity_rate', 'available_yards_pct', 'havoc'];
+/** Plus in the builder only (ACC-2026-0712): EPA per drive, EPA per game and the red zone. Team Leaders keeps them free. */
+const BUILDER_ONLY_BASES = ['EPAdrive', 'EPAgame', 'red_zone_success'];
+/** The same, by full name: a side's own start position stays free, and the strength faced carries its side in front. */
+const BUILDER_ONLY_KEYS = ['start_position_margin', 'off_strength_faced', 'def_strength_faced'];
 
-export function isPlusBuilderMetric(key: string): boolean {
-    return PLUS_BUILDER_BASES.includes(key.replace(/_rank$/, '').replace(/_(pass|rush)$/, '').replace(/_(off|def|margin)$/, ''));
+const unranked = (key: string) => key.replace(/_rank$/, '');
+const baseColumn = (key: string) => unranked(key).replace(/_(pass|rush)$/, '').replace(/_(off|def|margin)$/, '');
+
+/** `shared`: the viewer has the Team Leaders preview, whose two free Havoc rates the builder then plots free too. */
+export function isPlusBuilderMetric(key: string, shared = false): boolean {
+    return BUILDER_ONLY_KEYS.includes(unranked(key)) || BUILDER_ONLY_BASES.includes(baseColumn(key))
+        || (shared ? isPlusTeamMetric(key) : PLUS_BUILDER_BASES.includes(baseColumn(key)));
 }
 
 // The Team Leaders preview shares the standard boards' two overall Havoc
 // rates. Splits and margins still follow their base column, including ranks.
 export function isPlusTeamMetric(key: string): boolean {
-    return !/^havoc_(off|def)(_rank)?$/.test(key) && isPlusBuilderMetric(key);
+    return !/^havoc_(off|def)(_rank)?$/.test(key) && PLUS_BUILDER_BASES.includes(baseColumn(key));
 }
 
 export function chartFilterCaption(league: League, group: string, conference: string, playerFilters = ''): string {

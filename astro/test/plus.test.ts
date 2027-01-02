@@ -637,13 +637,19 @@ describe('the public pages Plus gates', () => {
         expect(isPlusBuilderMetric('line_yards_off_rank')).toBe(true);
         expect(isPlusBuilderMetric('havoc_def_pass_rank')).toBe(true);
         expect(isPlusBuilderMetric('yards_off_rank')).toBe(false);
-        // the six bases on every side and split the builder offers: 33 columns
-        expect(SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter((c) => !c.endsWith('_rank') && isPlusBuilderMetric(c))).toHaveLength(33);
+        // the six bases on every side and split the builder offers, 33 columns, and the 27 of ACC-2026-0712
+        const columns = SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter((c) => !c.endsWith('_rank') && isPlusBuilderMetric(c));
+        expect(columns).toHaveLength(60);
+        const added = Object.groupBy(columns.filter((c) => isPlusBuilderMetric(c) && /^(EPAdrive|EPAgame|red_zone|start_position|(off|def)_strength)/.test(c)), (c) => c.replace(/_(off|def|margin).*$/, '').replace(/^(off|def)_/, ''));
+        expect(Object.fromEntries(Object.entries(added).map(([k, v]) => [k, v!.length]))).toEqual({ EPAdrive: 9, EPAgame: 9, red_zone_success: 6, start_position: 1, strength_faced: 2 });
+        for (const m of ['start_position_margin_rank', 'off_strength_faced_rank', 'EPAdrive_off_pass_rank']) expect(isPlusBuilderMetric(m), m).toBe(true);
+        for (const m of ['start_position_off', 'start_position_def_rank', 'yardsdrive_off', 'yardsgame_off', 'TEPA_off']) expect(isPlusBuilderMetric(m), m).toBe(false);
         for (const m of ['yards_off', 'EPAplay_off', 'total_available_yards_off', 'adj_off_epa', 'success_def_pass']) expect(isPlusBuilderMetric(m), m).toBe(false);
         // the two ready-made charts Saiem put in Plus: the pair is, each stat with another isn't
         const pairs = CHART_PRESETS.filter((c) => c.plus);
         expect(pairs).toHaveLength(2);
         const gated = ['/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa', '/charts/builder?x=EPAplay_off&y=opportunity_rate_def_rank', '/charts/builder?x=EPAplay_off&y=havoc_def_pass',
+            '/charts/builder?x=EPAdrive_off&y=success_def', '/nfl/charts/builder?x=success_off&y=start_position_margin', '/charts/builder?x=adj_off_epa&y=def_strength_faced',
             '/nfl/charts/builder?x=opportunity_rate_off&y=success_def', '/charts/builder?entity=player&category=passing&season=2025',
             ...pairs.flatMap((c) => [presetUrl('cfb', 2025, c), presetUrl('nfl', 2025, { ...c, x: c.y, y: c.x })])];
         const free = ['/charts/builder', '/charts/builder?season=2025&x=EPAplay_off&y=success_def', '/nfl/charts/builder?x=adj_off_epa&y=adj_def_epa',
